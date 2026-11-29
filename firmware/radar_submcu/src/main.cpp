@@ -16,8 +16,6 @@
 #include "radar_mr20_protocol.h"
 #include "usb_vehicle_backbone.h"
 #include "usb_backbone_types.h"
-#include "mbedtls/aes.h"
-#include "mbedtls/cmac.h"
 
 static const char *TAG = "RADAR2_SUBMCU";
 
@@ -31,28 +29,10 @@ static const char *TAG = "RADAR2_SUBMCU";
 #define PIN_MR20_TX                 GPIO_NUM_3   // U1 Pad 5 (IO3): MR20_RX (to J2 Pin 4 Radar Config Commands)
 #define MR20_BAUDRATE               115200
 
-#define UART_QCC_PORT               UART_NUM_0   // Dedicated UART for Pod QCC3086 AT Link-Key Telemetry
-#define QCC_BAUDRATE                115200
-
 #define PIN_NEOPIXEL                GPIO_NUM_10  // U1 Pad 12 (IO10): WS2812_DATA -> D1..D36 Halo Warning Wings
 #define PIN_RADAR_BOOT              GPIO_NUM_28  // U1 Pad 15 (IO28): ESP_IO28_BOOT (SW1 Boot Strap)
 #define PIN_RADAR_USB_DM            GPIO_NUM_13  // U1 Pad 13 (IO13): BUS_DM (J1 Pin 4 USB 2.0 D- to Central Box)
 #define PIN_RADAR_USB_DP            GPIO_NUM_14  // U1 Pad 14 (IO14): BUS_DP (J1 Pin 3 USB 2.0 D+ to Central Box)
-
-// Qualcomm QCC3086 Bluetooth 5.4 Audio Sources (Left & Right Bag Pods)
-#define PIN_POD_I2S_BCLK            GPIO_NUM_6   // U1 Pad 8 (IO6): I2S_BCLK to U4.4 & U5.4
-#define PIN_POD_I2S_WS              GPIO_NUM_7   // U1 Pad 9 (IO7): I2S_WS to U4.5 & U5.5
-#define PIN_POD_L_I2S_DOUT          GPIO_NUM_8   // U1 Pad 10 (IO8): I2S_DOUT_POD_L to U4.6
-#define PIN_POD_L_I2S_DIN           GPIO_NUM_9   // U1 Pad 11 (IO9): I2S_DIN_POD_L from U4.7 (Mic Return)
-#define PIN_POD_L_BT_EN             GPIO_NUM_23  // U1 Pad 21 (IO23): BT_L_EN to U4.11
-#define PIN_POD_L_UART_TX           GPIO_NUM_25  // U1 Pad 26 (IO25): BT_L_UART_TX to U4.9
-#define PIN_POD_L_UART_RX           GPIO_NUM_0   // U1 Pad 25 (TX0): BT_L_UART_RX from U4.10
-
-#define PIN_POD_R_I2S_DOUT          GPIO_NUM_4   // U1 Pad 18 (IO4): I2S_DOUT_POD_R to U5.6
-#define PIN_POD_R_I2S_DIN           GPIO_NUM_21  // U1 Pad 19 (IO21): I2S_DIN_POD_R from U5.7 (Mic Return)
-#define PIN_POD_R_BT_EN             GPIO_NUM_24  // U1 Pad 23 (IO24): BT_R_EN to U5.11
-#define PIN_POD_R_UART_TX           GPIO_NUM_26  // U1 Pad 27 (IO26): BT_R_UART_TX to U5.9
-#define PIN_POD_R_UART_RX           GPIO_NUM_27  // U1 Pad 22 (IO27): BT_R_UART_RX from U5.10
 
 #define NUM_LEDS                    36           // 36-LED Visual Warning Wings (D1..D36)
 #define WING_LEDS                   18           // 18 LEDs per wing (Left: 0..17, Right: 18..35)
@@ -132,8 +112,6 @@ static void update_neopixel_halo(void) {
     esp_rom_delay_us(60);
 }
 
-static uint8_t s_active_qcc_monitoring_pod = 1;
-
 static void init_uarts(void) {
     // 1. Wheeltec MR20 Sensor UART on J2 (Pin 3 = MR20_TX -> GPIO 2 RX, Pin 4 = MR20_RX <- GPIO 3 TX)
     const uart_config_t mr20_uart_config = {
@@ -150,84 +128,6 @@ static void init_uarts(void) {
 
     ESP_LOGI(TAG, "Wheeltec MR20 UART1 initialized on J2: GPIO %d (TX -> MR20_RX) / GPIO %d (RX <- MR20_TX).",
              PIN_MR20_TX, PIN_MR20_RX);
-
-    // 2. Qualcomm QCC3086 UART on UART0 (Default Pod L: TX=GPIO 25, RX=GPIO 0; Pod R: TX=GPIO 26, RX=GPIO 27)
-    const uart_config_t qcc_uart_config = {
-        .baud_rate = QCC_BAUDRATE,
-        .data_bits = UART_DATA_8_BITS,
-        .parity = UART_PARITY_DISABLE,
-        .stop_bits = UART_STOP_BITS_1,
-        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
-        .source_clk = UART_SCLK_DEFAULT,
-    };
-    uart_param_config(UART_QCC_PORT, &qcc_uart_config);
-    uart_set_pin(UART_QCC_PORT, PIN_POD_L_UART_TX, PIN_POD_L_UART_RX, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-    uart_driver_install(UART_QCC_PORT, 1024, 0, 0, NULL, 0);
-    s_active_qcc_monitoring_pod = 1;
-
-    ESP_LOGI(TAG, "Qualcomm QCC3086 UART0 initialized for Pod Link-Key monitoring (Pod 1 / Left active).");
-}
-
-static void radar_derive_ctkd_ltk(const uint8_t *link_key, uint8_t *out_ble_ltk) {
-    const mbedtls_cipher_info_t *cipher_info = mbedtls_cipher_info_from_type(MBEDTLS_CIPHER_AES_128_ECB);
-    if (cipher_info) {
-        const uint8_t tmp1_bytes[4] = {'t', 'm', 'p', '1'};
-        if (mbedtls_cipher_cmac(cipher_info, link_key, 128, tmp1_bytes, 4, out_ble_ltk) == 0) {
-            return;
-        }
-    }
-    mbedtls_aes_context aes;
-    mbedtls_aes_init(&aes);
-    mbedtls_aes_setkey_enc(&aes, link_key, 128);
-    uint8_t input_block[16] = {'t', 'm', 'p', '1', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, input_block, out_ble_ltk);
-    mbedtls_aes_free(&aes);
-}
-
-static void parse_qcc_uart_line(uint8_t pod_id, const char *line) {
-    if (!line) return;
-    const char *p = strstr(line, "+LINKKEY:");
-    if (!p) p = strstr(line, "+PAIRED:");
-    if (p) {
-        const char *data_start = strchr(p, ':');
-        if (!data_start) return;
-        data_start++;
-        while (*data_start == ' ') data_start++;
-
-        uint8_t mac[6] = {0};
-        uint8_t lk[16] = {0};
-        unsigned int m[6];
-        if (sscanf(data_start, "%02x:%02x:%02x:%02x:%02x:%02x", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5]) == 6) {
-            for (int k = 0; k < 6; k++) mac[k] = (uint8_t)m[k];
-            const char *comma = strchr(data_start, ',');
-            if (comma) {
-                const char *hex_key = comma + 1;
-                for (int k = 0; k < 16; k++) {
-                    unsigned int byte_val = 0;
-                    if (sscanf(hex_key + (k * 2), "%02x", &byte_val) == 1) {
-                        lk[k] = (uint8_t)byte_val;
-                    }
-                }
-
-                UsbPodBondingKeyPkt key_pkt = {};
-                key_pkt.pod_id = pod_id;
-                memcpy(key_pkt.mac, mac, 6);
-                memcpy(key_pkt.link_key, lk, 16);
-                radar_derive_ctkd_ltk(lk, key_pkt.ble_ltk);
-                key_pkt.key_valid = 1;
-
-                ESP_LOGI(TAG, "🔑 [Pod %d] Phone 1 Classic Link Key captured on QCC3086 UART!", pod_id);
-                ESP_LOGI(TAG, "   MAC: %02X:%02X:%02X:%02X:%02X:%02X",
-                         mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-                ESP_LOGI(TAG, "   Derived BLE LTK: %02X%02X%02X%02X...%02X%02X",
-                         key_pkt.ble_ltk[0], key_pkt.ble_ltk[1], key_pkt.ble_ltk[2], key_pkt.ble_ltk[3],
-                         key_pkt.ble_ltk[14], key_pkt.ble_ltk[15]);
-
-                UsbVehicleBackbone::instance().send_pod_bonding_key(key_pkt);
-                ESP_LOGI(TAG, "✓ Dispatched UsbPodBondingKeyPkt to Central Box S31 over 4-Wire USB Backbone.");
-            }
-        }
-    }
 }
 
 // Parse Wheeltec MR20 77-GHz raw mmWave clusters
@@ -477,45 +377,6 @@ static void task_usb_radar_bridge(void *arg) {
     }
 }
 
-// Task 4: QCC3086 UART Telemetry Task (Extracts Phone 1 Link Key and forwards to Central Box S31)
-static void task_qcc_telemetry(void *arg) {
-    ESP_LOGI(TAG, "QCC3086 UART Telemetry Task started on UART0 (Pod 1 & Pod 2 Link Key monitor)...");
-    uint8_t rx_buf[256];
-    char line_buf[256];
-    size_t line_pos = 0;
-    uint32_t last_pin_toggle = (uint32_t)(esp_timer_get_time() / 1000ULL);
-
-    while (true) {
-        int bytes = uart_read_bytes(UART_QCC_PORT, rx_buf, sizeof(rx_buf) - 1, pdMS_TO_TICKS(50));
-        if (bytes > 0) {
-            for (int i = 0; i < bytes; i++) {
-                char c = (char)rx_buf[i];
-                if (c == '\r' || c == '\n') {
-                    if (line_pos > 0) {
-                        line_buf[line_pos] = '\0';
-                        parse_qcc_uart_line(s_active_qcc_monitoring_pod, line_buf);
-                        line_pos = 0;
-                    }
-                } else if (line_pos < sizeof(line_buf) - 1) {
-                    line_buf[line_pos++] = c;
-                }
-            }
-        }
-
-        // Alternate UART RX between Pod L (GPIO 0) and Pod R (GPIO 27) every 2 seconds if idle
-        uint32_t now = (uint32_t)(esp_timer_get_time() / 1000ULL);
-        if (now - last_pin_toggle >= 2000) {
-            last_pin_toggle = now;
-            s_active_qcc_monitoring_pod = (s_active_qcc_monitoring_pod == 1) ? 2 : 1;
-            if (s_active_qcc_monitoring_pod == 1) {
-                uart_set_pin(UART_QCC_PORT, PIN_POD_L_UART_TX, PIN_POD_L_UART_RX, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-            } else {
-                uart_set_pin(UART_QCC_PORT, PIN_POD_R_UART_TX, PIN_POD_R_UART_RX, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-            }
-        }
-    }
-}
-
 // -----------------------------------------------------------------------------
 // Main Application Entry Point
 // -----------------------------------------------------------------------------
@@ -546,19 +407,6 @@ extern "C" void app_main(void) {
     neo_conf.pull_up_en = GPIO_PULLUP_DISABLE;
     gpio_config(&neo_conf);
     gpio_set_level(PIN_NEOPIXEL, 0);
-
-    // Initialize Qualcomm QCC3086 Bluetooth Audio Sources (U4.11 BT_L_EN, U5.11 BT_R_EN)
-    gpio_config_t bt_en_conf = {};
-    bt_en_conf.intr_type = GPIO_INTR_DISABLE;
-    bt_en_conf.mode = GPIO_MODE_OUTPUT;
-    bt_en_conf.pin_bit_mask = (1ULL << PIN_POD_L_BT_EN) | (1ULL << PIN_POD_R_BT_EN);
-    bt_en_conf.pull_down_en = GPIO_PULLDOWN_ENABLE;
-    bt_en_conf.pull_up_en = GPIO_PULLUP_DISABLE;
-    gpio_config(&bt_en_conf);
-    // Default: Hi-Fi Wireless Mode active (HIGH); can be set to LOW for Zero-Delay Wired Voice
-    gpio_set_level(PIN_POD_L_BT_EN, 1);
-    gpio_set_level(PIN_POD_R_BT_EN, 1);
-    ESP_LOGI(TAG, "Qualcomm QCC3086 Pod Audio Sources initialized (U4/U5 BT_EN = HIGH)");
 
     // 1. Initialize Wheeltec MR20 UART (RX=GPIO 2, TX=GPIO 3)
     init_uarts();
@@ -592,24 +440,12 @@ extern "C" void app_main(void) {
                      (unsigned long)sync.utc_epoch_s, sync.utc_ms, sync.gnss_fix_type, sync.satellites_used);
         }
     });
-    UsbVehicleBackbone::instance().set_pod_audio_routing_callback([](const UsbPodAudioRoutingCmdPkt &cmd, UsbNodeType source) {
-        ESP_LOGI(TAG, "🎧 Audio Routing Command from Node 0x%02X: Pod %d -> Mode %d (%s)",
-                 (uint8_t)source, cmd.pod_id, cmd.audio_mode,
-                 cmd.audio_mode == 0 ? "Hi-Fi Wireless (QCC3086 Awake)" : "Zero-Delay Wired (QCC3086 Sleep)");
-        if (cmd.pod_id == 1 || cmd.pod_id == 0xFF) {
-            gpio_set_level(PIN_POD_L_BT_EN, cmd.audio_mode == 0 ? 1 : 0);
-        }
-        if (cmd.pod_id == 2 || cmd.pod_id == 0xFF) {
-            gpio_set_level(PIN_POD_R_BT_EN, cmd.audio_mode == 0 ? 1 : 0);
-        }
-    });
     UsbVehicleBackbone::instance().start_task(22, 0);
 
     // 3. Spawn FreeRTOS Tasks
     xTaskCreate(task_mr20_rx, "mr20_rx", 4096, NULL, 5, NULL);
     xTaskCreate(task_neopixel_halo, "neopixel_halo", 3072, NULL, 4, NULL);
     xTaskCreate(task_usb_radar_bridge, "usb_radar_tx", 4096, NULL, 6, NULL);
-    xTaskCreate(task_qcc_telemetry, "qcc_telemetry", 4096, NULL, 5, NULL);
 
     ESP_LOGI(TAG, "Radar 2.0 Sub-MCU v10.0 initialized on USB Node 0x05 (BUS_DM=GPIO13, BUS_DP=GPIO14).");
 }

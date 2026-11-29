@@ -4,6 +4,7 @@ idf_component_register(
         "cartridge_mechatronics.cpp"
         "cartridge_audio_codec.cpp"
         "cartridge_ble_client.cpp"
+        "cartridge_bt_link_bridge.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES

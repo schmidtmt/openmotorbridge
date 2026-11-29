@@ -41,6 +41,40 @@ typedef struct __attribute__((packed)) {
     uint8_t  crc8;
 } LoRaConvoyAlarmPacket_t;
 
+// =============================================================================
+// Smart Home / Waveshare LoRa Dongle & Wishmesh Custom Tag Beacon Protocol
+// Used for automated home arrival detection, vehicle GPS tracking & battery alerts
+// =============================================================================
+#define LORA_MAGIC_SMARTHOME_BEACON   0x57 // 'W' (Wishmesh / Waveshare)
+
+typedef enum : uint8_t {
+    LORA_BEACON_NODE_MOTORCYCLE       = 0x01, // OpenMotorBridge Main on Motorcycle
+    LORA_BEACON_NODE_SUPPORT_VAN      = 0x02, // Begleitfahrzeug / Auto
+    LORA_BEACON_NODE_WISHMESH_TAG1    = 0x03, // Standalone Wishmesh Tag 1
+    LORA_BEACON_NODE_WISHMESH_TAG2    = 0x04  // Standalone Wishmesh Tag 2
+} LoRaBeaconNodeType_t;
+
+typedef enum : uint8_t {
+    LORA_BEACON_FLAG_NONE             = 0x00,
+    LORA_BEACON_FLAG_LOW_BATT_WARN    = 0x01, // Vehicle 12V Battery < 11.9V alert
+    LORA_BEACON_FLAG_GEOFENCE_ARRIVAL = 0x02, // Smart Home geofence arrival triggered
+    LORA_BEACON_FLAG_SENTRY_THEFT     = 0x04  // Sentry motion alarm while parked
+} LoRaBeaconFlags_t;
+
+typedef struct __attribute__((packed)) {
+    uint8_t  magic;           // 0x57 ('W')
+    uint8_t  packet_type;     // 0xB2 = SmartHome / Wishmesh Beacon
+    uint8_t  node_type;       // LoRaBeaconNodeType_t
+    uint32_t sender_uid;      // Device UID
+    int32_t  latitude_1e7;    // WGS84 Latitude * 1e7
+    int32_t  longitude_1e7;   // WGS84 Longitude * 1e7
+    uint16_t speed_kph_10;    // Speed * 10
+    uint16_t battery_mv;      // Vehicle 12V Bus (mV)
+    uint8_t  motion_state;    // 0 = stationary (sleep/sentry), 1 = moving (accelerometer active)
+    uint8_t  flags;           // LoRaBeaconFlags_t
+    uint8_t  crc8;
+} LoRaSmartHomeBeacon_t;
+
 /**
  * @brief Initialisiert den Onboard Semtech SX1262 LoRa-Transceiver (U10) auf PCBA 01
  */
@@ -60,6 +94,19 @@ esp_err_t sx1262_lora_transmit(const uint8_t *data, size_t len);
  * @brief Sendet ein Human-in-the-Loop Gruppen-Status-/Notrufpaket (0xA1)
  */
 esp_err_t sx1262_lora_send_convoy_status(LoRaHumanLoopStatus_t status, double lat, double lon, float speed_kmh, float heading_deg);
+
+/**
+ * @brief Sendet ein Smart-Home / Wishmesh Beacon (0xB2) für Waveshare LoRa USB Dongle & Home Assistant
+ *        Wird adaptiv vom BMI270 Beschleunigungssensor getriggert (Fahrt: alle 10s, Stand: alle 60s/Sentry)
+ */
+esp_err_t sx1262_lora_send_smarthome_beacon(LoRaBeaconNodeType_t node_type, double lat, double lon,
+                                            float speed_kmh, uint16_t vehicle_batt_mv,
+                                            bool is_moving, uint8_t flags);
+
+/**
+ * @brief Sendet eine explizite Batterie-Warnung über LoRa an das Smart Home (z.B. < 11.9V bei längerer Standzeit)
+ */
+esp_err_t sx1262_lora_send_battery_warning(uint16_t vehicle_batt_mv, uint8_t ups_soc_pct);
 
 /**
  * @brief Versetzt den SX1262 in den stromsparenden CAD / Rx-Duty-Cycle Modus für 24/7 Park-Wächter

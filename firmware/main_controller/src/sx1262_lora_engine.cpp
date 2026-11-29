@@ -118,6 +118,54 @@ esp_err_t sx1262_lora_send_convoy_status(LoRaHumanLoopStatus_t status, double la
     return sx1262_lora_transmit((const uint8_t *)&pkt, sizeof(pkt));
 }
 
+esp_err_t sx1262_lora_send_smarthome_beacon(LoRaBeaconNodeType_t node_type, double lat, double lon,
+                                            float speed_kmh, uint16_t vehicle_batt_mv,
+                                            bool is_moving, uint8_t flags) {
+    uint8_t mac[6] = {0};
+    esp_read_mac(mac, ESP_MAC_WIFI_STA);
+    uint32_t uid = ((uint32_t)mac[2] << 24) | ((uint32_t)mac[3] << 16) | ((uint32_t)mac[4] << 8) | mac[5];
+
+    LoRaSmartHomeBeacon_t b = {};
+    b.magic = LORA_MAGIC_SMARTHOME_BEACON; // 0x57 ('W')
+    b.packet_type = 0xB2;                  // SmartHome/Wishmesh Beacon
+    b.node_type = (uint8_t)node_type;
+    b.sender_uid = uid;
+    b.latitude_1e7 = (int32_t)(lat * 1e7);
+    b.longitude_1e7 = (int32_t)(lon * 1e7);
+    b.speed_kph_10 = (uint16_t)(speed_kmh * 10.0f);
+    b.battery_mv = vehicle_batt_mv;
+    b.motion_state = is_moving ? 1 : 0;
+    b.flags = flags;
+
+    // Automatic low battery flag (< 11.9V = 11900 mV)
+    if (vehicle_batt_mv > 0 && vehicle_batt_mv < 11900) {
+        b.flags |= LORA_BEACON_FLAG_LOW_BATT_WARN;
+    }
+
+    uint8_t crc = 0x57;
+    const uint8_t *raw = (const uint8_t *)&b;
+    for (size_t i = 0; i < sizeof(b) - 1; i++) {
+        crc ^= raw[i];
+    }
+    b.crc8 = crc;
+
+    ESP_LOGI(TAG, "🏡 LoRa SmartHome Beacon (0xB2): Node=%u, UID=0x%08lX, Moving=%d, %u mV, Lat=%.5f, Lon=%.5f, Flags=0x%02X",
+             (unsigned)node_type, (unsigned long)uid, is_moving ? 1 : 0, (unsigned)vehicle_batt_mv, lat, lon, b.flags);
+
+    return sx1262_lora_transmit((const uint8_t *)&b, sizeof(b));
+}
+
+esp_err_t sx1262_lora_send_battery_warning(uint16_t vehicle_batt_mv, uint8_t ups_soc_pct) {
+    ESP_LOGW(TAG, "⚠️ Sentry LoRa Battery Warning: Vehicle 12V=%u mV (< 11.9V), UPS SoC=%u%%!",
+             (unsigned)vehicle_batt_mv, (unsigned)ups_soc_pct);
+
+    return sx1262_lora_send_smarthome_beacon(LORA_BEACON_NODE_MOTORCYCLE,
+                                            0.0, 0.0, 0.0f,
+                                            vehicle_batt_mv,
+                                            false,
+                                            LORA_BEACON_FLAG_LOW_BATT_WARN);
+}
+
 esp_err_t sx1262_lora_enter_sentry_mode(void) {
     ESP_LOGI(TAG, "🛡️ SX1262 entering 24/7 UPS Sentry CAD / Rx-Duty-Cycle Mode (< 1.2 mA)...");
     return ESP_OK;

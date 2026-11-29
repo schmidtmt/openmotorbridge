@@ -412,6 +412,26 @@ def audit_board(board_id, cfg):
             if len(pads) > 4 and len(connected_pads) == 0:
                 print(f"    ❌ CRITICAL GHOST IC: {ref} ({fp.GetValue()}) has {len(pads)} pads but ZERO functional net connections!")
                 errors += 1
+
+    # 3b. Single-Pad & Dangling Critical Net Audit (RF & Signal Path Integrity)
+    print(f"\n[3b] Dangling & Single-Pad Critical Net Audit:")
+    net_pads = {}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            net = p.GetNetname()
+            if net:
+                net_pads.setdefault(net, []).append(f"{fp.GetReference()}.{p.GetNumber()}")
+
+    rf_keywords = ["RF", "ANT", "2G4", "868", "446", "BLE", "LORA"]
+    dangling_rf_errors = 0
+    for net, pads in net_pads.items():
+        if any(kw in net.upper() for kw in rf_keywords) and len(pads) == 1:
+            print(f"    ❌ CRITICAL DANGLING RF NET: Net '{net}' connects to only ONE pad ({pads[0]})! Missing antenna or transceiver!")
+            dangling_rf_errors += 1
+            errors += 1
+
+    if dangling_rf_errors == 0:
+        print(f"    ✅ All RF & Antenna nets connect to valid source & destination pads (0 dangling RF nets).")
                 
     # 4. MCU Pin Mapping & Strapping Pin Verification
     print(f"\n[4] MCU Pinout & Strapping Pin Safety Audit:")

@@ -460,4 +460,9 @@
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(uuid "dee68e96-1934-4f40-b186-ac8acf13d77a")
 	)
+	(model "${KICAD10_3DMODEL_DIR}/RF_Module.3dshapes/ESP32-C3-WROOM-02U.step"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
 )

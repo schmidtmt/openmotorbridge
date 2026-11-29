@@ -17,6 +17,7 @@
 #include "cartridge_audio_codec.h"
 #include "cartridge_ble_profile.h"
 #include "cartridge_ble_client.h"
+#include "cartridge_bt_link_bridge.h"
 #include "usb_vehicle_backbone.h"
 #include "usb_backbone_types.h"
 
@@ -259,7 +260,10 @@ static void pod_supervisor_task(void* pvParameters) {
         // 2. BLE Central connection supervision & reconnect
         CartridgeBleClient::instance().update();
 
-        // 3. Live hot-plug check on OMM_DETECT (GPIO 0, Low = OMM via GND bridge, High = OEM Headset)
+        // 3. FSC-BT802 Bridge & PE4312 DSA telemetry (CTKD Link-Key extraction)
+        CartridgeBtLinkBridge::instance().update();
+
+        // 4. Live hot-plug check on OMM_DETECT (GPIO 0, Low = OMM via GND bridge, High = OEM Headset)
         bool omm_now = (gpio_get_level(PIN_OMM_DETECT) == 0);
         if (omm_now != s_omm_digital_mode) {
             s_omm_digital_mode = omm_now;
@@ -270,7 +274,7 @@ static void pod_supervisor_task(void* pvParameters) {
         }
         s_ptt_pressed = (gpio_get_level(PIN_POD_PTT_BTN) == 0);
 
-        // 4. Periodic USB Heartbeat & 30W SW3516 VBUS Status (every 500 ms)
+        // 5. Periodic USB Heartbeat & 30W SW3516 VBUS Status (every 500 ms)
         heartbeat_counter++;
         if (heartbeat_counter >= 25) { // 25 * 20 ms = 500 ms
             heartbeat_counter = 0;
@@ -310,12 +314,15 @@ extern "C" void app_main(void) {
     // 4. Initialize High-Speed 3.0 Mbps UART Bridge to U7 CH554E USB Host
     init_ch554_uart_bridge();
 
-    // 5. Initialize BLE Client Subsystem (CP-07: Disabled by default to prevent RF congestion in pod bay)
+    // 5. Initialize FSC-BT802 Bridge & PE4312 DSA (B.Cu Near-Field DMC Music Sharing)
+    CartridgeBtLinkBridge::instance().init();
+
+    // 6. Initialize BLE Client Subsystem (CP-07: Disabled by default to prevent RF congestion in pod bay)
     // CartridgeBleClient::instance().init();
     // CartridgeBleClient::instance().configure(s_active_ble_config);
     ESP_LOGI(TAG, "CP-07 Compliance: On-board 2.4 GHz BLE radio is disabled to prevent RF congestion with helmet intercoms.");
 
-    // 6. Initialize 4-Wire USB 2.0 Automotive Backbone (J_BUS: USB D- GPIO 12, D+ GPIO 13)
+    // 7. Initialize 4-Wire USB 2.0 Automotive Backbone (J_BUS: USB D- GPIO 12, D+ GPIO 13)
     UsbHubPortId hub_port = (s_local_bay_node == USB_NODE_POD_BAY1) ?
                             USB_HUB_PORT_3_POD_BAY1 : USB_HUB_PORT_4_POD_BAY2;
     usb_backbone_hw_config_t usb_cfg = {
@@ -330,10 +337,10 @@ extern "C" void app_main(void) {
     UsbVehicleBackbone::instance().set_generic_packet_callback(on_generic_packet_received);
     UsbVehicleBackbone::instance().start_task(22, 0);
 
-    // 7. Send initial Announce frame to Central Box
+    // 8. Send initial Announce frame to Central Box
     send_pod_announce();
 
-    // 8. Spawn Supervisor Task & Real-Time Audio Upstream Task
+    // 9. Spawn Supervisor Task & Real-Time Audio Upstream Task
     xTaskCreate(pod_supervisor_task, "pod_sup", 3072, NULL, 5, NULL);
     xTaskCreate(pod_audio_upstream_task, "pod_audio_up", 4096, NULL, 10, NULL);
 

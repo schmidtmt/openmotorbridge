@@ -44,3 +44,10 @@
 #define PIN_I2S_WS              GPIO_NUM_14  // U1 Pad 19 (GPIO14) -> ES8388 Word Select / LRCLK (48 kHz)
 #define PIN_I2S_DOUT            GPIO_NUM_15  // U1 Pad 20 (GPIO15) -> ES8388 DAC In (Headset Left/Right Audio)
 #define PIN_I2S_DIN             GPIO_NUM_18  // U1 Pad 24 (GPIO18) <- ES8388 ADC Out (Headset Microphone Audio)
+
+// --- 7. Feasycom FSC-BT802 (U8) & pSemi PE4312 RF Digital Step Attenuator (U9) ---
+#define PIN_DSA_LE              GPIO_NUM_19  // U1 Pad 25 (GPIO19) -> U9 Pin 9 (PE4312 Latch Enable)
+#define PIN_DSA_DATA            GPIO_NUM_22  // U1 Pad 28 (GPIO22) -> U9 Pin 7 (PE4312 Serial Data)
+#define PIN_DSA_CLK             GPIO_NUM_23  // U1 Pad 29 (GPIO23) -> U9 Pin 8 (PE4312 Serial Clock)
+#define PIN_BT_UART_RX          GPIO_NUM_17  // U1 Pad 30 (GPIO17) <- U8 Pin 18 (FSC-BT802 UART TX)
+#define PIN_BT_UART_TX          GPIO_NUM_16  // U1 Pad 31 (GPIO16) -> U8 Pin 17 (FSC-BT802 UART RX)

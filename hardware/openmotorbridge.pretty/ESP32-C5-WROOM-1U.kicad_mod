@@ -330,4 +330,9 @@
 		(uuid "cf77bb93-3665-4f30-81f1-39fe90124242")
 	)
 	(embedded_fonts no)
+	(model "${KICAD10_3DMODEL_DIR}/RF_Module.3dshapes/ESP32-WROOM-32U.step"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
 )

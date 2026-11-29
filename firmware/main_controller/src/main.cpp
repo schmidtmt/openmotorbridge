@@ -58,6 +58,8 @@ static float s_v_ign = 12.6f;
 static float s_v_bat = 4.1f;
 static float s_ntc_temp_c = 24.5f;
 static float s_last_speed_kmh = 0.0f;
+static double s_last_lat = 0.0;
+static double s_last_lon = 0.0;
 
 // WS2812B Status LED State Machine
 typedef enum {
@@ -201,6 +203,8 @@ static void on_usb_front_telemetry(const UsbFrontTelemetryPkt &telem) {
     if (telem.gnss_fix_type >= 2) {
         double lat = (double)telem.latitude_1e7 / 1e7;
         double lon = (double)telem.longitude_1e7 / 1e7;
+        s_last_lat = lat;
+        s_last_lon = lon;
         float alt_m = (float)telem.altitude_mm / 1000.0f;
         adr_ekf_update_gnss(lat, lon, alt_m, 1.2f, true);
 
@@ -341,6 +345,27 @@ void task_power_supervisor(void *pvParameters) {
 
         // USB 2.0 Backbone Heartbeat (1 Hz)
         UsbVehicleBackbone::instance().send_heartbeat(5000, (int16_t)(s_ntc_temp_c * 10));
+
+        // Adaptive Smart Home / Wishmesh LoRa Beacon (Waveshare USB Dongle & Home Assistant)
+        static uint32_t s_lora_beacon_timer_sec = 0;
+        s_lora_beacon_timer_sec++;
+        bool is_moving = (s_last_speed_kmh > 3.0f);
+        uint32_t beacon_interval = is_moving ? 10 : 60; // 10s during ride, 60s at standstill/parking
+
+        if (s_lora_beacon_timer_sec >= beacon_interval) {
+            s_lora_beacon_timer_sec = 0;
+            uint16_t vehicle_batt_mv = (uint16_t)(s_v_ign * 1000.0f);
+            uint8_t flags = LORA_BEACON_FLAG_NONE;
+            if (vehicle_batt_mv > 0 && vehicle_batt_mv < 11900) {
+                flags |= LORA_BEACON_FLAG_LOW_BATT_WARN;
+            }
+            sx1262_lora_send_smarthome_beacon(LORA_BEACON_NODE_MOTORCYCLE,
+                                              s_last_lat, s_last_lon,
+                                              s_last_speed_kmh,
+                                              vehicle_batt_mv,
+                                              is_moving,
+                                              flags);
+        }
 
         // Notify PWA Dashboard over NimBLE GATT
         HardwareInventoryState_t hw_st = hw_inventory_get_state();
