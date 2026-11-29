@@ -6,7 +6,7 @@ idf_component_register(
         "action_cam_ble_manager.cpp"
         "sx1262_lora_engine.cpp"
         "sdio_ring_buffer.cpp"
-        "webdav_uploader.cpp"
+        "gpx_sync_manager.cpp"
         "gnss_omm_bridge.cpp"
         "adr_ekf_filter.cpp"
         "omm_flasher.cpp"
@@ -27,8 +27,6 @@ idf_component_register(
     REQUIRES 
         nvs_flash 
         esp_event 
-        esp_wifi 
-        esp_http_client 
         driver 
         esp_driver_gpio
         esp_driver_uart
@@ -44,7 +42,7 @@ idf_component_register(
         mbedtls
         esp_hw_support
         bt
-        uwb_backbone
+        vehicle_backbone
     WHOLE_ARCHIVE
 )
 

@@ -920,9 +920,9 @@
       "min_through_hole_diameter": 0.15,
       "min_hole_clearance": 0.127
     },
-    "records_rev": 2,
+    "records_rev": 3,
     "repo_rules": {
-      "min_via_drill": 0.3
+      "min_via_drill": 0.2
     }
   }
 }

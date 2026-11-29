@@ -57,24 +57,6 @@ BOARDS = {
             "firmware/front_node/src/front_node_config.h"
         ]
     },
-        "PCBA 05 Aux": {
-        "name": "Universal Front Node Auxiliary MCU (ESP32-C3FH4 USB Audio Bridge)",
-        "pcb": "hardware/kicad_front_node/openmotorbridge_front_node.kicad_pcb",
-        "sch": "hardware/kicad_front_node/openmotorbridge_front_node.kicad_sch",
-        "mcu_ref": "U10",
-        "mcu_type": "ESP32-C3FH4",
-        "fw_headers": [
-            "firmware/front_node/src/front_node_config.h"
-        ]
-    },
-    "PCBA 05B": {
-        "name": "Glovebox Media & Power-Injection Hub (50 x 20 mm)",
-        "pcb": "hardware/archive/kicad_cockpit_breakout/openmotorbridge_cockpit_breakout.kicad_pcb",
-        "sch": "hardware/archive/kicad_cockpit_breakout/openmotorbridge_cockpit_breakout.kicad_sch",
-        "mcu_ref": "U1",
-        "mcu_type": "USB2514Bi-AEZG",
-        "fw_headers": []
-    },
     "PCBA 05C": {
         "name": "Ultra-Compact Under-Perch Mirror Pod (18.25 x 14.0 mm)",
         "pcb": "hardware/kicad_mirror_pod/openmotorbridge_mirror_pod.kicad_pcb",
@@ -116,7 +98,7 @@ BOARDS = {
         "mcu_ref": "U1",
         "mcu_type": "ESP32-C6-MINI-1U",
         "fw_headers": [
-            "docs/de/07_pcba_hardware_pinouts.md"
+            "firmware/omm_module/src/omm_module_config.h"
         ]
     },
     "PCBA 10": {
@@ -132,48 +114,78 @@ BOARDS = {
 }
 
 # Datasheet pinout definitions for module packages
-ESP32_S3_WROOM_PINS = {
-    "1": ("GND", "PWR"),
-    "2": ("3V3", "PWR"),
-    "3": ("EN", "CTRL"),
-    "4": ("IO4", "GPIO4"),
-    "5": ("IO5", "GPIO5"),
-    "6": ("IO6", "GPIO6"),
-    "7": ("IO7", "GPIO7"),
-    "8": ("IO15", "GPIO15"),
-    "9": ("IO16", "GPIO16"),
-    "10": ("IO17", "GPIO17"),
-    "11": ("IO18", "GPIO18"),
-    "12": ("IO8", "GPIO8"),
-    "13": ("IO19", "GPIO19_USB_DM"),
-    "14": ("IO20", "GPIO20_USB_DP"),
-    "15": ("IO3", "GPIO3"),
-    "16": ("IO46", "GPIO46_STRAP"),
-    "17": ("IO9", "GPIO9"),
-    "18": ("IO10", "GPIO10"),
-    "19": ("IO11", "GPIO11"),
-    "20": ("IO12", "GPIO12"),
-    "21": ("IO13", "GPIO13"),
-    "22": ("IO14", "GPIO14"),
-    "23": ("IO21", "GPIO21"),
-    "24": ("IO47", "GPIO47"),
-    "25": ("IO48", "GPIO48"),
-    "26": ("IO45", "GPIO45_STRAP_VDD_SPI"),
-    "27": ("IO0", "GPIO0_STRAP_BOOT"),
-    "28": ("IO35", "GPIO35"),
-    "29": ("IO36", "GPIO36"),
-    "30": ("IO37", "GPIO37"),
-    "31": ("IO38", "GPIO38"),
-    "32": ("IO39", "GPIO39"),
-    "33": ("IO40", "GPIO40"),
-    "34": ("IO41", "GPIO41"),
-    "35": ("IO42", "GPIO42"),
-    "36": ("IO2", "GPIO2"),
-    "37": ("IO1", "GPIO1"),
-    "38": ("IO44", "GPIO44_U0RXD"),
-    "39": ("IO43", "GPIO43_U0TXD"),
-    "40": ("GND", "PWR"),
-    "41": ("GND", "PWR")
+# ESP32-S31-WROOM-1U per Espressif Datasheet Table 3-2: Pin Definitions (64-Pad Module)
+ESP32_S31_WROOM_PINS = {
+    "1": ("GND", None),
+    "2": ("3V3", None),
+    "3": ("EN", None),
+    "4": ("GPIO2", 2),
+    "5": ("GPIO3", 3),
+    "6": ("GPIO4", 4),
+    "7": ("GPIO5", 5),
+    "8": ("GPIO0", 0),
+    "9": ("GPIO1", 1),
+    "10": ("GPIO6", 6),
+    "11": ("GPIO7", 7),
+    "12": ("GPIO35", 35),
+    "13": ("GPIO33", 33),
+    "14": ("GPIO34", 34),
+    "15": ("GPIO20", 20),
+    "16": ("GPIO21", 21),
+    "17": ("GPIO22", 22),
+    "18": ("GPIO23", 23),
+    "19": ("GPIO24", 24),
+    "20": ("GPIO25", 25),
+    "21": ("GPIO36", 36),
+    "22": ("GPIO37", 37),
+    "23": ("GPIO38", 38),
+    "24": ("GPIO39", 39),
+    "25": ("GPIO40", 40),
+    "26": ("GPIO60_VDD_SPI", 60),
+    "27": ("GPIO61_BOOT", 61),
+    "28": ("GPIO42", 42),
+    "29": ("GPIO43", 43),
+    "30": ("GPIO44", 44),
+    "31": ("GPIO45", 45),
+    "32": ("GPIO46", 46),
+    "33": ("GPIO47", 47),
+    "34": ("GPIO54", 54),
+    "35": ("GPIO55", 55),
+    "36": ("GPIO59", 59),
+    "37": ("GPIO58", 58),
+    "38": ("GPIO56", 56),
+    "39": ("GPIO57", 57),
+    "40": ("GND", None),
+    "41": ("GND", None),
+    "42": ("GND", None),
+    "43": ("GND", None),
+    "44": ("GND", None),
+    "45": ("GND", None),
+    "46": ("GND", None),
+    "47": ("GND", None),
+    "48": ("GND", None),
+    "49": ("GND", None),
+    "54": ("HS_USB_DM", None),
+    "55": ("HS_USB_DP", None),
+    "63": ("BLE_RF_2G4", None),
+    "64": ("GND", None),
+}
+
+# Ground-truth Sub-Chip Manufacturer Specifications
+FSC_BT802_EXPECTED_PINS = 36  # Feasycom FSC-BT802 V1.4 (CSR8670) has 36 pins
+FSC_BT802_PIN_RULES = {
+    "1": ("1.8V_OUT", "GND_PROHIBITED"), # Internal 1.8V LDO output! Must NEVER be shorted to GND!
+    "6": ("USB_DP", "VCC_PROHIBITED"),   # USB Data Positive must not be tied to VCC_3V3!
+    "8": ("GND", "GND_REQUIRED"),
+    "9": ("VBAT_IN", "VCC_REQUIRED"),    # Main battery / 3.3V supply must be connected!
+    "19": ("SPI_PCM_SEL", "NOT_ANT"),    # Pin 19 is SPI/PCM selection, NOT RF antenna!
+    "26": ("RF_ANT", "RF_REQUIRED"),     # Pin 26 is the 50 Ohm RF Antenna pin!
+}
+
+BQ51050B_EXPECTED_PINS = 20  # TI BQ51050B QFN-20
+BQ51050B_PIN_RULES = {
+    "8": ("AD-EN", "GND_PROHIBITED"),    # Push-pull output! MUST be left open if wired charging unused!
+    "10": ("TERM", "WARNING_GND"),       # Connecting to GND disables standard charge termination!
 }
 
 ESP32_C6_MINI_PINS = {
@@ -203,10 +215,16 @@ ESP32_C6_MINI_PINS = {
     "24": ("IO18", "GPIO18"),
     "25": ("IO19", "GPIO19"),
     "26": ("IO20", "GPIO20"),
-    "27": ("IO21", "GPIO21")
+    "27": ("IO21", "GPIO21"),
+    "28": ("IO22", "GPIO22"),
+    "29": ("IO23", "GPIO23"),
+    "30": ("IO17", "GPIO17"),
+    "31": ("IO16", "GPIO16")
 }
 
 KICAD_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+
+SSOT_PINOUTS_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "pcba_pinouts.json")
 
 def run_drc(pcb_path):
     json_path = "/tmp/audit_drc.json"
@@ -421,7 +439,8 @@ def audit_board(board_id, cfg):
         print(f"    - Pad 54 (HS USB D- / PHY):    Net = '{pad54_net}' -> " + ("✅ USB D-" if "DM" in pad54_net or "D_N" in pad54_net else f"⚠️  Mismatch: Net '{pad54_net}' on USB D- hardware pin!"))
         print(f"    - Pad 55 (HS USB D+ / PHY):    Net = '{pad55_net}' -> " + ("✅ USB D+" if "DP" in pad55_net or "D_P" in pad55_net else f"⚠️  Mismatch: Net '{pad55_net}' on USB D+ hardware pin!"))
         if pad63_net:
-            print(f"    - Pad 63 (BLE RF 2.4G):        Net = '{pad63_net}' -> ✅ Connected to ANT3")
+            ant_target = "ANT3" if "BLE" in pad63_net else "ANT4"
+            print(f"    - Pad 63 (RF 2.4G):            Net = '{pad63_net}' -> ✅ Connected to {ant_target}")
 
     elif "ESP32-S3" in cfg["mcu_type"]:
         pad27_net = mcu_pads.get("27", "")
@@ -522,7 +541,7 @@ def audit_board(board_id, cfg):
 
     # 7. Single Source of Truth (SSOT) Pinout Matrix Cross-Audit
     ssot_key = board_id.replace(" ", "_")
-    ssot_path = os.path.join(os.path.dirname(__file__), "..", "data", "pcba_pinouts.json")
+    ssot_path = SSOT_PINOUTS_PATH
     if os.path.exists(ssot_path):
         with open(ssot_path) as f:
             ssot_data = json.load(f)
@@ -546,10 +565,22 @@ def audit_board(board_id, cfg):
                     else:
                         pcb_err += 1
                         print(f"    ❌ PCB Net Mismatch: Pad {pad_num} expected '{exp_net}', got '{actual_net}'")
+            # Reverse Check: Any active net connected to an MCU pad on PCB that is missing from SSOT?
+            ssot_pad_nums = {str(p["pad"]) for p in pins}
+            power_and_gnd = {"", "GND", "GND_PWR", "GND_SIGNAL", "VCC_3V3", "+3.3V", "VCC_5V", "+5V", "VCC_12V", "+12V", "VIN_60W"}
+            unmapped_pcb_pads = []
+            for pad_num, act_net in mcu_pads.items():
+                if act_net not in power_and_gnd and not act_net.startswith("Net-("):
+                    if pad_num not in ssot_pad_nums:
+                        unmapped_pcb_pads.append((pad_num, act_net))
+                        pcb_err += 1
+                        print(f"    ❌ Undocumented PCB Pad: MCU Pad {pad_num} is connected to net '{act_net}', but is missing from SSOT pinouts!")
+            
             if pcb_err == 0:
-                print(f"    ✅ PCB Pads: All {pcb_ok} mapped nets match SSOT exactly.")
+                print(f"    ✅ PCB Pads: All {pcb_ok} mapped nets match SSOT exactly (100% bidirectional parity).")
             else:
-                print(f"    ⚠️  PCB Pads: {pcb_err} mismatch(es) against SSOT (Review required).")
+                print(f"    ❌ PCB Pads: {pcb_err} mismatch(es) against SSOT!")
+                errors += pcb_err
                 
             hdr_file = b_ssot.get("header_file")
             if hdr_file and os.path.exists(hdr_file):
@@ -560,19 +591,103 @@ def audit_board(board_id, cfg):
                 for pin in pins:
                     fw_def = pin.get("fw_define")
                     exp_gpio = pin.get("gpio")
+                    pad_num = str(pin["pad"])
                     if fw_def and exp_gpio is not None:
                         m = re.search(rf'#define\s+{fw_def}\s+(?:GPIO_NUM_)?(\d+)', hdr_text)
                         if m:
                             act_gpio = int(m.group(1))
                             if act_gpio == exp_gpio:
-                                fw_ok += 1
+                                # Also check against true manufacturer silicon GPIO table
+                                if "ESP32-S31" in cfg["mcu_type"] and pad_num in ESP32_S31_WROOM_PINS:
+                                    true_gpio = ESP32_S31_WROOM_PINS[pad_num][1]
+                                    if true_gpio is not None and act_gpio != true_gpio:
+                                        fw_err += 1
+                                        print(f"    ❌ CRITICAL DATASHEET GPIO MISMATCH: Pad {pad_num} ({pin.get('net')}) is manufacturer GPIO {true_gpio} (Espressif Table 3-2), but firmware defines GPIO {act_gpio}!")
+                                    else:
+                                        fw_ok += 1
+                                else:
+                                    fw_ok += 1
                             else:
                                 fw_err += 1
                                 print(f"    ❌ Firmware Header Mismatch: {fw_def} in {hdr_file} defined as GPIO {act_gpio}, expected GPIO {exp_gpio}")
+                        else:
+                            fw_err += 1
+                            print(f"    ❌ CRITICAL MISSING DEFINE: {fw_def} required for Pad {pad_num} (GPIO {exp_gpio}) not found in {hdr_file}!")
                 if fw_err == 0:
-                    print(f"    ✅ Firmware Header ({hdr_file}): All {fw_ok} GPIO defines match SSOT.")
+                    print(f"    ✅ Firmware Header ({hdr_file}): All {fw_ok} GPIO defines match SSOT & Datasheet.")
                 else:
-                    print(f"    ⚠️  Firmware Header: {fw_err} GPIO mismatch(es) against SSOT!")
+                    print(f"    ❌ Firmware Header: {fw_err} GPIO mismatch(es) / missing define(s)!")
+                    errors += fw_err
+
+    # 8. Sub-Chips Ground-Truth & Manufacturer Rules Audit
+    sub_chips = b_ssot.get("sub_chips", {}) if b_ssot else {}
+    if sub_chips:
+        print(f"\n[8] Sub-Chips & Manufacturer Ground Truth Rules Audit:")
+        for sc_ref, sc_cfg in sub_chips.items():
+            sc_fp = board.FindFootprintByReference(sc_ref)
+            if not sc_fp:
+                print(f"    ❌ Subchip Footprint {sc_ref} ({sc_cfg.get('name')}) NOT FOUND on PCB!")
+                errors += 1
+                continue
+            sc_pads = list(sc_fp.Pads())
+            pad_count = len(sc_pads)
+            fp_val = sc_fp.GetValue().upper()
+            fp_id = sc_fp.GetFPIDAsString().upper()
+            sc_key = sc_cfg.get("chip_key", "").upper()
+            print(f"    Subchip {sc_ref}: {sc_cfg.get('name')} | Footprint: {sc_fp.GetFPIDAsString()} | Pads: {pad_count}")
+            
+            # Check FSC-BT802
+            if "FSC-BT802" in sc_key or "FSC-BT802" in fp_val or "FSC-BT802" in fp_id:
+                if pad_count != FSC_BT802_EXPECTED_PINS:
+                    print(f"    ❌ CRITICAL FOOTPRINT PIN COUNT ERROR: {sc_ref} has {pad_count} pads on PCB, but Feasycom FSC-BT802 V1.4 requires {FSC_BT802_EXPECTED_PINS} pins!")
+                    errors += 1
+                for p in sc_pads:
+                    p_num = str(p.GetNumber())
+                    net_name = p.GetNetname()
+                    if p_num in FSC_BT802_PIN_RULES:
+                        rule_name, rule_type = FSC_BT802_PIN_RULES[p_num]
+                        if rule_type == "GND_PROHIBITED" and ("GND" in net_name or net_name == "0"):
+                            print(f"    ❌ DANGEROUS PINOUT: {sc_ref}.{p_num} ({rule_name}) is shorted to GND '{net_name}'!")
+                            errors += 1
+                        elif rule_type == "VCC_PROHIBITED" and ("VCC" in net_name or "3V3" in net_name):
+                            print(f"    ❌ DANGEROUS PINOUT: {sc_ref}.{p_num} ({rule_name}) is tied to VCC rail '{net_name}'!")
+                            errors += 1
+                        elif rule_type == "VCC_REQUIRED" and (not net_name or "GND" in net_name):
+                            print(f"    ❌ UNPOWERED CHIP: {sc_ref}.{p_num} ({rule_name}) has no power connected (net: '{net_name}')!")
+                            errors += 1
+                        elif rule_type == "NOT_ANT" and "ANT" in net_name:
+                            print(f"    ❌ WRONG RF PIN: {sc_ref}.{p_num} ({rule_name}) is connected to antenna net '{net_name}' instead of Pin 26!")
+                            errors += 1
+
+            # Check BQ51050B
+            if "BQ51050" in sc_key or "BQ51050" in fp_val or "BQ51050" in fp_id:
+                for p in sc_pads:
+                    p_num = str(p.GetNumber())
+                    net_name = p.GetNetname()
+                    if p_num in BQ51050B_PIN_RULES:
+                        rule_name, rule_type = BQ51050B_PIN_RULES[p_num]
+                        if rule_type == "GND_PROHIBITED" and ("GND" in net_name or net_name == "0"):
+                            print(f"    ❌ DANGEROUS PINOUT: {sc_ref}.{p_num} ({rule_name}) is shorted to GND '{net_name}'! Push-pull output must be left OPEN if unused!")
+                            errors += 1
+
+    # 9. Connectors Net Parity Audit
+    connectors = b_ssot.get("connectors", {}) if b_ssot else {}
+    if connectors:
+        print(f"\n[9] External Connectors Parity Audit:")
+        for conn_ref, conn_cfg in connectors.items():
+            conn_fp = board.FindFootprintByReference(conn_ref)
+            if not conn_fp:
+                print(f"    ❌ Connector Footprint {conn_ref} ({conn_cfg.get('name')}) NOT FOUND on PCB!")
+                errors += 1
+                continue
+            conn_pads = {p.GetNumber(): p.GetNetname() for p in conn_fp.Pads()}
+            for c_pin in conn_cfg.get("pins", []):
+                p_num = str(c_pin["pin"])
+                exp_cnet = c_pin.get("net")
+                act_cnet = conn_pads.get(p_num, "")
+                if exp_cnet and exp_cnet != "NC" and exp_cnet != act_cnet:
+                    print(f"    ❌ Connector Net Mismatch: {conn_ref}.{p_num} expected '{exp_cnet}', got '{act_cnet}'")
+                    errors += 1
 
     return errors
 

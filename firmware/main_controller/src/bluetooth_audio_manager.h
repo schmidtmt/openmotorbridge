@@ -22,9 +22,9 @@ extern "C" {
 #include "usb_backbone_types.h"
 
 #define QCC3086_UART_NUM        QCC3086_UART_PORT
-#define QCC3086_PIN_TX          PIN_MAIN_BT_UART_TX  // U2 Pad 11 -> QCC3086 Pin 9 (GPIO 3)
-#define QCC3086_PIN_RX          PIN_MAIN_BT_UART_RX  // U2 Pad 10 -> QCC3086 Pin 10 (GPIO 2)
-#define QCC3086_PIN_EN          PIN_MAIN_BT_EN       // U2 Pad 9  -> QCC3086 Pin 11 (GPIO 1)
+#define QCC3086_PIN_TX          PIN_MAIN_BT_UART_TX  // U2 Pad 11 -> U9 Pin 9  (GPIO 7)
+#define QCC3086_PIN_RX          PIN_MAIN_BT_UART_RX  // U2 Pad 10 -> U9 Pin 10 (GPIO 6)
+#define QCC3086_PIN_EN          PIN_MAIN_BT_EN       // U2 Pad 9  -> U9 Pin 11 (GPIO 1)
 
 // Backward compatibility defines
 #define QCC3084_UART_NUM        QCC3086_UART_NUM
@@ -177,6 +177,46 @@ void bt_audio_update(uint32_t delta_ms);
  */
 void task_qcc3086_hub(void *pvParameters);
 #define task_qcc3084_hub task_qcc3086_hub
+
+// =============================================================================
+// Phone 1 Cryptographic Identity & CTKD Link-Key Bridge (Cardo & Sena BLE GATT)
+// =============================================================================
+typedef struct {
+    uint8_t mac[6];         // Intercom BD_ADDR
+    uint8_t link_key[16];   // Raw 128-bit Link Key (LK) from QCC3086 UART
+    uint8_t ble_ltk[16];    // Derived BLE LTK = h6(LK, "tmp1")
+    bool    valid;          // True if valid keys are present
+} PodBondingSecrets_t;
+
+/**
+ * @brief Derive BLE Long Term Key from Classic Link Key using Bluetooth CTKD h6()
+ * @param link_key 16-byte raw Link Key (LK)
+ * @param out_ble_ltk Output buffer for 16-byte BLE LTK
+ */
+void bt_audio_derive_ctkd_ltk(const uint8_t *link_key, uint8_t *out_ble_ltk);
+
+/**
+ * @brief Set or update raw Link Key for a Koffer-Pod (from QCC3086 UART or CAN/USB)
+ * @param pod_id 1 = Left Pod, 2 = Right Pod
+ * @param mac 6-byte Intercom BD_ADDR
+ * @param link_key 16-byte raw Classic Link Key
+ */
+void bt_audio_set_pod_link_key(uint8_t pod_id, const uint8_t *mac, const uint8_t *link_key);
+
+/**
+ * @brief Retrieve Phone 1 bonding credentials for a Koffer-Pod to authenticate via BLE
+ * @param pod_id 1 = Left Pod, 2 = Right Pod
+ * @param out_secrets Destination buffer
+ * @return true if valid Phone 1 credentials exist
+ */
+bool bt_audio_get_pod_secrets(uint8_t pod_id, PodBondingSecrets_t *out_secrets);
+
+/**
+ * @brief Inject derived CTKD Phone 1 BLE LTK into NimBLE Security Store for Cardo/Sena GATT authentication
+ * @param pod_id 1 = Left Pod, 2 = Right Pod
+ * @return ESP_OK on success
+ */
+esp_err_t bt_audio_inject_ble_bonding_key(uint8_t pod_id);
 
 #ifdef __cplusplus
 }

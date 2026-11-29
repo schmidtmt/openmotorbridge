@@ -38,7 +38,7 @@ esp_err_t gnss_omm_bridge_init(void) {
     return ESP_OK;
 }
 
-void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float speed, float heading, uint8_t sats, bool fix) {
+void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float speed, float heading, uint8_t sats, bool fix, uint32_t utc_epoch, uint16_t utc_ms, float pressure_hpa, float temp_c) {
     uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
     s_last_pod3_rx_ms = now_ms;
     s_pod3_connected = fix;
@@ -51,10 +51,14 @@ void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float 
     s_latest_gnss.satellites_visible = sats;
     s_latest_gnss.has_3d_fix = fix;
 
-    time_t now_sec = time(NULL);
+    time_t now_sec = (utc_epoch > 1700000000) ? (time_t)utc_epoch : time(NULL);
     struct tm timeinfo;
     gmtime_r(&now_sec, &timeinfo);
-    strftime(s_latest_gnss.utc_time, sizeof(s_latest_gnss.utc_time), "%Y-%m-%dT%H:%M:%SZ", &timeinfo);
+    strftime(s_latest_gnss.utc_time, sizeof(s_latest_gnss.utc_time), "%Y-%m-%dT%H:%M:%S", &timeinfo);
+    size_t time_len = strlen(s_latest_gnss.utc_time);
+    if (time_len < sizeof(s_latest_gnss.utc_time) - 6) {
+        snprintf(s_latest_gnss.utc_time + time_len, sizeof(s_latest_gnss.utc_time) - time_len, ".%03uZ", utc_ms % 1000);
+    }
 
     if (fix) {
         // SDIO Blackbox GPX Track Logging
@@ -63,8 +67,8 @@ void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float 
         // Feed GNSS context to Astronomical Solar/Tunnel Dimmer
         radar_update_gnss_context((float)lat, (float)lon, (uint32_t)now_sec, true);
 
-        // Feed GNSS altitude and speed to Autarkic Barometric Weather Trend
-        baro_weather_update(1013.25f, alt, 20.0f, speed);
+        // Feed GNSS altitude, speed, real barometric pressure and ambient temp to Autarkic Barometric Weather Trend
+        baro_weather_update(pressure_hpa, alt, temp_c, speed);
     }
 }
 

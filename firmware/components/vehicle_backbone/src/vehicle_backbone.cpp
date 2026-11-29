@@ -269,6 +269,18 @@ void UsbVehicleBackbone::process_received_frame(const uint8_t *frame_data, size_
             }
             break;
 
+        case USB_PKT_TIME_SYNC:
+            if (payload_len >= sizeof(UsbTimeSyncPkt) && m_time_sync_cb) {
+                m_time_sync_cb(*(const UsbTimeSyncPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
+        case USB_PKT_CAN_TELEMETRY:
+            if (payload_len >= sizeof(UsbCanTelemetryPkt) && m_can_telem_cb) {
+                m_can_telem_cb(*(const UsbCanTelemetryPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
         case USB_PKT_COCKPIT_HUD_STATE:
             if (payload_len >= sizeof(UsbCockpitHudStatePkt) && m_hud_cb) {
                 m_hud_cb(*(const UsbCockpitHudStatePkt *)payload);
@@ -372,6 +384,48 @@ void UsbVehicleBackbone::process_received_frame(const uint8_t *frame_data, size_
             }
             break;
 
+        case USB_PKT_CLOUD_UPLINK_STATUS:
+            if (payload_len >= sizeof(UsbCloudUplinkStatusPkt) && m_cloud_uplink_cb) {
+                m_cloud_uplink_cb(*(const UsbCloudUplinkStatusPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
+        case USB_PKT_GPX_TRANSFER_START:
+            if (payload_len >= sizeof(UsbGpxTransferStartPkt) && m_gpx_start_cb) {
+                m_gpx_start_cb(*(const UsbGpxTransferStartPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
+        case USB_PKT_GPX_DATA_CHUNK:
+            if (payload_len >= sizeof(UsbGpxDataChunkPkt) && m_gpx_chunk_cb) {
+                m_gpx_chunk_cb(*(const UsbGpxDataChunkPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
+        case USB_PKT_GPX_TRANSFER_END:
+            if (payload_len >= sizeof(UsbGpxTransferEndPkt) && m_gpx_end_cb) {
+                m_gpx_end_cb(*(const UsbGpxTransferEndPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
+        case USB_PKT_GPX_TRACK_RESULT:
+            if (payload_len >= sizeof(UsbGpxTrackResultPkt) && m_gpx_result_cb) {
+                m_gpx_result_cb(*(const UsbGpxTrackResultPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
+        case USB_PKT_POD_BONDING_KEY:
+            if (payload_len >= sizeof(UsbPodBondingKeyPkt) && m_pod_bonding_key_cb) {
+                m_pod_bonding_key_cb(*(const UsbPodBondingKeyPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
+        case USB_CMD_POD_AUDIO_ROUTING:
+            if (payload_len >= sizeof(UsbPodAudioRoutingCmdPkt) && m_pod_audio_routing_cb) {
+                m_pod_audio_routing_cb(*(const UsbPodAudioRoutingCmdPkt *)payload, (UsbNodeType)hdr->source_node);
+            }
+            break;
+
         default:
             break;
     }
@@ -406,6 +460,10 @@ esp_err_t UsbVehicleBackbone::send_packet(UsbNodeType target, UsbBackbonePktType
     frame[sizeof(UsbBackboneHeader) + len + 1] = (uint8_t)((crc >> 8) & 0xFF);
 
     m_tx_count++;
+
+    if (m_physical_tx_handler) {
+        return m_physical_tx_handler(frame, sizeof(UsbBackboneHeader) + len + 2);
+    }
     return ESP_OK;
 }
 
@@ -432,6 +490,14 @@ esp_err_t UsbVehicleBackbone::send_ptt_event(UsbHandlebarButton button, UsbPttEv
 
 esp_err_t UsbVehicleBackbone::send_front_telemetry(const UsbFrontTelemetryPkt &telem) {
     return send_packet(USB_NODE_CENTRAL_BOX, USB_PKT_FRONT_TELEMETRY, &telem, sizeof(telem));
+}
+
+esp_err_t UsbVehicleBackbone::send_time_sync(const UsbTimeSyncPkt &sync_pkt) {
+    return send_packet(USB_NODE_BROADCAST, USB_PKT_TIME_SYNC, &sync_pkt, sizeof(sync_pkt));
+}
+
+esp_err_t UsbVehicleBackbone::send_can_telemetry(const UsbCanTelemetryPkt &can_pkt) {
+    return send_packet(USB_NODE_BROADCAST, USB_PKT_CAN_TELEMETRY, &can_pkt, sizeof(can_pkt));
 }
 
 esp_err_t UsbVehicleBackbone::send_cockpit_hud_state(const UsbCockpitHudStatePkt &hud) {
@@ -552,6 +618,34 @@ esp_err_t UsbVehicleBackbone::send_cam_trigger(const UsbCamTriggerPkt &trig) {
 
 esp_err_t UsbVehicleBackbone::send_cam_status(const UsbCamStatusFeedPkt &status) {
     return send_packet(USB_NODE_FRONT_NODE, USB_PKT_CAM_STATUS, &status, sizeof(status));
+}
+
+esp_err_t UsbVehicleBackbone::send_cloud_uplink_status(UsbNodeType target_node, const UsbCloudUplinkStatusPkt &status_pkt) {
+    return send_packet(target_node, USB_PKT_CLOUD_UPLINK_STATUS, &status_pkt, sizeof(status_pkt));
+}
+
+esp_err_t UsbVehicleBackbone::send_gpx_transfer_start(UsbNodeType target_node, const UsbGpxTransferStartPkt &start_pkt) {
+    return send_packet(target_node, USB_PKT_GPX_TRANSFER_START, &start_pkt, sizeof(start_pkt));
+}
+
+esp_err_t UsbVehicleBackbone::send_gpx_data_chunk(UsbNodeType target_node, const UsbGpxDataChunkPkt &chunk_pkt) {
+    return send_packet(target_node, USB_PKT_GPX_DATA_CHUNK, &chunk_pkt, sizeof(chunk_pkt));
+}
+
+esp_err_t UsbVehicleBackbone::send_gpx_transfer_end(UsbNodeType target_node, const UsbGpxTransferEndPkt &end_pkt) {
+    return send_packet(target_node, USB_PKT_GPX_TRANSFER_END, &end_pkt, sizeof(end_pkt));
+}
+
+esp_err_t UsbVehicleBackbone::send_gpx_track_result(UsbNodeType target_node, const UsbGpxTrackResultPkt &result_pkt) {
+    return send_packet(target_node, USB_PKT_GPX_TRACK_RESULT, &result_pkt, sizeof(result_pkt));
+}
+
+esp_err_t UsbVehicleBackbone::send_pod_bonding_key(const UsbPodBondingKeyPkt &pkt) {
+    return send_packet(USB_NODE_CENTRAL_BOX, USB_PKT_POD_BONDING_KEY, &pkt, sizeof(pkt));
+}
+
+esp_err_t UsbVehicleBackbone::send_pod_audio_routing(const UsbPodAudioRoutingCmdPkt &cmd) {
+    return send_packet(USB_NODE_REAR_RADAR, USB_CMD_POD_AUDIO_ROUTING, &cmd, sizeof(cmd));
 }
 
 bool UsbVehicleBackbone::is_peer_online(UsbNodeType node) const {

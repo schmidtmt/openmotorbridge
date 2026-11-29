@@ -31,9 +31,10 @@ esp_err_t gnss_omm_bridge_init(void);
 GnssData_t gnss_bridge_get_latest_data(void);
 
 /**
- * @brief Aktualisiert die GNSS-Daten direkt aus dem UWB Front-Node Telemetrie-Stream
+ * @brief Aktualisiert die GNSS-Daten direkt aus dem UWB Front-Node Telemetrie-Stream inkl. atomarem UTC Timefix
+ *        sowie realer barometrischer Sensor-Druck und Umgebungstemperatur für Wettertrend / Sturmwarnung.
  */
-void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float speed, float heading, uint8_t sats, bool fix);
+void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float speed, float heading, uint8_t sats, bool fix, uint32_t utc_epoch = 0, uint16_t utc_ms = 0, float pressure_hpa = 1013.25f, float temp_c = 20.0f);
 
 /**
  * @brief Prüft, ob ein aktiver GNSS-Fix vorliegt (via UWB Front-Node)

@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <time.h>
+#include <sys/time.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_system.h"
@@ -14,7 +16,7 @@
 #include "audio_dsp_pipeline.h"
 #include "ble_service_server.h"
 #include "sdio_ring_buffer.h"
-#include "webdav_uploader.h"
+#include "gpx_sync_manager.h"
 #include "gnss_omm_bridge.h"
 #include "adr_ekf_filter.h"
 #include "omm_flasher.h"
@@ -107,15 +109,17 @@ static void init_adc(void) {
 }
 
 static float read_voltage_vign(void) {
+    // KL15 Spannungsteiler: R7 = 100k (Top), R8 = 22k (Bot) -> Teilerfaktor (100k + 22k) / 22k = 122/22 = 5.54545
+    const float divider_ratio = (100.0f + 22.0f) / 22.0f; // 5.5455f
     int raw = 0, voltage_mv = 0;
     if (adc1_handle) {
         adc_oneshot_read(adc1_handle, PIN_ADC_VIGN, &raw);
         if (adc1_cali_handle) {
             adc_cali_raw_to_voltage(adc1_cali_handle, raw, &voltage_mv);
-            return (voltage_mv * 11.0f) / 1000.0f;
+            return (voltage_mv * divider_ratio) / 1000.0f;
         }
     }
-    return (raw * 3.3f * 11.0f) / 4095.0f;
+    return (raw * 3.3f * divider_ratio) / 4095.0f;
 }
 
 static float read_voltage_bat(void) {
@@ -199,8 +203,47 @@ static void on_usb_front_telemetry(const UsbFrontTelemetryPkt &telem) {
         double lon = (double)telem.longitude_1e7 / 1e7;
         float alt_m = (float)telem.altitude_mm / 1000.0f;
         adr_ekf_update_gnss(lat, lon, alt_m, 1.2f, true);
-        gnss_bridge_update_from_telemetry(lat, lon, alt_m, speed_kmh, heading, telem.satellites_used, true);
+
+        // Synchronize Central Box RTC to atomic GNSS time if valid
+        if ((telem.status_flags & FRONT_STAT_GNSS_TIME_VALID) && telem.utc_epoch_s > 1700000000) {
+            time_t cur = time(NULL);
+            if (cur < 1700000000 || (telem.utc_epoch_s > (uint32_t)cur ? (telem.utc_epoch_s - (uint32_t)cur) : ((uint32_t)cur - telem.utc_epoch_s)) > 2) {
+                struct timeval tv = {
+                    .tv_sec = (time_t)telem.utc_epoch_s,
+                    .tv_usec = (suseconds_t)(telem.utc_ms * 1000)
+                };
+                settimeofday(&tv, NULL);
+                ESP_LOGI(TAG, "⏰ Central Box system clock synchronized to GNSS atomic time: Epoch=%lu.%03u",
+                         (unsigned long)telem.utc_epoch_s, telem.utc_ms);
+            }
+
+            // Distribute Timefix to all vehicle nodes (Pods, Radar) via USB Backbone (0x14) every 10 seconds or on first lock
+            static uint32_t s_last_time_broadcast_sec = 0;
+            if (telem.utc_epoch_s - s_last_time_broadcast_sec >= 10) {
+                s_last_time_broadcast_sec = telem.utc_epoch_s;
+                UsbTimeSyncPkt sync_pkt = {
+                    .utc_epoch_s = telem.utc_epoch_s,
+                    .utc_ms = telem.utc_ms,
+                    .gnss_fix_type = telem.gnss_fix_type,
+                    .satellites_used = telem.satellites_used,
+                    .master_uptime_ms = (uint32_t)(esp_timer_get_time() / 1000ULL)
+                };
+                UsbVehicleBackbone::instance().send_time_sync(sync_pkt);
+            }
+        }
+
+        float press_hpa = (telem.baro_pressure_pa >= 30000 && telem.baro_pressure_pa <= 125000)
+                          ? ((float)telem.baro_pressure_pa / 100.0f) : 1013.25f;
+        float temp_c = (float)telem.ambient_temp_c_100 / 100.0f;
+
+        gnss_bridge_update_from_telemetry(lat, lon, alt_m, speed_kmh, heading, telem.satellites_used, true, telem.utc_epoch_s, telem.utc_ms, press_hpa, temp_c);
         group_split_update(speed_kmh, lat, lon, heading);
+    } else {
+        // Bei fehlendem 3D-GNSS-Fix (z. B. Tunnel, Tiefgarage) Wettertrend mit letzter bekannter Höhe weiterpflegen
+        float press_hpa = (telem.baro_pressure_pa >= 30000 && telem.baro_pressure_pa <= 125000)
+                          ? ((float)telem.baro_pressure_pa / 100.0f) : 1013.25f;
+        float temp_c = (float)telem.ambient_temp_c_100 / 100.0f;
+        baro_weather_update(press_hpa, gnss_bridge_get_latest_data().altitude, temp_c, speed_kmh);
     }
 }
 
@@ -208,6 +251,13 @@ static void on_usb_generic_packet(UsbBackbonePktType type, const uint8_t *payloa
     if (type == USB_PKT_AUDIO_STREAM_UP && len >= sizeof(UsbAudioStreamUpPkt)) {
         const UsbAudioStreamUpPkt* up_pkt = reinterpret_cast<const UsbAudioStreamUpPkt*>(payload);
         audio_dsp_feed_cartridge_upstream(source, up_pkt);
+    } else if (type == USB_PKT_POD_BONDING_KEY && len >= sizeof(UsbPodBondingKeyPkt)) {
+        const UsbPodBondingKeyPkt* key_pkt = reinterpret_cast<const UsbPodBondingKeyPkt*>(payload);
+        ESP_LOGI(TAG, "🔑 Received USB_PKT_POD_BONDING_KEY from Node 0x%02X for Pod %d (MAC: %02X:%02X:%02X:%02X:%02X:%02X)",
+                 (uint8_t)source, key_pkt->pod_id,
+                 key_pkt->mac[0], key_pkt->mac[1], key_pkt->mac[2],
+                 key_pkt->mac[3], key_pkt->mac[4], key_pkt->mac[5]);
+        bt_audio_set_pod_link_key(key_pkt->pod_id, key_pkt->mac, key_pkt->link_key);
     }
 }
 
@@ -230,6 +280,10 @@ void task_power_supervisor(void *pvParameters) {
             ESP_LOGI(TAG, "Ignition state changed: %s (V_IGN = %.2f V, V_BAT = %.2f V, NTC = %.1f °C)",
                      s_ignition_active ? "ON" : "OFF", s_v_ign, s_v_bat, s_ntc_temp_c);
 
+            // Front-Node Zündungs-Sync über 4-Draht USB 2.0 Backbone (USB_CMD_CONFIG 0x11)
+            uint8_t ign_payload[2] = { 0x01 /* Sub-Cmd: Ignition State */, (uint8_t)(s_ignition_active ? 1 : 0) };
+            UsbVehicleBackbone::instance().send_packet(USB_NODE_FRONT_NODE, USB_CMD_CONFIG, ign_payload, sizeof(ign_payload));
+
             if (s_ignition_active) {
                 ignition_off_timer_sec = 0;
                 set_system_led_state(LED_NORMAL_PULSE_GREEN);
@@ -243,15 +297,11 @@ void task_power_supervisor(void *pvParameters) {
                 set_system_led_state(LED_UPS_BATTERY_YELLOW);
                 group_split_persist_to_nvs();
                 sdio_track_finalize();
-                // Post-Ride Garage Rundown: Starte automatischen Wi-Fi STA Connect & WebDAV Sync
-                webdav_execute_post_ride_garage_sync(15000);
+                // Post-Ride Garage Rundown: Starte synchronen GPX-Push an Front Node (TCU WebDAV Client)
+                gpx_sync_manager_execute_post_ride_sync(25000);
                 find_my_set_dual_beacon(true);
                 power_sequencer_trigger_shutdown();
             }
-
-            // Front-Node Zündungs-Sync über 4-Draht USB 2.0 Backbone (USB_CMD_CONFIG 0x11)
-            uint8_t ign_payload[2] = { 0x01 /* Sub-Cmd: Ignition State */, (uint8_t)(s_ignition_active ? 1 : 0) };
-            UsbVehicleBackbone::instance().send_packet(USB_NODE_FRONT_NODE, USB_CMD_CONFIG, ign_payload, sizeof(ign_payload));
         }
 
         // Update Central BLE Action-Cam Manager (Auto-Record > 10 km/h, Fuel-Stop Filter, Auto Event-Tagging)
@@ -356,7 +406,7 @@ extern "C" void app_main(void) {
     audio_dsp_init();               // U3 ES8388 + Triple QCC3086 TDM/I2S DSP Pipeline
     adr_ekf_init();                 // U5 Bosch BMI270 6-Axis IMU + GNSS Sensor Fusion
     sdio_storage_init();            // J2 4-Bit SDIO MicroSD Blackbox
-    webdav_uploader_init();
+    gpx_sync_manager_init();
     gnss_omm_bridge_init();
     pairing_roaming_mgr_init();
     group_split_rescue_engine_init();
@@ -373,6 +423,10 @@ extern "C" void app_main(void) {
     UsbVehicleBackbone::instance().set_ptt_callback(on_usb_ptt_event);
     UsbVehicleBackbone::instance().set_telemetry_callback(on_usb_front_telemetry);
     UsbVehicleBackbone::instance().set_generic_packet_callback(on_usb_generic_packet);
+    UsbVehicleBackbone::instance().set_pod_bonding_key_callback([](const UsbPodBondingKeyPkt &key_pkt, UsbNodeType source) {
+        ESP_LOGI(TAG, "🔑 Direct Callback: UsbPodBondingKeyPkt from Node 0x%02X for Pod %d", (uint8_t)source, key_pkt.pod_id);
+        bt_audio_set_pod_link_key(key_pkt.pod_id, key_pkt.mac, key_pkt.link_key);
+    });
     UsbVehicleBackbone::instance().set_sd_block_req_callback([](const UsbSdBlockReqPkt &req, UsbNodeType source) {
         sdio_serve_sector_request(&req, (uint8_t)source);
     });

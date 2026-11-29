@@ -17,7 +17,7 @@ idf_component_register(
         app_update
         mbedtls
         bt
-        uwb_backbone
+        vehicle_backbone
     WHOLE_ARCHIVE
 )
 

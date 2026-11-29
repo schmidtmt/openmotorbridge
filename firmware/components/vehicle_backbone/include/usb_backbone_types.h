@@ -82,7 +82,14 @@ enum UsbBackbonePktType : uint8_t {
     USB_CMD_CONFIG              = 0x11,  // Zentralbox -> Satelliten: Zündungs-Sync, Aux-Light (Q2) & Sleep-State
     USB_PKT_PAIRING_REQUEST     = 0x12,  // Pairing-Ablauf nach SW1 Tasterdruck (60s Fenster)
     USB_PKT_PAIRING_CONFIRM     = 0x13,  // AES-128 Session-Key Austausch & NVS Speicherung
+    USB_PKT_TIME_SYNC           = 0x14,  // Zentralbox -> Broadcast: GNSS UTC Epoch Timefix Synchronisation
     USB_PKT_WIFI_UPLOAD_TRIGGER = 0x17,  // Zentralbox -> Front-Node: Automatischer Wi-Fi Sync / WebDAV Upload bei Zündung AUS
+    USB_PKT_CLOUD_UPLINK_STATUS = 0x18,  // Front-Node -> Zentralbox: Status des Cloud-Uplinks (0 = OFFLINE, 1 = READY)
+    USB_PKT_GPX_TRANSFER_START  = 0x19,  // Zentralbox -> Front-Node: Start eines GPX-Track-Transfers (ID, Name, Größe)
+    USB_PKT_GPX_DATA_CHUNK      = 0x1A,  // Zentralbox -> Front-Node: GPX Daten-Chunk (512B segmentiert)
+    USB_PKT_GPX_TRANSFER_END    = 0x1B,  // Zentralbox -> Front-Node: Ende des GPX-Transfers (CRC32)
+    USB_PKT_GPX_TRACK_RESULT    = 0x1C,  // Front-Node -> Zentralbox: Ergebnis pro Track (0 = OK/HTTP 201, 1 = ERROR)
+    USB_PKT_PHONE_HOTSPOT_ANNOUNCE = 0x1D, // Smartphone -> Front-Node: Dynamische Hotspot-Credentials & Mobilfunkstatus via Bluetooth
 
     // --- Monocoque-Pod & Smart-Interface-Protokoll (Pod 1 & Pod 2, PCBA 03) ---
     USB_DESC_POD_ANNOUNCE       = 0x20,  // Handshake: Hardware-Klasse (Sena/Cardo/OMM), OMM_DETECT, UID, VCC
@@ -100,6 +107,8 @@ enum UsbBackbonePktType : uint8_t {
     USB_PKT_RADAR_TARGETS       = 0x30,  // 20 Hz voroptimierte Zielliste (TTC, Distanz, Azimut) + URGENT-Flag
     USB_PKT_RADAR_LED_CMD       = 0x31,  // Zentralbox -> Radar-C5: 36x WS2812B Matrix Makro-Befehl
     USB_PKT_V2X_CITS_EVENT      = 0x32,  // Radar-C5 -> Zentralbox: 5.9 GHz 802.11p OCB C-ITS Paket (SPATEM/DENM/CAM)
+    USB_PKT_POD_BONDING_KEY     = 0x33,  // Radar-C5 -> Zentralbox: 128-Bit Link Key & abgeleiteter BLE LTK für Pod 1/2
+    USB_CMD_POD_AUDIO_ROUTING   = 0x34,  // Zentralbox -> Radar-C5: QCC3086 Power/Sleep (Hi-Fi Wireless vs Zero-Delay Wired)
 
     // --- Remote SD-Card Zugriff & Asset-Transfer (COMM_05 / COMM_06) ---
     USB_PKT_SD_BLOCK_REQ        = 0x40,  // Front-Node -> Zentralbox: Sektor-/Asset-Anforderung
@@ -241,6 +250,7 @@ typedef UsbPttEventPkt UwbPttEventPkt;
 #define FRONT_STAT_E22_WIFI6E_OK     (1 << 5) // U9 ESP32-E22 SDIO 3.0 Wi-Fi 6E Bridge OK
 #define FRONT_STAT_DUAL_OLED_OK      (1 << 6) // J_DISP_L & J_DISP_R Cockpit Displays OK
 #define FRONT_STAT_AUX_LIGHT_ON      (1 << 7) // Q2 TPS1H100 Aux Light Active
+#define FRONT_STAT_GNSS_TIME_VALID   (1 << 8) // SAM-M10Q UTC Time & Date fully resolved
 
 // Backward compatibility defines
 #define FRONT_STAT_CP2AA_PWR_ACTIVE  FRONT_STAT_QI_CHARGING_ACTIVE
@@ -259,9 +269,23 @@ typedef struct __attribute__((packed)) {
     uint32_t ambient_lux;     // TI OPT3001 Ambient Light (0..83000 Lux)
     uint32_t baro_pressure_pa; // Bosch BMP390 Barometric Pressure in Pa (30000..125000 Pa)
     uint16_t status_flags;    // FRONT_STAT_* bitmask
+    uint32_t utc_epoch_s;     // UTC Unix Epoch Time in seconds from GNSS fix
+    uint16_t utc_ms;          // Sub-second millisecond fraction (0..999)
 } UsbFrontTelemetryPkt;
 
 typedef UsbFrontTelemetryPkt UwbFrontTelemetryPkt;
+
+// -----------------------------------------------------------------------------
+// 3a. Universal GNSS UTC Timefix Synchronisation (Opcode 0x14, COMM_70)
+// Distributed by Central Box to ALL nodes (Pods, Radar, Front Node)
+// -----------------------------------------------------------------------------
+typedef struct __attribute__((packed)) {
+    uint32_t utc_epoch_s;     // UTC Unix Epoch Time in seconds
+    uint16_t utc_ms;          // Sub-second millisecond fraction (0..999)
+    uint8_t  gnss_fix_type;   // 0=No fix, 2=2D, 3=3D, 4=GNSS+ADR
+    uint8_t  satellites_used; // Satellites in PVT solution
+    uint32_t master_uptime_ms;// Central Box uptime at broadcast
+} UsbTimeSyncPkt;
 
 // -----------------------------------------------------------------------------
 // 3b. Dual Cockpit Speaker-Corner OLED HUD Update (J_DISP_L & J_DISP_R on PCBA 05)
@@ -332,6 +356,18 @@ typedef struct __attribute__((packed)) {
 } UsbKnowlesAudioRawPkt;
 
 // -----------------------------------------------------------------------------
+// 3e-2. CAN-Bus & Fahrzeug-Dynamik Telemetrie Stream (0x06, COMM_06)
+// -----------------------------------------------------------------------------
+typedef struct __attribute__((packed)) {
+    uint16_t speed_kph_10;       // CAN Fahrzeuggeschwindigkeit in 0.1 km/h (z.B. 150 = 15.0 km/h)
+    uint16_t engine_rpm;         // Motor-Drehzahl in U/min
+    uint8_t  gear_selected;      // 0 = Neutral (N), 1..6 = Gang 1..6, 0xFF = Unbekannt
+    int8_t   engine_temp_c;      // Motortemperatur in °C (-40..+215)
+    uint8_t  fuel_remaining_pct; // Tankinhalt in Prozent (0..100)
+    uint8_t  flags;              // Bit 0: Kupplung gezogen, Bit 1: Seitenständer aktiv, Bit 2: Leerlaufschalter
+} UsbCanTelemetryPkt;
+
+// -----------------------------------------------------------------------------
 // 3f. Wi-Fi Upload Trigger (COMM_11)
 // -----------------------------------------------------------------------------
 typedef struct __attribute__((packed)) {
@@ -341,6 +377,67 @@ typedef struct __attribute__((packed)) {
     char     target_ssid[32];  // Configured Home Wi-Fi SSID
     char     auth_token[32];   // One-time session token for WebDAV/Cloud sync
 } UsbWifiUploadTriggerPkt;
+
+// -----------------------------------------------------------------------------
+// 3g. Post-Ride Cloud Sync & GPX Track Transfer Protocol (COMM_11 & COMM_68)
+// -----------------------------------------------------------------------------
+typedef enum : uint8_t {
+    CLOUD_UPLINK_OFFLINE        = 0x00, // No cellular, no known Wi-Fi reachable (Dead zone / Deep garage)
+    CLOUD_UPLINK_READY_PHONE    = 0x01, // Online via Smartphone Hotspot (5/6 GHz Wi-Fi 6E)
+    CLOUD_UPLINK_READY_GARAGE   = 0x02  // Online via Home / Garage Wi-Fi
+} CloudUplinkState;
+
+typedef struct __attribute__((packed)) {
+    uint8_t  status;          // CloudUplinkState (0 = OFFLINE, 1 = READY_PHONE, 2 = READY_GARAGE)
+    int8_t   rssi_dbm;        // Signal strength of active uplink
+    char     active_ssid[32]; // Active Wi-Fi SSID
+} UsbCloudUplinkStatusPkt;
+
+#define USB_GPX_CHUNK_SIZE          96   // Fits into USB_BACKBONE_MAX_PAYLOAD (128 bytes)
+
+typedef struct __attribute__((packed)) {
+    uint32_t file_id;         // Unique track ID (timestamp)
+    uint32_t file_size;       // Total size in bytes
+    char     filename[48];    // e.g. "tour_1732700000.gpx"
+} UsbGpxTransferStartPkt;
+
+typedef struct __attribute__((packed)) {
+    uint32_t file_id;         // Matching file_id
+    uint16_t chunk_seq;       // 0, 1, 2...
+    uint16_t chunk_len;       // Payload length (max USB_GPX_CHUNK_SIZE)
+    uint8_t  data[USB_GPX_CHUNK_SIZE]; // Binary file chunk
+} UsbGpxDataChunkPkt;
+
+typedef struct __attribute__((packed)) {
+    uint32_t file_id;         // Matching file_id
+    uint32_t total_bytes;     // Total bytes sent
+    uint32_t crc32;           // File CRC32
+} UsbGpxTransferEndPkt;
+
+typedef enum : uint8_t {
+    GPX_RESULT_OK               = 0x00, // Successfully uploaded to Nextcloud (HTTP 201/204)
+    GPX_RESULT_ERR_OFFLINE      = 0x01, // Connection lost during transfer
+    GPX_RESULT_ERR_SERVER       = 0x02, // Server returned HTTP error (4xx/5xx)
+    GPX_RESULT_ERR_CRC          = 0x03  // CRC32 verification failed
+} GpxTrackResultCode;
+
+typedef struct __attribute__((packed)) {
+    uint32_t file_id;         // Matching file_id
+    uint8_t  result;          // GpxTrackResultCode
+    uint16_t http_status;     // e.g. 201, 204
+} UsbGpxTrackResultPkt;
+
+// -----------------------------------------------------------------------------
+// 3g. Dynamische Smartphone Hotspot-Ankündigung via Bluetooth (0x1D, COMM_68)
+// Übertragen von Android Companion-App (bar.f0o.omb) an OMB bei BT-Verbindung.
+// Macht manuelle SSID/Passwort-Eingabe und "iPhone/Pixel"-Namensraten 100% überflüssig!
+// -----------------------------------------------------------------------------
+typedef struct __attribute__((packed)) {
+    char ssid[33];             // Dynamischer Hotspot-Name des Smartphones
+    char pass[65];             // Hotspot WPA2/WPA3 Pre-Shared Key
+    uint8_t hotspot_active;    // 1 = Hotspot aktiv gestartet, 0 = Hotspot gestoppt
+    uint8_t has_cellular_data; // 1 = Mobiles Internet aktiv, 0 = kein Netz / Funkloch / Roaming aus
+} UsbPhoneHotspotAnnouncePkt;
 
 // -----------------------------------------------------------------------------
 // 4. Monocoque-Pod Interface & OMM Auto-Sense Protocol (PCBA 03 in Pod 1 & Pod 2)
@@ -356,6 +453,8 @@ typedef enum : uint8_t {
     POD_OPCODE_CHANNEL_PREV  = 0x08, // Makro: 2x Mesh, 1x Minus
     POD_OPCODE_OMM_PTT_DOWN  = 0x09, // Digital PTT Down for OMM Tri-Band Module
     POD_OPCODE_OMM_PTT_UP    = 0x0A, // Digital PTT Up for OMM Tri-Band Module
+    POD_OPCODE_PAIRING_BOOT  = 0x0B, // Phone-Pairing Modus (5000 ms statischer Halteimpuls)
+    POD_OPCODE_DMC_GROUPING  = 0x0C, // DMC Grouping Modus (5000 ms statischer Halteimpuls)
     POD_OPCODE_CUSTOM_PULSE  = 0x0F  // Parametric Pulse
 } UsbPodControlOpcode;
 
@@ -368,6 +467,8 @@ typedef UsbPodControlOpcode UwbCartridgeOpcode;
 #define CARTRIDGE_OPCODE_OPEN_GROUP_SW POD_OPCODE_OPEN_GROUP_SW
 #define CARTRIDGE_OPCODE_CHANNEL_NEXT  POD_OPCODE_CHANNEL_NEXT
 #define CARTRIDGE_OPCODE_CHANNEL_PREV  POD_OPCODE_CHANNEL_PREV
+#define CARTRIDGE_OPCODE_PAIRING_BOOT  POD_OPCODE_PAIRING_BOOT
+#define CARTRIDGE_OPCODE_DMC_GROUPING  POD_OPCODE_DMC_GROUPING
 #define CARTRIDGE_OPCODE_CUSTOM_PULSE  POD_OPCODE_CUSTOM_PULSE
 
 // Status flags in UsbPodAnnouncePkt.status_flags
@@ -551,6 +652,25 @@ typedef struct __attribute__((packed)) {
 } UsbRadarLedCmdPkt;
 
 typedef UsbRadarLedCmdPkt UwbRadarLedCmdPkt;
+
+// Pod Phone 1 Cryptographic Key Sharing (QCC3086 UART -> Radar C5 -> Zentralbox S31)
+typedef struct __attribute__((packed)) {
+    uint8_t pod_id;         // 1 = Left Pod, 2 = Right Pod
+    uint8_t mac[6];         // Intercom BD_ADDR
+    uint8_t link_key[16];   // Raw 128-bit Link Key (LK) from QCC3086 UART
+    uint8_t ble_ltk[16];    // Derived BLE LTK = h6(LK, "tmp1") via CTKD
+    uint8_t key_valid;      // 1 = Valid, 0 = Inval/Cleared
+} UsbPodBondingKeyPkt;
+
+typedef UsbPodBondingKeyPkt UwbPodBondingKeyPkt;
+
+// Pod Audio Routing Mode (Hi-Fi Wireless QCC3086 vs Zero-Delay Wired ES8388)
+typedef struct __attribute__((packed)) {
+    uint8_t pod_id;         // 1 = Left Pod, 2 = Right Pod, 0xFF = Both
+    uint8_t audio_mode;     // 0 = Hi-Fi Wireless (QCC3086 BT_EN = 1), 1 = Zero-Delay Wired (QCC3086 BT_EN = 0 / Sleep)
+} UsbPodAudioRoutingCmdPkt;
+
+typedef UsbPodAudioRoutingCmdPkt UwbPodAudioRoutingCmdPkt;
 
 // 5.9 GHz C-ITS / ITS-G5 (IEEE 802.11p OCB) V2X Event from PCBA 08 (ESP32-C5-WROOM-1U)
 typedef enum : uint8_t {

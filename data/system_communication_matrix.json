@@ -5,7 +5,7 @@
     "doc_id": "OMB-COMM-SSOT-2026-V10",
     "status": "Verbindliche Systemvorgabe (Architectural Ground Truth)",
     "last_updated": "2026-11-19",
-    "description": "Lückenlose Definition sämtlicher logischer und physischer Kommunikationsbeziehungen zwischen allen Knoten, Controllern, Peripheriegeräten, OEM-Adaptern, Helmen und dem Smartphone im OpenMotorBridge Gesamtsystem."
+    "description": "L\u00fcckenlose Definition s\u00e4mtlicher logischer und physischer Kommunikationsbeziehungen zwischen allen Knoten, Controllern, Peripherieger\u00e4ten, OEM-Adaptern, Helmen und dem Smartphone im OpenMotorBridge Gesamtsystem."
   },
   "nodes": {
     "NODE_CENTRAL_BOX": {
@@ -30,13 +30,13 @@
       "id": "OEM Infotainment",
       "name": "Harley-Davidson Boom! Box GTS / SkylineOS",
       "controller": "Harley OEM Touchscreen Headunit",
-      "role": "Bluetooth-Gegenstelle für Infotainment, Bord-Lautsprecher (Cruise Mode) und Audio-Navigation"
+      "role": "Bluetooth-Gegenstelle f\u00fcr Infotainment, Bord-Lautsprecher (Cruise Mode) und Audio-Navigation"
     },
     "NODE_AFTERMARKET_AA": {
       "id": "Universal Cockpit Display",
       "name": "Natives Cockpit / Dashboard Display",
       "controller": "Natives TFT / OLED Dashboard (Optional COTS)",
-      "role": "Anzeige für Fahrzeug-Telemetrie, Radar-Visualisierung, Reifendruck und BLE-Pfeilnavigation"
+      "role": "Anzeige f\u00fcr Fahrzeug-Telemetrie, Radar-Visualisierung, Reifendruck und BLE-Pfeilnavigation"
     },
     "NODE_POD_L": {
       "id": "PCBA 03 - Bay 1",
@@ -53,13 +53,13 @@
     "NODE_OEM_ADAPTER_L": {
       "id": "Cartridge Slot 1",
       "name": "OEM Intercom Adapter Bay 1 (Sena / Cardo / Midland)",
-      "controller": "Proprietärer OEM Intercom Chip",
+      "controller": "Propriet\u00e4rer OEM Intercom Chip",
       "role": "Analoges Audio-In/Out + Hardware-PTT + Mechatronik-Taster ACT1..4 via J4"
     },
     "NODE_OEM_ADAPTER_R": {
       "id": "Cartridge Slot 2",
       "name": "OEM Intercom Adapter Bay 2 (Sena / Cardo / Midland)",
-      "controller": "Proprietärer OEM Intercom Chip",
+      "controller": "Propriet\u00e4rer OEM Intercom Chip",
       "role": "Analoges Audio-In/Out + Hardware-PTT + Mechatronik-Taster ACT1..4 via J4"
     },
     "NODE_OMM_MODULE_L": {
@@ -78,7 +78,7 @@
       "id": "PCBA 08 (Optional)",
       "name": "Heck-Radar 2.0 & Audio-Upgrade Sub-MCU",
       "controller": "ESP32-C5-WROOM-1U (U1) + MR20 77GHz Radar + 2x QCC3086 (U4, U5)",
-      "role": "Modulares Stufe 2 Upgrade: USB-Client an Zentralbox Strang 4, 20 Hz Radar Target Stream, C-ITS V2X, 36x RGB Matrix, 2x QCC3086 für drahtlose Pod-Anbindung & Music-Sharing"
+      "role": "Modulares Stufe 2 Upgrade: USB-Client an Zentralbox Strang 4, 20 Hz Radar Target Stream, C-ITS V2X, 36x RGB Matrix, 2x QCC3086 f\u00fcr drahtlose Pod-Anbindung & Music-Sharing"
     },
     "NODE_HELMET_DRIVER": {
       "id": "Helm 1",
@@ -90,13 +90,13 @@
       "id": "Helm 2",
       "name": "Sozius-Helm (Headset Lautsprecher & Mikrofon)",
       "controller": "Bluetooth 5.4 Dual-A2DP / Auracast / HFP Headset am Qualcomm QCC3086 (PCBA 01)",
-      "role": "Drahtlose Sprachaufnahme & Audiowiedergabe Sozius via Bluetooth 5.4 direkt an Zentralbox (inkl. privater Kabinen-Flüster-Funktion)"
+      "role": "Drahtlose Sprachaufnahme & Audiowiedergabe Sozius via Bluetooth 5.4 direkt an Zentralbox (inkl. privater Kabinen-Fl\u00fcster-Funktion)"
     },
     "NODE_EXT_MESH_GROUP": {
       "id": "Externe Gruppe",
       "name": "Externe Motorrad-Gruppe / Mesh- & Funk-Teilnehmer",
       "controller": "Sena Mesh 2.0 / Cardo DMC / OMM 2.4 GHz TDMA / PMR446 DMR",
-      "role": "Externe Kommunikationspartner auf der Straße (bis zu 31 Mesh-Nodes + analoge/digitale Funkgeräte)"
+      "role": "Externe Kommunikationspartner auf der Stra\u00dfe (bis zu 31 Mesh-Nodes + analoge/digitale Funkger\u00e4te)"
     },
     "NODE_SMARTPHONE": {
       "id": "Smartphone",
@@ -106,21 +106,33 @@
     },
     "NODE_NAVI_DEVICE": {
       "id": "Externes Navi",
-      "name": "Externes Motorrad-Navi an J10 (Garmin Zūmo / TomTom)",
-      "controller": "Garmin Zūmo XT/XT2 / TomTom Rider",
-      "role": "Empfängt reine 12V Stromversorgung von J10 (Audio per Bluetooth direkt an Zentralbox)"
+      "name": "Externes Cockpit-Navi (BMW Navigator V/VI, Garmin Z\u016bmo XT/XT2)",
+      "controller": "Garmin Z\u016bmo / BMW Navigator",
+      "role": "Empf\u00e4ngt 12V Strom von J10 und verbindet sich mit dem gedrosselten 2.4 GHz Bord-WLAN SoftAP f\u00fcr Live-Traffic & Stauumfahrung (Audio via Bluetooth)"
     },
     "NODE_VEHICLE_CAN": {
       "id": "Fahrzeugnetz",
       "name": "Motorrad-Fahrzeug CAN-Bus",
       "controller": "Fahrzeug-ECU / BCM (Harley HD-LAN / Standard CAN)",
-      "role": "Einzige physische CAN-Anbindung im Gesamtsystem (ausschließlich an Zentralbox PCBA 01)"
+      "role": "Einzige physische CAN-Anbindung im Gesamtsystem (ausschlie\u00dflich an Zentralbox PCBA 01)"
     },
     "NODE_ACTION_CAM": {
       "id": "EXT_CAM",
       "name": "Action-Cam / Dashcam",
       "controller": "GoPro / Insta360 / DJI (COTS)",
       "role": "Drahtlose Helmkamera oder Fairing-Cam fuer Videoaufzeichnung, automatisches Event-Tagging und manuelle Hilight-Bookmarks"
+    },
+    "NODE_FRONT_E22": {
+      "id": "PCBA 05 - Wi-Fi 6E Co-Processor",
+      "name": "Frontnode Wi-Fi 6E Co-Processor",
+      "controller": "ESP32-E22 (U9)",
+      "role": "High-Speed 5/6 GHz Wi-Fi 6E MIMO Station (STA) Uplink zum Smartphone-Hotspot oder Heim-/Werkstatt-WLAN"
+    },
+    "NODE_CLOUD_SERVICES": {
+      "id": "Cloud & Internet Services",
+      "name": "Externe Cloud- & Backend-Dienste",
+      "controller": "u-blox AssistNow Server / Nextcloud WebDAV",
+      "role": "Bereitstellung von GNSS-Ephemeriden (AssistNow Online) und Cloud-Speicher f\u00fcr GPX-Touren, Telemetrie und Diagnose-Dumps"
     }
   },
   "buses": {
@@ -129,7 +141,7 @@
     "BUS_USB_BACKBONE_CH3": "Geschirmter 4-Draht USB 2.0 High-Speed Backbone (Zentralbox Host -> Pod Rechts Client, Molex J6.11/12)",
     "BUS_USB_BACKBONE_CH4": "Geschirmter 4-Draht USB 2.0 High-Speed Backbone (Zentralbox Host -> Heck-Radar Client, Molex J6.15/16)",
     "BUS_FRONT_INTER_CHIP": "Inter-Chip Schnittstelle auf PCBA 05 zwischen ESP32-S31 (U1) und Feasycom FSC-BT802 (U2): I2S Digital Audio (BCLK, WS, DIN, DOUT) + AT-Command UART + EN/RST Control",
-    "BUS_FRONT_INFOTAINMENT_MUX": "High-Speed USB 2.0 Mux (TS3USB221 auf PCBA 05: Chip 2 Client -> Pos A SkylineOS / Pos B Nachrüst-AA J4)",
+    "BUS_FRONT_INFOTAINMENT_MUX": "High-Speed USB 2.0 Mux (TS3USB221 auf PCBA 05: Chip 2 Client -> Pos A SkylineOS / Pos B Nachr\u00fcst-AA J4)",
     "BUS_POD_J4_HYBRID_L": "8-poliger Hybrid-Schnittstellenstecker J4 an Pod Links (TS5A23157: Analog Audio/PTT vs. Digital CH554E USB Host / OMM)",
     "BUS_POD_J4_HYBRID_R": "8-poliger Hybrid-Schnittstellenstecker J4 an Pod Rechts (TS5A23157: Analog Audio/PTT vs. Digital CH554E USB Host / OMM)",
     "BUS_RF_INTERCOM_L": "Drahtlose Funk-/Mesh-Verbindung Bay 1 (Sena Mesh 2.0 / Cardo DMC / OMM 2.4G Mesh / PMR446 DMR von Bucht 1 zu externen Gruppen-Teilnehmern)",
@@ -139,10 +151,13 @@
     "BUS_VEHICLE_CAN": "Zweiadriger verdrillter Automotive CAN-Bus (Motorrad-Kabelbaum <-> Zentralbox U6 TCAN334G)",
     "BUS_POWER_NAVI_J10": "2-polige abgesicherte +12V_PROT Stromleitung (Frontnode J10 -> Garmin/TomTom Cradle)",
     "BUS_BLE_ACTIONCAM": "Drahtlose Bluetooth Low Energy 5.0 Funkverbindung (Zentralbox ANT3 / Frontnode <-> Actioncam: GATT Shutter Control, Hilight-Tags, Telemetrie)",
-    "BUS_A2DP_POD_MESH": "Drahtlose Classic Bluetooth A2DP Audio-Verbindung (Radar PCBA 08 2x QCC3086 U4/U5 -> OEM-Adapter Sena/Cardo im Koffer-Pod: Stereo A2DP Musikstream für natives Mesh-Music-Sharing in Stufe 2)",
-    "BUS_FRONT_I2S": "4-Draht synchroner I2S Digital-Audiobus auf PCBA 05 (U1 ESP32-S31 <-> U2 FSC-BT802): BT_I2S_BCLK, BT_I2S_WS, BT_I2S_DOUT, BT_I2S_DIN für latenzfreie Audioübertragung zu SkylineOS / Bordlautsprechern und Mikrofon-Rückkanal",
-    "BUS_BT_RF_FRONT": "2.45 GHz Bluetooth 5.1 RF Verbindung von U2 (FSC-BT802) über 50-Ohm Microstrip und Keramik-Chipantenne ANT3 (Johanson 2450AT18A100) zu SkylineOS / Helm / Smartphone",
-    "BUS_POWER_GLOVEBOX_J4": "6-Pin JST-GH Handschuhfach-Versorgung (J4): 30W USB-PD (SW3526 U5) + 5V/3A Dauerstrom (TPS54302 U3) für Qi-Lader und Zubehör"
+    "BUS_A2DP_POD_MESH": "Drahtlose Classic Bluetooth A2DP Audio-Verbindung (Radar PCBA 08 2x QCC3086 U4/U5 -> OEM-Adapter Sena/Cardo im Koffer-Pod: Stereo A2DP Musikstream f\u00fcr natives Mesh-Music-Sharing in Stufe 2)",
+    "BUS_FRONT_I2S": "4-Draht synchroner I2S Digital-Audiobus auf PCBA 05 (U1 ESP32-S31 <-> U2 FSC-BT802): BT_I2S_BCLK, BT_I2S_WS, BT_I2S_DOUT, BT_I2S_DIN f\u00fcr latenzfreie Audio\u00fcbertragung zu SkylineOS / Bordlautsprechern und Mikrofon-R\u00fcckkanal",
+    "BUS_BT_RF_FRONT": "2.45 GHz Bluetooth 5.1 RF Verbindung von U2 (FSC-BT802) \u00fcber 50-Ohm Microstrip und Keramik-Chipantenne ANT3 (Johanson 2450AT18A100) zu SkylineOS / Helm / Smartphone",
+    "BUS_POWER_GLOVEBOX_J4": "6-Pin JST-GH Handschuhfach-Versorgung (J4): 30W USB-PD (SW3526 U5) + 5V/3A Dauerstrom (TPS54302 U3) f\u00fcr Qi-Lader und Zubeh\u00f6r",
+    "BUS_FRONT_SDIO_E22": "4-Bit SDIO 3.0 Inter-Chip Bus auf PCBA 05 (ESP32-S31 U1 <-> ESP32-E22 U9): SDIO_CLK, SDIO_CMD, SDIO_D0-D3, E22_IRQ, E22_EN f\u00fcr transparenten High-Speed IP-Netzwerk-Uplink",
+    "BUS_WIFI_6E_UPLINK": "Drahtlose 5/6 GHz Wi-Fi 6E (802.11ax MIMO) Funkverbindung (ESP32-E22 U9 ANT1/ANT2 <-> Smartphone-Hotspot / Heim-WLAN): High-Speed Internet-Uplink f\u00fcr Live-Traffic, A-GPS und Telemetrie-Sync",
+    "BUS_WIFI_2G4_COCKPIT_AP": "Drahtlose 2.4 GHz Wi-Fi (802.11b/g/n) Low-Power SoftAP Funkverbindung (+2 dBm gedrosselt via ANT2/Pad 63 am ESP32-S31 U1 <-> Cockpit-Navis): Lokales Bord-WLAN (OMB-Vehicle-2.4G) f\u00fcr BMW Navigator / Garmin Z\u016bmo"
   },
   "channels": [
     {
@@ -161,7 +176,7 @@
         "BMP390_Baro_Pa",
         "Status_Flags"
       ],
-      "purpose": "Konsolidierte Sensordaten für Navigation, eCall, Eiswarnung, Tag/Nacht-Umschaltung und AGC-Helmlautstärke",
+      "purpose": "Konsolidierte Sensordaten f\u00fcr Navigation, eCall, Eiswarnung, Tag/Nacht-Umschaltung und AGC-Helmlautst\u00e4rke",
       "fw_status": "implemented"
     },
     {
@@ -175,7 +190,7 @@
       "payload": [
         "Raw_Acoustic_Mic_PCM"
       ],
-      "purpose": "Einspeisung des Fahrtwindmikrofons (Knowles SPH0645LM4H-B) in den zentralen Audio-DSP für spektrale Windgeräusch-, Geschwindigkeits- und Staudruckanalyse zur adaptiven Lautstärke-/EQ-Regelung",
+      "purpose": "Einspeisung des Fahrtwindmikrofons (Knowles SPH0645LM4H-B) in den zentralen Audio-DSP f\u00fcr spektrale Windger\u00e4usch-, Geschwindigkeits- und Staudruckanalyse zur adaptiven Lautst\u00e4rke-/EQ-Regelung",
       "fw_status": "implemented"
     },
     {
@@ -191,7 +206,7 @@
         "Event_Type (Down, Up, Short, Double, Long, Hold)",
         "Duration_ms"
       ],
-      "purpose": "Verzögerungsfreie Weitergabe von Daumentaster-Befehlen (Funk-PTT, Kamera-Bookmark, Sprachassistent, Warnung)",
+      "purpose": "Verz\u00f6gerungsfreie Weitergabe von Daumentaster-Befehlen (Funk-PTT, Kamera-Bookmark, Sprachassistent, Warnung)",
       "fw_status": "implemented"
     },
     {
@@ -209,7 +224,7 @@
         "USB_Port_ID",
         "Link_Quality"
       ],
-      "purpose": "Link-Überwachung, Port-Topologieverifikation und Spannungsüberwachung am Front-Knoten",
+      "purpose": "Link-\u00dcberwachung, Port-Topologieverifikation und Spannungs\u00fcberwachung am Front-Knoten",
       "fw_status": "implemented"
     },
     {
@@ -243,7 +258,7 @@
         "CRC32",
         "Status"
       ],
-      "purpose": "Liefert angeforderte SD-Karten-Datenblöcke von der Zentralbox an den Frontnode",
+      "purpose": "Liefert angeforderte SD-Karten-Datenbl\u00f6cke von der Zentralbox an den Frontnode",
       "fw_status": "implemented"
     },
     {
@@ -293,7 +308,7 @@
       "payload": [
         "Sub_Command (0x01: KL15 Sync, 0x02: Aux Light Q2 Mode, 0x03: Sleep Mode)"
       ],
-      "purpose": "Synchronisiert Zündungszustand, schaltet Adventure-Zusatzscheinwerfer (Q2 TPS1H100) und steuert Standby",
+      "purpose": "Synchronisiert Z\u00fcndungszustand, schaltet Adventure-Zusatzscheinwerfer (Q2 TPS1H100) und steuert Standby",
       "fw_status": "implemented"
     },
     {
@@ -308,7 +323,7 @@
         "Target_Port (0: Qi-Ladepuck / USB-C PD J4, 1: Navigation J10)",
         "Power_State (0: Off, 1: On, 2: Cycle)"
       ],
-      "purpose": "Schaltet oder resettet die Spannungsversorgung des Handschuhfach-Qi-Ladepucks oder Navi-Cradles bei Überhitzung oder Standby",
+      "purpose": "Schaltet oder resettet die Spannungsversorgung des Handschuhfach-Qi-Ladepucks oder Navi-Cradles bei \u00dcberhitzung oder Standby",
       "fw_status": "implemented"
     },
     {
@@ -325,7 +340,7 @@
         "Target_Folder",
         "Upload_Bitmask"
       ],
-      "purpose": "Aktiviert High-Speed Wi-Fi zum automatischen Cloud-Sync / WebDAV-Upload von Telemetrie-, GPX- und Diagnose-Logs bei Zündung AUS im Heimnetzwerk",
+      "purpose": "Zentralbox triggert bei Z\u00fcndung AUS die GPX-\u00dcbertragung an den Front-Node, welcher den anschlie\u00dfenden WebDAV-Upload \u00fcber die E22 5/6 GHz Verbindung abwickelt. Bei Walk-Away des Fahrers (Phone AP verloren) schaltet Front Node nahtlos auf Garagen-WLAN um oder sendet Stop-Sync (OFFLINE), woraufhin Zentralbox den Push ohne Datenverlust abbricht.",
       "fw_status": "implemented"
     },
     {
@@ -335,7 +350,7 @@
       "bus": "BUS_USB_BACKBONE_CH1",
       "protocol": "USB-CDC DFU Protocol",
       "pkt_type": "USB_PKT_FW_UPDATE_PUSH (0x50)",
-      "rate": "Blockweise während Update",
+      "rate": "Blockweise w\u00e4hrend Update",
       "payload": [
         "Target_Chip (1: Front Chip 1, 2: Front Chip 2)",
         "Block_Index",
@@ -356,7 +371,7 @@
       "payload": [
         "Master_Mix_Audio (Musik, Navi, Radio)"
       ],
-      "purpose": "Streamt den gemischten Audio-Master-Mix (Intercom, Musik, Radio) über USB an PCBA 05, welcher via I2S an U2 FSC-BT802 weitergeleitet und im Mode B (Source) drahtlos über die Motorrad-Bordlautsprecher (SkylineOS / Boom! Box) ausgegeben wird",
+      "purpose": "Streamt den gemischten Audio-Master-Mix (Intercom, Musik, Radio) \u00fcber USB an PCBA 05, welcher via I2S an U2 FSC-BT802 weitergeleitet und im Mode B (Source) drahtlos \u00fcber die Motorrad-Bordlautsprecher (SkylineOS / Boom! Box) ausgegeben wird",
       "fw_status": "implemented"
     },
     {
@@ -370,7 +385,7 @@
       "payload": [
         "Master_Mix_Audio"
       ],
-      "purpose": "Verlustfreie bidirektionale Übergabe des Audiosignals zwischen ESP32-S31 (U1) und Feasycom FSC-BT802 (U2)",
+      "purpose": "Verlustfreie bidirektionale \u00dcbergabe des Audiosignals zwischen ESP32-S31 (U1) und Feasycom FSC-BT802 (U2)",
       "fw_status": "implemented"
     },
     {
@@ -388,7 +403,7 @@
         "AT_HFP",
         "AT_Status"
       ],
-      "purpose": "ESP32-S31 steuert den FSC-BT802 vollautomatisch über AT-Befehle (Pairing, Verbindungsaufbau, Status)",
+      "purpose": "ESP32-S31 steuert den FSC-BT802 vollautomatisch \u00fcber AT-Befehle (Pairing, Verbindungsaufbau, Status)",
       "fw_status": "implemented"
     },
     {
@@ -402,7 +417,7 @@
       "payload": [
         "Opcode (Next_Track, Prev_Track, Play_Pause, Vol_Up, Vol_Down, Voice_Trigger)"
       ],
-      "purpose": "Leitet Lenkertaster-Eingaben für Musik und Sprachassistent an FSC-BT802 weiter",
+      "purpose": "Leitet Lenkertaster-Eingaben f\u00fcr Musik und Sprachassistent an FSC-BT802 weiter",
       "fw_status": "implemented"
     },
     {
@@ -435,7 +450,7 @@
         "Battery_Level",
         "RSSI"
       ],
-      "purpose": "Rückmeldung des Bluetooth-Betriebszustands an ESP32-S31 zur Weiterleitung an die Zentralbox",
+      "purpose": "R\u00fcckmeldung des Bluetooth-Betriebszustands an ESP32-S31 zur Weiterleitung an die Zentralbox",
       "fw_status": "implemented"
     },
     {
@@ -450,7 +465,7 @@
         "Navi_Voice_Audio",
         "Intercom_Mix_Audio"
       ],
-      "purpose": "Drahtlose Audio-Wiedergabe von OMB Master-Mix (Intercom, Musik, Radio) im Mode B (Source / Media Player) über das Harley SkylineOS / Boom! Box GTS Bord-Audiosystem und Verkleidungslautsprecher",
+      "purpose": "Drahtlose Audio-Wiedergabe von OMB Master-Mix (Intercom, Musik, Radio) im Mode B (Source / Media Player) \u00fcber das Harley SkylineOS / Boom! Box GTS Bord-Audiosystem und Verkleidungslautsprecher",
       "fw_status": "implemented"
     },
     {
@@ -483,12 +498,12 @@
         "Volume_Increment",
         "Volume_Decrement"
       ],
-      "purpose": "Steuerung des Musik-Playbacks auf dem Werks-Display über die OpenMotorBridge Daumentaster via Bluetooth",
+      "purpose": "Steuerung des Musik-Playbacks auf dem Werks-Display \u00fcber die OpenMotorBridge Daumentaster via Bluetooth",
       "fw_status": "implemented"
     },
     {
       "id": "COMM_22_CDC_NCM_TRAFFIC_TETHER",
-      "source": "NODE_FRONT_CHIP2",
+      "source": "NODE_FRONT_CHIP1",
       "target": "NODE_SKYLINE_OS",
       "bus": "BUS_FRONT_INFOTAINMENT_MUX",
       "protocol": "USB CDC-NCM Ethernet Emulation",
@@ -497,7 +512,7 @@
       "payload": [
         "Live_Traffic_Data_Packets"
       ],
-      "purpose": "Versorgt das Harley Werks-Navigationssystem über Smartphone-Tethering / SOCKS5-Proxy (bar.f0o.omb) automatisch mit Live-Verkehrsdaten",
+      "purpose": "Versorgt das Harley Werks-Navigationssystem (Skyline OS / Boom! Box GTS) \u00fcber native USB CDC-NCM Ethernet-Emulation direkt von der Haupt-MCU (ESP32-S31) mit Live-Verkehrsdaten",
       "fw_status": "implemented"
     },
     {
@@ -512,7 +527,7 @@
         "VBUS_PD (5V-20V)",
         "VCC_5V (Aux)"
       ],
-      "purpose": "Intelligente Handschuhfach-Schnellladung via J4: Speisung des wasserdichten 15W/30W Qi-Lade-Pucks für das Smartphone und USB-C PD mit thermischer Überwachung und Nachlauf-Abschaltung",
+      "purpose": "Intelligente Handschuhfach-Schnellladung via J4: Speisung des wasserdichten 15W/30W Qi-Lade-Pucks f\u00fcr das Smartphone und USB-C PD mit thermischer \u00dcberwachung und Nachlauf-Abschaltung",
       "fw_status": "implemented"
     },
     {
@@ -526,7 +541,7 @@
       "payload": [
         "12V_DC_Supply_max_2A"
       ],
-      "purpose": "Reine abgesicherte Stromversorgung für Garmin Zūmo XT/XT2 oder Smartphone-Cradle. Audio läuft rein via Bluetooth!",
+      "purpose": "Reine abgesicherte Stromversorgung f\u00fcr Garmin Z\u016bmo XT/XT2 oder Smartphone-Cradle. Audio l\u00e4uft rein via Bluetooth!",
       "fw_status": "implemented"
     },
     {
@@ -538,13 +553,13 @@
       "pkt_type": "USB_PKT_AUDIO_STREAM_DOWN (0x24) [UsbAudioStreamDownPkt]",
       "rate": "100 Hz Frames (10 ms Intervall)",
       "payload": [
-        "driver_voice_bytes & pillion_voice_bytes (Getrennte Fahrer- & Sozius-Sprachkanäle, komprimiert Opus 24k / Vocoder)",
+        "driver_voice_bytes & pillion_voice_bytes (Getrennte Fahrer- & Sozius-Sprachkan\u00e4le, komprimiert Opus 24k / Vocoder)",
         "music_down_bytes (Stereo-Musikstream Downlink)",
         "compressed_payload[100] (Gemeinsamer komprimierter Audio-Frame)",
         "flags (USB_AUDIO_FLAG_PTT_ACTIVE, USB_AUDIO_FLAG_TARGET_FUNK, USB_AUDIO_FLAG_PILLION_WHISPER, Ducking -18 dB)",
         "voice_gain_db & music_gain_db (DSP Pegelvorgaben)"
       ],
-      "purpose": "Deterministische Übertragung getrennter Sprachkanäle (Fahrer/Sozius) und Downlink-Musik an Cartridge Bay 1 (Koffer Links) zur Einspeisung in Mesh/Funk-Gateway",
+      "purpose": "Deterministische \u00dcbertragung getrennter Sprachkan\u00e4le (Fahrer/Sozius) und Downlink-Musik an Cartridge Bay 1 (Koffer Links) zur Einspeisung in Mesh/Funk-Gateway",
       "fw_status": "implemented"
     },
     {
@@ -559,10 +574,10 @@
         "voice_funk_count & voice_mesh_count (Anzahl aktiver Funk- und Mesh-Sprachstreams)",
         "music_mesh_pairs (Musik-Sharing Samples/Bytes)",
         "compressed_payload[100] (Multi-Stream Payload: Opus HD 24k Mesh Voice, Codec2/AMBE+2 Funk Voice, Opus Music Sharing)",
-        "status_flags (Bit 0: Intercom aktiv, Bit 1: PTT gedrückt, Bit 2: OMM digital)",
+        "status_flags (Bit 0: Intercom aktiv, Bit 1: PTT gedr\u00fcckt, Bit 2: OMM digital)",
         "sample_count & frame_seq"
       ],
-      "purpose": "Überträgt empfangene Mesh- und Funk-Sprachstreams sowie empfangenes Mesh-Music-Sharing vom Gateway in Bay 1 (Koffer Links) digital an die Zentralbox zur räumlichen Verteilung und Mischung",
+      "purpose": "\u00dcbertr\u00e4gt empfangene Mesh- und Funk-Sprachstreams sowie empfangenes Mesh-Music-Sharing vom Gateway in Bay 1 (Koffer Links) digital an die Zentralbox zur r\u00e4umlichen Verteilung und Mischung",
       "fw_status": "implemented"
     },
     {
@@ -613,7 +628,7 @@
         "Local_Switches_Bitmask",
         "Execution_us"
       ],
-      "purpose": "Quittierung der Mechatronik-Ausführung und Meldung des Status lokaler Taster an der Cartridge",
+      "purpose": "Quittierung der Mechatronik-Ausf\u00fchrung und Meldung des Status lokaler Taster an der Cartridge",
       "fw_status": "implemented"
     },
     {
@@ -625,13 +640,13 @@
       "pkt_type": "USB_PKT_AUDIO_STREAM_DOWN (0x24) [UsbAudioStreamDownPkt]",
       "rate": "100 Hz Frames (10 ms Intervall)",
       "payload": [
-        "driver_voice_bytes & pillion_voice_bytes (Getrennte Fahrer- & Sozius-Sprachkanäle, komprimiert Opus 24k / Vocoder)",
+        "driver_voice_bytes & pillion_voice_bytes (Getrennte Fahrer- & Sozius-Sprachkan\u00e4le, komprimiert Opus 24k / Vocoder)",
         "music_down_bytes (Stereo-Musikstream Downlink)",
         "compressed_payload[100] (Gemeinsamer komprimierter Audio-Frame)",
         "flags (USB_AUDIO_FLAG_PTT_ACTIVE, USB_AUDIO_FLAG_TARGET_FUNK, USB_AUDIO_FLAG_PILLION_WHISPER, Ducking -18 dB)",
         "voice_gain_db & music_gain_db (DSP Pegelvorgaben)"
       ],
-      "purpose": "Deterministische Übertragung getrennter Sprachkanäle (Fahrer/Sozius) und Downlink-Musik an Cartridge Bay 2 (Koffer Rechts) zur Einspeisung in Mesh/Funk-Gateway",
+      "purpose": "Deterministische \u00dcbertragung getrennter Sprachkan\u00e4le (Fahrer/Sozius) und Downlink-Musik an Cartridge Bay 2 (Koffer Rechts) zur Einspeisung in Mesh/Funk-Gateway",
       "fw_status": "implemented"
     },
     {
@@ -646,10 +661,10 @@
         "voice_funk_count & voice_mesh_count (Anzahl aktiver Funk- und Mesh-Sprachstreams)",
         "music_mesh_pairs (Musik-Sharing Samples/Bytes)",
         "compressed_payload[100] (Multi-Stream Payload: Opus HD 24k Mesh Voice, Codec2/AMBE+2 Funk Voice, Opus Music Sharing)",
-        "status_flags (Bit 0: Intercom aktiv, Bit 1: PTT gedrückt, Bit 2: OMM digital)",
+        "status_flags (Bit 0: Intercom aktiv, Bit 1: PTT gedr\u00fcckt, Bit 2: OMM digital)",
         "sample_count & frame_seq"
       ],
-      "purpose": "Überträgt empfangene Mesh- und Funk-Sprachstreams sowie empfangenes Mesh-Music-Sharing vom Gateway in Bay 2 (Koffer Rechts) digital an die Zentralbox zur räumlichen Verteilung und Mischung",
+      "purpose": "\u00dcbertr\u00e4gt empfangene Mesh- und Funk-Sprachstreams sowie empfangenes Mesh-Music-Sharing vom Gateway in Bay 2 (Koffer Rechts) digital an die Zentralbox zur r\u00e4umlichen Verteilung und Mischung",
       "fw_status": "implemented"
     },
     {
@@ -677,7 +692,7 @@
       "payload": [
         "Analog_Master_Mix"
       ],
-      "purpose": "Wandlung des USB-Audiosignals im ES8388 DAC und Übergabe an den OEM Intercom-Adapter",
+      "purpose": "Wandlung des USB-Audiosignals im ES8388 DAC und \u00dcbergabe an den OEM Intercom-Adapter",
       "fw_status": "implemented"
     },
     {
@@ -691,7 +706,7 @@
       "payload": [
         "Analog_Mic_Signal"
       ],
-      "purpose": "Übergabe der Helm-Stimme vom OEM-Adapter an den ES8388 ADC der Cartridge",
+      "purpose": "\u00dcbergabe der Helm-Stimme vom OEM-Adapter an den ES8388 ADC der Cartridge",
       "fw_status": "implemented"
     },
     {
@@ -705,7 +720,7 @@
       "payload": [
         "PTT_Assert_to_GND"
       ],
-      "purpose": "Simuliert den mechanischen PTT-Taster am OEM-Adapter, gesteuert über die Lenkertaster",
+      "purpose": "Simuliert den mechanischen PTT-Taster am OEM-Adapter, gesteuert \u00fcber die Lenkertaster",
       "fw_status": "implemented"
     },
     {
@@ -732,7 +747,7 @@
       "bus": "BUS_POD_J4_HYBRID_L",
       "protocol": "USB 2.0 Full-Speed Host (CH554E U7) via TS5A23157 (U4) mit 3.0 Mbps UART Bridge zum ESP32-C6 (U1)",
       "pkt_type": "USB Multi-Stream Frames mit komprimierten Opus- & Vocoder-Payloads (5 bidirektionale Streams)",
-      "rate": "10-20 ms Frame-Takt bei aktivem Mesh-/Funk-Betrieb (Netto ~180 kbps für alle 5 Streams)",
+      "rate": "10-20 ms Frame-Takt bei aktivem Mesh-/Funk-Betrieb (Netto ~180 kbps f\u00fcr alle 5 Streams)",
       "payload": [
         "Stream 1 Up: Voice-Mesh (Opus 24k Wideband, ~24 kbps)",
         "Stream 2 Up: Voice-Funk (446 MHz PMR/DMR via AMBE+2 / Codec2 / Opus Voice, 1.2-6 kbps)",
@@ -741,7 +756,7 @@
         "Stream 5 Down: Audio-Master-Mix (Smartphone-Musik/Navigation/Radar zu OMM/Helm, Opus Stereo, 48-64 kbps)",
         "Embedded Flags: PTT_ACTIVE, TARGET_FUNK, PILLION_WHISPER, Squelch/Carrier & RSSI"
       ],
-      "purpose": "Verlustfreie volldigitale 3.0 Mbps USB-Host-Audiobrücke. Überträgt getrennte komprimierte Audioströme (Opus 24k & DMR/Codec2 Vocoder; max. 5 Streams, da 2 zeitgleiche Musikeinspeisungen ins selbe Gehör sinnlos sind) mit 'Private Cabin Whisper' (Sozius spricht per Taster rein privat in den Fahrerhelm mit -12 dB Mesh-Ducking) zur individuellen DSP-Mischung, 3D Spatial Panning und autonomem -18 dB Musik-Ducking in der Zentralbox.",
+      "purpose": "Verlustfreie volldigitale 3.0 Mbps USB-Host-Audiobr\u00fccke. \u00dcbertr\u00e4gt getrennte komprimierte Audiostr\u00f6me (Opus 24k & DMR/Codec2 Vocoder; max. 5 Streams, da 2 zeitgleiche Musikeinspeisungen ins selbe Geh\u00f6r sinnlos sind) mit 'Private Cabin Whisper' (Sozius spricht per Taster rein privat in den Fahrerhelm mit -12 dB Mesh-Ducking) zur individuellen DSP-Mischung, 3D Spatial Panning und autonomem -18 dB Musik-Ducking in der Zentralbox.",
       "fw_status": "implemented"
     },
     {
@@ -755,7 +770,7 @@
       "payload": [
         "Master_Audio_Mix (Spatial Panning: Funk 70/30 L/R, Mesh Center, Ducked Music -18 dB, Navi -12 dB, Radar-Alerts -18 dB)"
       ],
-      "purpose": "Drahtlose Stereo-Audiowiedergabe für den Fahrer-Helm mit individueller DSP-Mischung über den Qualcomm QCC3086 SoC",
+      "purpose": "Drahtlose Stereo-Audiowiedergabe f\u00fcr den Fahrer-Helm mit individueller DSP-Mischung \u00fcber den Qualcomm QCC3086 SoC",
       "fw_status": "implemented"
     },
     {
@@ -765,7 +780,7 @@
       "bus": "BUS_BLUETOOTH_CENTRAL",
       "protocol": "Bluetooth HFP 1.8 (mSBC Wideband Speech) / LE Audio LC3",
       "pkt_type": "Sprach-Audio Stream (16 kHz / 32 kHz)",
-      "rate": "Kontinuierlich bei aktiver Sprachübertragung / VAD",
+      "rate": "Kontinuierlich bei aktiver Sprach\u00fcbertragung / VAD",
       "payload": [
         "Fahrer_Helmmikrofon_Signal",
         "VAD_State"
@@ -782,9 +797,9 @@
       "pkt_type": "Stereo Media Audio Stream (< 15 ms Latenz)",
       "rate": "Kontinuierlich",
       "payload": [
-        "Sozius_Audio_Mix (Fahrer-Stimme, Mesh-Gruppe, Musik ungeduckt/geduckt, exklusiver privater Flüster-Rückkanal)"
+        "Sozius_Audio_Mix (Fahrer-Stimme, Mesh-Gruppe, Musik ungeduckt/geduckt, exklusiver privater Fl\u00fcster-R\u00fcckkanal)"
       ],
-      "purpose": "Drahtlose individuelle Stereo-Audiowiedergabe für den Sozius-Helm über den Qualcomm QCC3086 SoC",
+      "purpose": "Drahtlose individuelle Stereo-Audiowiedergabe f\u00fcr den Sozius-Helm \u00fcber den Qualcomm QCC3086 SoC",
       "fw_status": "implemented"
     },
     {
@@ -793,14 +808,14 @@
       "target": "NODE_CENTRAL_BOX",
       "bus": "BUS_BLUETOOTH_CENTRAL",
       "protocol": "Bluetooth HFP 1.8 (mSBC Wideband Speech) / LE Audio LC3",
-      "pkt_type": "Sprach-Audio Stream + Flüstertaster-Event",
-      "rate": "Kontinuierlich bei aktiver Sprachübertragung",
+      "pkt_type": "Sprach-Audio Stream + Fl\u00fcstertaster-Event",
+      "rate": "Kontinuierlich bei aktiver Sprach\u00fcbertragung",
       "payload": [
         "Sozius_Helmmikrofon_Signal",
         "Pillion_Whisper_Button_State",
         "VAD_State"
       ],
-      "purpose": "Drahtlose Sprachaufnahme vom Sozius-Helmmikrofon an den DSP; bei aktivem 'Private Cabin Whisper' lokales Routing nur an Fahrer-Ohr (-12 dB Mesh-Ducking) mit vollständiger Mesh-Stummschaltung",
+      "purpose": "Drahtlose Sprachaufnahme vom Sozius-Helmmikrofon an den DSP; bei aktivem 'Private Cabin Whisper' lokales Routing nur an Fahrer-Ohr (-12 dB Mesh-Ducking) mit vollst\u00e4ndiger Mesh-Stummschaltung",
       "fw_status": "implemented"
     },
     {
@@ -810,14 +825,14 @@
       "bus": "BUS_RF_INTERCOM_L",
       "protocol": "OMM 2.4 GHz TDMA Mesh / Sena Mesh 2.0 / Cardo DMC / PMR446 DMR",
       "pkt_type": "Drahtlose RF Mesh- & Funk-Frames",
-      "rate": "TDMA Frame-Takt (10-20 ms) / Funk-Träger",
+      "rate": "TDMA Frame-Takt (10-20 ms) / Funk-Tr\u00e4ger",
       "payload": [
         "Mesh_Voice_Packets (bis zu 31 Teilnehmer)",
         "Funk_Voice (PMR446 / DMR)",
         "PTT_Handshake & Squelch",
         "Music_Sharing_Frames"
       ],
-      "purpose": "Drahtlose Gruppenkommunikation über das Gateway in Koffer-Bucht 1 (Links) zu externen Tourteilnehmern auf der Straße",
+      "purpose": "Drahtlose Gruppenkommunikation \u00fcber das Gateway in Koffer-Bucht 1 (Links) zu externen Tourteilnehmern auf der Stra\u00dfe",
       "fw_status": "implemented"
     },
     {
@@ -827,14 +842,14 @@
       "bus": "BUS_RF_INTERCOM_R",
       "protocol": "OMM 2.4 GHz TDMA Mesh / Sena Mesh 2.0 / Cardo DMC / PMR446 DMR",
       "pkt_type": "Drahtlose RF Mesh- & Funk-Frames",
-      "rate": "TDMA Frame-Takt (10-20 ms) / Funk-Träger",
+      "rate": "TDMA Frame-Takt (10-20 ms) / Funk-Tr\u00e4ger",
       "payload": [
         "Mesh_Voice_Packets (bis zu 31 Teilnehmer)",
         "Funk_Voice (PMR446 / DMR)",
         "PTT_Handshake & Squelch",
         "Music_Sharing_Frames"
       ],
-      "purpose": "Drahtlose Gruppenkommunikation über das Gateway in Koffer-Bucht 2 (Rechts) zu externen Tourteilnehmern auf der Straße (z.B. Paralleler Sena/Cardo Bridge-Betrieb)",
+      "purpose": "Drahtlose Gruppenkommunikation \u00fcber das Gateway in Koffer-Bucht 2 (Rechts) zu externen Tourteilnehmern auf der Stra\u00dfe (z.B. Paralleler Sena/Cardo Bridge-Betrieb)",
       "fw_status": "implemented"
     },
     {
@@ -849,7 +864,7 @@
         "Target_Count",
         "Array of Targets (Target_ID, Distance_dm, Relative_Speed_cm_s, Azimuth_deg_10, TTC_cs, Threat_Level, URGENT_Flag)"
       ],
-      "purpose": "Voroptimierte 77GHz Radar-Objektliste für Blind Spot Detection (BSD), Kollisionswarnung und Notbremsanzeige",
+      "purpose": "Voroptimierte 77GHz Radar-Objektliste f\u00fcr Blind Spot Detection (BSD), Kollisionswarnung und Notbremsanzeige",
       "fw_status": "implemented"
     },
     {
@@ -866,7 +881,7 @@
         "Distance_m",
         "Recommended_Speed"
       ],
-      "purpose": "C-ITS Fahrzeug-zu-Fahrzeug und Infrastruktur-Gefahrenmeldungen über 5.9 GHz 802.11p OCB",
+      "purpose": "C-ITS Fahrzeug-zu-Fahrzeug und Infrastruktur-Gefahrenmeldungen \u00fcber 5.9 GHz 802.11p OCB",
       "fw_status": "implemented"
     },
     {
@@ -887,18 +902,51 @@
       "fw_status": "implemented"
     },
     {
+      "id": "COMM_44_POD_BONDING_KEY",
+      "source": "NODE_RADAR",
+      "target": "NODE_CENTRAL_BOX",
+      "bus": "BUS_USB_BACKBONE_CH4",
+      "protocol": "USB-CDC Event",
+      "pkt_type": "USB_PKT_POD_BONDING_KEY (0x33)",
+      "rate": "Event-basiert",
+      "payload": [
+        "Pod_ID (1=Links, 2=Rechts)",
+        "Intercom_MAC (6 Byte)",
+        "Classic_Link_Key (16 Byte)",
+        "Derived_BLE_LTK (16 Byte)",
+        "Key_Valid"
+      ],
+      "purpose": "Überträgt Phone 1 Classic Link Key an ESP32-S31 zur NimBLE Security-Store Injektion (CTKD Identity Bridge)",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_45_POD_AUDIO_ROUTING",
+      "source": "NODE_CENTRAL_BOX",
+      "target": "NODE_RADAR",
+      "bus": "BUS_USB_BACKBONE_CH4",
+      "protocol": "USB-CDC Command",
+      "pkt_type": "USB_CMD_POD_AUDIO_ROUTING (0x34)",
+      "rate": "Event-basiert",
+      "payload": [
+        "Pod_ID (1/2/0xFF)",
+        "Audio_Mode (0=Wireless Hi-Fi, 1=Zero-Delay Wired)"
+      ],
+      "purpose": "Zentralbox schaltet QCC3086 Power/Sleep (BT_L_EN/BT_R_EN) zur HF-Abschaltung bei latenzfreiem Kabelbetrieb",
+      "fw_status": "implemented"
+    },
+    {
       "id": "COMM_44_RADAR_DFU_PUSH",
       "source": "NODE_CENTRAL_BOX",
       "target": "NODE_RADAR",
       "bus": "BUS_USB_BACKBONE_CH4",
       "protocol": "USB-CDC DFU",
       "pkt_type": "USB_PKT_FW_UPDATE_PUSH (0x50)",
-      "rate": "Blockweise während Update",
+      "rate": "Blockweise w\u00e4hrend Update",
       "payload": [
         "Chunk_Payload_96B",
         "Block_Index"
       ],
-      "purpose": "Zero-Disassembly Firmware-Update der ESP32-C5 Sub-MCU im Heck-Gehäuse über den USB-Backbone",
+      "purpose": "Zero-Disassembly Firmware-Update der ESP32-C5 Sub-MCU im Heck-Geh\u00e4use \u00fcber den USB-Backbone",
       "fw_status": "implemented"
     },
     {
@@ -927,7 +975,7 @@
         "Caller_Voice_In",
         "Driver_Mic_Voice_Out"
       ],
-      "purpose": "Freisprech-Telefonie mit DSP-Windgeräuschfilterung und automatischer Intercom-Stummschaltung",
+      "purpose": "Freisprech-Telefonie mit DSP-Windger\u00e4uschfilterung und automatischer Intercom-Stummschaltung",
       "fw_status": "implemented"
     },
     {
@@ -943,7 +991,7 @@
         "eCall_Trigger_Ack",
         "Live_Status_Notifications"
       ],
-      "purpose": "OpenMotorBridge Smartphone-App für System-Setup, Profilwahl und Diagnose",
+      "purpose": "OpenMotorBridge Smartphone-App f\u00fcr System-Setup, Profilwahl und Diagnose",
       "fw_status": "implemented"
     },
     {
@@ -953,7 +1001,7 @@
       "bus": "BUS_BLE_NAVIGATION",
       "protocol": "Bluetooth Low Energy 5.4 GATT (Turn-by-Turn Navigation)",
       "pkt_type": "BLE_NAV_TBT_UPDATE",
-      "rate": "Event-basiert bei Richtungswechsel (1-5 s vor Manöver)",
+      "rate": "Event-basiert bei Richtungswechsel (1-5 s vor Man\u00f6ver)",
       "payload": [
         "Maneuver_Icon_Code (Turn Left/Right, Roundabout, Keep Straight)",
         "Distance_To_Turn_m",
@@ -981,7 +1029,7 @@
         "Kupplung",
         "Tankstand"
       ],
-      "purpose": "Fahrzeugzustands-Erfassung für automatische Audio-Dämpfung, Bremslicht-Verstärkung und Fahrten-Logging",
+      "purpose": "Fahrzeugzustands-Erfassung f\u00fcr automatische Audio-D\u00e4mpfung, Bremslicht-Verst\u00e4rkung und Fahrten-Logging",
       "fw_status": "implemented"
     },
     {
@@ -995,7 +1043,7 @@
       "payload": [
         "Keine TX-Daten auf dem Fahrzeugbus!"
       ],
-      "purpose": "Garantiert absolute Störungsfreiheit des Motorrad-Bordnetzes. Das OMB-System kann den Fahrzeug-CAN niemals stören oder blockieren.",
+      "purpose": "Garantiert absolute St\u00f6rungsfreiheit des Motorrad-Bordnetzes. Das OMB-System kann den Fahrzeug-CAN niemals st\u00f6ren oder blockieren.",
       "fw_status": "implemented"
     },
     {
@@ -1112,7 +1160,7 @@
         "AVRCP_Playback_State",
         "Track_Metadata"
       ],
-      "purpose": "Stufe 2 Upgrade: Radar PCBA 08 streamt über seine QCC3086 (U4, U5) drahtlos A2DP Musik an die Sena/Cardo Adapter im Koffer-Pod, wodurch die gesamte externe Mesh-Gruppe Hi-Fi Music-Sharing empfängt (Pod AD/DA-Wandler im Cold Standby)",
+      "purpose": "Stufe 2 Upgrade: Radar PCBA 08 streamt \u00fcber seine QCC3086 (U4, U5) drahtlos A2DP Musik an die Sena/Cardo Adapter im Koffer-Pod, wodurch die gesamte externe Mesh-Gruppe Hi-Fi Music-Sharing empf\u00e4ngt (Pod AD/DA-Wandler im Cold Standby)",
       "fw_status": "implemented"
     },
     {
@@ -1125,10 +1173,10 @@
       "rate": "Kontinuierlicher I2S Stream (Double-Buffered DMA, < 2.5 ms Latenz)",
       "payload": [
         "Audio-Playback Stream (Zentralbox/Intercom/Navi -> C3 UAC Out an Boom! Box Bordlautsprecher)",
-        "Mikrofon-/Sprach-Rückkanal (Siri / Harley Voice Handshake an Zentralbox-DSP)"
+        "Mikrofon-/Sprach-R\u00fcckkanal (Siri / Harley Voice Handshake an Zentralbox-DSP)"
       ],
       "latency_target": "< 2.5 ms",
-      "purpose": "Latenzfreie, verlustfreie digitale Audio-Verbindung zwischen Front-Node Haupt-MCU (S31) und Infotainment-Client (C3) für Wiedergabe über die Bordlautsprecher der Harley",
+      "purpose": "Latenzfreie, verlustfreie digitale Audio-Verbindung zwischen Front-Node Haupt-MCU (S31) und Infotainment-Client (C3) f\u00fcr Wiedergabe \u00fcber die Bordlautsprecher der Harley",
       "fw_status": "implemented"
     },
     {
@@ -1136,7 +1184,7 @@
       "source": "NODE_CENTRAL_BOX",
       "target": "NODE_SMARTPHONE",
       "bus": "BUS_BLUETOOTH_CENTRAL",
-      "protocol": "Layer-5 SOCKS5 Proxy Relay (TCP 127.0.0.1:8080) über BLE/Wi-Fi",
+      "protocol": "Layer-5 SOCKS5 Proxy Relay (TCP 127.0.0.1:8080) \u00fcber BLE/Wi-Fi",
       "pkt_type": "SOCKS5 Encapsulated TCP Streams (AssistNow A-GPS, WebDAV, Weather)",
       "rate": "On-Demand bei GNSS-Kaltstart oder Log-Upload",
       "payload": [
@@ -1144,7 +1192,137 @@
         "Blackbox GPX / Telemetrie WebDAV Upload",
         "Live Wetterdaten & V2X Gefahrenmeldungen"
       ],
-      "purpose": "Sichert den uneingeschränkten Internet-Uplink für OpenMotorBridge über das Mobilfunknetz des Smartphones (gebunden an TRANSPORT_CELLULAR in OmbCellularProxyServer.kt), ohne Root-Rechte oder Hotspot-Zwang",
+      "purpose": "Sichert den uneingeschr\u00e4nkten Internet-Uplink f\u00fcr OpenMotorBridge \u00fcber das Mobilfunknetz des Smartphones (gebunden an TRANSPORT_CELLULAR in OmbCellularProxyServer.kt), ohne Root-Rechte oder Hotspot-Zwang",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_63_WIFI6E_PHONE_HOTSPOT",
+      "source": "NODE_FRONT_E22",
+      "target": "NODE_SMARTPHONE",
+      "bus": "BUS_WIFI_6E_UPLINK",
+      "protocol": "Wi-Fi 6E (802.11ax MIMO, WPA2/WPA3-PSK) Station (STA)",
+      "pkt_type": "IP Packets / TCP/UDP Traffic",
+      "rate": "On Demand / High Speed (bis zu 1.2 Gbps)",
+      "payload": [
+        "Live_Traffic_Requests_Responses",
+        "u-blox_AssistNow_AGPS",
+        "Blackbox_GPX_WebDAV_Sync",
+        "Zentralbox_IP_Backbone_Uplink"
+      ],
+      "purpose": "Prim\u00e4rer Internet-Uplink \u00fcber das Smartphone (5/6 GHz Wi-Fi Hotspot) oder Heim-/Werkstatt-WLAN; keine 2.4 GHz St\u00f6rung zu Helmen/Bluetooth",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_64_FRONT_SDIO_IP_BUS",
+      "source": "NODE_FRONT_CHIP1",
+      "target": "NODE_FRONT_E22",
+      "bus": "BUS_FRONT_SDIO_E22",
+      "protocol": "4-Bit SDIO 3.0 Bus (High-Speed Host <-> Slave Netif Interface)",
+      "pkt_type": "Ethernet / Netif Frames",
+      "rate": "Bis zu 200 Mbps (50 MHz 4-Bit)",
+      "payload": [
+        "Aggregated_Cockpit_IP_Traffic",
+        "E22_Control_Commands",
+        "STA_Connection_Status"
+      ],
+      "purpose": "Transparente High-Speed IP-Bridge zwischen Front-Node Haupt-MCU (ESP32-S31) und Wi-Fi 6E Co-Prozessor (ESP32-E22)",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_65_COCKPIT_WIFI_SOFTAP",
+      "source": "NODE_FRONT_CHIP1",
+      "target": "NODE_NAVI_DEVICE",
+      "bus": "BUS_WIFI_2G4_COCKPIT_AP",
+      "protocol": "Wi-Fi 802.11b/g/n SoftAP (OMB-Vehicle-2.4G) + DHCP Server (192.168.4.0/24)",
+      "pkt_type": "IP Packets / DHCP Leases / HERE Live Traffic",
+      "rate": "Kontinuierlich bei aktiver Z\u00fcndung",
+      "payload": [
+        "IP_Lease_192.168.4.20",
+        "HERE_Live_Traffic_Feed",
+        "Garmin_Live_Services",
+        "NTP_Time_Sync"
+      ],
+      "purpose": "Dediziertes, auf +2 dBm (1.5 mW) gedrosseltes 2.4 GHz Bord-WLAN f\u00fcr Cockpit-Navis (BMW Navigator V/VI, Garmin Z\u016bmo) im 20 cm Abstand ohne BT-Interferenz",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_66_FRONT_NAPT_MASQUERADING",
+      "source": "NODE_FRONT_CHIP1",
+      "target": "NODE_FRONT_CHIP1",
+      "bus": "BUS_FRONT_SDIO_E22",
+      "protocol": "lwIP Network Address Port Translation (NAPT / IP Masquerading)",
+      "pkt_type": "NAPT Table Lookups / Header Translation",
+      "rate": "Line-Rate Paket-\u00dcbersetzung",
+      "payload": [
+        "NAT_Session_Mapping (192.168.4.X -> E22_STA_IP)"
+      ],
+      "purpose": "\u00dcbersetzt alle ausgehenden IP-Pakete aus dem lokalen Bordnetz (192.168.4.0/24) auf die eine vom Smartphone-Hotspot vergebene E22-Uplink-IP. Das Smartphone sieht OMB als einzelnen regul\u00e4ren WLAN-Client, ohne statische Routen oder Subnetzkonflikte.",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_67_AGPS_HTTP_FETCH",
+      "source": "NODE_FRONT_CHIP1",
+      "target": "NODE_CLOUD_SERVICES",
+      "bus": "BUS_WIFI_6E_UPLINK",
+      "protocol": "HTTPS GET (u-blox AssistNow Online MGA API)",
+      "pkt_type": "UBX Binary MGA Ephemeris Stream",
+      "rate": "Einmalig bei KL15 ON / GNSS-Kaltstart",
+      "payload": [
+        "UBX_MGA_ANO_Ephemerides",
+        "UBX_MGA_INI_Time_UTC"
+      ],
+      "purpose": "Front Node l\u00e4dt bei Fahrtantritt \u00fcber den E22 5/6 GHz Uplink die aktuellen u-blox Ephemeriden aus dem Internet und injiziert sie direkt via I2C in den SAM-M10Q (Kaltstart-Fix in < 1.5 s)",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_68_WEBDAV_CLOUD_PUSH",
+      "source": "NODE_FRONT_CHIP1",
+      "target": "NODE_CLOUD_SERVICES",
+      "bus": "BUS_WIFI_6E_UPLINK",
+      "protocol": "HTTPS PUT (WebDAV TLS 1.3 Client)",
+      "pkt_type": "GPX XML Data / Binary Telemetry Dumps",
+      "rate": "Nach Fahrtende bei KL15 OFF \u00fcber Smartphone-Hotspot oder Heim-WLAN",
+      "payload": [
+        "Ride_Track_GPX",
+        "Blackbox_IMU_Telemetry_Log",
+        "System_Error_Report"
+      ],
+      "purpose": "Front Node fungiert als zentraler Cloud-Uploader: Empf\u00e4ngt GPX-Dateien von der Zentralbox \u00fcber den USB-Backbone und l\u00e4dt sie via WebDAV TLS 1.3 \u00fcber 5/6 GHz in die Nextcloud. Bei Verbindungsabbruch zum Phone AP erfolgt automatischer Fallback auf Garagen-WLAN mit Retry.",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_69_PHONE_HOTSPOT_ANNOUNCEMENT",
+      "source": "NODE_SMARTPHONE",
+      "target": "NODE_FRONT_CHIP1",
+      "bus": "BUS_BLE_NAVIGATION",
+      "protocol": "BLE GATT Characteristic / USB Backbone Packet (0x1D)",
+      "pkt_type": "USB_PKT_PHONE_HOTSPOT_ANNOUNCE (0x1D)",
+      "rate": "Event-gesteuert (bei Bluetooth-Verbindung, Hotspot-Aktivierung oder KL15 ON)",
+      "payload": [
+        "hotspot_active",
+        "has_cellular_data",
+        "ssid[33]",
+        "pass[65]"
+      ],
+      "purpose": "Smartphone Companion App meldet bei Erkennung der OMB Bluetooth-Verbindung den aktiven Hotspot (SSID, WPA-Passphrase, Mobilfunkstatus) dynamisch an. Erm\u00f6glicht dem Front Node den sofortigen Wechsel auf den Phone-AP (Hotspot-Latch gegen 2-5 min Auto-Off) ohne Namensraterei.",
+      "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_70_GNSS_TIME_SYNC",
+      "source": "NODE_CENTRAL_BOX",
+      "target": "NODE_POD_BAY1",
+      "bus": "BUS_USB_BACKBONE_CH1",
+      "protocol": "USB 2.0 Backbone Broadcast (0x14)",
+      "pkt_type": "USB_PKT_TIME_SYNC (0x14)",
+      "rate": "Alle 10 Sekunden sowie unmittelbar bei erstem GNSS 3D-Fix",
+      "payload": [
+        "utc_epoch_s",
+        "utc_ms",
+        "gnss_fix_type",
+        "satellites_used",
+        "master_uptime_ms"
+      ],
+      "purpose": "Zentralbox verteilt den vom Front-Node (SAM-M10Q) empfangenen atomaren GNSS UTC-Zeitfix \u00fcber den 4-Draht USB-Backbone an alle Satellitenknoten (Pods PCBA 03, Radar PCBA 08). Synchronisiert lokale Hardware-RTCs per settimeofday() f\u00fcr exakte GPX-Logs, ETSI C-ITS V2X Zeitstempel und sonnenstandsabh\u00e4ngiges Dimmen.",
       "fw_status": "implemented"
     }
   ]

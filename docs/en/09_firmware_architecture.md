@@ -42,7 +42,7 @@ In v10.0, the overall system is standardized onto a ruggedized, shielded **4-wir
 - **LoRa 868 MHz Mesh Engine (`sx1262_lora_engine.cpp`):** Direct SPI link (`GPIO 10..12`, `CS=9`, `BUSY=3`, `DIO1=8`) to the onboard Semtech SX1262 transceiver on `PCBA 01` (24/7 UPS-buffered for theft sentry and group telemetry).
 - **BLE GATT Server (`ble_service_server.cpp`):** Web-Bluetooth connection for the PWA dashboard (`0x180D`, `0x180A`, `0xFFE0`).
 - **Group Split Fallback Engine (`group_split_rescue_engine.cpp`):** Automatic state machine bridging radio shadows between Sena Mesh, Cardo DMC, OMM 2.4 GHz, 5.9 GHz V2X, and LoRa 868 MHz emergency beacon.
-- **WebDAV TLS 1.3 Client (`webdav_uploader.cpp`):** Asynchronous upload of GPX tour recordings to Nextcloud/Synology in **Garage Post-Ride Sync Mode** upon ignition OFF (`KL15 = LOW`).
+- **GPX Blackbox Sync Coordinator (`gpx_sync_manager.cpp`):** Coordinates sequential GPX track transfers over the 4-wire USB backbone upon ignition OFF (`KL15 = LOW`) to Front Node (TCU) with track-by-track handshake (`.uploaded` marker only on confirmed OK) and instant stop-sync upon rider walk-away.
 - **SDIO Logging Task (`sdio_ring_buffer.cpp`):** 4-bit high-speed SD card logger (`GPIO 33..39`) with rolling BGH privacy auto-purge (`esp_vfs_fat_info`) and SHA-256 chain + hardware eFuse signature.
 - **ADR-EKF Filter (`adr_ekf_filter.cpp`):** 15-State sensor fusion fusing 10 Hz Multi-GNSS telemetry (from Front Node via USB) and onboard Bosch BMI270 6-axis IMU (`I2C 0x68`) for uninterrupted navigation through tunnels.
 
@@ -82,6 +82,12 @@ enum UsbBackbonePktType : uint8_t {
     USB_CMD_POWER_CYCLE        = 0x10,  // Central Box -> Front Node / Pods: Cold Boot & Power Gating
     USB_CMD_CONFIG             = 0x11,  // Central Box -> Satellites: Ignition Sync & Sleep State
     USB_CMD_PAIRING_REQUEST    = 0x12,  // Pairing routine upon SW1 button press (60s window)
+    USB_PKT_WIFI_UPLOAD_TRIGGER= 0x17,  // Central Box -> Front Node: Post-Ride Wi-Fi Sync / WebDAV Upload Trigger
+    USB_PKT_CLOUD_UPLINK_STATUS= 0x18,  // Front Node -> Central Box: Cloud Uplink State (0 = OFFLINE, 1 = READY_PHONE, 2 = READY_GARAGE)
+    USB_PKT_GPX_TRANSFER_START = 0x19,  // Central Box -> Front Node: Initiate GPX Track Transfer (ID, filename, size)
+    USB_PKT_GPX_DATA_CHUNK     = 0x1A,  // Central Box -> Front Node: GPX Data Chunk (96B segmented)
+    USB_PKT_GPX_TRANSFER_END   = 0x1B,  // Central Box -> Front Node: Conclude GPX Transfer (CRC32)
+    USB_PKT_GPX_TRACK_RESULT   = 0x1C,  // Front Node -> Central Box: Result per Track (0 = OK/HTTP 201, 1 = ERROR)
 
     // --- Pod Control & Interface Protocol (Pods 1 & 2) ---
     USB_DESC_POD_ANNOUNCE      = 0x20,  // Handshake: Hardware Class, Model ID, UID, Status, USB-PD Profile

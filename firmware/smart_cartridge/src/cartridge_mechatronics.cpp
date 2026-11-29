@@ -2,7 +2,7 @@
 #include "cartridge_config.h"
 #include "esp_log.h"
 #include "esp_timer.h"
-#include "uwb_backbone_types.h"
+#include "vehicle_backbone_types.h"
 
 static const char* TAG = "CARTRIDGE_MECH";
 
@@ -69,8 +69,14 @@ esp_err_t CartridgeMechatronics::execute_opcode(uint8_t opcode, uint16_t param_d
     ESP_LOGI(TAG, "Executing Cartridge Opcode 0x%02X (Param: %u ms)", opcode, param_duration_ms);
 
     switch (opcode) {
-        case CARTRIDGE_OPCODE_POWER_BOOT: // 0x01: Center + Plus 1000 ms
-            return trigger_pulse(ACT_MASK_CENTER | ACT_MASK_PLUS, param_duration_ms > 0 ? param_duration_ms : 1000);
+        case CARTRIDGE_OPCODE_POWER_BOOT: // 0x01: Kaltstart (Center + Plus 1500 ms)
+            return trigger_pulse(ACT_MASK_CENTER | ACT_MASK_PLUS, param_duration_ms > 0 ? param_duration_ms : 1500);
+
+        case CARTRIDGE_OPCODE_PAIRING_BOOT: // 0x0B: 5000 ms statischer Halteimpuls auf Pairing-Taster (Center / Mobile)
+            return trigger_pulse(ACT_MASK_CENTER, param_duration_ms > 0 ? param_duration_ms : 5000);
+
+        case CARTRIDGE_OPCODE_DMC_GROUPING: // 0x0C: 5000 ms statischer Halteimpuls auf Intercom-Taster
+            return trigger_pulse(ACT_MASK_MESH, param_duration_ms > 0 ? param_duration_ms : 5000);
 
         case CARTRIDGE_OPCODE_POWER_OFF:  // 0x02: Center + Plus 200 ms
             return trigger_pulse(ACT_MASK_CENTER | ACT_MASK_PLUS, param_duration_ms > 0 ? param_duration_ms : 200);

@@ -9,30 +9,56 @@
 #define OMM446_FW_VERSION_STRING  "v10.0.0-triband"
 
 // ---------------------------------------------------------------------------
+// Unified OMM Standard Pin Defines (SSOT Parity)
+// ---------------------------------------------------------------------------
+#define OMM_PIN_SW_POWER          GPIO_NUM_2  // U1 Pad 5 (IO2): SW1 (BTN_1 PTT / MFB)
+#define OMM_PIN_SW_MESH           GPIO_NUM_3  // U1 Pad 6 (IO3): SW2 (BTN_2 Mode)
+#define OMM_PIN_SW_VOL_UP         GPIO_NUM_4  // U1 Pad 9 (IO4): SW3 (BTN_3 CH_UP)
+#define OMM_PIN_SW_VOL_DOWN       GPIO_NUM_5  // U1 Pad 10 (IO5): SW4 (BTN_4 CH_DOWN)
+#define OMM_PIN_WS2812B           GPIO_NUM_0  // U1 Pad 12 (IO0) -> D1 WS2812B-2020
+#define OMM_PIN_CHG_STAT          GPIO_NUM_1  // U1 Pad 13 (IO1) <- BQ24075 /STAT
+#define OMM_PIN_I2C_SCL           GPIO_NUM_6  // U1 Pad 15 (IO6) -> ES8388 SCL
+#define OMM_PIN_I2C_SDA           GPIO_NUM_7  // U1 Pad 16 (IO7) -> ES8388 SDA
+#define OMM_PIN_USB_DN            GPIO_NUM_12 // U1 Pad 17 (IO12)
+#define OMM_PIN_USB_DP            GPIO_NUM_13 // U1 Pad 18 (IO13)
+#define OMM_PIN_SA818_TXD         GPIO_NUM_14 // U1 Pad 19 (IO14)
+#define OMM_PIN_SA818_RXD         GPIO_NUM_15 // U1 Pad 20 (IO15)
+#define OMM_PIN_SA818_PTT         GPIO_NUM_8  // U1 Pad 22 (IO8)
+#define OMM_PIN_SA818_SQL         GPIO_NUM_9  // U1 Pad 23 (IO9)
+#define OMM_PIN_SA818_PWR_HL      GPIO_NUM_18 // U1 Pad 24 (IO18)
+#define OMM_PIN_I2S_MCLK          GPIO_NUM_19 // U1 Pad 25 (IO19)
+#define OMM_PIN_I2S_BCLK          GPIO_NUM_20 // U1 Pad 26 (IO20)
+#define OMM_PIN_I2S_WS            GPIO_NUM_21 // U1 Pad 27 (IO21)
+#define OMM_PIN_I2S_DOUT          GPIO_NUM_22 // U1 Pad 28 (IO22)
+#define OMM_PIN_I2S_DIN           GPIO_NUM_23 // U1 Pad 29 (IO23)
+#define OMM_PIN_BT_UART_RX        GPIO_NUM_17 // U1 Pad 30 (IO17) <- U6 ESP32-PICO BT Co-Processor
+#define OMM_PIN_BT_UART_TX        GPIO_NUM_16 // U1 Pad 31 (IO16) -> U6 ESP32-PICO BT Co-Processor
+
+// ---------------------------------------------------------------------------
 // 1. Tactile Pushbuttons (Low Active, Internal Pull-Up 45k)
 // ---------------------------------------------------------------------------
-#define OMM446_PIN_SW_PTT         GPIO_NUM_2  // SW1: Push-To-Talk / MFB
-#define OMM446_PIN_SW_MODE        GPIO_NUM_3  // SW2: Mode Toggle (Analog FM <-> DMR)
-#define OMM446_PIN_SW_CH_UP       GPIO_NUM_4  // SW3: Channel Selection UP (1..16)
-#define OMM446_PIN_SW_CH_DOWN     GPIO_NUM_5  // SW4: Channel Selection DOWN (16..1)
+#define OMM446_PIN_SW_PTT         OMM_PIN_SW_POWER
+#define OMM446_PIN_SW_MODE        OMM_PIN_SW_MESH
+#define OMM446_PIN_SW_CH_UP       OMM_PIN_SW_VOL_UP
+#define OMM446_PIN_SW_CH_DOWN     OMM_PIN_SW_VOL_DOWN
 
 // ---------------------------------------------------------------------------
 // 2. Status Indicator LED (WS2812B-2020)
 // ---------------------------------------------------------------------------
-#define OMM446_PIN_WS2812B        GPIO_NUM_0  // U1 Pad 12 (IO0) -> D1 WS2812B-2020
+#define OMM446_PIN_WS2812B        OMM_PIN_WS2812B
 #define OMM446_LED_COUNT          1
 
 // ---------------------------------------------------------------------------
 // 3. Battery & PMIC Supervision (TI BQ24075)
 // ---------------------------------------------------------------------------
-#define OMM446_PIN_CHG_STAT       GPIO_NUM_1  // U1 Pad 13 (IO1) <- BQ24075 /STAT (Low active when charging)
+#define OMM446_PIN_CHG_STAT       OMM_PIN_CHG_STAT
 // Note: Battery charging status is digitally monitored via /STAT on GPIO1.
 
 // ---------------------------------------------------------------------------
 // 4. I2C Codec Control Bus (Everest Semi ES8388)
 // ---------------------------------------------------------------------------
-#define OMM446_PIN_I2C_SDA        GPIO_NUM_7  // U1 Pad 16 (IO7) -> ES8388 SDA
-#define OMM446_PIN_I2C_SCL        GPIO_NUM_6  // U1 Pad 15 (IO6) -> ES8388 SCL
+#define OMM446_PIN_I2C_SDA        OMM_PIN_I2C_SDA
+#define OMM446_PIN_I2C_SCL        OMM_PIN_I2C_SCL
 #define OMM446_I2C_PORT           I2C_NUM_0
 #define OMM446_I2C_FREQ_HZ        400000
 #define ES8388_I2C_ADDR           0x10        // AD0 = 0 (GND) -> 0x10
@@ -40,29 +66,29 @@
 // ---------------------------------------------------------------------------
 // 5. USB 2.0 PHY (Native DFU & Serial)
 // ---------------------------------------------------------------------------
-#define OMM446_PIN_USB_DN         GPIO_NUM_12 // U1 Pad 17 (IO12)
-#define OMM446_PIN_USB_DP         GPIO_NUM_13 // U1 Pad 18 (IO13)
+#define OMM446_PIN_USB_DN         OMM_PIN_USB_DN
+#define OMM446_PIN_USB_DP         OMM_PIN_USB_DP
 
 // ---------------------------------------------------------------------------
 // 6. NiceRF SA818-DMR Transceiver Control Interface
 // ---------------------------------------------------------------------------
-#define OMM446_PIN_SA818_TXD      GPIO_NUM_14 // U1 Pad 19 (IO14): ESP32 TXD -> SA818 RXD (AT Commands)
-#define OMM446_PIN_SA818_RXD      GPIO_NUM_15 // U1 Pad 20 (IO15): SA818 TXD -> ESP32 RXD (Status/Telemetry)
+#define OMM446_PIN_SA818_TXD      OMM_PIN_SA818_TXD
+#define OMM446_PIN_SA818_RXD      OMM_PIN_SA818_RXD
 #define OMM446_UART_PORT          UART_NUM_1
 #define OMM446_UART_BAUDRATE      9600
 
-#define OMM446_PIN_SA818_PTT      GPIO_NUM_8  // U1 Pad 22 (IO8): Low active: 0 = Transmit, 1 = Receive
-#define OMM446_PIN_SA818_SQL      GPIO_NUM_9  // U1 Pad 23 (IO9): Squelch Output: 0 = Carrier detected, 1 = Muted
-#define OMM446_PIN_SA818_PWR_HL   GPIO_NUM_18 // U1 Pad 24 (IO18): Power mode: 0 = 0.2W (Helmet), 1 = 0.5W (Bike)
+#define OMM446_PIN_SA818_PTT      OMM_PIN_SA818_PTT
+#define OMM446_PIN_SA818_SQL      OMM_PIN_SA818_SQL
+#define OMM446_PIN_SA818_PWR_HL   OMM_PIN_SA818_PWR_HL
 
 // ---------------------------------------------------------------------------
 // 7. I2S Audio Bus (Everest Semi ES8388 Stereo Codec)
 // ---------------------------------------------------------------------------
-#define OMM446_PIN_I2S_MCLK       GPIO_NUM_19 // 12.288 MHz Master Clock (256 * fs)
-#define OMM446_PIN_I2S_BCLK       GPIO_NUM_20 // 1.536 MHz Bit Clock (32 * fs)
-#define OMM446_PIN_I2S_WS         GPIO_NUM_21 // 48.0 kHz Word Select / Frame Sync
-#define OMM446_PIN_I2S_DOUT       GPIO_NUM_22 // ESP32 -> ES8388 DAC (Audio output)
-#define OMM446_PIN_I2S_DIN        GPIO_NUM_23 // ES8388 ADC -> ESP32 (Microphone input)
+#define OMM446_PIN_I2S_MCLK       OMM_PIN_I2S_MCLK
+#define OMM446_PIN_I2S_BCLK       OMM_PIN_I2S_BCLK
+#define OMM446_PIN_I2S_WS         OMM_PIN_I2S_WS
+#define OMM446_PIN_I2S_DOUT       OMM_PIN_I2S_DOUT
+#define OMM446_PIN_I2S_DIN        OMM_PIN_I2S_DIN
 
 #define OMM446_AUDIO_SAMPLE_RATE  16000       // 16 kHz optimized for narrow-band PMR voice
 #define OMM446_AUDIO_BITS         16

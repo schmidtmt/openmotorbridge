@@ -9,7 +9,7 @@ idf_component_register(
         esp_driver_gpio
         esp_driver_uart
         nvs_flash
-        uwb_backbone
+        vehicle_backbone
     WHOLE_ARCHIVE
 )
 

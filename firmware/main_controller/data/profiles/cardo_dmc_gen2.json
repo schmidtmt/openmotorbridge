@@ -1,6 +1,6 @@
 {
-    "id": "cardo_dmc_gen2",
-    "name": "Cardo Packtalk Edge / Pro (Smart Cartridge 4-Actuator DMC Gen2)",
+    "id": "cardo_packtalk_edge",
+    "name": "Cardo Packtalk Edge / Pro (Phone 1 Companion & DMC Gen2)",
     "vendor": "Cardo Systems",
     "hardware_tier": 1,
     "vcc_enabled": true,
@@ -10,84 +10,51 @@
     "input_gain_db": 1.5,
     "output_gain_db": -0.5,
     "noise_gate_threshold_db": -48,
-    "control_mode": "smart_cartridge_mechatronic",
+    "control_mode": "phone_1_companion_and_mechatronics",
     "smart_cartridge": {
-        "controller_type": "CH32V003_RISCV",
+        "controller_type": "ESP32C6_RISCV",
         "onewire_emulation": true,
-        "protocol": "single_wire_uart_19200",
+        "protocol": "usb_cdc_or_uart",
         "in_system_flashing": true,
-        "config_version": 2,
-        "num_actuators": 4,
+        "config_version": 3,
+        "num_actuators": 2,
         "actuator_mapping": {
-            "ch1": "ACT_MEDIA",
-            "ch2": "ACT_MOBILE",
-            "ch3": "ACT_INTERCOM",
-            "ch4": "ACT_WHEEL_PRESS"
+            "ch1": "ACT_MOBILE",
+            "ch2": "ACT_INTERCOM"
         },
         "command_table": {
             "0x01": {
                 "name": "POWER_BOOT",
                 "actuators": [1, 2],
                 "duration_ms": 2000,
-                "description": "Media + Mobile Button simultan 2s halten"
+                "description": "Mobile + Intercom simultan 2s halten (Einschalten)"
             },
             "0x02": {
                 "name": "POWER_OFF",
                 "actuators": [1, 2],
                 "duration_ms": 2000,
-                "description": "Media + Mobile Button simultan 2s halten"
+                "description": "Mobile + Intercom simultan 2s halten (Ausschalten)"
             },
-            "0x03": {
-                "name": "DMC_MUTE_TOGGLE",
-                "actuators": [4],
-                "duration_ms": 2000,
-                "description": "Control Wheel Center-Press 2s halten: DMC Gruppe stummschalten/aktivieren"
-            },
-            "0x04": {
-                "name": "WHEEL_CENTER_TAP",
-                "actuators": [4],
-                "duration_ms": 150,
-                "description": "Control Wheel Center-Press kurzer Klick: Audio Stop / Anruf halten"
-            },
-            "0x05": {
-                "name": "DMC_INTERCOM_TOGGLE",
-                "actuators": [3],
-                "duration_ms": 200,
-                "description": "Intercom Button kurzer Tastendruck: DMC Intercom Audio ein/aus"
-            },
-            "0x06": {
-                "name": "DMC_GROUPING",
-                "actuators": [3],
+            "0x0B": {
+                "name": "PAIRING_BOOT",
+                "actuators": [1],
                 "duration_ms": 5000,
-                "description": "Intercom Button 5s halten: DMC Grouping / Kopplungsmodus (LED rot/grün)"
+                "description": "Mobile Button 5s halten (Phone-Pairing rot/blau)"
             },
-            "0x07": {
-                "name": "DMC_PRIVATE_CHAT_MACRO",
-                "steps": [
-                    { "actuator": 3, "pulses": 2, "pulse_ms": 150, "pause_ms": 150 }
-                ],
-                "description": "Intercom Button Doppelklick: Wechsel zwischen voller DMC-Gruppe und Private Chat"
-            },
-            "0x08": {
-                "name": "DMC_BRIDGE_MACRO",
-                "steps": [
-                    { "actuator": 3, "pulses": 3, "pulse_ms": 150, "pause_ms": 150 }
-                ],
-                "description": "Intercom Button Dreifachklick: Bluetooth-Headset in DMC-Mesh-Gruppe bridgen"
-            },
-            "0x09": {
-                "name": "PHONE_PAIRING",
+            "0x0C": {
+                "name": "DMC_GROUPING",
                 "actuators": [2],
                 "duration_ms": 5000,
-                "description": "Mobile Button 5s halten: Phone/GPS Bluetooth-Kopplungsmodus (LED rot/blau)"
+                "description": "Intercom Button 5s halten (DMC Grouping lila)"
             }
         }
     },
     "ble_control": {
         "supported": true,
-        "flavor": "cardo_ble_v2",
+        "flavor": "phone_1_companion_gatt",
         "service_uuid": "0xFE59",
         "device_name_prefix": "PT-EDGE",
+        "role": "phone_1",
         "capabilities": {
             "power_boot": false,
             "power_off": true,
@@ -103,9 +70,16 @@
             "0x03": { "name": "VOL_PLUS", "ble_cmd": "CARDO_CMD_VOL_UP" },
             "0x04": { "name": "VOL_MINUS", "ble_cmd": "CARDO_CMD_VOL_DOWN" },
             "0x05": { "name": "DMC_INTERCOM_TOGGLE", "ble_cmd": "CARDO_CMD_DMC_TOGGLE" },
-            "0x07": { "name": "DMC_PRIVATE_CHAT", "ble_cmd": "CARDO_CMD_PRIVATE_CHAT" }
+            "0x07": { "name": "PUBLIC_MESH_TOGGLE", "ble_cmd": "CARDO_CMD_PUBLIC_MESH" }
         },
         "fallback_to_mechatronics_on_disconnect": true
+    },
+    "audio_routing": {
+        "modes_supported": ["hi_fi_wireless_qcc3086", "zero_delay_wired_es8388"],
+        "default_mode": "hi_fi_wireless_qcc3086",
+        "radar_sleep_pin": "BT_EN",
+        "wired_latency_ms": 0.18,
+        "wireless_latency_ms": 18.5
     },
     "power_management": {
         "auto_wake_motion_sensor": true,
@@ -124,10 +98,8 @@
         "dle_bonus_score": 60
     },
     "rf_hardening": {
-        "disable_bluetooth_classic": true,
-        "clear_phone_gps_pairings": true,
-        "enforce_mesh_only_mode": true,
-        "disable_audio_multitasking": true,
+        "disable_bluetooth_classic": false,
+        "phone_1_companion_mode": true,
         "expected_idle_current_ma": 40
     }
 }

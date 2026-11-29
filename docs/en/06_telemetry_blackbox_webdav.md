@@ -32,6 +32,58 @@ The telemetry subsystem fuses data from the multi-constellation GNSS receiver (*
 ### 2.2 Rejection of Multipath Outliers (Alpine Pass Cliff Filtering)
 GNSS multipath reflections (e.g. $40\,\text{m}$ lateral position spikes caused by satellite signals bouncing off vertical rock faces) are automatically detected and discarded: The IMU confirms to the EKF that no matching lateral acceleration occurred physically, keeping the track locked to the actual road.
 
+### 2.3 A-GPS Cold-Start Acceleration & Underground Parking Resilience (COMM_67)
+
+After multi-day storage or when starting inside an underground garage/carport, a standalone GNSS receiver typically requires $28\dots 60+\,\text{seconds}$ to decode broadcast ephemeris at $50\,\text{bit/s}$ from weak satellite signals (Time-To-First-Fix / TTFF).
+
+OpenMotorBridge eliminates this cold-start delay using the intelligent **ESP32-E22 Wi-Fi 6E Uplink Manager** on the Front Node (`PCBA 05`), combined with regional filtering and resilient state machine logic:
+
+#### 2.3.1 Underground Parking & Dead-Zone Probing (Non-Blocking Exponential Backoff)
+* **Zero Busy-Wait / No Blocking `while(true)` Loop:** When starting in an underground parking garage with no Home Wi-Fi and no mobile reception, the E22 Uplink Manager enters `E22_STATE_OFFLINE_PROBING`.
+* **Exponential Scan Intervals ($2\,\text{s} \to 4\,\text{s} \to 8\,\text{s} \to 16\,\text{s} \to \max 30\,\text{s}$):** Network scanning never starves the FreeRTOS supervisor, cockpit OLED HUD, SW3526 fast charging, or handlebar PTT.
+* **Cellular Data Verification (`E22_STATE_CHECKING_CELLULAR_INTERNET`):** If the system associates with the rider's phone hotspot while still underground (phone Wi-Fi active, but 0 bars cellular service), the uplink is **not** prematurely declared online. A non-blocking reachability probe checks connectivity with backoff ($2\,\text{s} \to 4\,\text{s} \to 8\,\text{s} \to \max 20\,\text{s}$) until the bike emerges into cellular coverage.
+* **AssistNow Autonomous (`CFG-ANA-USE_ANA = 1`):** In complete offline scenarios (neither Home Wi-Fi nor Phone Hotspot available), the Front Node automatically configures the u-blox SAM-M10Q via UBX-CFG-VALSET for internal on-chip orbit prediction (*AssistNow Autonomous*). The module predicts satellite orbits for up to 6 days using previously received broadcast data — delivering a 3D fix in $< 10\,\text{s}$ upon roll-out without requiring any cloud connection.
+
+#### 2.3.2 Real-World Ride-Start Routine, Dynamic Hotspot Announcement (COMM_69) & Hotspot Latch
+* **Dynamic Hotspot Announcement via Bluetooth (COMM_69 / USB Packet `0x1D`):**
+  1. At ignition ON (`KL15 ON`), the smartphone automatically pairs via Bluetooth with the Front Node (`U2` FSC-BT802) or Central Box (`U9` QCC3086).
+  2. The Android Companion App (`bar.f0o.omb`) or configured smartphone routine (e.g. Samsung Modes & Routines / Automate / Tasker) triggers the mobile Wi-Fi hotspot upon establishing Bluetooth connection to `OpenMotorBridge`.
+  3. **Zero Fuzzy SSID Guessing (`*iPhone*`, `*Pixel*`):** Over the established Bluetooth link (BLE GATT Characteristic or FSC-BT802 SPP Bridge), the smartphone companion app transmits `USB_PKT_PHONE_HOTSPOT_ANNOUNCE` (`0x1D` / `UsbPhoneHotspotAnnouncePkt` containing SSID, WPA passphrase, `hotspot_active`, and `has_cellular_data`).
+  4. The Front Node dynamically adopts these credentials at runtime, eliminating manual SSID entry and fragile name pattern matching.
+* **The Problem: Smartphone Hotspot Idle Timeout (2 to 5 minutes):**
+  * Android and iOS automatically turn off mobile hotspots after $2\dots 5\,\text{minutes}$ if **no** client device associates ("Turn off hotspot automatically when no devices are connected").
+  * If the motorcycle remained on Home Wi-Fi during the entire preparation phase (putting on gear, phone in glovebox, gloves on) and only switched upon riding off (`speed >= 15 km/h`), the phone's hotspot would have already timed out and shut down!
+* **The Solution: Proactive Hotspot Latch (Client Keep-Alive):**
+  1. Upon ignition ON, the Front Node connects to Home Wi-Fi for the first $\sim 1\dots 3\,\text{seconds}$ to download the compact A-GPS ephemeris payload ($< 8\,\text{kB}$).
+  2. Immediately upon completing the A-GPS download (or after a 4s settling dwell), the Front Node proactively hands over to the Smartphone Hotspot (`m_phone_ssid`).
+  3. **Effect:** The smartphone registers the Front Node as an active Wi-Fi client ("1 device connected"). This **immediately disarms and stops the smartphone's hotspot idle shutoff timer**.
+  4. The rider can now take as long as needed (e.g. 5 to 10 minutes idling in Neutral) without the hotspot turning off.
+* **Seamless Departure Handover:**
+  * When the rider shifts into gear and rides off (**Gear engaged / out of Neutral** AND **Speed $\ge 15\,\text{km/h}$ for $> 3\,\text{seconds}$**, OR Home Wi-Fi RSSI drops below $-85\,\text{dBm}$), the system is already firmly anchored to the Smartphone Hotspot.
+  * In active ride mode (`m_ride_in_progress = true`), scanning for stationary home networks is suppressed to prevent signal bouncing at traffic lights.
+
+* **Dormant Sleep / Suspension for Absent Smartphone & Missing Roaming (`E22_STATE_OFFLINE_SUSPENDED`):**
+  * **Scenario 1: Smartphone Forgotten / Battery Dead / Phone Switched Off:**
+    * Presence detection relies primarily on Bluetooth: If the smartphone is not connected via Bluetooth (`m_phone_bt_connected == false`), OMB immediately knows the phone is not with the rider.
+    * It makes **zero sense** on a 4-hour ride to continuously scan the 2.4/5/6 GHz RF band every 30 seconds.
+    * After 3 unsuccessful boot probes without Bluetooth, the Front Node places Wi-Fi scanning into dormant sleep (`E22_STATE_OFFLINE_SUSPENDED`).
+    * **Wake-Up Triggers:** The manager wakes up immediately when the smartphone connects via Bluetooth, or when the motorcycle pauses at a stop for $> 15\,\text{seconds}$ in Neutral (e.g. at a fuel station where the rider might power on the phone).
+  * **Scenario 2: Touring Abroad without Data Roaming / Prolonged Dead Zones:**
+    * The Phone Hotspot associates, but the phone lacks cellular internet (e.g. touring abroad without international data roaming).
+    * After 6 unsuccessful internet checks ($\sim 2\,\text{minutes}$), connectivity probing throttles down to **15-minute intervals**.
+    * **Effect:** The Wi-Fi association to the phone stays intact (preventing the phone from shutting off the hotspot), but pointless DNS/HTTP pings every 30 seconds are eliminated.
+    * Upon stopping at a rest area ($> 15\,\text{s}$ Neutral & $0\,\text{km/h}$), an immediate check is triggered in case the rider turned on roaming.
+
+#### 2.3.3 Regional NVS Filtering & Paced I2C Injection
+1. **Regional NVS Filter:** Using the last valid fix coordinates stored in NVS (`lat`, `lon`), the A-GPS client generates a targeted request:
+   `GetOnlineData.ashx?token=...;gnss=gps,glo,gal,bds;datatype=eph,alm,aux,pos;lat=%.4f;lon=%.4f;pacc=50000`
+   This slashes payload size from $> 50\,\text{kB}$ to **$< 8\,\text{kB}$** (only visible satellites within 50 km).
+2. **Paced I2C Injection (128-Byte Slices with 8 ms Delay):** To avoid overflowing the u-blox SAM-M10Q I2C FIFO while active 10 Hz navigation is underway, UBX-MGA frames are injected in 128-byte slices spaced by $8\,\text{ms}$.
+3. **Performance Metrics:**
+   * **Cold-Start TTFF:** Drops from $\sim 30\,\text{s}$ to **$< 1\dots 1.5\,\text{s}$**.
+   * **Acquisition Sensitivity:** Boosted by up to **$+15\,\text{dB}$** (down to $-158\,\text{dBm}$).
+   * **Freshness Cache:** Valid for 4 hours; redundant downloads on short fuel stops are skipped.
+
 ---
 
 ## 3. MotoGP-Style Telemetry & GPX 2.0 XML Specification
@@ -190,21 +242,48 @@ To comply with European data privacy regulations (GDPR Art. 5 & 25) and German F
 
 ---
 
-## 7. Automatic WebDAV / Nextcloud Upload in Home Wi-Fi
+## 7. Automatic Post-Ride WebDAV / Nextcloud Upload & Telematics Control Unit (TCU)
 
 ```
-MOTORCYCLE ENTERS GARAGE (IGNITION OFF)
-+-------------------------------------------------------------+
-| 1. KL15 drops -> UPS rundown timer initiates (Graceful Run) |
-| 2. ESP32-S3 scans for configured Home Wi-Fi SSIDs for 60 s  |
-| 3. Wi-Fi connects via WPA2/WPA3 Personal / Enterprise       |
-| 4. TLS 1.3 Client connects to Nextcloud / ownCloud / NAS    |
-| 5. Automated upload of new *.gpx tracks and logs (1.8 MB/s) |
-| 6. Sync complete confirmation -> Filesystem unmount -> Sleep|
-+-------------------------------------------------------------+
+MOTORCYCLE ENTERS GARAGE / PARKING POSITION (IGNITION OFF / KL15 = LOW)
++---------------------------------------------------------------------------------------------------+
+| 1. Central Box (PCBA 01) finalizes GPX track on MicroSD (sdio_track_finalize())                   |
+| 2. Central Box triggers Front Node (PCBA 05) via 4-wire USB backbone (USB_PKT_WIFI_UPLOAD_TRIGGER)|
+| 3. Front Node (ESP32-E22 Wi-Fi 6E) runs network reachability cascade:                             |
+|    a) Phone Hotspot (5/6 GHz) reachable & internet verified?                                      |
+|    b) Fallback: Configured Home / Garage Wi-Fi reachable?                                         |
+|    c) Neither (deep underground garage / dead zone) -> reports CLOUD_UPLINK_OFFLINE to Central Box|
+| 4. Central Box evaluates USB_PKT_CLOUD_UPLINK_STATUS:                                              |
+|    - If OFFLINE: Aborts immediately, preserves all tracks unflagged on MicroSD, enters sleep.     |
+|    - If READY: Initiates sequential track-by-track push over USB backbone (96-byte chunks)        |
+| 5. Front Node (WebdavCloudUploader) streams track via WebDAV PUT (TLS 1.3) to Nextcloud           |
+| 6. Handshake per track: Front Node reports USB_PKT_GPX_TRACK_RESULT (0x1C):                       |
+|    - Only upon OK (HTTP 201/204) does Central Box create <track>.gpx.uploaded on MicroSD!         |
+|    - Only after OK does Central Box push the next track. On error: halts with zero data loss.     |
+| 7. Walk-Away Protection: If rider walks away with phone during sync, Front Node falls back to     |
+|    Garage Wi-Fi (retry) or dispatches Stop-Sync (OFFLINE) -> Central Box halts cleanly.          |
++---------------------------------------------------------------------------------------------------+
 ```
 
-* **100% Automated & Zero-Coexistence-Conflict (Garage Post-Ride Sync Mode):** During active riding (`KL15 = HIGH`), 2.4 GHz Wi-Fi on `PCBA 01` remains strictly disabled (`0 dB` coexistence conflict with Bluetooth Classic / BLE audio; 5.9 GHz V2X Mesh runs on `ESP32-E22` inside Front Node `PCBA 05`). Only after parking (`KL15 = LOW` during UPS rundown) does the Wi-Fi station connection sequence initiate. Once an IP address is obtained (`IP_EVENT_STA_GOT_IP` to Home Wi-Fi or via Smartphone hotspot/PWA relay with `webdav_set_uplink_status(true)`), [`webdav_uploader.cpp`](../../firmware/main_controller/src/webdav_uploader.cpp) initiates synchronization: creating the remote collection via `HTTP_METHOD_MKCOL`, streaming unsynced `.gpx` files in 2 kB chunks via `HTTP_METHOD_PUT` (TLS 1.3 / Basic Auth), and writing a local `.uploaded` marker upon success. If no uplink is available, GPX logs remain safely buffered on the MicroSD card.
+* **Architectural Principle: Front Node as the Sole Web/HTTP Client (TCU):**
+  To protect Central Box's (`PCBA 01`) `ESP32-S31` and its real-time I2S/TDM audio DSP pipeline (48 kHz / 24-bit across 3x Qualcomm QCC3086) from network and TLS jitter, and to prevent redundant IP stacks across nodes, the Central Box executes **zero Wi-Fi STA and zero HTTP/TLS clients**. All external IP communication is handled exclusively by Front Node (`PCBA 05`) via its dedicated Wi-Fi 6E co-processor (`U9 ESP32-E22`, 5/6 GHz) over the 4-bit SDIO 3.0 bus:
+  - **Central Box:** Manages the FAT32 filesystem on MicroSD (`/sdcard/tracks/`) via [`gpx_sync_manager.cpp`](../../firmware/main_controller/src/gpx_sync_manager.cpp) and coordinates the sequential transfer over the wired 4-wire USB backbone.
+  - **Front Node:** Operates as the vehicle's Telematics Control Unit (TCU) via [`webdav_cloud_uploader.cpp`](../../firmware/front_node/src/webdav_cloud_uploader.cpp) and [`e22_wifi_uplink_manager.cpp`](../../firmware/front_node/src/e22_wifi_uplink_manager.cpp), receiving chunks and streaming them via HTTPS `PUT` (TLS 1.3 / Basic Auth) to the destination server.
+
+* **Deterministic USB Backbone Handshake (Track-by-Track):**
+  1. `USB_PKT_WIFI_UPLOAD_TRIGGER` (Opcode `0x17`): Central Box triggers Front Node upon ignition OFF.
+  2. `USB_PKT_CLOUD_UPLINK_STATUS` (Opcode `0x18`): Front Node reports uplink status (`CLOUD_UPLINK_OFFLINE = 0x00`, `CLOUD_UPLINK_READY_PHONE = 0x01`, `CLOUD_UPLINK_READY_GARAGE = 0x02`), RSSI in dBm, and active SSID.
+  3. `USB_PKT_GPX_TRANSFER_START` (Opcode `0x19`): Central Box initiates track transfer with File ID, file size, and filename.
+  4. `USB_PKT_GPX_DATA_CHUNK` (Opcode `0x1A`): Central Box streams data in 96-byte blocks (`USB_GPX_CHUNK_SIZE`), cleanly fitting within the 128-byte USB backbone frame ceiling.
+  5. `USB_PKT_GPX_TRANSFER_END` (Opcode `0x1B`): Central Box concludes track with total byte count and IEEE 802.3 CRC-32 checksum.
+  6. `USB_PKT_GPX_TRACK_RESULT` (Opcode `0x1C`): Front Node acknowledges track with `GPX_RESULT_OK` (HTTP 200, 201, 204) or error code (`GPX_RESULT_ERR_OFFLINE`, `GPX_RESULT_ERR_SERVER`, `GPX_RESULT_ERR_CRC`).
+  7. **Upload Flag Integrity:** Central Box creates `<filename>.gpx.uploaded` **strictly** upon receiving `GPX_RESULT_OK`. In case of dead zones, disconnects, or server errors, unfinished files remain unflagged and automatically retry on the next trip.
+
+* **Walk-Away Protection (Rider walks away with smartphone):**
+  If the rider parks and walks away with their smartphone in their pocket, the Phone AP drops:
+  - Front Node detects the drop and immediately checks for configured Home/Garage Wi-Fi via `try_fallback_to_home_wifi()`.
+  - **Success:** Front Node connects to Garage Wi-Fi, reports `CLOUD_UPLINK_READY_GARAGE`, and immediately retries the in-progress track upload directly from its RAM staging buffer. Sync continues seamlessly.
+  - **No Wi-Fi in range (e.g. scenic stop / roadside parking):** Front Node sends `USB_PKT_CLOUD_UPLINK_STATUS (OFFLINE)` as an explicit **Stop-Sync command** to Central Box. Central Box aborts the push loop immediately without waiting, preserves all remaining tracks unflagged on MicroSD, and initiates graceful sleep.
 
 ### 7.1 Cloud Storage Architecture: Nextcloud vs. Lightweight Google Drive WebDAV Proxy (`omb.f0o.bar`)
 

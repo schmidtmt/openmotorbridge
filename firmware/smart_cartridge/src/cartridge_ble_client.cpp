@@ -3,7 +3,7 @@
 #include <string.h>
 #include "esp_log.h"
 #include "esp_timer.h"
-#include "uwb_backbone_types.h"
+#include "vehicle_backbone_types.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"

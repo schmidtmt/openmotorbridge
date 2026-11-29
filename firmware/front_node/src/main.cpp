@@ -16,10 +16,13 @@
 #include "ws2812b_led_manager.h"
 #include "ota_service_manager.h"
 #include "cockpit_wifi_fallback.h"
+#include "e22_wifi_uplink_manager.h"
 #include "usb_ethernet_tethering.h"
 #include "usb_vehicle_backbone.h"
 #include "front_sensor_hub.h"
 #include "remote_sd_client.h"
+#include "webdav_cloud_uploader.h"
+#include "agps_client.h"
 
 static const char* TAG = "FRONT_NODE_V10";
 
@@ -40,6 +43,12 @@ static void handle_usb_command(UsbBackbonePktType pkt_type, const uint8_t* paylo
                     bool ignition = (payload[1] != 0);
                     FastChargeManager::instance().set_ignition(ignition);
                     ESP_LOGI(TAG, "USB Command (0x11): Ignition state synced to %s", ignition ? "ON" : "OFF");
+                    if (!ignition) {
+                        E22WifiUplinkManager::instance().set_ride_in_progress(false);
+                        WebdavCloudUploader::instance().handle_ignition_off_sync_trigger();
+                    } else {
+                        E22WifiUplinkManager::instance().set_ride_in_progress(false);
+                    }
                 } else if (sub_cmd == 0x02) { // Aux Light Q2 TPS1H100 Mode
                     AuxLightMode mode = static_cast<AuxLightMode>(payload[1]);
                     CockpitSwitchesManager::instance().set_aux_light_mode(mode);
@@ -48,6 +57,9 @@ static void handle_usb_command(UsbBackbonePktType pkt_type, const uint8_t* paylo
             } else if (len == 1) {
                 bool ignition = (payload[0] != 0);
                 FastChargeManager::instance().set_ignition(ignition);
+                if (!ignition) {
+                    WebdavCloudUploader::instance().handle_ignition_off_sync_trigger();
+                }
             }
             break;
 
@@ -75,7 +87,27 @@ static void handle_usb_command(UsbBackbonePktType pkt_type, const uint8_t* paylo
 
         case USB_PKT_WIFI_UPLOAD_TRIGGER:
             ESP_LOGI(TAG, "Wi-Fi Cloud Sync / WebDAV upload triggered upon ignition OFF.");
-            // Initiates background sync over Wi-Fi
+            WebdavCloudUploader::instance().handle_ignition_off_sync_trigger();
+            break;
+
+        case USB_PKT_CAN_TELEMETRY:
+            if (len >= sizeof(UsbCanTelemetryPkt)) {
+                const UsbCanTelemetryPkt* can_telem = reinterpret_cast<const UsbCanTelemetryPkt*>(payload);
+                bool is_neutral = (can_telem->gear_selected == 0);
+                float speed_kmh = (float)can_telem->speed_kph_10 / 10.0f;
+                E22WifiUplinkManager::instance().set_vehicle_dynamics(is_neutral, speed_kmh);
+            }
+            break;
+
+        case USB_PKT_PHONE_HOTSPOT_ANNOUNCE:
+            if (len >= sizeof(UsbPhoneHotspotAnnouncePkt)) {
+                const UsbPhoneHotspotAnnouncePkt* pkt = reinterpret_cast<const UsbPhoneHotspotAnnouncePkt*>(payload);
+                ESP_LOGI(TAG, "📱 Phone Hotspot Announced via USB (0x1D): SSID='%s', active=%d, cell=%d",
+                         pkt->ssid, pkt->hotspot_active, pkt->has_cellular_data);
+                E22WifiUplinkManager::instance().notify_phone_hotspot_announced(
+                    pkt->ssid, pkt->pass, pkt->has_cellular_data != 0, pkt->hotspot_active != 0
+                );
+            }
             break;
 
         default:
@@ -172,6 +204,7 @@ static void audio_dsp_task(void* pvParameters) {
             telem.status_flags = FRONT_STAT_KL15_ACTIVE |
                                  FRONT_STAT_SENSOR_PUCK_OK |
                                  FRONT_STAT_SW3526_PD_ACTIVE |
+                                 (FrontSensorHub::instance().is_time_valid() ? FRONT_STAT_GNSS_TIME_VALID : 0) |
                                  (OttocastPowerManager::instance().is_power_on() ? FRONT_STAT_CP2AA_PWR_ACTIVE : 0) |
                                  (OttocastPowerManager::instance().has_fault() ? FRONT_STAT_CP2AA_FAULT : 0) |
                                  (CockpitSwitchesManager::instance().is_e22_wifi6e_enabled() ? FRONT_STAT_E22_WIFI6E_OK : 0) |
@@ -200,6 +233,12 @@ static void supervisor_task(void* pvParameters) {
     while (1) {
         // 1. Poll External Sensor-Puck J_SENSOR_EXT (SAM-M10Q GNSS, TMP117 Temp, OPT3001 Lux)
         FrontSensorHub::instance().update();
+
+        // 1b. Update vehicle dynamics fallback from GNSS if moving
+        float gnss_speed = FrontSensorHub::instance().get_speed_kmh();
+        if (gnss_speed > 2.0f) {
+            E22WifiUplinkManager::instance().set_vehicle_dynamics(gnss_speed < 3.0f, gnss_speed);
+        }
 
         // 2. Auto-Dim Dual Cockpit Speaker-Corner OLEDs (J_DISP_L / J_DISP_R) via OPT3001 Lux & Refresh HUD
         oleds.update_ambient_brightness(FrontSensorHub::instance().get_ambient_lux());
@@ -243,8 +282,9 @@ static void supervisor_task(void* pvParameters) {
         }
         rgb.update(100);
 
-        // 7. Update USB CDC-NCM Ethernet Tethering, FSC-BT802 Infotainment Bridge & OTA Health Checks
+        // 7. Update USB CDC-NCM Ethernet Tethering, E22 Wi-Fi 6E Uplink, FSC-BT802 Bridge & OTA
         usb_ethernet_update(100);
+        E22WifiUplinkManager::instance().update(100);
         fsc_bt802_bridge_update_tick();
         OtaServiceManager::instance().update_health_check(100);
 
@@ -255,7 +295,7 @@ static void supervisor_task(void* pvParameters) {
 extern "C" void app_main(void) {
     ESP_LOGI(TAG, "==================================================================");
     ESP_LOGI(TAG, "   OPENMOTORBRIDGE v10.0 FRONT-NODE FIRMWARE (PCBA 05)            ");
-    ESP_LOGI(TAG, "   Core: U1 ESP32-S31-WROOM-1U (0%% 2.4GHz) + U9 ESP32-E22 (Wi-Fi 6E) ");
+    ESP_LOGI(TAG, "   Core: U1 ESP32-S31 (2.4G SoftAP) + U9 ESP32-E22 (Wi-Fi 6E 5/6GHz)  ");
     ESP_LOGI(TAG, "   Hub:  U2 USB2514Bi 4-Port HS USB + U5 SW3526 30W USB-PD / Qi   ");
     ESP_LOGI(TAG, "   BT:   U2 FSC-BT802 Infotainment Bridge (Headset / Bike Speakers)");
     ESP_LOGI(TAG, "   HUD:  Dual Speaker-Corner OLEDs (J_DISP_L 0x3C / J_DISP_R 0x3D)");
@@ -283,7 +323,8 @@ extern "C" void app_main(void) {
     FrontSensorHub::instance().init();       // J_SENSOR_EXT (Pad 17/18: SAM-M10Q, TMP117, OPT3001)
     CockpitOledDisplay::instance().init();   // J_DISP_L (0x3C) & J_DISP_R (0x3D)
 
-    // 3. Initialize U9 ESP32-E22 4-Bit SDIO 3.0 Wi-Fi 6E (5/6 GHz) & USB CDC-NCM Gateway
+    // 3. Initialize U9 ESP32-E22 Wi-Fi 6E (5/6 GHz) Uplink & U1 2.4G SoftAP
+    E22WifiUplinkManager::instance().init();
     cockpit_wifi_fallback_init();
     usb_ethernet_tethering_init();
 
@@ -314,7 +355,20 @@ extern "C" void app_main(void) {
 
     // 4b. Initialize FSC-BT802 Infotainment Bridge & Remote SD Client
     fsc_bt802_bridge_init();
+    fsc_bt802_bridge_set_status_callback([](const FscBt802Status_t *status) {
+        if (status) {
+            E22WifiUplinkManager::instance().notify_phone_bluetooth_state(status->bt_online);
+        }
+    });
     remote_sd_client_init();
+    WebdavCloudUploader::instance().init();
+    agps_client_init();
+
+    E22WifiUplinkManager::instance().set_state_callback([](E22UplinkState new_state, const char* ip, const char* gw) {
+        if (new_state == E22_STATE_CONNECTED_GOT_IP) {
+            agps_client_trigger_fetch();
+        }
+    });
 
     // 5. Spawn Real-Time FreeRTOS Tasks
     xTaskCreate(ptt_task, "ptt_task", 3072, NULL, 10, NULL);

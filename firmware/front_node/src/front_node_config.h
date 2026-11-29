@@ -54,8 +54,9 @@
 #define PIN_BOOT_BUTTON         GPIO_NUM_0   // Boot / Service Mode Sense
 
 // U5 (Southchip SW3526) 30W USB-PD & 15W Qi-Puck Fast Charger at J4 (Glovebox)
-#define PIN_FAST_CHARGE_EN      GPIO_NUM_15  // U1 GPIO15 -> SW3526 / J4 Enable
-#define PIN_FAST_CHARGE_FAULT_N GPIO_NUM_16  // U1 GPIO16 -> SW3526 Fault Interrupt (Active Low)
+// SW3526 runs autonomously on +12V_PROT (no direct GPIO EN/FAULT pins on U1)
+#define PIN_FAST_CHARGE_EN      GPIO_NUM_NC  // Autonomous hardware regulator
+#define PIN_FAST_CHARGE_FAULT_N GPIO_NUM_NC  // Autonomous hardware regulator
 #define PIN_CP2AA_PWR_EN        PIN_FAST_CHARGE_EN
 #define PIN_CP2AA_FAULT_N       PIN_FAST_CHARGE_FAULT_N
 #define PIN_OTTOCAST_PWR_EN     PIN_FAST_CHARGE_EN
@@ -68,30 +69,43 @@
 #define PIN_MIC_I2S_DATA        GPIO_NUM_35  // U1 Pad 12 (GPIO35) -> MK1 Pin 1 & J_SENSOR_EXT Pin 5 (MIC_I2S_DATA)
 
 // J_POD_L & J_POD_R Wired Handlebar / Mirror Pod Buttons (Active Low)
-#define PIN_BTN_SIG_L_N         GPIO_NUM_8   // U1 GPIO8  -> J_POD_L Pin 3 (BTN_SIG_L_N: Intercom PTT / HFP)
-#define PIN_BTN_SIG_R_N         GPIO_NUM_9   // U1 GPIO9  -> J_POD_R Pin 3 (BTN_SIG_R_N: Action-Cam / Mode)
-#define PIN_PTT_IN1_N           PIN_BTN_SIG_L_N
-#define PIN_PTT_IN2_N           PIN_BTN_SIG_R_N
+// Per Espressif Table 3-2: Pad 8 = GPIO 0, Pad 9 = GPIO 1
+#define PIN_BTN_SIG_L           GPIO_NUM_0   // U1 Pad 8 (GPIO 0) -> J_POD_L Pin 3 (BTN_SIG_L_N: Intercom PTT / HFP)
+#define PIN_BTN_SIG_L_N         PIN_BTN_SIG_L
+#define PIN_BTN_SIG_R           GPIO_NUM_1   // U1 Pad 9 (GPIO 1) -> J_POD_R Pin 3 (BTN_SIG_R_N: Action-Cam / Mode)
+#define PIN_BTN_SIG_R_N         PIN_BTN_SIG_R
+#define PIN_PTT_IN1_N           PIN_BTN_SIG_L
+#define PIN_PTT_IN2_N           PIN_BTN_SIG_R
 
 // U2 Feasycom FSC-BT802 (CSR8670) Bluetooth 5.1 Infotainment Bridge & SkylineOS / Boom! Box Audio Mux
-#define PIN_FRONT_BT_EN         GPIO_NUM_57  // U1 Pad 39 (GPIO57) -> U2 Pin 3 (BT_EN / Power Enable)
-#define PIN_FRONT_BT_RST        GPIO_NUM_56  // U1 Pad 38 (GPIO56) -> U2 Pin 4 (BT_RST / Hardware Reset)
-#define PIN_FRONT_BT_UART_RX    GPIO_NUM_43  // U1 GPIO43 -> U2 TX (AT Command UART RX)
-#define PIN_FRONT_BT_UART_TX    GPIO_NUM_44  // U1 GPIO44 -> U2 RX (AT Command UART TX)
-#define PIN_FRONT_BT_I2S_BCLK   GPIO_NUM_10  // U1 GPIO10 -> U2 I2S Bit Clock
-#define PIN_FRONT_BT_I2S_WS     GPIO_NUM_11  // U1 GPIO11 -> U2 I2S Word Select
-#define PIN_FRONT_BT_I2S_DOUT   GPIO_NUM_12  // U1 GPIO12 -> U2 I2S Data In (Audio stream to bike speakers)
-#define PIN_FRONT_BT_I2S_DIN    GPIO_NUM_48  // U1 GPIO48 -> U2 I2S Data Out (Nav audio in from headunit)
+// S31 Silicon GPIOs per Espressif ESP32-S31-WROOM-1U Datasheet Table 3-2
+#define PIN_BT_EN               GPIO_NUM_57  // U1 Pad 39 (GPIO57) -> U2 Pin 3 (BT_EN / Power Enable)
+#define PIN_BT_RST              GPIO_NUM_56  // U1 Pad 38 (GPIO56) -> U2 Pin 4 (BT_RST / Hardware Reset)
+#define PIN_BT_UART_TX          GPIO_NUM_33  // U1 Pad 13 (GPIO33) -> U2 Pin 17 (AT Command UART RX on BT802)
+#define PIN_BT_UART_RX          GPIO_NUM_34  // U1 Pad 14 (GPIO34) -> U2 Pin 18 (AT Command UART TX on BT802)
+#define PIN_BT_I2S_BCLK         GPIO_NUM_38  // U1 Pad 23 (GPIO38) -> U2 Pin 23 (PCM_CLK / I2S Bit Clock)
+#define PIN_BT_I2S_WS           GPIO_NUM_39  // U1 Pad 24 (GPIO39) -> U2 Pin 22 (PCM_SYNC / I2S Word Select)
+#define PIN_BT_I2S_DOUT         GPIO_NUM_40  // U1 Pad 25 (GPIO40) -> U2 Pin 20 (PCM_IN / I2S Audio stream from S31)
+#define PIN_BT_I2S_DIN          GPIO_NUM_42  // U1 Pad 28 (GPIO42) -> U2 Pin 21 (PCM_OUT / I2S Audio return to S31)
 
-// Backward compatibility defines for legacy C3 bridge names
-#define PIN_C3_EN               PIN_FRONT_BT_EN
-#define PIN_C3_BOOT             PIN_FRONT_BT_RST
-#define PIN_C3_UART_RX          PIN_FRONT_BT_UART_RX
-#define PIN_C3_UART_TX          PIN_FRONT_BT_UART_TX
-#define PIN_C3_I2S_BCLK         PIN_FRONT_BT_I2S_BCLK
-#define PIN_C3_I2S_WS           PIN_FRONT_BT_I2S_WS
-#define PIN_C3_I2S_SDO          PIN_FRONT_BT_I2S_DOUT
-#define PIN_C3_I2S_SDI          PIN_FRONT_BT_I2S_DIN
+// Backward compatibility defines
+#define PIN_FRONT_BT_EN         PIN_BT_EN
+#define PIN_FRONT_BT_RST        PIN_BT_RST
+#define PIN_FRONT_BT_UART_TX    PIN_BT_UART_TX
+#define PIN_FRONT_BT_UART_RX    PIN_BT_UART_RX
+#define PIN_FRONT_BT_I2S_BCLK   PIN_BT_I2S_BCLK
+#define PIN_FRONT_BT_I2S_WS     PIN_BT_I2S_WS
+#define PIN_FRONT_BT_I2S_DOUT   PIN_BT_I2S_DOUT
+#define PIN_FRONT_BT_I2S_DIN    PIN_BT_I2S_DIN
+
+#define PIN_C3_EN               PIN_BT_EN
+#define PIN_C3_BOOT             PIN_BT_RST
+#define PIN_C3_UART_RX          PIN_BT_UART_RX
+#define PIN_C3_UART_TX          PIN_BT_UART_TX
+#define PIN_C3_I2S_BCLK         PIN_BT_I2S_BCLK
+#define PIN_C3_I2S_WS           PIN_BT_I2S_WS
+#define PIN_C3_I2S_SDO          PIN_BT_I2S_DOUT
+#define PIN_C3_I2S_SDI          PIN_BT_I2S_DIN
 
 // Shared I2C Bus: J_SENSOR_EXT Pin 3/4 (SAM-M10Q 0x42, TMP117 0x48, OPT3001 0x44, BMP390 0x76) + Dual OLEDs (J_DISP_L 0x3C, J_DISP_R 0x3D)
 #define PIN_I2C_SDA             GPIO_NUM_22  // U1 Pad 17 (GPIO22) -> J_SENSOR_EXT Pin 3, J_DISP_L/R Pin 4 (I2C_SDA)
@@ -103,35 +117,39 @@
 
 // LED1 (WS2812B-2020), Q1 (DMN63D8 Dual MOSFET Mirror BSD LEDs) & Q2 (TPS1H100 Aux Light)
 #define PIN_WS2812B_DIN         GPIO_NUM_24  // U1 Pad 19 (GPIO24) -> LED1 Pin 4 (WS2812B_DIN)
-#define PIN_BSD_LED_LEFT        GPIO_NUM_25  // U1 Pad 20 (GPIO25) -> Q1 Pin 2 -> J_POD_L Pin 2 (BSD_LED_LEFT)
-#define PIN_BSD_LED_RIGHT       GPIO_NUM_26  // U1 Pad 21 (GPIO26) -> Q1 Pin 5 -> J_POD_R Pin 2 (BSD_LED_RIGHT)
-#define PIN_AUX_LIGHT_EN        GPIO_NUM_27  // U1 Pad 22 (GPIO27) -> Q2 Pin 3 -> J_AUX_LIGHT Pin 1 (AUX_LIGHT_EN)
+#define PIN_BSD_LED_L           GPIO_NUM_25  // U1 Pad 20 (GPIO25) -> Q1 Pin 2 -> J_POD_L Pin 2 (BSD_LED_LEFT)
+#define PIN_BSD_LED_LEFT        PIN_BSD_LED_L
+#define PIN_BSD_LED_R           GPIO_NUM_36  // U1 Pad 21 (GPIO36) -> Q1 Pin 5 -> J_POD_R Pin 2 (BSD_LED_RIGHT)
+#define PIN_BSD_LED_RIGHT       PIN_BSD_LED_R
+#define PIN_AUX_LIGHT_EN        GPIO_NUM_37  // U1 Pad 22 (GPIO37) -> Q2 Pin 3 -> J_AUX_LIGHT Pin 1 (AUX_LIGHT_EN)
 
 // U1 Native High-Speed USB 2.0 PHY (480 Mbps) -> J1 Pins 3 & 4 (Direct 4-Wire Central Box Backbone)
 #define PIN_USB_HS_DM           GPIO_NUM_19  // U1 Pad 54 -> J1 Pin 4 (USB_HS_DM)
 #define PIN_USB_HS_DP           GPIO_NUM_20  // U1 Pad 55 -> J1 Pin 3 (USB_HS_DP)
 
 // U9 (ESP32-E22-WROOM-2X2) 4-Bit SDIO 3.0 Wi-Fi 6E (5 GHz / 6 GHz) Co-Processor Interface
-#define PIN_E22_SDIO_CLK        GPIO_NUM_35  // U1 Pad 30 -> U9 Pin 10 (SDIO_CLK)
-#define PIN_E22_SDIO_CMD        GPIO_NUM_36  // U1 Pad 31 -> U9 Pin 11 (SDIO_CMD)
-#define PIN_E22_SDIO_D0         GPIO_NUM_37  // U1 Pad 32 -> U9 Pin 12 (SDIO_D0)
-#define PIN_E22_SDIO_D1         GPIO_NUM_38  // U1 Pad 33 -> U9 Pin 13 (SDIO_D1)
-#define PIN_E22_SDIO_D2         GPIO_NUM_39  // U1 Pad 34 -> U9 Pin 14 (SDIO_D2)
-#define PIN_E22_SDIO_D3         GPIO_NUM_40  // U1 Pad 35 -> U9 Pin 15 (SDIO_D3)
-#define PIN_E22_IRQ             GPIO_NUM_60  // U1 Pad 37 (GPIO60) -> U9 Pin 16 (E22_IRQ)
+#define PIN_E22_SDIO_CLK        GPIO_NUM_44  // U1 Pad 30 (GPIO44) -> U9 Pin 10 (SDIO_CLK)
+#define PIN_E22_SDIO_CMD        GPIO_NUM_45  // U1 Pad 31 (GPIO45) -> U9 Pin 11 (SDIO_CMD)
+#define PIN_E22_SDIO_D0         GPIO_NUM_46  // U1 Pad 32 (GPIO46) -> U9 Pin 12 (SDIO_D0)
+#define PIN_E22_SDIO_D1         GPIO_NUM_47  // U1 Pad 33 (GPIO47) -> U9 Pin 13 (SDIO_D1)
+#define PIN_E22_SDIO_D2         GPIO_NUM_54  // U1 Pad 34 (GPIO54) -> U9 Pin 14 (SDIO_D2)
+#define PIN_E22_SDIO_D3         GPIO_NUM_55  // U1 Pad 35 (GPIO55) -> U9 Pin 15 (SDIO_D3)
+#define PIN_E22_IRQ             GPIO_NUM_58  // U1 Pad 37 (GPIO58) -> U9 Pin 16 (E22_IRQ)
 #define PIN_E22_EN              GPIO_NUM_59  // U1 Pad 36 (GPIO59) -> U9 Pin 3 (E22_EN)
 
-// --- 2. ESP32-E22 Wi-Fi 6E (5 GHz / 6 GHz) Cockpit Gateway Configuration ---
-#define COCKPIT_WIFI_AP_SSID        "OpenMotorBridge-6E"
+// --- 2. Cockpit Wi-Fi SoftAP (ESP32-S31 2.4 GHz Low-Power Bord-WLAN für Navis) ---
+#define COCKPIT_WIFI_AP_SSID        "OMB-Vehicle-2.4G"
 #define COCKPIT_WIFI_AP_PASS        "openmotor2026"
-#define COCKPIT_WIFI_AP_CHANNEL     36       // Clean 5 GHz UNII-1 Channel 36 (Zero 2.4 GHz Interference!)
+#define COCKPIT_WIFI_AP_CHANNEL     1        // 2.4 GHz Kanal 1 (Coexistence mit ESP-NOW)
 #define COCKPIT_WIFI_AP_MAX_CONN    4
+#define COCKPIT_WIFI_TX_POWER_UNITS 8        // +2 dBm (8 * 0.25 dBm): 98% HF-Drosselung für 20 cm Abstand
 #define COCKPIT_WIFI_AP_IP          "192.168.4.1"
 #define COCKPIT_WIFI_AP_GW          "192.168.4.1"
 #define COCKPIT_WIFI_AP_NETMASK     "255.255.255.0"
-#define COCKPIT_WIFI_IP_RIDER_PHONE "192.168.4.10"
-#define COCKPIT_WIFI_IP_PAX_PHONE   "192.168.4.11"
-#define COCKPIT_WIFI_IP_SKYLINE_OS  "192.168.4.20"
+#define COCKPIT_WIFI_DEFAULT_DNS    "1.1.1.1"       // Primary Public DNS (Cloudflare) - configurable via Companion App
+#define COCKPIT_WIFI_FALLBACK_DNS   "8.8.8.8"       // Secondary Public DNS (Google)
+#define COCKPIT_WIFI_IP_COCKPIT_NAVI "192.168.4.20" // Dedicated IP lease for Cockpit GPS (BMW Navigator / Garmin)
+#define COCKPIT_WIFI_IP_SKYLINE_OS  "192.168.4.21"
 
 // Aux Light Operating Modes (Q2 TPS1H100)
 enum AuxLightMode : uint8_t {

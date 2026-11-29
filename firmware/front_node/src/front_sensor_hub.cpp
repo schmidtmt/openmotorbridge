@@ -1,6 +1,8 @@
 #include "front_sensor_hub.h"
 #include "front_node_config.h"
 #include <string.h>
+#include <time.h>
+#include <sys/time.h>
 #include "esp_log.h"
 #include "driver/i2c.h"
 
@@ -26,9 +28,12 @@ FrontSensorHub::FrontSensorHub()
       m_heading_deg_100(0),
       m_satellites_used(0),
       m_gnss_fix_type(0),
+      m_utc_epoch_s(0),
+      m_utc_ms(0),
+      m_time_valid(false),
       m_temp_c_100(2150),
       m_ambient_lux(1200),
-      m_baro_pressure_pa(101325),
+      m_baro_pressure_pa(0),
       m_bmp_calib{} {
     m_bmp_calib.valid = false;
 }
@@ -68,6 +73,14 @@ esp_err_t FrontSensorHub::init() {
         0xB5, 0x62, 0x06, 0x08, 0x06, 0x00, 0x64, 0x00, 0x01, 0x00, 0x01, 0x00, 0x7A, 0x12
     };
     inject_assistnow_mga(ubx_cfg_rate_10hz, sizeof(ubx_cfg_rate_10hz));
+
+    // 2b. Configure u-blox SAM-M10Q AssistNow Autonomous (UBX-CFG-VALSET: CFG-ANA-USE_ANA = 1 in RAM, BBR, Flash)
+    // Enables internal satellite orbit prediction (up to 6 days) when offline in deep garages/tunnels
+    static const uint8_t ubx_cfg_ana_enable[] = {
+        0xB5, 0x62, 0x06, 0x8A, 0x09, 0x00, 0x00, 0x07, 0x00, 0x00, 0x01, 0x00, 0x23, 0x10, 0x01, 0xD5, 0xF0
+    };
+    inject_assistnow_mga(ubx_cfg_ana_enable, sizeof(ubx_cfg_ana_enable));
+    ESP_LOGI(TAG, "Configured u-blox SAM-M10Q AssistNow Autonomous (CFG-ANA-USE_ANA = 1) for offline orbit calculation.");
 
     // 3. Configure Bosch BMP390 Barometer (0x76 on Sensor Puck PCBA 05D)
     // Read 21 bytes calibration data from NVM 0x31..0x45
@@ -171,8 +184,50 @@ void FrontSensorHub::poll_ublox_gnss() {
             m_speed_kph_100   = (speed_raw > 0) ? (uint16_t)((speed_raw * 36) / 100) : 0;
             m_heading_deg_100 = (uint16_t)((head_raw > 0 ? head_raw : 0) / 1000);
 
-            ESP_LOGD(TAG, "GNSS Fix: Type=%u, Sats=%u, Lat=%ld, Lon=%ld, Speed=%u km/h*100",
-                     m_gnss_fix_type, m_satellites_used, (long)m_latitude_1e7, (long)m_longitude_1e7, m_speed_kph_100);
+            // Extract atomic GNSS UTC time fix from UBX-NAV-PVT (Offsets 4..11 & 16..19)
+            uint16_t year;
+            memcpy(&year, &pvt[4], 2);
+            uint8_t month = pvt[6];
+            uint8_t day   = pvt[7];
+            uint8_t hour  = pvt[8];
+            uint8_t min   = pvt[9];
+            uint8_t sec   = pvt[10];
+            uint8_t valid = pvt[11]; // Bit 0 = validDate, Bit 1 = validTime, Bit 2 = fullyResolved
+            int32_t nano;
+            memcpy(&nano, &pvt[16], 4);
+
+            if ((valid & 0x03) == 0x03 && year >= 2024 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+                struct tm ti = {};
+                ti.tm_year = year - 1900;
+                ti.tm_mon  = month - 1;
+                ti.tm_mday = day;
+                ti.tm_hour = hour;
+                ti.tm_min  = min;
+                ti.tm_sec  = sec;
+                ti.tm_isdst = 0; // UTC
+                time_t epoch = timegm(&ti);
+                if (epoch > 1700000000) {
+                    m_utc_epoch_s = (uint32_t)epoch;
+                    m_utc_ms = (nano >= 0 && nano < 1000000000) ? (uint16_t)(nano / 1000000) : 0;
+                    m_time_valid = true;
+
+                    // Synchronize local Front-Node RTC if clock is uninitialized or drifted > 2s
+                    time_t cur = time(NULL);
+                    if (cur < 1700000000 || (m_utc_epoch_s > (uint32_t)cur ? (m_utc_epoch_s - (uint32_t)cur) : ((uint32_t)cur - m_utc_epoch_s)) > 2) {
+                        struct timeval tv = {
+                            .tv_sec = (time_t)m_utc_epoch_s,
+                            .tv_usec = (suseconds_t)(m_utc_ms * 1000)
+                        };
+                        settimeofday(&tv, NULL);
+                        ESP_LOGI(TAG, "⏰ Front-Node local RTC synchronized to GNSS: %04u-%02u-%02uT%02u:%02u:%02u.%03uZ (Epoch=%lu)",
+                                 year, month, day, hour, min, sec, m_utc_ms, (unsigned long)m_utc_epoch_s);
+                    }
+                }
+            }
+
+            ESP_LOGD(TAG, "GNSS Fix: Type=%u, Sats=%u, Lat=%ld, Lon=%ld, Speed=%u km/h*100, UTC=%lu.%03u (Valid=%d)",
+                     m_gnss_fix_type, m_satellites_used, (long)m_latitude_1e7, (long)m_longitude_1e7, m_speed_kph_100,
+                     (unsigned long)m_utc_epoch_s, m_utc_ms, m_time_valid);
             break;
         }
     }
@@ -223,8 +278,9 @@ void FrontSensorHub::poll_bmp390_baro() {
     if (raw_press == 0 || raw_temp == 0) return;
 
     if (!m_bmp_calib.valid) {
-        // Fallback if calibration read failed
-        m_baro_pressure_pa = raw_press / 256;
+        // Without NVM factory polynomial calibration, raw integer values cannot be
+        // accurately converted to atmospheric pressure in Pa. Set explicitly to 0 (error state).
+        m_baro_pressure_pa = 0;
         return;
     }
 
@@ -279,4 +335,15 @@ void FrontSensorHub::populate_telemetry(UwbFrontTelemetryPkt& pkt) {
     pkt.ambient_temp_c_100 = m_temp_c_100;
     pkt.ambient_lux        = m_ambient_lux;
     pkt.baro_pressure_pa   = m_baro_pressure_pa;
+    pkt.utc_epoch_s        = m_utc_epoch_s;
+    pkt.utc_ms             = m_utc_ms;
+}
+
+bool FrontSensorHub::get_last_known_position(double* out_lat, double* out_lon) const {
+    if (m_latitude_1e7 != 0 && m_longitude_1e7 != 0) {
+        if (out_lat) *out_lat = (double)m_latitude_1e7 / 10000000.0;
+        if (out_lon) *out_lon = (double)m_longitude_1e7 / 10000000.0;
+        return true;
+    }
+    return false;
 }

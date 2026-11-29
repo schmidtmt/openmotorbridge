@@ -1,6 +1,6 @@
 {
     "id": "sena_spider_x",
-    "name": "Sena Spider X Slim (Smart Cartridge 4-Actuator)",
+    "name": "Sena Spider X Slim (Direct-DC & Phone 1 Companion)",
     "vendor": "Sena Technologies",
     "hardware_tier": 1,
     "vcc_enabled": true,
@@ -10,50 +10,30 @@
     "input_gain_db": 1.5,
     "output_gain_db": 0.0,
     "noise_gate_threshold_db": -44,
-    "control_mode": "smart_cartridge_mechatronic",
+    "control_mode": "phone_1_companion_and_mechatronics",
     "smart_cartridge": {
-        "controller_type": "CH32V003_RISCV",
+        "controller_type": "ESP32C6_RISCV",
         "onewire_emulation": true,
-        "protocol": "single_wire_uart_19200",
+        "protocol": "usb_cdc_or_uart",
         "in_system_flashing": true,
-        "config_version": 2,
-        "num_actuators": 4,
+        "config_version": 3,
+        "num_actuators": 2,
         "actuator_mapping": {
             "ch1": "ACT_PLUS",
-            "ch2": "ACT_MINUS",
-            "ch3": "ACT_CENTER",
-            "ch4": "ACT_MESH"
+            "ch2": "ACT_CENTER"
         },
         "command_table": {
-            "0x01": { "name": "POWER_BOOT", "actuators": [1, 3], "duration_ms": 1000 },
-            "0x02": { "name": "POWER_OFF", "actuators": [1, 3], "duration_ms": 200 },
-            "0x03": { "name": "VOL_PLUS", "actuators": [1], "duration_ms": 100 },
-            "0x04": { "name": "VOL_MINUS", "actuators": [2], "duration_ms": 100 },
-            "0x05": { "name": "MESH_TOGGLE", "actuators": [4], "duration_ms": 200 },
-            "0x06": { "name": "GROUP_MESH_TOGGLE", "actuators": [4], "duration_ms": 3000 },
-            "0x07": {
-                "name": "CHANNEL_NEXT_MACRO",
-                "steps": [
-                    { "actuator": 4, "pulses": 2, "pulse_ms": 150, "pause_ms": 150 },
-                    { "delay_ms": 200 },
-                    { "actuator": 1, "pulses": 1, "pulse_ms": 150, "pause_ms": 0 }
-                ]
-            },
-            "0x08": {
-                "name": "CHANNEL_PREV_MACRO",
-                "steps": [
-                    { "actuator": 4, "pulses": 2, "pulse_ms": 150, "pause_ms": 150 },
-                    { "delay_ms": 200 },
-                    { "actuator": 2, "pulses": 1, "pulse_ms": 150, "pause_ms": 0 }
-                ]
-            }
+            "0x01": { "name": "POWER_BOOT", "actuators": [1, 2], "duration_ms": 1500, "description": "Plus + Center Taste 1.5s halten (Einschalten)" },
+            "0x02": { "name": "POWER_OFF", "actuators": [1, 2], "duration_ms": 300, "description": "Plus + Center kurzer Impuls (Ausschalten)" },
+            "0x0B": { "name": "PAIRING_BOOT", "actuators": [2], "duration_ms": 5000, "description": "Center Taste 5s halten (Phone-Pairing rot/blau)" }
         }
     },
     "ble_control": {
         "supported": true,
-        "flavor": "sena_rc_gatt",
+        "flavor": "phone_1_companion_gatt",
         "service_uuid": "0xFFE0",
         "device_name_prefix": "SPIDER-X",
+        "role": "phone_1",
         "capabilities": {
             "power_boot": false,
             "power_off": true,
@@ -75,6 +55,13 @@
         },
         "fallback_to_mechatronics_on_disconnect": true
     },
+    "audio_routing": {
+        "modes_supported": ["hi_fi_wireless_qcc3086", "zero_delay_wired_es8388"],
+        "default_mode": "hi_fi_wireless_qcc3086",
+        "radar_sleep_pin": "BT_EN",
+        "wired_latency_ms": 0.18,
+        "wireless_latency_ms": 18.5
+    },
     "power_management": {
         "auto_wake_motion_sensor": true,
         "deep_sleep_timeout_min": 2,
@@ -93,10 +80,8 @@
         "dle_bonus_score": 60
     },
     "rf_hardening": {
-        "disable_bluetooth_classic": true,
-        "clear_phone_gps_pairings": true,
-        "enforce_mesh_only_mode": true,
-        "disable_audio_multitasking": true,
+        "disable_bluetooth_classic": false,
+        "phone_1_companion_mode": true,
         "expected_idle_current_ma": 35
     }
 }

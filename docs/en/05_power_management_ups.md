@@ -88,7 +88,7 @@ For firmware development, configuration, and desk diagnostics of the Central Box
   When cranking heavy V-twin or boxer engines, the wide input range of the LM5164-Q1 (operational down to $6.0\,\text{V}$) combined with bulk decoupling maintains 5V and 3.3V logic rails without dropping out.
 - **Graceful Shutdown Run-On:** Keeps the system alive after ignition OFF for:
   - Finalizing and flushing GPX telemetry blackbox files to the MicroSD card (`sdio_track_finalize()`).
-  - WebDAV upload over home Wi-Fi or PWA relay.
+  - GPX push to Front Node over USB backbone followed by WebDAV upload over Wi-Fi 6E (`gpx_sync_manager.cpp` / `webdav_cloud_uploader.cpp`).
   - Clean BLE disconnect signaling before entering deep sleep.
 
 ---
@@ -192,8 +192,8 @@ The OpenMotorBridge ecosystem continuously monitors its decentralized peripheral
 ### 6.1 Front Node (PCBA 05): Electrical System Monitoring
 Mounted in the cockpit, the Front Node is powered via the 4-wire branch (12V + USB 2.0) from the Central Box and regulates locally via its `TPS54302` buck converter (`U1`) and `SW3526` 65W USB-PD controller (`U4`). A high-impedance precision divider feeds the `ESP32-S31` ADC input to report handlebar switchgear and cockpit socket voltages to the Central Box in real time.
 
-### 6.2 Smart Keyfob & Pager (PCBA 07): LiPo Fuel Gauge (BLE Service 0x180F & LoRa)
-The portable Smart Keyfob is powered by an internal 3.7V LiPo cell (350-500 mAh) charged via USB-C. A **Maxim MAX17048 I2C fuel gauge** measures State of Charge (SoC in %), cell voltage, and discharge rate without requiring an external sense resistor. The Keyfob reports its battery status periodically via the standard **Bluetooth SIG Battery Service (`UUID 0x180F`)** and within its periodic LoRa health beacons:
+### 6.2 Smart Keyfob & Pager (PCBA 07): Qi Wireless Charging & LiPo Monitoring (BLE Service 0x180F & LoRa)
+The portable Smart Keyfob is powered by an internal 3.7V LiPo cell (350-500 mAh) charged wirelessly via the integrated Qi receiver coil and Texas Instruments `BQ51050B` direct Li-Ion wireless charge controller (`U4`). Service and DFU access is provided via 4-pin header `J2`. Cell voltage is monitored via a high-impedance precision voltage divider connected to an ADC channel of the `ESP32-C3`. The Keyfob reports its battery status periodically via the standard **Bluetooth SIG Battery Service (`UUID 0x180F`)** and within its periodic LoRa health beacons:
 
 ```
 +--------------+---------------+----------------------------------------------+
@@ -201,7 +201,7 @@ The portable Smart Keyfob is powered by an internal 3.7V LiPo cell (350-500 mAh)
 +--------------+---------------+----------------------------------------------+
 | **> 20 %**   | 3.7 V - 4.2 V | Normal Operation (Green indicator in WebApp) |
 | **≤ 15 %**   | ≤ 3.6 V       | **Yellow Early Warning:** Alternating yellow |
-|              |               | LED blink * Push: "Recharge Keyfob via USB-C"|
+|              |               | LED blink * Push: "Place Keyfob on Qi puck"  |
 |              |               | * Pager display shows low-battery icon       |
 | **≤ 5 %**    | ≤ 3.3 V       | **Critical Alarm:** Persistent red warning,  |
 |              |               | automatic ULP deep sleep to protect cell     |

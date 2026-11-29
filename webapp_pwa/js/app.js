@@ -4981,7 +4981,7 @@ document.getElementById('btn-trigger-p2-vol-down')?.addEventListener('click', as
     if (controlChar) await controlChar.writeValue(new Uint8Array([0x09, 0x02, 0x04]));
 });
 
-// Universal UWB Mechatronic Opcodes (0x01..0x08 matching firmware uwb_backbone_types.h)
+// Universal Vehicle Backbone Mechatronic Opcodes (0x01..0x08 matching firmware vehicle_backbone_types.h)
 const uwbOpcodes = [
     { id: 'btn-opcode-01', code: 0x01, name: 'BOOT', toastDe: '⚡ UWB Opcode 0x01: CARTRIDGE_OPCODE_POWER_BOOT gesendet', toastEn: '⚡ UWB Opcode 0x01: CARTRIDGE_OPCODE_POWER_BOOT dispatched' },
     { id: 'btn-opcode-02', code: 0x02, name: 'OFF', toastDe: '🔌 UWB Opcode 0x02: CARTRIDGE_OPCODE_POWER_OFF gesendet', toastEn: '🔌 UWB Opcode 0x02: CARTRIDGE_OPCODE_POWER_OFF dispatched' },
@@ -5018,6 +5018,64 @@ document.getElementById('btn-p1-resync')?.addEventListener('click', () => {
         showToast(state.lang === 'de' ? 'Ground-Truth Mesh Re-Sync gesendet' : 'Ground-Truth Mesh Re-Sync sent', 'success');
     }
 });
+
+document.getElementById('btn-p1-pair')?.addEventListener('click', async () => {
+    const isDe = state.lang === 'de';
+    showToast(isDe ? '🔗 Pod 1 (Links): Mechatronik hält Pairing-Taste 5s... Phone-Pairing aktiviert!' : '🔗 Pod 1 (Left): Mechatronics holding pairing button 5s... Phone Pairing active!', 'info');
+    if (typeof simWs !== 'undefined' && simWs && simWs.readyState === WebSocket.OPEN) {
+        simWs.send(JSON.stringify({ action: 'cartridge_uwb_opcode', pod: 1, opcode: 0x0B, name: 'PAIRING_BOOT', duration_ms: 5000 }));
+    }
+    if (controlChar) await controlChar.writeValue(new Uint8Array([0x05, 1, 0x0B]));
+});
+
+document.getElementById('btn-p2-pair')?.addEventListener('click', async () => {
+    const isDe = state.lang === 'de';
+    showToast(isDe ? '🔗 Pod 2 (Rechts): Mechatronik hält Pairing-Taste 5s... Phone-Pairing aktiviert!' : '🔗 Pod 2 (Right): Mechatronics holding pairing button 5s... Phone Pairing active!', 'info');
+    if (typeof simWs !== 'undefined' && simWs && simWs.readyState === WebSocket.OPEN) {
+        simWs.send(JSON.stringify({ action: 'cartridge_uwb_opcode', pod: 2, opcode: 0x0B, name: 'PAIRING_BOOT', duration_ms: 5000 }));
+    }
+    if (controlChar) await controlChar.writeValue(new Uint8Array([0x05, 2, 0x0B]));
+});
+
+const selectP1AudioMode = document.getElementById('select-pod1-audio-mode');
+if (selectP1AudioMode) {
+    const savedP1 = localStorage.getItem('omb_pod1_audio_mode');
+    if (savedP1) selectP1AudioMode.value = savedP1;
+    selectP1AudioMode.addEventListener('change', async (e) => {
+        const mode = e.target.value;
+        localStorage.setItem('omb_pod1_audio_mode', mode);
+        const isDe = state.lang === 'de';
+        if (mode === 'zero_delay_wired') {
+            showToast(isDe ? '🎙️ Pod 1 Audio: Zero-Delay Kabel (<0.2 ms) aktiv. QCC3086 schläft (BT_EN=LOW).' : '🎙️ Pod 1 Audio: Zero-Delay Wired (<0.2 ms) active. QCC3086 sleeping.', 'warning');
+        } else {
+            showToast(isDe ? '🎵 Pod 1 Audio: Hi-Fi Wireless (<20 ms aptX) aktiv. QCC3086 aufgeweckt.' : '🎵 Pod 1 Audio: Hi-Fi Wireless (<20 ms aptX) active. QCC3086 awake.', 'success');
+        }
+        if (typeof simWs !== 'undefined' && simWs && simWs.readyState === WebSocket.OPEN) {
+            simWs.send(JSON.stringify({ action: 'set_pod_audio_mode', pod: 1, mode: mode }));
+        }
+        if (controlChar) await controlChar.writeValue(new Uint8Array([0x0A, 1, mode === 'zero_delay_wired' ? 1 : 0]));
+    });
+}
+
+const selectP2AudioMode = document.getElementById('select-pod2-audio-mode');
+if (selectP2AudioMode) {
+    const savedP2 = localStorage.getItem('omb_pod2_audio_mode');
+    if (savedP2) selectP2AudioMode.value = savedP2;
+    selectP2AudioMode.addEventListener('change', async (e) => {
+        const mode = e.target.value;
+        localStorage.setItem('omb_pod2_audio_mode', mode);
+        const isDe = state.lang === 'de';
+        if (mode === 'zero_delay_wired') {
+            showToast(isDe ? '🎙️ Pod 2 Audio: Zero-Delay Kabel (<0.2 ms) aktiv. QCC3086 schläft (BT_EN=LOW).' : '🎙️ Pod 2 Audio: Zero-Delay Wired (<0.2 ms) active. QCC3086 sleeping.', 'warning');
+        } else {
+            showToast(isDe ? '🎵 Pod 2 Audio: Hi-Fi Wireless (<20 ms aptX) aktiv. QCC3086 aufgeweckt.' : '🎵 Pod 2 Audio: Hi-Fi Wireless (<20 ms aptX) active. QCC3086 awake.', 'success');
+        }
+        if (typeof simWs !== 'undefined' && simWs && simWs.readyState === WebSocket.OPEN) {
+            simWs.send(JSON.stringify({ action: 'set_pod_audio_mode', pod: 2, mode: mode }));
+        }
+        if (controlChar) await controlChar.writeValue(new Uint8Array([0x0A, 2, mode === 'zero_delay_wired' ? 1 : 0]));
+    });
+}
 
 document.getElementById('btn-p2-next').addEventListener('click', async () => {
     showToast(state.lang === 'de' ? 'Cardo DMC Gen2: Kanalweiterschaltung (800ms) ausgelöst' : 'Cardo DMC Gen2: Channel advance (800ms) triggered', 'info');
@@ -5117,8 +5175,8 @@ const CARTRIDGE_PROFILES = {
         status: 'Power ON * DLE +60 Pkt.',
         status_en: 'Power ON * DLE +60 Pts.',
         status_color: 'var(--accent-green)',
-        ble_flavor: 'Sena RC GATT (0xFFE0)',
-        ble_flavor_en: 'Sena RC GATT (0xFFE0)',
+        ble_flavor: '📡 Phone 1 Companion (0xFFE0)',
+        ble_flavor_en: '📡 Phone 1 Companion (0xFFE0)',
         idle_ma: 35,
         dle_bonus: 60
     },
@@ -5169,8 +5227,8 @@ const CARTRIDGE_PROFILES = {
         status: 'Power ON * DLE +60 Pkt.',
         status_en: 'Power ON * DLE +60 Pts.',
         status_color: 'var(--accent-green)',
-        ble_flavor: 'Cardo BLE v2 (0xFE59)',
-        ble_flavor_en: 'Cardo BLE v2 (0xFE59)',
+        ble_flavor: '📡 Phone 1 Companion (0xFE59)',
+        ble_flavor_en: '📡 Phone 1 Companion (0xFE59)',
         idle_ma: 45,
         dle_bonus: 60
     },

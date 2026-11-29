@@ -1,5 +1,7 @@
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
+#include <sys/time.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_log.h"
@@ -165,6 +167,21 @@ static void on_pod_opcode_received(const UsbPodOpcodePkt& op, UsbNodeType source
 
 static void on_generic_packet_received(UsbBackbonePktType type, const uint8_t* payload, size_t len, UsbNodeType source) {
     (void)source;
+    if (type == USB_PKT_TIME_SYNC && len >= sizeof(UsbTimeSyncPkt)) {
+        const UsbTimeSyncPkt* sync = reinterpret_cast<const UsbTimeSyncPkt*>(payload);
+        if (sync->utc_epoch_s > 1700000000) {
+            struct timeval tv = {
+                .tv_sec = (time_t)sync->utc_epoch_s,
+                .tv_usec = (suseconds_t)(sync->utc_ms * 1000)
+            };
+            settimeofday(&tv, NULL);
+            ESP_LOGI(TAG, "⏰ Pod %s RTC synchronized to GNSS Timefix: Epoch=%lu.%03u (Fix=%u, Sats=%u)",
+                     (s_local_bay_node == USB_NODE_POD_BAY1) ? "Bay 1 (Links)" : "Bay 2 (Rechts)",
+                     (unsigned long)sync->utc_epoch_s, sync->utc_ms, sync->gnss_fix_type, sync->satellites_used);
+        }
+        return;
+    }
+
     if (type == USB_PKT_AUDIO_STREAM_DOWN && len >= sizeof(UsbAudioStreamDownPkt)) {
         const UsbAudioStreamDownPkt* down = reinterpret_cast<const UsbAudioStreamDownPkt*>(payload);
 

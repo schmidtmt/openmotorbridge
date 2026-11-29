@@ -60,8 +60,8 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
             uwb_cartridge_send_opcode(UWB_NODE_CARTRIDGE_BAY1, CARTRIDGE_OPCODE_CHANNEL_NEXT, 0);
         } else if (cmd[0] == 0x04) { // Trigger Bay 2 Channel Next
             uwb_cartridge_send_opcode(UWB_NODE_CARTRIDGE_BAY2, CARTRIDGE_OPCODE_CHANNEL_NEXT, 0);
-        } else if (cmd[0] == 0x05) { // Trigger OEM Auto-Pairing (5s Hold)
-            uwb_cartridge_send_opcode(cmd[1] == 1 ? UWB_NODE_CARTRIDGE_BAY1 : UWB_NODE_CARTRIDGE_BAY2, CARTRIDGE_OPCODE_POWER_BOOT, 5000);
+        } else if (cmd[0] == 0x05) { // Trigger OEM Hands-Free Pairing (5s Hold via CARTRIDGE_OPCODE_PAIRING_BOOT 0x0B)
+            uwb_cartridge_send_opcode(cmd[1] == 1 ? UWB_NODE_CARTRIDGE_BAY1 : UWB_NODE_CARTRIDGE_BAY2, CARTRIDGE_OPCODE_PAIRING_BOOT, 5000);
         } else if (cmd[0] == 0x06) { // Trigger Central USB-Bus DFU Firmware Push (cmd[1] = UsbNodeType, default OMM_MODULE_1)
             UsbNodeType dfu_target = (len >= 2 && cmd[1] > 0) ? (UsbNodeType)cmd[1] : USB_NODE_OMM_MODULE_1;
             usb_bus_dfu_flash_node_file(dfu_target, "/spiffs/node_update.bin");
@@ -71,6 +71,13 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
             uwb_cartridge_send_opcode(UWB_NODE_CARTRIDGE_BAY1, CARTRIDGE_OPCODE_OPEN_GROUP_SW, 3000);
         } else if (cmd[0] == 0x09) { // Smart Cartridge Opcode Dispatch (cmd[1] = port, cmd[2] = opcode)
             uwb_cartridge_send_opcode(cmd[1] == 1 ? UWB_NODE_CARTRIDGE_BAY1 : UWB_NODE_CARTRIDGE_BAY2, (UwbCartridgeOpcode)cmd[2], 0);
+        } else if (cmd[0] == 0x0A) { // Set Pod Audio Routing Mode (cmd[1] = pod_id: 1/2/0xFF, cmd[2] = 0: Hi-Fi Wireless, 1: Zero-Delay Wired)
+            UsbPodAudioRoutingCmdPkt audio_cmd = {};
+            audio_cmd.pod_id = cmd[1];
+            audio_cmd.audio_mode = cmd[2];
+            UsbVehicleBackbone::instance().send_pod_audio_routing(audio_cmd);
+            ESP_LOGI(TAG, "🎧 Set Pod %d Audio Routing Mode: %s -> Dispatched to Radar Node (PCBA 08)",
+                     cmd[1], cmd[2] == 0 ? "Hi-Fi Wireless (QCC3086)" : "Zero-Delay Wired (ES8388)");
         } else if (cmd[0] == 0x10) { // Action-Cam (Central BLE Master): REC Start/Stop Toggle
             action_cam_toggle_rec();
         } else if (cmd[0] == 0x11) { // Action-Cam (Central BLE Master): HiLight Bookmark Tag

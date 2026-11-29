@@ -88,7 +88,7 @@ Für Firmware-Entwicklung, Konfiguration und Diagnose der Zentralbox (`PCBA 01`)
   Bricht die Bordnetzspannung beim Anlassen schwerer V2-Motoren kurzzeitig auf $6{,}5\,\text{V}$ ein, hält der weite Eingangsspannungsbereich des LM5164-Q1 (Betrieb ab $6{,}0\,\text{V}$) zusammen mit den Pufferkondensatoren die 5V- und 3.3V-Systemschienen stabil.
 - **Nachlauf-Phase (Graceful Shutdown):** Ermöglicht einen geordneten Weiterbetrieb nach Zündung AUS für:
   - Finalisierung und Flush des GPX-Dateisystems auf die MicroSD-Karte (`sdio_track_finalize()`).
-  - WebDAV-Upload über das Heim-WLAN oder PWA-Relay.
+  - GPX-Push an Front Node über USB-Backbone und anschließender WebDAV-Upload über Wi-Fi 6E (`gpx_sync_manager.cpp` / `webdav_cloud_uploader.cpp`).
   - Geordnetes Senden von BLE-Disconnect-Events vor dem Deep Sleep.
 
 ---
@@ -199,8 +199,12 @@ Das OpenMotorBridge-Ökosystem überwacht dezentrale Peripherie-Knoten kontinuie
 ### 6.1 Front-Node (PCBA 05): Bordnetzüberwachung
 Der im Cockpit montierte Front-Node wird über den 4-Draht-Zweig (12V + USB 2.0) der Zentralbox versorgt und regelt lokal über seinen `TPS54302` Buck-Converter (`U1`) sowie den `SW3526` 65W USB-PD Controller (`U4`). Ein hochohmiger Präzisions-Spannungsteiler speist den internen ADC des `ESP32-S31`, um lokale Spannungsabfälle an Lenkerarmaturen und Bordsteckdosen in Echtzeit an die Zentralbox zu melden.
 
-### 6.2 Smart-Keyfob & Pager (PCBA 07): LiPo Fuel Gauge (BLE Service 0x180F & LoRa)
-Der tragbare Smart-Keyfob wird von einem internen 3,7V LiPo-Akku (350-500 mAh) versorgt, der über USB-C geladen wird. Ein **Maxim MAX17048 I2C Fuel Gauge** misst Ladezustand (SoC in %), Zellspannung und Entladerate präzise ohne Shunt-Widerstand. Der Keyfob sendet diesen Status zyklisch über den standardisierten **Bluetooth SIG Battery Service (`UUID 0x180F`)** sowie im periodischen LoRa-Health-Paket:
+### 6.2 Smart-Keyfob & Pager (PCBA 07): Qi-Ladung & LiPo Überwachung (BLE Service 0x180F & LoRa)
+Der tragbare Smart-Keyfob wird von einem internen 3,7V LiPo-Akku (350-500 mAh) versorgt, der drahtlos über die integrierte Qi-Ladespule und den Texas Instruments `BQ51050B` Direct-Li-Ion-Lade-Controller (`U4`) geladen wird (Service- und DFU-Zugriff erfolgt über den 4-Pin Header `J2`). Die Zellspannung wird über einen hochohmigen Präzisions-Spannungsteiler an einem ADC-Kanal des `ESP32-C3` überwacht. 
+
+*Hinweis zur Schaltungsauslegung des BQ51050B (`U4`):* Pin 10 (`TERM`) ist direkt auf Schaltungsmasse (GND) gelegt. Gemäß offiziellem Texas Instruments Datenblatt (SLUSB42, Abschnitt 8.3.4.3.2 *"Alternative Disable State"*) ist dies eine standardkonforme und dokumentierte Betriebsart: Durch das Verbinden von Pin 10 mit GND wird die interne Stromabschalt-Terminierung (Termination Disable) deaktiviert. Der Ladecontroller schaltet nach Erreichen der Ladeschlussspannung von 4,2 V in den kontinuierlichen Konstantspannungsbetrieb (CV), wodurch vorzeitige Ladeabbrüche bei hochohmigen/kleinen LiPo-Zellen und Schwankungen des induktiven Qi-Koppelfeldes vermieden werden. Eine Hardware-Modifikation (kein zusätzlicher Terminierungs-Widerstand) ist daher herstellerseitig weder erforderlich noch vorgesehen.
+
+Der Keyfob meldet seinen Batteriestatus zyklisch über den standardisierten **Bluetooth SIG Battery Service (`UUID 0x180F`)** sowie im periodischen LoRa-Health-Paket:
 
 ```
 +--------------+---------------+----------------------------------------------+
@@ -208,7 +212,7 @@ Der tragbare Smart-Keyfob wird von einem internen 3,7V LiPo-Akku (350-500 mAh) v
 +--------------+---------------+----------------------------------------------+
 | **> 20 %**   | 3.7 V - 4.2 V | Normalbetrieb (Grüne Anzeige im WebApp Dash) |
 | **≤ 15 %**   | ≤ 3.6 V       | **Gelbe Frühwarnung:** Status-LED Wechsel-   |
-|              |               | blitz Gelb * Push: "Keyfob per USB-C laden"  |
+|              |               | blitz Gelb * Push: "Keyfob auf Ladeschale"   |
 |              |               | * Pager-Display zeigt Low-Bat-Symbol         |
 | **≤ 5 %**    | ≤ 3.3 V       | **Kritischer Alarm:** Rote LED, automatischer|
 |              |               | ULP-Deep-Sleep zum Schutz vor Tiefentladung  |

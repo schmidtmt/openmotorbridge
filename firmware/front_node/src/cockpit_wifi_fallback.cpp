@@ -1,5 +1,6 @@
 #include "cockpit_wifi_fallback.h"
 #include "front_node_config.h"
+#include "e22_wifi_uplink_manager.h"
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "esp_log.h"
@@ -9,19 +10,28 @@
 #include <string.h>
 #include <stdio.h>
 
+#if CONFIG_LWIP_IP_NAPT
+#include "lwip/lwip_napt.h"
+#endif
+
 static const char *TAG = "COCKPIT_WIFI_AP";
 
 static esp_netif_t *s_ap_netif = NULL;
 static bool s_ap_enabled = false;
 static uint8_t s_connected_stations = 0;
+static bool s_napt_active = false;
 
 static char s_active_ssid[33] = {0};
 static char s_active_pass[65] = {0};
-static char s_can_model_tag[16] = "Skyline"; // Default from passive CAN detection
-static WifiUplinkSource_t s_uplink_source = WIFI_UPLINK_RIDER_PHONE;
+static char s_active_dns[16] = COCKPIT_WIFI_DEFAULT_DNS; // Default 1.1.1.1 (Cloudflare)
+static char s_can_model_tag[16] = "Vehicle";            // Default from CAN detection
+static WifiUplinkSource_t s_uplink_source = WIFI_UPLINK_E22_PHONE_HOTSPOT;
 
 #define MAX_TRACKED_CLIENTS 4
 static WifiClientInfo_t s_tracked_clients[MAX_TRACKED_CLIENTS];
+
+static bool s_internet_uplink_verified = false;
+static uint32_t s_last_probe_time_ms = 0;
 
 esp_err_t cockpit_wifi_generate_default_ssid(char *out_ssid, size_t max_len) {
     if (!out_ssid || max_len < 16) return ESP_ERR_INVALID_ARG;
@@ -32,7 +42,7 @@ esp_err_t cockpit_wifi_generate_default_ssid(char *out_ssid, size_t max_len) {
         esp_read_mac(mac, ESP_MAC_WIFI_STA);
     }
 
-    // Deterministische 3-stellige Zahl (100 - 999) basierend auf Silizium-eFuse-MAC
+    // Deterministische 3-stellige Zahl (100 - 999) basierend auf eFuse-MAC
     uint16_t unique_id = 100 + ((mac[4] << 8 | mac[5]) % 900);
 
     if (strlen(s_can_model_tag) > 0) {
@@ -84,40 +94,83 @@ esp_err_t cockpit_wifi_set_custom_config(const char *custom_ssid, const char *cu
     return ESP_OK;
 }
 
-esp_err_t cockpit_wifi_set_uplink_source(WifiUplinkSource_t source) {
-    s_uplink_source = source;
-    const char *source_str = "OFFLINE";
-    const char *gateway_ip = "0.0.0.0";
+esp_err_t cockpit_wifi_set_custom_dns(const char *dns_ip_str) {
+    if (!dns_ip_str || strlen(dns_ip_str) < 7) return ESP_ERR_INVALID_ARG;
 
-    if (source == WIFI_UPLINK_RIDER_PHONE) {
-        source_str = "Fahrer-Smartphone";
-        gateway_ip = COCKPIT_WIFI_IP_RIDER_PHONE;
-    } else if (source == WIFI_UPLINK_PAX_PHONE) {
-        source_str = "Sozius-Smartphone";
-        gateway_ip = COCKPIT_WIFI_IP_PAX_PHONE;
-    }
+    strncpy(s_active_dns, dns_ip_str, sizeof(s_active_dns) - 1);
+    s_active_dns[sizeof(s_active_dns) - 1] = '\0';
 
-    ESP_LOGI(TAG, "Internet-Uplink Gateway updated: %s (Option 3 for Skyline OS: %s)",
-             source_str, gateway_ip);
+    ESP_LOGI(TAG, "Custom DNS Server configured: %s (Option 6 to Clients)", s_active_dns);
 
-    // Aktualisiere Is-Uplink Flag in Client-Tabelle
-    for (int i = 0; i < MAX_TRACKED_CLIENTS; i++) {
-        if (s_tracked_clients[i].mac[0] != 0 || s_tracked_clients[i].mac[1] != 0) {
-            if (source == WIFI_UPLINK_RIDER_PHONE && strcmp(s_tracked_clients[i].ip_str, COCKPIT_WIFI_IP_RIDER_PHONE) == 0) {
-                s_tracked_clients[i].is_uplink = true;
-            } else if (source == WIFI_UPLINK_PAX_PHONE && strcmp(s_tracked_clients[i].ip_str, COCKPIT_WIFI_IP_PAX_PHONE) == 0) {
-                s_tracked_clients[i].is_uplink = true;
-            } else {
-                s_tracked_clients[i].is_uplink = false;
-            }
-        }
+    // Apply to running netif DHCP server if active
+    if (s_ap_netif) {
+        esp_netif_dns_info_t dns_info;
+        memset(&dns_info, 0, sizeof(dns_info));
+        esp_netif_str_to_ip4(s_active_dns, &dns_info.ip.u_addr.ip4);
+        dns_info.ip.type = ESP_IPADDR_TYPE_V4;
+
+        esp_netif_dhcps_stop(s_ap_netif);
+        esp_netif_set_dns_info(s_ap_netif, ESP_NETIF_DNS_MAIN, &dns_info);
+
+        dhcps_offer_t dhcps_dns_opt = OFFER_DNS;
+        esp_netif_dhcps_option(s_ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_DOMAIN_NAME_SERVER,
+                               &dhcps_dns_opt, sizeof(dhcps_dns_opt));
+        esp_netif_dhcps_start(s_ap_netif);
+
+        ESP_LOGI(TAG, "Applied updated DNS %s to DHCP Option 6 pool", s_active_dns);
     }
 
     return ESP_OK;
 }
 
-WifiUplinkSource_t cockpit_wifi_get_uplink_source(void) {
-    return s_uplink_source;
+esp_err_t cockpit_wifi_get_active_dns(char *out_dns_str, size_t max_len) {
+    if (!out_dns_str || max_len == 0) return ESP_ERR_INVALID_ARG;
+    strncpy(out_dns_str, s_active_dns, max_len - 1);
+    out_dns_str[max_len - 1] = '\0';
+    return ESP_OK;
+}
+
+bool cockpit_wifi_is_napt_routing_active(void) {
+    return s_napt_active;
+}
+
+void cockpit_wifi_on_e22_uplink_state_changed(E22UplinkState new_state, const char *ip_addr, const char *gateway_addr) {
+    if (new_state == E22_STATE_CONNECTED_GOT_IP) {
+        s_internet_uplink_verified = true;
+        s_uplink_source = WIFI_UPLINK_E22_PHONE_HOTSPOT;
+
+#if CONFIG_LWIP_IP_NAPT
+        // Enable NAPT Masquerading: Local 192.168.4.0/24 subnet -> E22 Uplink IP
+        uint32_t ap_net_ip = 0;
+        esp_netif_ip_info_t ip_info;
+        if (s_ap_netif && esp_netif_get_ip_info(s_ap_netif, &ip_info) == ESP_OK) {
+            ap_net_ip = ip_info.ip.addr;
+        } else {
+            ap_net_ip = ipaddr_addr(COCKPIT_WIFI_AP_IP);
+        }
+
+        ip_napt_enable(ap_net_ip, 1);
+        s_napt_active = true;
+        ESP_LOGI(TAG, "================================================================================");
+        ESP_LOGI(TAG, "✓ NAPT ROUTING ACTIVE! Cockpit Bordnetz (192.168.4.0/24) -> Phone Uplink (%s)", ip_addr);
+        ESP_LOGI(TAG, "  Default Gateway: %s | DNS Server: %s", gateway_addr ? gateway_addr : "N/A", s_active_dns);
+        ESP_LOGI(TAG, "  Phone sees ONLY OpenMotorBridge IP %s (Transparent IP Masquerade)", ip_addr);
+        ESP_LOGI(TAG, "================================================================================");
+#else
+        ESP_LOGI(TAG, "E22 Uplink GOT IP (%s), NAPT config disabled in build", ip_addr);
+#endif
+    } else {
+        s_internet_uplink_verified = false;
+
+#if CONFIG_LWIP_IP_NAPT
+        if (s_napt_active) {
+            uint32_t ap_net_ip = ipaddr_addr(COCKPIT_WIFI_AP_IP);
+            ip_napt_enable(ap_net_ip, 0);
+            s_napt_active = false;
+            ESP_LOGW(TAG, "NAPT ROUTING DISABLED: Phone Uplink disconnected/lost.");
+        }
+#endif
+    }
 }
 
 uint8_t cockpit_wifi_get_client_list(WifiClientInfo_t *out_clients, uint8_t max_clients) {
@@ -136,7 +189,7 @@ void cockpit_wifi_notify_can_model(const char *model_tag) {
     if (!model_tag || strlen(model_tag) == 0) return;
     strncpy(s_can_model_tag, model_tag, sizeof(s_can_model_tag) - 1);
     s_can_model_tag[sizeof(s_can_model_tag) - 1] = '\0';
-    ESP_LOGI(TAG, "Passive CAN Model tag set to '%s'", s_can_model_tag);
+    ESP_LOGI(TAG, "CAN Model detected: '%s' (Will be used for default SSID)", s_can_model_tag);
 }
 
 static void wifi_event_handler(void* arg, esp_event_base_t event_base,
@@ -146,7 +199,7 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base,
             wifi_event_ap_staconnected_t* event = (wifi_event_ap_staconnected_t*) event_data;
             s_connected_stations++;
 
-            // Client registrieren & Rolle/IP zuweisen
+            // Client slot allocation
             int slot = -1;
             for (int i = 0; i < MAX_TRACKED_CLIENTS; i++) {
                 if (memcmp(s_tracked_clients[i].mac, event->mac, 6) == 0) {
@@ -162,66 +215,52 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base,
                 memcpy(s_tracked_clients[slot].mac, event->mac, 6);
                 s_tracked_clients[slot].connected_duration_s = 0;
 
-                // Rollenbasierte IP-Zuweisung:
-                // AID 1 = Fahrer-Smartphone (192.168.4.10)
-                // AID 2 = Sozius-Smartphone (192.168.4.11)
-                // AID 3 = Harley Skyline OS (192.168.4.20)
+                // Cockpit Client Profile Identification
                 if (event->aid == 1) {
-                    strncpy(s_tracked_clients[slot].ip_str, COCKPIT_WIFI_IP_RIDER_PHONE, sizeof(s_tracked_clients[slot].ip_str));
-                    strncpy(s_tracked_clients[slot].role, "Fahrer-Smartphone", sizeof(s_tracked_clients[slot].role));
-                    strncpy(s_tracked_clients[slot].hostname, "iPhone-Fahrer", sizeof(s_tracked_clients[slot].hostname));
-                    s_tracked_clients[slot].is_uplink = (s_uplink_source == WIFI_UPLINK_RIDER_PHONE);
-                    ESP_LOGI(TAG, "[DHCP LEASE] Assigned %s to %s (No-Gateway RFC 3442: 5G Cellular ACTIVE)",
-                             COCKPIT_WIFI_IP_RIDER_PHONE, s_tracked_clients[slot].role);
+                    strncpy(s_tracked_clients[slot].ip_str, COCKPIT_WIFI_IP_COCKPIT_NAVI, sizeof(s_tracked_clients[slot].ip_str));
+                    strncpy(s_tracked_clients[slot].role, "BMW Navigator / GPS", sizeof(s_tracked_clients[slot].role));
+                    strncpy(s_tracked_clients[slot].hostname, "BMW-Navigator-VI", sizeof(s_tracked_clients[slot].hostname));
                 } else if (event->aid == 2) {
-                    strncpy(s_tracked_clients[slot].ip_str, COCKPIT_WIFI_IP_PAX_PHONE, sizeof(s_tracked_clients[slot].ip_str));
-                    strncpy(s_tracked_clients[slot].role, "Sozius-Smartphone", sizeof(s_tracked_clients[slot].role));
-                    strncpy(s_tracked_clients[slot].hostname, "Smartphone-Sozius", sizeof(s_tracked_clients[slot].hostname));
-                    s_tracked_clients[slot].is_uplink = (s_uplink_source == WIFI_UPLINK_PAX_PHONE);
-                    ESP_LOGI(TAG, "[DHCP LEASE] Assigned %s to %s (No-Gateway RFC 3442: 5G Cellular ACTIVE)",
-                             COCKPIT_WIFI_IP_PAX_PHONE, s_tracked_clients[slot].role);
-                } else {
                     strncpy(s_tracked_clients[slot].ip_str, COCKPIT_WIFI_IP_SKYLINE_OS, sizeof(s_tracked_clients[slot].ip_str));
-                    strncpy(s_tracked_clients[slot].role, "Harley Skyline OS", sizeof(s_tracked_clients[slot].role));
+                    strncpy(s_tracked_clients[slot].role, "Skyline OS / Dash", sizeof(s_tracked_clients[slot].role));
                     strncpy(s_tracked_clients[slot].hostname, "SkylineOS-HU", sizeof(s_tracked_clients[slot].hostname));
-                    s_tracked_clients[slot].is_uplink = false;
-
-                    const char* target_gw = (s_uplink_source == WIFI_UPLINK_RIDER_PHONE) ? COCKPIT_WIFI_IP_RIDER_PHONE :
-                                            (s_uplink_source == WIFI_UPLINK_PAX_PHONE)   ? COCKPIT_WIFI_IP_PAX_PHONE : "0.0.0.0";
-                    ESP_LOGI(TAG, "[DHCP LEASE] Assigned %s to %s (Option 3 Gateway: %s for Here Traffic)",
-                             COCKPIT_WIFI_IP_SKYLINE_OS, s_tracked_clients[slot].role, target_gw);
+                } else {
+                    snprintf(s_tracked_clients[slot].ip_str, sizeof(s_tracked_clients[slot].ip_str), "192.168.4.%d", 20 + event->aid);
+                    strncpy(s_tracked_clients[slot].role, "Cockpit Client", sizeof(s_tracked_clients[slot].role));
+                    strncpy(s_tracked_clients[slot].hostname, "Cockpit-Client", sizeof(s_tracked_clients[slot].hostname));
                 }
+
+                ESP_LOGI(TAG, "[DHCP LEASE] Client connected: %s (IP: %s, DNS: %s via NAPT)",
+                         s_tracked_clients[slot].role, s_tracked_clients[slot].ip_str, s_active_dns);
             }
 
-            ESP_LOGI(TAG, "Wi-Fi Client connected: MAC %02X:%02X:%02X:%02X:%02X:%02X (AID: %d), Total: %d",
+            ESP_LOGI(TAG, "Wi-Fi Station Connected: MAC %02X:%02X:%02X:%02X:%02X:%02X (AID: %d, Total: %d)",
                      event->mac[0], event->mac[1], event->mac[2],
                      event->mac[3], event->mac[4], event->mac[5],
                      event->aid, s_connected_stations);
+
         } else if (event_id == WIFI_EVENT_AP_STADISCONNECTED) {
             wifi_event_ap_stadisconnected_t* event = (wifi_event_ap_stadisconnected_t*) event_data;
             if (s_connected_stations > 0) s_connected_stations--;
 
             for (int i = 0; i < MAX_TRACKED_CLIENTS; i++) {
                 if (memcmp(s_tracked_clients[i].mac, event->mac, 6) == 0) {
+                    ESP_LOGI(TAG, "Wi-Fi Station Disconnected: %s (%s)",
+                             s_tracked_clients[i].role, s_tracked_clients[i].ip_str);
                     memset(&s_tracked_clients[i], 0, sizeof(WifiClientInfo_t));
                     break;
                 }
             }
-
-            ESP_LOGI(TAG, "Wi-Fi Client disconnected: MAC %02X:%02X:%02X:%02X:%02X:%02X, Total: %d",
-                     event->mac[0], event->mac[1], event->mac[2],
-                     event->mac[3], event->mac[4], event->mac[5],
-                     s_connected_stations);
         }
     }
 }
 
 esp_err_t cockpit_wifi_fallback_init(void) {
-    ESP_LOGI(TAG, "Initializing Cockpit Wi-Fi Intelligent Gateway (WIFI_MODE_APSTA on Channel %d)...", COCKPIT_WIFI_AP_CHANNEL);
+    ESP_LOGI(TAG, "Initializing 2.4 GHz Cockpit Bord-WLAN SoftAP (Channel %d, +2 dBm)...", COCKPIT_WIFI_AP_CHANNEL);
 
     memset(s_tracked_clients, 0, sizeof(s_tracked_clients));
 
-    // Generiere Standard-SSID (z. B. "OMB-Skyline-742")
+    // Default SSID generation if not set
     if (s_active_ssid[0] == '\0') {
         cockpit_wifi_generate_default_ssid(s_active_ssid, sizeof(s_active_ssid));
     }
@@ -246,7 +285,20 @@ esp_err_t cockpit_wifi_fallback_init(void) {
 
         esp_netif_dhcps_stop(s_ap_netif);
         esp_netif_set_ip_info(s_ap_netif, &ip_info);
+
+        // Configure DNS Distribution via DHCP Option 6 (Cloudflare 1.1.1.1 default or custom from App)
+        esp_netif_dns_info_t dns_info;
+        memset(&dns_info, 0, sizeof(dns_info));
+        esp_netif_str_to_ip4(s_active_dns, &dns_info.ip.u_addr.ip4);
+        dns_info.ip.type = ESP_IPADDR_TYPE_V4;
+        esp_netif_set_dns_info(s_ap_netif, ESP_NETIF_DNS_MAIN, &dns_info);
+
+        dhcps_offer_t dhcps_dns_opt = OFFER_DNS;
+        esp_netif_dhcps_option(s_ap_netif, ESP_NETIF_OP_SET, ESP_NETIF_DOMAIN_NAME_SERVER,
+                               &dhcps_dns_opt, sizeof(dhcps_dns_opt));
+
         esp_netif_dhcps_start(s_ap_netif);
+        ESP_LOGI(TAG, "DHCP Server active on %s (DNS Option 6: %s)", COCKPIT_WIFI_AP_IP, s_active_dns);
     }
 
     // 2. Register event handler for station connection events
@@ -268,9 +320,15 @@ esp_err_t cockpit_wifi_fallback_init(void) {
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &ap_config));
 
+    // 5. Throttled TX power (+2 dBm = 8 units of 0.25 dBm) for ultra-short distance (20 cm) to GPS
+    esp_wifi_set_max_tx_power(COCKPIT_WIFI_TX_POWER_UNITS);
+
+    // 6. Connect E22 Uplink State Callback for NAPT routing
+    E22WifiUplinkManager::instance().set_state_callback(cockpit_wifi_on_e22_uplink_state_changed);
+
     s_ap_enabled = true;
-    ESP_LOGI(TAG, "Cockpit Intelligent SoftAP '%s' active on IP %s (WPA2-PSK, Channel %d). No-Gateway Routing Ready.",
-             s_active_ssid, COCKPIT_WIFI_AP_IP, COCKPIT_WIFI_AP_CHANNEL);
+    ESP_LOGI(TAG, "✓ Cockpit Low-Power SoftAP '%s' active on IP %s (WPA2-PSK, Channel %d, TX +2dBm, DNS %s)",
+             s_active_ssid, COCKPIT_WIFI_AP_IP, COCKPIT_WIFI_AP_CHANNEL, s_active_dns);
 
     return ESP_OK;
 }
@@ -300,55 +358,14 @@ uint8_t cockpit_wifi_fallback_get_connected_stations(void) {
     return s_connected_stations;
 }
 
-static bool s_internet_uplink_verified = false;
-static uint32_t s_last_probe_time_ms = 0;
-
 bool cockpit_wifi_has_internet_uplink(void) {
-    if (s_uplink_source == WIFI_UPLINK_OFFLINE) {
-        return false;
-    }
-
-    // Check if client designated as uplink is actually connected
-    bool uplink_client_present = false;
-    for (int i = 0; i < MAX_TRACKED_CLIENTS; i++) {
-        if (s_tracked_clients[i].is_uplink && (s_tracked_clients[i].mac[0] != 0 || s_tracked_clients[i].mac[1] != 0)) {
-            uplink_client_present = true;
-            break;
-        }
-    }
-
-    if (!uplink_client_present) {
-        s_internet_uplink_verified = false;
-        return false;
-    }
-
-    // Periodic connectivity probe evaluation
-    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-    if (now_ms - s_last_probe_time_ms > 60000 || s_last_probe_time_ms == 0) {
-        cockpit_wifi_trigger_connectivity_probe();
-    }
-
-    return s_internet_uplink_verified;
+    return E22WifiUplinkManager::instance().is_connected();
 }
 
 void cockpit_wifi_trigger_connectivity_probe(void) {
     s_last_probe_time_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-
-    if (s_uplink_source == WIFI_UPLINK_OFFLINE) {
-        s_internet_uplink_verified = false;
-        return;
-    }
-
-    bool uplink_client_present = false;
-    for (int i = 0; i < MAX_TRACKED_CLIENTS; i++) {
-        if (s_tracked_clients[i].is_uplink && (s_tracked_clients[i].mac[0] != 0 || s_tracked_clients[i].mac[1] != 0)) {
-            uplink_client_present = true;
-            break;
-        }
-    }
-
-    s_internet_uplink_verified = uplink_client_present;
-    ESP_LOGI(TAG, "Internet Connectivity Probe evaluated: Uplink is %s",
-             s_internet_uplink_verified ? "ONLINE" : "OFFLINE");
+    s_internet_uplink_verified = E22WifiUplinkManager::instance().is_connected();
+    ESP_LOGI(TAG, "Internet Connectivity Probe: Phone Uplink is %s (%s)",
+             s_internet_uplink_verified ? "ONLINE" : "OFFLINE",
+             E22WifiUplinkManager::instance().get_ip_address());
 }
-

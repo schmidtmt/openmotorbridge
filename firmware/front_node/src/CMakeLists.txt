@@ -10,15 +10,19 @@ idf_component_register(
         "ws2812b_led_manager.cpp"
         "ota_service_manager.cpp"
         "cockpit_wifi_fallback.cpp"
+        "e22_wifi_uplink_manager.cpp"
         "usb_ethernet_tethering.cpp"
         "front_sensor_hub.cpp"
         "remote_sd_client.cpp"
+        "webdav_cloud_uploader.cpp"
+        "agps_client.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES
         esp_timer
         esp_wifi
         esp_netif
+        esp_http_client
         driver
         esp_driver_gpio
         esp_driver_i2c
@@ -27,7 +31,7 @@ idf_component_register(
         nvs_flash
         app_update
         mbedtls
-        uwb_backbone
+        vehicle_backbone
     WHOLE_ARCHIVE
 )
 

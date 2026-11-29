@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "esp_err.h"
-#include "uwb_backbone_types.h"
+#include "vehicle_backbone_types.h"
 
 class FrontSensorHub {
 public:
@@ -26,6 +26,13 @@ public:
     int16_t get_temperature_c_100() const { return m_temp_c_100; }
     uint32_t get_ambient_lux() const { return m_ambient_lux; }
     uint32_t get_baro_pressure_pa() const { return m_baro_pressure_pa; }
+    float get_speed_kmh() const { return (float)m_speed_kph_100 / 100.0f; }
+    int32_t get_latitude_1e7() const { return m_latitude_1e7; }
+    int32_t get_longitude_1e7() const { return m_longitude_1e7; }
+    bool get_last_known_position(double* out_lat, double* out_lon) const;
+    uint32_t get_utc_epoch_s() const { return m_utc_epoch_s; }
+    uint16_t get_utc_ms() const { return m_utc_ms; }
+    bool is_time_valid() const { return m_time_valid; }
 
 private:
     FrontSensorHub();
@@ -47,6 +54,9 @@ private:
     uint16_t m_heading_deg_100;
     uint8_t  m_satellites_used;
     uint8_t  m_gnss_fix_type;
+    uint32_t m_utc_epoch_s;
+    uint16_t m_utc_ms;
+    bool     m_time_valid;
 
     // Environmental sensors
     int16_t  m_temp_c_100;

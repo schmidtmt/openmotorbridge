@@ -1414,14 +1414,24 @@
                     </div>
                     <div class="stat-row">
                         <span class="stat-sub">BLE-Steuerung:</span>
-                        <span style="color: var(--accent-blue); font-size: 0.85rem;" id="pod1-ble-flavor">📡 Sena RC GATT (0xFFE0)</span>
+                        <span style="color: var(--accent-blue); font-size: 0.85rem;" id="pod1-ble-flavor">📡 Phone 1 Companion (0xFFE0)</span>
+                    </div>
+                    <div class="stat-row" style="align-items: center; margin-top: 6px;">
+                        <span class="stat-sub">Audio-Routing:</span>
+                        <select id="select-pod1-audio-mode" style="padding: 4px 8px; border-radius: 6px; background: rgba(0,0,0,0.4); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 0.8rem; font-weight: 600;">
+                            <option value="hi_fi_wireless" selected>🎵 Hi-Fi Wireless (QCC3086 &lt;20ms)</option>
+                            <option value="zero_delay_wired">🎙️ Zero-Delay Kabel (ES8388 &lt;0.2ms)</option>
+                        </select>
                     </div>
                     <div style="display: flex; gap: 8px; margin-top: 14px;">
                         <button class="btn-secondary" id="btn-p1-resync" style="flex: 1;">
                             🔄 <span data-i18n="btn_ground_truth">Sync</span>
                         </button>
-                        <button class="btn-primary" id="btn-p1-learn" style="flex: 1.2; font-size: 0.82rem;">
-                            🧩 <span data-i18n="btn_learn_uuid">UUID anlernen</span>
+                        <button class="btn-primary" id="btn-p1-pair" style="flex: 1.2; font-size: 0.82rem; background: var(--accent-blue);">
+                            🔗 <span>Auto-Pair (5s)</span>
+                        </button>
+                        <button class="btn-secondary" id="btn-p1-learn" style="flex: 1; font-size: 0.82rem;">
+                            🧩 <span data-i18n="btn_learn_uuid">Anlernen</span>
                         </button>
                     </div>
                 </section>
@@ -1462,14 +1472,24 @@
                     </div>
                     <div class="stat-row">
                         <span class="stat-sub">BLE-Steuerung:</span>
-                        <span style="color: var(--accent-blue); font-size: 0.85rem;" id="pod2-ble-flavor">📡 Cardo BLE v2 (0xFE59)</span>
+                        <span style="color: var(--accent-blue); font-size: 0.85rem;" id="pod2-ble-flavor">📡 Phone 1 Companion (0xFE59)</span>
+                    </div>
+                    <div class="stat-row" style="align-items: center; margin-top: 6px;">
+                        <span class="stat-sub">Audio-Routing:</span>
+                        <select id="select-pod2-audio-mode" style="padding: 4px 8px; border-radius: 6px; background: rgba(0,0,0,0.4); color: var(--text-primary); border: 1px solid var(--border-color); font-size: 0.8rem; font-weight: 600;">
+                            <option value="hi_fi_wireless" selected>🎵 Hi-Fi Wireless (QCC3086 &lt;20ms)</option>
+                            <option value="zero_delay_wired">🎙️ Zero-Delay Kabel (ES8388 &lt;0.2ms)</option>
+                        </select>
                     </div>
                     <div style="display: flex; gap: 8px; margin-top: 14px;">
                         <button class="btn-secondary" id="btn-p2-next" style="flex: 1;">
                             ⏭️ <span data-i18n="btn_channel_advance">Kanal</span>
                         </button>
-                        <button class="btn-primary" id="btn-p2-learn" style="flex: 1.2; font-size: 0.82rem;">
-                            🧩 <span data-i18n="btn_learn_uuid">UUID anlernen</span>
+                        <button class="btn-primary" id="btn-p2-pair" style="flex: 1.2; font-size: 0.82rem; background: var(--accent-blue);">
+                            🔗 <span>Auto-Pair (5s)</span>
+                        </button>
+                        <button class="btn-secondary" id="btn-p2-learn" style="flex: 1; font-size: 0.82rem;">
+                            🧩 <span data-i18n="btn_learn_uuid">Anlernen</span>
                         </button>
                     </div>
                 </section>

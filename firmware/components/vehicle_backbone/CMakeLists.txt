@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS 
-        "src/uwb_vehicle_backbone.cpp"
+        "src/vehicle_backbone.cpp"
     INCLUDE_DIRS 
         "include"
     REQUIRES 

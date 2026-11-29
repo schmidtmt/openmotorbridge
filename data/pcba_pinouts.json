@@ -109,7 +109,7 @@
         "datasheet_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
         "pin_description_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
         "table_ref": "Pin Definitions & Audio Interface Routing",
-        "package": "WLCSP / BGA Module",
+        "package": "15-Pad LGA Module (7.2 x 9.2 mm)",
         "core": "Tri-Core 32-Bit Audio App Processor @ 240 MHz, 240 MHz Kalimba Audio DSP, Bluetooth 5.4 LE Audio, aptX Adaptive, Low-Latency Voice Backchannel",
         "used_in_boards": [
           "PCBA_01",
@@ -223,8 +223,8 @@
         "datasheet_title": "BQ51050B Highly Integrated Wireless Power Receiver and Battery Charger (Qi v1.2)",
         "datasheet_url": "https://www.ti.com/lit/ds/symlink/bq51050b.pdf",
         "pin_description_url": "https://www.ti.com/lit/ds/symlink/bq51050b.pdf#page=4",
-        "table_ref": "Table 6-1: Pin Functions (RHL-20)",
-        "package": "VQFN-20 / RHL-20 (4.5x3.5 mm)",
+        "table_ref": "Pin Functions (QFN-28)",
+        "package": "QFN-28 (4.5x3.5 mm)",
         "core": "Wireless Power Consortium (WPC) Qi v1.2 Receiver & Li-Ion Charger",
         "used_in_boards": [
           "PCBA_07"
@@ -321,12 +321,12 @@
         },
         {
           "pad": "8",
-          "gpio": 43,
+          "gpio": 0,
           "net": "HELM1_EN",
           "fw_define": "PIN_MAIN_HELM1_EN",
           "signal_type": "GPIO / Control",
-          "target": "U13.9",
-          "description": "Qualcomm QCC3086 Helm 1 Transmitter Hardware Enable (Active High)"
+          "target": "U13.11",
+          "description": "Qualcomm QCC3086 Helm 1 Hardware Enable (Active High)"
         },
         {
           "pad": "9",
@@ -335,11 +335,11 @@
           "fw_define": "PIN_MAIN_BT_EN",
           "signal_type": "Digital Out",
           "target": "U9.11",
-          "description": "Qualcomm QCC3086 Enable / Reset Control"
+          "description": "Qualcomm QCC3086 Enable / Reset Control (Smartphone-Link)"
         },
         {
           "pad": "10",
-          "gpio": 2,
+          "gpio": 6,
           "net": "BT_UART_RX",
           "fw_define": "PIN_MAIN_BT_UART_RX",
           "signal_type": "UART1_RX",
@@ -348,7 +348,7 @@
         },
         {
           "pad": "11",
-          "gpio": 3,
+          "gpio": 7,
           "net": "BT_UART_TX",
           "fw_define": "PIN_MAIN_BT_UART_TX",
           "signal_type": "UART1_TX",
@@ -361,7 +361,7 @@
           "net": "I2S_MCLK",
           "fw_define": "PIN_MAIN_I2S_MCLK",
           "signal_type": "I2S_MCLK",
-          "target": "U3.1 / U9.1",
+          "target": "U3.1 / U9.3",
           "description": "Audio Master Clock (ES8388 Codec & QCC3086)"
         },
         {
@@ -370,8 +370,8 @@
           "net": "HELM1_UART_TX",
           "fw_define": "PIN_MAIN_HELM1_UART_TX",
           "signal_type": "UART2_TX",
-          "target": "U13.41",
-          "description": "Qualcomm QCC3086 Helm 1 UART Data Receive (QCC TX -> S31 RX)"
+          "target": "U13.10",
+          "description": "Qualcomm QCC3086 Helm 1 UART TX (AT / HCI)"
         },
         {
           "pad": "14",
@@ -379,26 +379,26 @@
           "net": "HELM1_UART_RX",
           "fw_define": "PIN_MAIN_HELM1_UART_RX",
           "signal_type": "UART2_RX",
-          "target": "U13.40",
-          "description": "Qualcomm QCC3086 Helm 1 UART Command Transmit (S31 TX -> QCC RX)"
+          "target": "U13.9",
+          "description": "Qualcomm QCC3086 Helm 1 UART RX (AT / HCI)"
         },
         {
           "pad": "15",
-          "gpio": 17,
+          "gpio": 20,
           "net": "I2S_DOUT",
           "fw_define": "PIN_MAIN_I2S_DOUT",
           "signal_type": "I2S_DOUT",
-          "target": "U3.4 / U9.4",
-          "description": "Audio Serial Data Out (Playback)"
+          "target": "U3.4 / U9.6",
+          "description": "Digital Audio Serial Data Out (TDM Master)"
         },
         {
           "pad": "16",
-          "gpio": 18,
+          "gpio": 21,
           "net": "I2S_DIN",
           "fw_define": "PIN_MAIN_I2S_DIN",
           "signal_type": "I2S_DIN",
-          "target": "U3.5 / U9.5",
-          "description": "Audio Serial Data In (Record / Mic)"
+          "target": "U3.5 / U9.7",
+          "description": "Digital Audio Serial Data In (TDM Master)"
         },
         {
           "pad": "17",
@@ -407,7 +407,7 @@
           "fw_define": "PIN_MAIN_I2C_SDA",
           "signal_type": "I2C_SDA",
           "target": "U3.28 / U5.13",
-          "description": "On-Board I2C Bus Data (ES8388 0x10, BMI270 0x68)"
+          "description": "Shared Internal I2C Bus Data"
         },
         {
           "pad": "18",
@@ -416,214 +416,214 @@
           "fw_define": "PIN_MAIN_I2C_SCL",
           "signal_type": "I2C_SCL",
           "target": "U3.27 / U5.12",
-          "description": "On-Board I2C Bus Clock (400 kHz Fast-Mode)"
+          "description": "Shared Internal I2C Bus Clock"
         },
         {
           "pad": "19",
-          "gpio": 14,
+          "gpio": 24,
           "net": "LORA_DIO1",
           "fw_define": "PIN_MAIN_LORA_DIO1",
-          "signal_type": "Digital In / IRQ",
+          "signal_type": "Digital In",
           "target": "U10.15",
-          "description": "LoRa SX1262 Multi-Purpose Interrupt DIO1"
+          "description": "Semtech SX1262 LoRa Interrupt Request (Packet / TX Done)"
         },
         {
           "pad": "20",
-          "gpio": 21,
+          "gpio": 25,
           "net": "LORA_BUSY",
           "fw_define": "PIN_MAIN_LORA_BUSY",
           "signal_type": "Digital In",
           "target": "U10.14",
-          "description": "LoRa SX1262 Internal State Busy Indicator"
+          "description": "Semtech SX1262 LoRa Busy Indicator"
         },
         {
           "pad": "21",
-          "gpio": 26,
+          "gpio": 36,
           "net": "CAN_TX",
           "fw_define": "PIN_MAIN_CAN_TX",
           "signal_type": "TWAI_TX",
           "target": "U6.1",
-          "description": "Automotive CAN-FD Transceiver Transmit"
+          "description": "Automotive CAN-FD Transceiver Transmit (TCAN334G)"
         },
         {
           "pad": "22",
-          "gpio": 27,
+          "gpio": 37,
           "net": "CAN_RX",
           "fw_define": "PIN_MAIN_CAN_RX",
           "signal_type": "TWAI_RX",
           "target": "U6.4",
-          "description": "Automotive CAN-FD Transceiver Receive"
+          "description": "Automotive CAN-FD Transceiver Receive (TCAN334G)"
         },
         {
           "pad": "23",
-          "gpio": 7,
+          "gpio": 38,
           "net": "LORA_RST",
           "fw_define": "PIN_MAIN_LORA_RST",
           "signal_type": "Digital Out",
           "target": "U10.1",
-          "description": "LoRa SX1262 Hardware Reset (Active Low)"
+          "description": "Semtech SX1262 LoRa Hardware Reset Active Low"
         },
         {
           "pad": "24",
-          "gpio": 10,
+          "gpio": 39,
           "net": "LORA_NSS",
           "fw_define": "PIN_MAIN_LORA_NSS",
-          "signal_type": "SPI_CS",
+          "signal_type": "SPI2_CS",
           "target": "U10.21",
-          "description": "LoRa SX1262 SPI Chip Select (Active Low)"
+          "description": "Semtech SX1262 LoRa SPI Chip Select Active Low"
         },
         {
           "pad": "25",
-          "gpio": 15,
+          "gpio": 40,
           "net": "BAT_NTC",
           "fw_define": "PIN_MAIN_BAT_NTC_ADC",
           "signal_type": "ADC_IN",
           "target": "J5.3",
-          "description": "UPS 10k NTC Akkutemperaturüberwachung (JEITA)"
+          "description": "USV LiPo 10k NTC Thermistor ADC-Kanal"
         },
         {
           "pad": "27",
-          "gpio": 0,
+          "gpio": 61,
           "net": "ESP_BOOT",
           "fw_define": "PIN_MAIN_BOOT_PAIR_BTN",
-          "signal_type": "Digital In",
+          "signal_type": "Strapping / In",
           "target": "SW1",
-          "description": "Boot Mode Strapping Pin / Pairing Taster"
+          "description": "Strapping Pin GPIO 61 / Pairing Button Active Low"
         },
         {
           "pad": "28",
-          "gpio": 48,
+          "gpio": 42,
           "net": "RGB_LED_DATA",
           "fw_define": "PIN_MAIN_RGB_LED_DATA",
           "signal_type": "Digital Out",
-          "target": "D1.4 / J4.1",
-          "description": "Onboard Status-LED WS2812B-2020 Data"
+          "target": "D1.4 / J4.2",
+          "description": "WS2812B-2020 Addressable RGB Status LED Data"
         },
         {
           "pad": "29",
-          "gpio": 44,
+          "gpio": 43,
           "net": "HELM2_EN",
           "fw_define": "PIN_MAIN_HELM2_EN",
-          "signal_type": "GPIO / Strapping",
-          "target": "U14.9",
-          "description": "Qualcomm QCC3086 Helm 2 Transmitter Hardware Enable (Active High)"
+          "signal_type": "GPIO / Control",
+          "target": "U14.11",
+          "description": "Qualcomm QCC3086 Helm 2 Hardware Enable (Active High)"
         },
         {
           "pad": "30",
-          "gpio": 16,
+          "gpio": 44,
           "net": "I2S_BCLK",
           "fw_define": "PIN_MAIN_I2S_BCLK",
           "signal_type": "I2S_BCLK",
-          "target": "U3.2 / U9.2",
-          "description": "Audio Bit Clock (ES8388 Codec & QCC3086)"
+          "target": "U3.2 / U9.4 / U13.4 / U14.4",
+          "description": "Digital Audio Bit Clock 3.072 MHz"
         },
         {
           "pad": "31",
-          "gpio": 1,
+          "gpio": 45,
           "net": "BAT_SENSE",
           "fw_define": "PIN_MAIN_BAT_SENSE_ADC",
           "signal_type": "ADC_IN",
           "target": "R12 / R13",
-          "description": "USV LiPo Akkuspannungsmessung (Spannungsteiler)"
+          "description": "USV LiPo Batteriespannungsüberwachung (Spannungsteiler)"
         },
         {
           "pad": "32",
-          "gpio": 47,
+          "gpio": 46,
           "net": "I2S_WS",
           "fw_define": "PIN_MAIN_I2S_WS",
           "signal_type": "I2S_WS",
-          "target": "U3.3 / U9.3",
-          "description": "Audio Word Select / Frame Sync"
+          "target": "U3.3 / U9.5 / U13.5 / U14.5",
+          "description": "Digital Audio Word Select / Frame Sync 48 kHz"
         },
         {
           "pad": "33",
-          "gpio": 33,
-          "net": "SD_DAT1",
-          "fw_define": "PIN_MAIN_SD_DAT1",
-          "signal_type": "SDIO_D1",
-          "target": "J2.8",
-          "description": "MicroSD Blackbox Data Line 1"
+          "gpio": 47,
+          "net": "HELM1_I2S_DIN",
+          "fw_define": "PIN_MAIN_HELM1_I2S_DIN",
+          "signal_type": "I2S_DIN",
+          "target": "U13.6",
+          "description": "Qualcomm QCC3086 Helm 1 Mikrofon-Rückkanal (aptX Voice / HFP)"
         },
         {
           "pad": "34",
-          "gpio": 34,
-          "net": "SD_DAT2",
-          "fw_define": "PIN_MAIN_SD_DAT2",
-          "signal_type": "SDIO_D2",
-          "target": "J2.1",
-          "description": "MicroSD Blackbox Data Line 2"
+          "gpio": 54,
+          "net": "HELM2_I2S_DIN",
+          "fw_define": "PIN_MAIN_HELM2_I2S_DIN",
+          "signal_type": "I2S_DIN",
+          "target": "U14.6",
+          "description": "Qualcomm QCC3086 Helm 2 Mikrofon-Rückkanal (aptX Voice / HFP)"
         },
         {
           "pad": "35",
           "gpio": 55,
           "net": "SD_CLK",
           "fw_define": "PIN_MAIN_SD_CLK",
-          "signal_type": "SDIO_CLK",
+          "signal_type": "SD_CLK",
           "target": "J2.5",
-          "description": "MicroSD Blackbox High-Speed Clock (50 MHz)"
+          "description": "MicroSD 1-Bit SDIO Serial Clock (50 MHz)"
         },
         {
           "pad": "36",
-          "gpio": 36,
+          "gpio": 59,
           "net": "SD_CMD",
           "fw_define": "PIN_MAIN_SD_CMD",
-          "signal_type": "SDIO_CMD",
+          "signal_type": "SD_CMD",
           "target": "J2.3",
-          "description": "MicroSD Blackbox Command / Response Line"
+          "description": "MicroSD 1-Bit SDIO Command Line"
         },
         {
           "pad": "37",
-          "gpio": 37,
+          "gpio": 58,
           "net": "SD_DAT0",
           "fw_define": "PIN_MAIN_SD_DAT0",
-          "signal_type": "SDIO_D0",
+          "signal_type": "SD_DAT0",
           "target": "J2.7",
-          "description": "MicroSD Blackbox Data Line 0"
+          "description": "MicroSD 1-Bit SDIO Data 0 Line"
         },
         {
           "pad": "38",
-          "gpio": 38,
-          "net": "SD_DAT3",
-          "fw_define": "PIN_MAIN_SD_DAT3",
-          "signal_type": "SDIO_D3",
-          "target": "J2.2",
-          "description": "MicroSD Blackbox Data Line 3"
+          "gpio": 56,
+          "net": "HELM2_UART_TX",
+          "fw_define": "PIN_MAIN_HELM2_UART_TX",
+          "signal_type": "UART0_TX",
+          "target": "U14.10",
+          "description": "Qualcomm QCC3086 Helm 2 UART TX (AT / HCI)"
         },
         {
           "pad": "39",
-          "gpio": 39,
-          "net": "SD_CD",
-          "fw_define": "PIN_MAIN_SD_CD",
-          "signal_type": "Digital In",
-          "target": "J2.9",
-          "description": "MicroSD Card Detect Switch (Active Low)"
+          "gpio": 57,
+          "net": "HELM2_UART_RX",
+          "fw_define": "PIN_MAIN_HELM2_UART_RX",
+          "signal_type": "UART0_RX",
+          "target": "U14.9",
+          "description": "Qualcomm QCC3086 Helm 2 UART RX (AT / HCI)"
         },
         {
           "pad": "54",
           "gpio": null,
           "net": "ESP_USB_DM",
           "fw_define": "PIN_MAIN_USB_DM",
-          "signal_type": "USB_HS_DM",
+          "signal_type": "USB_DM",
           "target": "U8.16",
-          "description": "Native USB 2.0 Host Controller Data Minus"
+          "description": "Native High-Speed USB 2.0 PHY D- an USB2517I Hub Port 1"
         },
         {
           "pad": "55",
           "gpio": null,
           "net": "ESP_USB_DP",
           "fw_define": "PIN_MAIN_USB_DP",
-          "signal_type": "USB_HS_DP",
+          "signal_type": "USB_DP",
           "target": "U8.17",
-          "description": "Native USB 2.0 Host Controller Data Plus"
+          "description": "Native High-Speed USB 2.0 PHY D+ an USB2517I Hub Port 1"
         },
         {
           "pad": "63",
           "gpio": null,
           "net": "BLE_RF_2G4",
           "fw_define": null,
-          "signal_type": "RF_50_OHM",
+          "signal_type": "RF_2G4",
           "target": "ANT3",
-          "description": "2.4 GHz BLE RF Output to Ceramic Chip Antenna"
+          "description": "Dedicated 2.4 GHz BLE Keramikantenne Johanson 2450AT18D0100"
         }
       ],
       "chip_key": "ESP32-S31-WROOM-1U",
@@ -779,7 +779,7 @@
           "ref": "U9",
           "chip_key": "QCC3086",
           "name": "Qualcomm QCC3086 Bluetooth 5.4 Audio Transceiver (Phone Link)",
-          "package": "WLCSP / BGA Module",
+          "package": "15-Pad LGA Module (7.2 x 9.2 mm)",
           "datasheet_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
           "pin_description_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
           "table_ref": "Pin Definitions & Audio Interface Routing",
@@ -878,7 +878,7 @@
           "ref": "U13",
           "chip_key": "QCC3086",
           "name": "Qualcomm QCC3086 Bluetooth 5.4 Audio Source (Sozius Helm 1)",
-          "package": "WLCSP / BGA Module",
+          "package": "15-Pad LGA Module (7.2 x 9.2 mm)",
           "datasheet_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
           "pin_description_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
           "table_ref": "Pin Definitions & Audio Interface Routing",
@@ -902,7 +902,7 @@
             {
               "pad": "6",
               "pin_name": "I2S_DOUT",
-              "net": "HELM1_I2S_DOUT",
+              "net": "HELM1_I2S_DIN",
               "type": "Audio In",
               "target": "U2 (ESP32-S31)",
               "spec": "Audio-Stream vom DSP an Helm 1"
@@ -969,7 +969,7 @@
           "ref": "U14",
           "chip_key": "QCC3086",
           "name": "Qualcomm QCC3086 Bluetooth 5.4 Audio Source (Fahrer Helm 2)",
-          "package": "WLCSP / BGA Module",
+          "package": "15-Pad LGA Module (7.2 x 9.2 mm)",
           "datasheet_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
           "pin_description_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
           "table_ref": "Pin Definitions & Audio Interface Routing",
@@ -993,7 +993,7 @@
             {
               "pad": "6",
               "pin_name": "I2S_DOUT",
-              "net": "HELM2_I2S_DOUT",
+              "net": "HELM2_I2S_DIN",
               "type": "Audio In",
               "target": "U2 (ESP32-S31)",
               "spec": "Audio-Stream vom DSP an Helm 2"
@@ -1420,7 +1420,7 @@
         },
         {
           "pad": "8",
-          "gpio": 8,
+          "gpio": 0,
           "net": "BTN_SIG_L_N",
           "fw_define": "PIN_BTN_SIG_L",
           "signal_type": "Digital In",
@@ -1429,7 +1429,7 @@
         },
         {
           "pad": "9",
-          "gpio": 9,
+          "gpio": 1,
           "net": "BTN_SIG_R_N",
           "fw_define": "PIN_BTN_SIG_R",
           "signal_type": "Digital In",
@@ -1469,8 +1469,8 @@
           "net": "BT_UART_TX",
           "fw_define": "PIN_BT_UART_TX",
           "signal_type": "UART_TX",
-          "target": "U2.18",
-          "description": "AT Command TX an Feasycom FSC-BT802 Pin 18 (CSR8670)"
+          "target": "U2.17",
+          "description": "AT Command TX an Feasycom FSC-BT802 Pin 17 (CSR8670)"
         },
         {
           "pad": "14",
@@ -1478,12 +1478,12 @@
           "net": "BT_UART_RX",
           "fw_define": "PIN_BT_UART_RX",
           "signal_type": "UART_RX",
-          "target": "U2.17",
-          "description": "AT Command RX von Feasycom FSC-BT802 Pin 17 (CSR8670)"
+          "target": "U2.18",
+          "description": "AT Command RX von Feasycom FSC-BT802 Pin 18 (CSR8670)"
         },
         {
           "pad": "15",
-          "gpio": 15,
+          "gpio": 20,
           "net": "GPIO15",
           "fw_define": null,
           "signal_type": "GPIO",
@@ -1492,7 +1492,7 @@
         },
         {
           "pad": "16",
-          "gpio": 16,
+          "gpio": 21,
           "net": "GPIO16",
           "fw_define": null,
           "signal_type": "GPIO",
@@ -1537,7 +1537,7 @@
         },
         {
           "pad": "21",
-          "gpio": 26,
+          "gpio": 36,
           "net": "BSD_LED_RIGHT",
           "fw_define": "PIN_BSD_LED_R",
           "signal_type": "Digital Out",
@@ -1546,7 +1546,7 @@
         },
         {
           "pad": "22",
-          "gpio": 27,
+          "gpio": 37,
           "net": "AUX_LIGHT_EN",
           "fw_define": "PIN_AUX_LIGHT_EN",
           "signal_type": "Digital Out",
@@ -1555,34 +1555,34 @@
         },
         {
           "pad": "23",
-          "gpio": 7,
+          "gpio": 38,
           "net": "BT_I2S_BCLK",
           "fw_define": "PIN_BT_I2S_BCLK",
           "signal_type": "I2S_BCLK",
-          "target": "U2.15",
+          "target": "U2.23",
           "description": "Digital Audio I2S Bit Clock an U2 Feasycom FSC-BT802 (CSR8670)"
         },
         {
           "pad": "24",
-          "gpio": 10,
+          "gpio": 39,
           "net": "BT_I2S_WS",
           "fw_define": "PIN_BT_I2S_WS",
           "signal_type": "I2S_WS",
-          "target": "U2.12",
+          "target": "U2.22",
           "description": "Digital Audio I2S Word Select / Frame Sync an U2 Feasycom FSC-BT802"
         },
         {
           "pad": "25",
-          "gpio": 15,
+          "gpio": 40,
           "net": "BT_I2S_DOUT",
           "fw_define": "PIN_BT_I2S_DOUT",
           "signal_type": "I2S_DOUT",
-          "target": "U2.13",
+          "target": "U2.20",
           "description": "Digital Audio I2S Serial Data Out an U2 (PCM_IN vom FSC-BT802)"
         },
         {
           "pad": "27",
-          "gpio": 0,
+          "gpio": 61,
           "net": "ESP_BOOT",
           "fw_define": null,
           "signal_type": "Strapping",
@@ -1591,16 +1591,16 @@
         },
         {
           "pad": "28",
-          "gpio": 48,
+          "gpio": 42,
           "net": "BT_I2S_DIN",
           "fw_define": "PIN_BT_I2S_DIN",
           "signal_type": "I2S_DIN",
-          "target": "U2.14",
+          "target": "U2.21",
           "description": "Digital Audio I2S Serial Data In von U2 (PCM_OUT vom FSC-BT802)"
         },
         {
           "pad": "29",
-          "gpio": 29,
+          "gpio": 43,
           "net": "GPIO29",
           "fw_define": null,
           "signal_type": "GPIO",
@@ -1609,7 +1609,7 @@
         },
         {
           "pad": "30",
-          "gpio": 35,
+          "gpio": 44,
           "net": "SDIO_CLK",
           "fw_define": null,
           "signal_type": "SDIO_CLK",
@@ -1618,7 +1618,7 @@
         },
         {
           "pad": "31",
-          "gpio": 36,
+          "gpio": 45,
           "net": "SDIO_CMD",
           "fw_define": null,
           "signal_type": "SDIO_CMD",
@@ -1627,7 +1627,7 @@
         },
         {
           "pad": "32",
-          "gpio": 37,
+          "gpio": 46,
           "net": "SDIO_D0",
           "fw_define": null,
           "signal_type": "SDIO_D0",
@@ -1636,7 +1636,7 @@
         },
         {
           "pad": "33",
-          "gpio": 33,
+          "gpio": 47,
           "net": "SDIO_D1",
           "fw_define": null,
           "signal_type": "SDIO_D1",
@@ -1645,7 +1645,7 @@
         },
         {
           "pad": "34",
-          "gpio": 34,
+          "gpio": 54,
           "net": "SDIO_D2",
           "fw_define": null,
           "signal_type": "SDIO_D2",
@@ -1654,7 +1654,7 @@
         },
         {
           "pad": "35",
-          "gpio": 38,
+          "gpio": 55,
           "net": "SDIO_D3",
           "fw_define": null,
           "signal_type": "SDIO_D3",
@@ -1672,7 +1672,7 @@
         },
         {
           "pad": "37",
-          "gpio": 60,
+          "gpio": 58,
           "net": "E22_IRQ",
           "fw_define": null,
           "signal_type": "Digital In",
@@ -1714,6 +1714,15 @@
           "signal_type": "USB_DP",
           "target": "J1.3",
           "description": "Native USB 2.0 High-Speed D+ (Direct 4-Wire Backbone zu Zentralbox)"
+        },
+        {
+          "pad": "63",
+          "gpio": null,
+          "net": "WIFI_RF_2G4",
+          "fw_define": null,
+          "signal_type": "RF 2.4 GHz",
+          "target": "ANT4 (Johanson 2450AT18A100)",
+          "description": "ESP32-S31 Wi-Fi 2.4 GHz SoftAP & BLE RF Output to ANT4"
         }
       ],
       "chip_key": "ESP32-S31-WROOM-1U",
@@ -1722,18 +1731,18 @@
           "ref": "U2",
           "chip_key": "FSC-BT802",
           "name": "Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670)",
-          "package": "27-Pad SMD Module (9.7x11.5 mm)",
+          "package": "36-Pad SMD LGA / Castellated Module (9.7x11.5 mm)",
           "datasheet_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf",
           "pin_description_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6",
-          "table_ref": "Table 3-1: Pin Descriptions",
+          "table_ref": "Table 3-1: Pin Descriptions (36 Pins V1.4)",
           "pins": [
             {
               "pad": "1",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "pin_name": "1.8V_OUT",
+              "net": "",
+              "type": "Power Out",
+              "target": "NC",
+              "spec": "Interner 1.8V LDO Ausgang (offen lassen)"
             },
             {
               "pad": "2",
@@ -1760,23 +1769,47 @@
               "spec": "Hardware Reset Active Low"
             },
             {
-              "pad": "6",
-              "pin_name": "VBAT",
+              "pad": "8",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "9",
+              "pin_name": "VBAT_IN",
               "net": "VCC_3V3",
               "type": "Power In (+3.3V)",
               "target": "3.3V Rail",
               "spec": "Batterie-/Hauptversorgung"
             },
             {
-              "pad": "12",
-              "pin_name": "PCM_SYNC",
-              "net": "BT_I2S_WS",
-              "type": "Clock In",
-              "target": "U1.24 (ESP32-S31)",
-              "spec": "I2S Word Select / Frame Sync"
+              "pad": "14",
+              "pin_name": "SPI_PCM_SEL",
+              "net": "GND",
+              "type": "Control In",
+              "target": "Ground Plane",
+              "spec": "PCM/I2S Interface Select (Low = PCM/I2S)"
             },
             {
-              "pad": "13",
+              "pad": "17",
+              "pin_name": "UART_RX",
+              "net": "BT_UART_TX",
+              "type": "UART In",
+              "target": "U1.13 (ESP32-S31)",
+              "spec": "AT Command RX von S31 MCU"
+            },
+            {
+              "pad": "18",
+              "pin_name": "UART_TX",
+              "net": "BT_UART_RX",
+              "type": "UART Out",
+              "target": "U1.14 (ESP32-S31)",
+              "spec": "AT Command TX an S31 MCU"
+            },
+            {
+              "pad": "20",
               "pin_name": "PCM_IN",
               "net": "BT_I2S_DOUT",
               "type": "Audio In",
@@ -1784,7 +1817,7 @@
               "spec": "I2S Audio RX von S31 MCU"
             },
             {
-              "pad": "14",
+              "pad": "21",
               "pin_name": "PCM_OUT",
               "net": "BT_I2S_DIN",
               "type": "Audio Out",
@@ -1792,7 +1825,15 @@
               "spec": "I2S Audio TX zur S31 MCU"
             },
             {
-              "pad": "15",
+              "pad": "22",
+              "pin_name": "PCM_SYNC",
+              "net": "BT_I2S_WS",
+              "type": "Clock In",
+              "target": "U1.24 (ESP32-S31)",
+              "spec": "I2S Word Select / Frame Sync"
+            },
+            {
+              "pad": "23",
               "pin_name": "PCM_CLK",
               "net": "BT_I2S_BCLK",
               "type": "Clock In",
@@ -1800,28 +1841,12 @@
               "spec": "I2S Bit Clock"
             },
             {
-              "pad": "17",
-              "pin_name": "UART_RX",
-              "net": "BT_UART_RX",
-              "type": "UART In",
-              "target": "U1.14 (ESP32-S31)",
-              "spec": "AT Command RX"
-            },
-            {
-              "pad": "18",
-              "pin_name": "UART_TX",
-              "net": "BT_UART_TX",
-              "type": "UART Out",
-              "target": "U1.13 (ESP32-S31)",
-              "spec": "AT Command TX"
-            },
-            {
-              "pad": "19",
-              "pin_name": "RF_ANT",
-              "net": "BT_RF_ANT",
-              "type": "RF 2.4 GHz",
-              "target": "ANT3 (Johanson 2450AT18A100)",
-              "spec": "50 Ohm RF-Ausgang an Keramikantenne"
+              "pad": "24",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
             },
             {
               "pad": "25",
@@ -1829,7 +1854,15 @@
               "net": "GND",
               "type": "Power Return",
               "target": "Ground Plane",
-              "spec": "HF/Modul Masse"
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "26",
+              "pin_name": "ANT",
+              "net": "BT_RF_ANT",
+              "type": "RF 2.4 GHz",
+              "target": "ANT3 (Johanson 2450AT18A100)",
+              "spec": "50 Ohm RF-Ausgang an Keramikantenne"
             },
             {
               "pad": "27",
@@ -1837,7 +1870,79 @@
               "net": "GND",
               "type": "Power Return",
               "target": "Ground Plane",
-              "spec": "HF Ground Return"
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "28",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "29",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "30",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "31",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "32",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "33",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "34",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "35",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
+            },
+            {
+              "pad": "36",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "Ground Plane",
+              "spec": "Modul-Masse"
             }
           ]
         }
@@ -1902,324 +2007,32 @@
             {
               "pin": "3",
               "net": "USB_DN1_CC1",
-              "type": "USB-PD CC1",
-              "spec": "Configuration Channel 1 von SW3526 (U5)"
+              "type": "CC1",
+              "spec": "Type-C Configuration Channel 1 für PD-Aushandlung"
             },
             {
               "pin": "4",
               "net": "USB_DN1_CC2",
-              "type": "USB-PD CC2",
-              "spec": "Configuration Channel 2 von SW3526 (U5)"
+              "type": "CC2",
+              "spec": "Type-C Configuration Channel 2 für PD-Aushandlung"
             },
             {
               "pin": "5",
               "net": "VCC_5V",
               "type": "Power Out (+5V/3A)",
-              "spec": "Dauerhafte 5V Hilfsspannung von TPS54302 (U3)"
+              "spec": "Gepufferte 5V Hilfsspannung"
             },
             {
               "pin": "6",
               "net": "GND",
               "type": "Power Return",
-              "spec": "Gemeinsame Signal- und Lastmasse"
+              "spec": "Masse Leistungsrückstrom"
             },
             {
               "pin": "MP",
               "net": "SHIELD",
               "type": "Shield",
-              "spec": "Gehäuseschirmung"
-            }
-          ]
-        },
-        "J7": {
-          "ref": "J7",
-          "name": "Zusatzscheinwerfer High-Power Schaltausgang (Aux Lights)",
-          "type": "JST-GH 2-Pin 1.25mm SMD Horizontal (SM02B-GHS-TB)",
-          "mating": "JST GHR-02V-S (AWG20-24)",
-          "pins": [
-            {
-              "pin": "1",
-              "net": "+12V_AUX",
-              "type": "Power Out (+12V/10A)",
-              "spec": "Geschaltete 12V für High-Power LED Scheinwerfer"
-            },
-            {
-              "pin": "2",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Lastmasse Rückstrom"
-            },
-            {
-              "pin": "MP",
-              "net": "GND",
-              "type": "Shield",
-              "spec": "Rastlaschen auf Masse"
-            }
-          ]
-        },
-        "J10": {
-          "ref": "J10",
-          "name": "Navi-Stromversorgungsbuchse (Garmin Zūmo / TomTom)",
-          "type": "JST-GH 2-Pin 1.25mm SMD Horizontal (SM02B-GHS-TB)",
-          "mating": "JST GHR-02V-S (AWG24-28)",
-          "pins": [
-            {
-              "pin": "1",
-              "net": "+12V_PROT",
-              "type": "Power Out (+12V/2A)",
-              "spec": "Polyfuse-geschützte 12V Speisung für Navi-Cradle"
-            },
-            {
-              "pin": "2",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Masse Leistungsrückstrom"
-            },
-            {
-              "pin": "MP",
-              "net": "GND",
-              "type": "Shield",
-              "spec": "Rastlaschen auf Masse"
-            }
-          ]
-        },
-        "J8": {
-          "ref": "J8",
-          "name": "Action-Cam 5V Stromversorgung (GoPro / Insta360)",
-          "type": "JST-GH 2-Pin 1.25mm SMD Horizontal (SM02B-GHS-TB)",
-          "mating": "JST GHR-02V-S (AWG24-28)",
-          "pins": [
-            {
-              "pin": "1",
-              "net": "VCC_5V",
-              "type": "Power Out (+5V/3A)",
-              "spec": "Dauerhafte 5V Speisung für Cockpit Action-Cam"
-            },
-            {
-              "pin": "2",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Masse Leistungsrückstrom"
-            },
-            {
-              "pin": "MP",
-              "net": "GND",
-              "type": "Shield",
-              "spec": "Rastlaschen auf Masse"
-            }
-          ]
-        },
-        "J2": {
-          "ref": "J2",
-          "name": "CKPT 1: Under-Perch Spiegel-Pod Links (PCBA 05C)",
-          "type": "JST-GH 4-Pin 1.25mm SMD Horizontal (SM04B-GHS-TB)",
-          "mating": "JST GHR-04V-S (AWG28-30)",
-          "pins": [
-            {
-              "pin": "1",
-              "net": "VCC_5V",
-              "type": "Power Out (+5V)",
-              "spec": "Speisespannung für bernsteinfarbene BSD Warn-LEDs"
-            },
-            {
-              "pin": "2",
-              "net": "BSD_LED_L_N",
-              "type": "Open-Drain Out",
-              "spec": "Geschaltete Masse für linke BSD Warn-LED"
-            },
-            {
-              "pin": "3",
-              "net": "BTN_SIG_L_N",
-              "type": "Digital In",
-              "spec": "Daumentaster Links (Active Low, interner Pull-Up)"
-            },
-            {
-              "pin": "4",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Gemeinsame Schalter- und Signalmasse"
-            },
-            {
-              "pin": "MP",
-              "net": "GND",
-              "type": "Shield",
-              "spec": "Rastlaschen auf Masse"
-            }
-          ]
-        },
-        "J3": {
-          "ref": "J3",
-          "name": "CKPT 2: Under-Perch Spiegel-Pod Rechts (PCBA 05C)",
-          "type": "JST-GH 4-Pin 1.25mm SMD Horizontal (SM04B-GHS-TB)",
-          "mating": "JST GHR-04V-S (AWG28-30)",
-          "pins": [
-            {
-              "pin": "1",
-              "net": "VCC_5V",
-              "type": "Power Out (+5V)",
-              "spec": "Speisespannung für bernsteinfarbene BSD Warn-LEDs"
-            },
-            {
-              "pin": "2",
-              "net": "BSD_LED_R_N",
-              "type": "Open-Drain Out",
-              "spec": "Geschaltete Masse für rechte BSD Warn-LED"
-            },
-            {
-              "pin": "3",
-              "net": "BTN_SIG_R_N",
-              "type": "Digital In",
-              "spec": "Daumentaster Rechts (Active Low, interner Pull-Up)"
-            },
-            {
-              "pin": "4",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Gemeinsame Schalter- und Signalmasse"
-            },
-            {
-              "pin": "MP",
-              "net": "GND",
-              "type": "Shield",
-              "spec": "Rastlaschen auf Masse"
-            }
-          ]
-        },
-        "J6": {
-          "ref": "J6",
-          "name": "GNSS & Umweltsensor-Puck Interconnect (PCBA 05D)",
-          "type": "JST-GH 8-Pin 1.25mm SMD Horizontal (SM08B-GHS-TB)",
-          "mating": "JST GHR-08V-S (AWG28-30)",
-          "pins": [
-            {
-              "pin": "1",
-              "net": "VCC_3V3",
-              "type": "Power Out (+3.3V)",
-              "spec": "Sensor-Versorgung 3.3V LDO"
-            },
-            {
-              "pin": "2",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Sensor-Masse"
-            },
-            {
-              "pin": "3",
-              "net": "I2C_SDA",
-              "type": "I2C SDA",
-              "spec": "I2C Datenleitung für TMP117 / OPT3001 / BMP390"
-            },
-            {
-              "pin": "4",
-              "net": "I2C_SCL",
-              "type": "I2C SCL",
-              "spec": "I2C Taktleitung für Umweltsensoren"
-            },
-            {
-              "pin": "5",
-              "net": "GNSS_TIMEPULSE",
-              "type": "Sync In",
-              "spec": "u-blox SAM-M10Q 1-PPS Hochpräzisions-Zeittakt"
-            },
-            {
-              "pin": "6",
-              "net": "GNSS_TXD",
-              "type": "UART In",
-              "spec": "u-blox SAM-M10Q NMEA/UBX TX an ESP32-S31 RX (U1.5)"
-            },
-            {
-              "pin": "7",
-              "net": "GNSS_RXD",
-              "type": "UART Out",
-              "spec": "ESP32-S31 TX (U1.10) an u-blox SAM-M10Q RX"
-            },
-            {
-              "pin": "8",
-              "net": "GNSS_RESET_N",
-              "type": "Control Out",
-              "spec": "Hardware Reset für SAM-M10Q"
-            },
-            {
-              "pin": "MP",
-              "net": "GND",
-              "type": "Shield",
-              "spec": "Rastlaschen auf Masse"
-            }
-          ]
-        },
-        "J9": {
-          "ref": "J9",
-          "name": "OLED / HUD Displayanschluss Links (Optional)",
-          "type": "JST-GH 4-Pin 1.25mm SMD Horizontal (SM04B-GHS-TB)",
-          "mating": "JST GHR-04V-S (AWG28-30)",
-          "pins": [
-            {
-              "pin": "1",
-              "net": "VCC_3V3",
-              "type": "Power Out (+3.3V)",
-              "spec": "Display-Speisung"
-            },
-            {
-              "pin": "2",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Display-Masse"
-            },
-            {
-              "pin": "3",
-              "net": "I2C_SCL",
-              "type": "I2C SCL",
-              "spec": "I2C Takt für linkes Cockpit-Display"
-            },
-            {
-              "pin": "4",
-              "net": "I2C_SDA",
-              "type": "I2C SDA",
-              "spec": "I2C Daten für linkes Cockpit-Display"
-            },
-            {
-              "pin": "MP",
-              "net": "GND",
-              "type": "Shield",
-              "spec": "Rastlaschen auf Masse"
-            }
-          ]
-        },
-        "J11": {
-          "ref": "J11",
-          "name": "OLED / HUD Displayanschluss Rechts (Optional)",
-          "type": "JST-GH 4-Pin 1.25mm SMD Horizontal (SM04B-GHS-TB)",
-          "mating": "JST GHR-04V-S (AWG28-30)",
-          "pins": [
-            {
-              "pin": "1",
-              "net": "VCC_3V3",
-              "type": "Power Out (+3.3V)",
-              "spec": "Display-Speisung"
-            },
-            {
-              "pin": "2",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Display-Masse"
-            },
-            {
-              "pin": "3",
-              "net": "I2C_SCL",
-              "type": "I2C SCL",
-              "spec": "I2C Takt für rechtes Cockpit-Display"
-            },
-            {
-              "pin": "4",
-              "net": "I2C_SDA",
-              "type": "I2C SDA",
-              "spec": "I2C Daten für rechtes Cockpit-Display"
-            },
-            {
-              "pin": "MP",
-              "net": "GND",
-              "type": "Shield",
-              "spec": "Rastlaschen auf Masse"
+              "spec": "Rastlaschen auf Schirmmasse"
             }
           ]
         }
@@ -3573,7 +3386,6 @@
       "pins": [
         {
           "pad": "1",
-          "official_pin_name": "GND",
           "gpio": null,
           "net": "GND",
           "fw_define": null,
@@ -3583,7 +3395,6 @@
         },
         {
           "pad": "2",
-          "official_pin_name": "3V3",
           "gpio": null,
           "net": "VCC_3V3",
           "fw_define": null,
@@ -3593,7 +3404,6 @@
         },
         {
           "pad": "3",
-          "official_pin_name": "EN",
           "gpio": null,
           "net": "ESP_EN",
           "fw_define": null,
@@ -3603,7 +3413,6 @@
         },
         {
           "pad": "4",
-          "official_pin_name": "IO2",
           "gpio": 2,
           "net": "MR20_TX",
           "fw_define": "PIN_MR20_RX",
@@ -3613,7 +3422,6 @@
         },
         {
           "pad": "5",
-          "official_pin_name": "IO3",
           "gpio": 3,
           "net": "MR20_RX",
           "fw_define": "PIN_MR20_TX",
@@ -3622,8 +3430,43 @@
           "description": "Radar Konfigurationsbefehle zum Wheeltec MR20 mmWave Modul"
         },
         {
+          "pad": "8",
+          "gpio": 6,
+          "net": "I2S_BCLK",
+          "fw_define": "PIN_POD_I2S_BCLK",
+          "signal_type": "I2S_BCLK",
+          "target": "U4.4 / U5.4",
+          "description": "Shared I2S Bit Clock an U4 / U5 (Qualcomm QCC3086 Pod Audio)"
+        },
+        {
+          "pad": "9",
+          "gpio": 7,
+          "net": "I2S_WS",
+          "fw_define": "PIN_POD_I2S_WS",
+          "signal_type": "I2S_WS",
+          "target": "U4.5 / U5.5",
+          "description": "Shared I2S Word Select an U4 / U5 (Qualcomm QCC3086 Pod Audio)"
+        },
+        {
+          "pad": "10",
+          "gpio": 8,
+          "net": "I2S_DOUT_POD_L",
+          "fw_define": "PIN_POD_L_I2S_DOUT",
+          "signal_type": "I2S_DOUT",
+          "target": "U4.6",
+          "description": "I2S Audio Stream an Pod Links U4 (QCC3086)"
+        },
+        {
+          "pad": "11",
+          "gpio": 9,
+          "net": "I2S_DIN_POD_L",
+          "fw_define": "PIN_POD_L_I2S_DIN",
+          "signal_type": "I2S_DIN",
+          "target": "U4.7",
+          "description": "I2S Mic Return von Pod Links U4 (QCC3086)"
+        },
+        {
           "pad": "12",
-          "official_pin_name": "IO10",
           "gpio": 10,
           "net": "WS2812_DATA",
           "fw_define": "PIN_NEOPIXEL",
@@ -3633,7 +3476,6 @@
         },
         {
           "pad": "13",
-          "official_pin_name": "IO13 / USB_D-",
           "gpio": 13,
           "net": "BUS_DM",
           "fw_define": "PIN_RADAR_USB_DM",
@@ -3643,7 +3485,6 @@
         },
         {
           "pad": "14",
-          "official_pin_name": "IO14 / USB_D+",
           "gpio": 14,
           "net": "BUS_DP",
           "fw_define": "PIN_RADAR_USB_DP",
@@ -3653,32 +3494,103 @@
         },
         {
           "pad": "15",
-          "official_pin_name": "IO28 / BOOT",
           "gpio": 28,
           "net": "ESP_IO28_BOOT",
           "fw_define": "PIN_RADAR_BOOT",
           "signal_type": "Digital In",
           "target": "SW1",
           "description": "Boot Mode Strapping Pin / Manueller Service-Taster"
+        },
+        {
+          "pad": "18",
+          "gpio": 4,
+          "net": "I2S_DOUT_POD_R",
+          "fw_define": "PIN_POD_R_I2S_DOUT",
+          "signal_type": "I2S_DOUT",
+          "target": "U5.6",
+          "description": "I2S Audio Stream an Pod Rechts U5 (QCC3086)"
+        },
+        {
+          "pad": "19",
+          "gpio": 21,
+          "net": "I2S_DIN_POD_R",
+          "fw_define": "PIN_POD_R_I2S_DIN",
+          "signal_type": "I2S_DIN",
+          "target": "U5.7",
+          "description": "I2S Mic Return von Pod Rechts U5 (QCC3086)"
+        },
+        {
+          "pad": "21",
+          "gpio": 23,
+          "net": "BT_L_EN",
+          "fw_define": "PIN_POD_L_BT_EN",
+          "signal_type": "Digital Out",
+          "target": "U4.11",
+          "description": "Power Enable für QCC3086 Pod Links U4"
+        },
+        {
+          "pad": "22",
+          "gpio": 27,
+          "net": "BT_R_UART_RX",
+          "fw_define": "PIN_POD_R_UART_RX",
+          "signal_type": "UART_RX",
+          "target": "U5.10",
+          "description": "UART RX von QCC3086 Pod Rechts U5"
+        },
+        {
+          "pad": "23",
+          "gpio": 24,
+          "net": "BT_R_EN",
+          "fw_define": "PIN_POD_R_BT_EN",
+          "signal_type": "Digital Out",
+          "target": "U5.11",
+          "description": "Power Enable für QCC3086 Pod Rechts U5"
+        },
+        {
+          "pad": "25",
+          "gpio": 0,
+          "net": "BT_L_UART_RX",
+          "fw_define": "PIN_POD_L_UART_RX",
+          "signal_type": "UART_RX",
+          "target": "U4.10",
+          "description": "UART RX von QCC3086 Pod Links U4"
+        },
+        {
+          "pad": "26",
+          "gpio": 25,
+          "net": "BT_L_UART_TX",
+          "fw_define": "PIN_POD_L_UART_TX",
+          "signal_type": "UART_TX",
+          "target": "U4.9",
+          "description": "UART TX an QCC3086 Pod Links U4"
+        },
+        {
+          "pad": "27",
+          "gpio": 26,
+          "net": "BT_R_UART_TX",
+          "fw_define": "PIN_POD_R_UART_TX",
+          "signal_type": "UART_TX",
+          "target": "U5.9",
+          "description": "UART TX an QCC3086 Pod Rechts U5"
         }
       ],
       "sub_chips": {
-        "U_MR20": {
-          "ref": "U_MR20",
-          "chip_key": "MR20_RADAR",
-          "name": "Wheeltec MR20 77 GHz mmWave FMCW Radar Sensor",
-          "package": "Antenna-on-Package (AoP)",
-          "datasheet_url": "https://wheeltec.net",
-          "pin_description_url": "https://wheeltec.net",
-          "table_ref": "MR20 4-Pin Interface Header",
+        "U4": {
+          "ref": "U4",
+          "chip_key": "QCC3086",
+          "name": "Qualcomm QCC3086 Bluetooth 5.4 Audio Source (Koffer-Pod Links)",
+          "package": "15-Pad LGA Module (7.2 x 9.2 mm)",
+          "datasheet_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
+          "pin_description_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
+          "table_ref": "Pin Definitions & Audio Interface Routing",
           "pins": [
             {
               "pad": "1",
-              "pin_name": "VCC_5V",
-              "net": "VCC_5V",
+              "pin_name": "VCC_3V3",
+              "net": "VCC_3V3",
               "type": "Power In",
-              "target": "U3.3 (TPS54302)",
-              "spec": "+5V Speisung für 77GHz Radar-Frontend"
+              "target": "3.3V Rail",
+              "spec": "3.3V Versorgung"
             },
             {
               "pad": "2",
@@ -3689,20 +3601,159 @@
               "spec": "Massebezug"
             },
             {
-              "pad": "3",
-              "pin_name": "TX",
-              "net": "RADAR_TX",
+              "pad": "4",
+              "pin_name": "I2S_BCLK",
+              "net": "I2S_BCLK",
+              "type": "Clock In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "I2S Bit Clock"
+            },
+            {
+              "pad": "5",
+              "pin_name": "I2S_WS",
+              "net": "I2S_WS",
+              "type": "Sync In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "I2S Word Select"
+            },
+            {
+              "pad": "6",
+              "pin_name": "I2S_DOUT",
+              "net": "I2S_DOUT_POD_L",
+              "type": "Audio In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "Audio Data Stream Pod Links"
+            },
+            {
+              "pad": "7",
+              "pin_name": "I2S_DIN",
+              "net": "I2S_DIN_POD_L",
+              "type": "Audio Out",
+              "target": "U1 (ESP32-C5)",
+              "spec": "Audio Return Stream (Mic) Pod Links"
+            },
+            {
+              "pad": "9",
+              "pin_name": "UART_TX",
+              "net": "BT_L_UART_TX",
               "type": "UART Out",
-              "target": "U1 (ESP32-C5 RX)",
-              "spec": "20 Hz Radar Objekt-Target Stream (921.6 kbps)"
+              "target": "U1 (ESP32-C5)",
+              "spec": "UART TX"
+            },
+            {
+              "pad": "10",
+              "pin_name": "UART_RX",
+              "net": "BT_L_UART_RX",
+              "type": "UART In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "UART RX Status / AT Feedback"
+            },
+            {
+              "pad": "11",
+              "pin_name": "CHIP_EN",
+              "net": "BT_L_EN",
+              "type": "Control In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "Power Enable"
+            },
+            {
+              "pad": "15",
+              "pin_name": "RF_ANT",
+              "net": "POD_L_RF_2G4",
+              "type": "RF 2.4 GHz",
+              "target": "ANT1",
+              "spec": "2.4 GHz Bluetooth Antennenport"
+            }
+          ]
+        },
+        "U5": {
+          "ref": "U5",
+          "chip_key": "QCC3086",
+          "name": "Qualcomm QCC3086 Bluetooth 5.4 Audio Source (Koffer-Pod Rechts)",
+          "package": "15-Pad LGA Module (7.2 x 9.2 mm)",
+          "datasheet_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
+          "pin_description_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
+          "table_ref": "Pin Definitions & Audio Interface Routing",
+          "pins": [
+            {
+              "pad": "1",
+              "pin_name": "VCC_3V3",
+              "net": "VCC_3V3",
+              "type": "Power In",
+              "target": "3.3V Rail",
+              "spec": "3.3V Versorgung"
+            },
+            {
+              "pad": "2",
+              "pin_name": "GND",
+              "net": "GND",
+              "type": "Power Return",
+              "target": "GND Plane",
+              "spec": "Massebezug"
             },
             {
               "pad": "4",
-              "pin_name": "RX",
-              "net": "RADAR_RX",
+              "pin_name": "I2S_BCLK",
+              "net": "I2S_BCLK",
+              "type": "Clock In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "I2S Bit Clock"
+            },
+            {
+              "pad": "5",
+              "pin_name": "I2S_WS",
+              "net": "I2S_WS",
+              "type": "Sync In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "I2S Word Select"
+            },
+            {
+              "pad": "6",
+              "pin_name": "I2S_DOUT",
+              "net": "I2S_DOUT_POD_R",
+              "type": "Audio In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "Audio Data Stream Pod Rechts"
+            },
+            {
+              "pad": "7",
+              "pin_name": "I2S_DIN",
+              "net": "I2S_DIN_POD_R",
+              "type": "Audio Out",
+              "target": "U1 (ESP32-C5)",
+              "spec": "Audio Return Stream (Mic) Pod Rechts"
+            },
+            {
+              "pad": "9",
+              "pin_name": "UART_TX",
+              "net": "BT_R_UART_TX",
+              "type": "UART Out",
+              "target": "U1 (ESP32-C5)",
+              "spec": "UART TX"
+            },
+            {
+              "pad": "10",
+              "pin_name": "UART_RX",
+              "net": "BT_R_UART_RX",
               "type": "UART In",
-              "target": "U1 (ESP32-C5 TX)",
-              "spec": "Radar Konfigurations- und Schwellenwerte"
+              "target": "U1 (ESP32-C5)",
+              "spec": "UART RX Status / AT Feedback"
+            },
+            {
+              "pad": "11",
+              "pin_name": "CHIP_EN",
+              "net": "BT_R_EN",
+              "type": "Control In",
+              "target": "U1 (ESP32-C5)",
+              "spec": "Power Enable"
+            },
+            {
+              "pad": "15",
+              "pin_name": "RF_ANT",
+              "net": "POD_R_RF_2G4",
+              "type": "RF 2.4 GHz",
+              "target": "ANT2",
+              "spec": "2.4 GHz Bluetooth Antennenport"
             }
           ]
         }
@@ -3716,7 +3767,7 @@
           "pins": [
             {
               "pin": "1",
-              "net": "VCC_BUS",
+              "net": "VCC_12V",
               "type": "Power In (+12V/15W)",
               "spec": "Bordnetz-Speisung von Zentralbox (eFuse CH4)"
             },
@@ -3728,13 +3779,13 @@
             },
             {
               "pin": "3",
-              "net": "USB_DP",
+              "net": "BUS_DP",
               "type": "USB 2.0 D+",
               "spec": "USB 2.0 High-Speed D+ zur Zentralbox"
             },
             {
               "pin": "4",
-              "net": "USB_DM",
+              "net": "BUS_DM",
               "type": "USB 2.0 D-",
               "spec": "USB 2.0 High-Speed D- zur Zentralbox"
             },
@@ -3766,13 +3817,13 @@
             },
             {
               "pin": "3",
-              "net": "RADAR_TX",
+              "net": "MR20_TX",
               "type": "UART In",
               "spec": "Objekt-Target Stream vom Radar-Modul"
             },
             {
               "pin": "4",
-              "net": "RADAR_RX",
+              "net": "MR20_RX",
               "type": "UART Out",
               "spec": "Konfigurationsbefehle an Radar-Modul"
             }
@@ -3799,176 +3850,273 @@
       "pins": [
         {
           "pad": "3",
-          "official_pin_name": "3V3",
           "gpio": null,
           "net": "VCC_3V3",
           "fw_define": null,
-          "signal_type": "Power",
-          "target": "3.3V Power Rail",
-          "description": "Betriebsspannung ESP32-C6"
+          "signal_type": "Power In",
+          "target": "3.3V Rail",
+          "description": "3.3V Versorgungsspannung"
         },
         {
           "pad": "5",
-          "official_pin_name": "IO2",
           "gpio": 2,
           "net": "BTN_1",
           "fw_define": "OMM_PIN_SW_POWER",
           "signal_type": "Digital In",
-          "target": "SW1 / J_HELMET.6",
-          "description": "Multifunktionstaster 1 (Power / PTT / MFB, Active Low)"
+          "target": "SW1 / J2.6",
+          "description": "PTT / Power Taster"
         },
         {
           "pad": "6",
-          "official_pin_name": "IO3",
           "gpio": 3,
           "net": "BTN_2",
           "fw_define": "OMM_PIN_SW_MESH",
           "signal_type": "Digital In",
           "target": "SW2",
-          "description": "Mesh Taster 2 (Tri-Band Betriebsmodus-Umschaltung)"
+          "description": "Mesh / Tri-Band Mode Taster"
         },
         {
           "pad": "8",
-          "official_pin_name": "EN",
           "gpio": null,
           "net": "VCC_3V3",
           "fw_define": null,
-          "signal_type": "Power/Reset",
-          "target": "VCC_3V3 Pull-Up",
-          "description": "Chip Enable / Hardware Reset"
+          "signal_type": "Power In",
+          "target": "3.3V Rail",
+          "description": "3.3V Versorgungsspannung"
         },
         {
           "pad": "9",
-          "official_pin_name": "IO4",
           "gpio": 4,
           "net": "BTN_3",
           "fw_define": "OMM_PIN_SW_VOL_UP",
           "signal_type": "Digital In",
           "target": "SW3",
-          "description": "Taster 3 (Lautstärke + / Kanal +)"
+          "description": "Lautstärke / Kanal Auf"
         },
         {
           "pad": "10",
-          "official_pin_name": "IO5",
           "gpio": 5,
           "net": "BTN_4",
           "fw_define": "OMM_PIN_SW_VOL_DOWN",
           "signal_type": "Digital In",
           "target": "SW4",
-          "description": "Taster 4 (Lautstärke - / Kanal -)"
+          "description": "Lautstärke / Kanal Ab"
         },
         {
           "pad": "12",
-          "official_pin_name": "IO0",
           "gpio": 0,
           "net": "WS2812_DATA",
           "fw_define": "OMM_PIN_WS2812B",
           "signal_type": "Digital Out",
           "target": "D1.4",
-          "description": "Onboard WS2812B-2020 Smart RGB Status-LED"
+          "description": "WS2812B RGB Status-LED"
         },
         {
           "pad": "13",
-          "official_pin_name": "IO1",
           "gpio": 1,
           "net": "CHG_STAT",
           "fw_define": "OMM_PIN_CHG_STAT",
           "signal_type": "Digital In",
-          "target": "U5.5 (BQ24075)",
-          "description": "Akku-Ladestatus BQ24075 (/STAT Active-Low)"
+          "target": "U2.11",
+          "description": "BQ24075 Ladestatusanzeige"
         },
         {
           "pad": "15",
-          "official_pin_name": "IO6",
           "gpio": 6,
           "net": "I2C_SCL",
           "fw_define": "OMM_PIN_I2C_SCL",
           "signal_type": "I2C_SCL",
-          "target": "U2.27 (ES8388)",
-          "description": "ES8388 Audio-Codec I2C Taktleitung"
+          "target": "U4.27",
+          "description": "ES8388 Codec I2C Clock"
         },
         {
           "pad": "16",
-          "official_pin_name": "IO7",
           "gpio": 7,
           "net": "I2C_SDA",
           "fw_define": "OMM_PIN_I2C_SDA",
           "signal_type": "I2C_SDA",
-          "target": "U2.28 (ES8388)",
-          "description": "ES8388 Audio-Codec I2C Datenleitung"
+          "target": "U4.28",
+          "description": "ES8388 Codec I2C Data"
         },
         {
           "pad": "17",
-          "official_pin_name": "IO12",
           "gpio": 12,
           "net": "USB_DN",
           "fw_define": "OMM_PIN_USB_DN",
-          "signal_type": "USB_D-",
+          "signal_type": "USB_DM",
           "target": "J1.A7/B7",
-          "description": "USB Data Minus (UAC Audio / CDC Telemetrie)"
+          "description": "USB 2.0 D- Datenleitung"
         },
         {
           "pad": "18",
-          "official_pin_name": "IO13",
           "gpio": 13,
           "net": "USB_DP",
           "fw_define": "OMM_PIN_USB_DP",
-          "signal_type": "USB_D+",
+          "signal_type": "USB_DP",
           "target": "J1.A6/B6",
-          "description": "USB Data Plus (UAC Audio / CDC Telemetrie)"
+          "description": "USB 2.0 D+ Datenleitung"
+        },
+        {
+          "pad": "19",
+          "gpio": 14,
+          "net": "SA818_TXD",
+          "fw_define": "OMM_PIN_SA818_TXD",
+          "signal_type": "UART_TX",
+          "target": "U3.17",
+          "description": "SA818 AT Command TX"
+        },
+        {
+          "pad": "20",
+          "gpio": 15,
+          "net": "SA818_RXD",
+          "fw_define": "OMM_PIN_SA818_RXD",
+          "signal_type": "UART_RX",
+          "target": "U3.18",
+          "description": "SA818 AT Command RX"
+        },
+        {
+          "pad": "22",
+          "gpio": 8,
+          "net": "SA818_PTT",
+          "fw_define": "OMM_PIN_SA818_PTT",
+          "signal_type": "Digital Out",
+          "target": "U3.5",
+          "description": "SA818 PTT Steuerausgang"
+        },
+        {
+          "pad": "23",
+          "gpio": 9,
+          "net": "SA818_SQL",
+          "fw_define": "OMM_PIN_SA818_SQL",
+          "signal_type": "Digital In",
+          "target": "U3.14",
+          "description": "SA818 Squelch Status"
+        },
+        {
+          "pad": "24",
+          "gpio": 18,
+          "net": "SA818_PWR_HL",
+          "fw_define": "OMM_PIN_SA818_PWR_HL",
+          "signal_type": "Digital Out",
+          "target": "U3.6",
+          "description": "SA818 Power High/Low Umschaltung"
         },
         {
           "pad": "25",
-          "official_pin_name": "IO19",
           "gpio": 19,
           "net": "I2S_MCLK",
           "fw_define": "OMM_PIN_I2S_MCLK",
           "signal_type": "I2S_MCLK",
-          "target": "U2.1 (ES8388)",
-          "description": "ES8388 Audio-Codec Master-Clock (12.288 MHz)"
+          "target": "U4.1",
+          "description": "I2S Master Clock (12.288 MHz)"
         },
         {
           "pad": "26",
-          "official_pin_name": "IO20",
           "gpio": 20,
           "net": "I2S_BCLK",
           "fw_define": "OMM_PIN_I2S_BCLK",
           "signal_type": "I2S_BCLK",
-          "target": "U2.2 (ES8388)",
-          "description": "ES8388 Audio-Codec Bit-Clock"
+          "target": "U4.2",
+          "description": "I2S Bit Clock (3.072 MHz)"
         },
         {
           "pad": "27",
-          "official_pin_name": "IO21",
           "gpio": 21,
           "net": "I2S_WS",
           "fw_define": "OMM_PIN_I2S_WS",
           "signal_type": "I2S_WS",
-          "target": "U2.3 (ES8388)",
-          "description": "ES8388 Audio-Codec Word Select / Frame Sync (48 kHz)"
+          "target": "U4.3",
+          "description": "I2S Word Select (48 kHz)"
         },
         {
           "pad": "28",
-          "official_pin_name": "IO22",
           "gpio": 22,
           "net": "I2S_DOUT",
           "fw_define": "OMM_PIN_I2S_DOUT",
           "signal_type": "I2S_DOUT",
-          "target": "U2.4 (ES8388)",
-          "description": "ES8388 Audio-Codec DAC Serial Data Out (Headphone Left/Right)"
+          "target": "U4.5",
+          "description": "I2S DAC Data Out"
         },
         {
           "pad": "29",
-          "official_pin_name": "IO23",
           "gpio": 23,
           "net": "I2S_DIN",
           "fw_define": "OMM_PIN_I2S_DIN",
           "signal_type": "I2S_DIN",
-          "target": "U2.5 (ES8388)",
-          "description": "ES8388 Audio-Codec ADC Serial Data In (Mikrofon-Signal)"
+          "target": "U4.4",
+          "description": "I2S ADC Data In"
+        },
+        {
+          "pad": "30",
+          "gpio": 17,
+          "net": "BT_UART_RX",
+          "fw_define": "OMM_PIN_BT_UART_RX",
+          "signal_type": "UART_RX",
+          "target": "U6.28",
+          "description": "UART RX von U6 (ESP32-PICO-V3-02 Bluetooth Co-Prozessor)"
+        },
+        {
+          "pad": "31",
+          "gpio": 16,
+          "net": "BT_UART_TX",
+          "fw_define": "OMM_PIN_BT_UART_TX",
+          "signal_type": "UART_TX",
+          "target": "U6.27",
+          "description": "UART TX an U6 (ESP32-PICO-V3-02 Bluetooth Co-Prozessor)"
         }
       ],
       "sub_chips": {
+        "U3": {
+          "ref": "U3",
+          "chip_key": "SA818",
+          "name": "NiceRF SA818-DMR Tier I & Analog PMR446 Funk-Transceiver",
+          "package": "SMD Module (38x16 mm)",
+          "datasheet_url": "https://www.nicerf.com",
+          "pin_description_url": "https://www.nicerf.com",
+          "table_ref": "Pin Definitions",
+          "pins": [
+            {
+              "pad": "5",
+              "pin_name": "PTT",
+              "net": "SA818_PTT",
+              "type": "Control In",
+              "target": "U1.22",
+              "spec": "PTT Sendeaktivierung Active Low"
+            },
+            {
+              "pad": "6",
+              "pin_name": "PD",
+              "net": "SA818_PWR_HL",
+              "type": "Control In",
+              "target": "U1.24",
+              "spec": "Power High/Low Umschaltung"
+            },
+            {
+              "pad": "14",
+              "pin_name": "SQL",
+              "net": "SA818_SQL",
+              "type": "Digital Out",
+              "target": "U1.23",
+              "spec": "Squelch Indikator Active Low"
+            },
+            {
+              "pad": "17",
+              "pin_name": "RXD",
+              "net": "SA818_TXD",
+              "type": "UART In",
+              "target": "U1.19",
+              "spec": "AT Command RX vom ESP32-C6"
+            },
+            {
+              "pad": "18",
+              "pin_name": "TXD",
+              "net": "SA818_RXD",
+              "type": "UART Out",
+              "target": "U1.20",
+              "spec": "AT Command TX an ESP32-C6"
+            }
+          ]
+        },
         "U4": {
           "ref": "U4",
           "chip_key": "ES8388",
@@ -4072,28 +4220,46 @@
           "mating": "Standard USB-C Kabel",
           "pins": [
             {
-              "pin": "A1/B12",
-              "net": "GND",
+              "pin": "A1",
+              "net": "PGND",
               "type": "Power Return",
-              "spec": "Massebezug"
+              "spec": "Power Ground"
             },
             {
-              "pin": "A4/B9",
-              "net": "VBUS_USB",
+              "pin": "A4",
+              "net": "VBUS_5V",
               "type": "Power In (+5V)",
               "spec": "5V USB Ladespannung für BQ24075"
             },
             {
-              "pin": "A6/B6",
+              "pin": "A6",
               "net": "USB_DP",
               "type": "USB D+",
               "spec": "USB 2.0 Full-Speed D+ zu ESP32-C6"
             },
             {
-              "pin": "A7/B7",
-              "net": "USB_DM",
+              "pin": "A7",
+              "net": "USB_DN",
               "type": "USB D-",
               "spec": "USB 2.0 Full-Speed D- zu ESP32-C6"
+            },
+            {
+              "pin": "B6",
+              "net": "USB_DP",
+              "type": "USB D+",
+              "spec": "USB 2.0 Full-Speed D+ zu ESP32-C6"
+            },
+            {
+              "pin": "B7",
+              "net": "USB_DN",
+              "type": "USB D-",
+              "spec": "USB 2.0 Full-Speed D- zu ESP32-C6"
+            },
+            {
+              "pin": "B12",
+              "net": "PGND",
+              "type": "Power Return",
+              "spec": "Power Ground"
             }
           ]
         },
@@ -4105,39 +4271,39 @@
           "pins": [
             {
               "pin": "1",
-              "net": "HELMET_SPK_L",
+              "net": "AUDIO_OUT_L",
               "type": "Analog Out",
               "spec": "Lautsprecher Links (32 Ohm Treiber)"
             },
             {
               "pin": "2",
-              "net": "HELMET_SPK_R",
+              "net": "AUDIO_OUT_R",
               "type": "Analog Out",
               "spec": "Lautsprecher Rechts (32 Ohm Treiber)"
             },
             {
               "pin": "3",
-              "net": "GND",
+              "net": "AGND_SPK",
               "type": "Power Return",
-              "spec": "Gemeinsame Lautsprecher- und Mikrofonmasse"
+              "spec": "Lautsprechermasse"
             },
             {
               "pin": "4",
-              "net": "HELMET_MIC_P",
+              "net": "VOICE_IN",
               "type": "Analog In",
-              "spec": "Mikrofonsignal Positiv (Bias 2.2V)"
+              "spec": "Mikrofonsignal Positiv"
             },
             {
               "pin": "5",
-              "net": "HELMET_PTT",
-              "type": "Digital In",
-              "spec": "Helm PTT-Taster gegen Masse"
+              "net": "AGND_MIC",
+              "type": "Power Return",
+              "spec": "Mikrofonmasse"
             },
             {
               "pin": "6",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Schirmmasse"
+              "net": "BTN_1",
+              "type": "Digital In",
+              "spec": "Helm PTT-Taster gegen Masse"
             }
           ]
         }
@@ -4162,298 +4328,270 @@
       "pins": [
         {
           "pad": "3",
-          "official_pin_name": "3V3",
           "gpio": null,
           "net": "VCC_3V3",
           "fw_define": null,
-          "signal_type": "Power",
-          "target": "3.3V Power Rail",
-          "description": "Betriebsspannung ESP32-C6"
+          "signal_type": "Power In",
+          "target": "3.3V Rail",
+          "description": "3.3V Versorgungsspannung"
         },
         {
           "pad": "5",
-          "official_pin_name": "IO2",
           "gpio": 2,
           "net": "BTN_1",
           "fw_define": "OMM_PIN_SW_POWER",
           "signal_type": "Digital In",
-          "target": "SW1 / J_HELMET.6",
-          "description": "Multifunktionstaster 1 (Power / Funk-PTT / MFB, Active Low)"
+          "target": "SW1 / J2.6",
+          "description": "PTT / Power Taster"
         },
         {
           "pad": "6",
-          "official_pin_name": "IO3",
           "gpio": 3,
           "net": "BTN_2",
           "fw_define": "OMM_PIN_SW_MESH",
           "signal_type": "Digital In",
           "target": "SW2",
-          "description": "Funk-Modustaster 2 (PMR446 Analog / DMR Tier I Digital Umschaltung)"
+          "description": "Mesh / Tri-Band Mode Taster"
         },
         {
           "pad": "8",
-          "official_pin_name": "EN",
           "gpio": null,
           "net": "VCC_3V3",
           "fw_define": null,
-          "signal_type": "Power/Reset",
-          "target": "VCC_3V3 Pull-Up",
-          "description": "Chip Enable / Hardware Reset"
+          "signal_type": "Power In",
+          "target": "3.3V Rail",
+          "description": "3.3V Versorgungsspannung"
         },
         {
           "pad": "9",
-          "official_pin_name": "IO5",
-          "gpio": 5,
+          "gpio": 4,
           "net": "BTN_3",
           "fw_define": "OMM_PIN_SW_VOL_UP",
           "signal_type": "Digital In",
           "target": "SW3",
-          "description": "Taster 3 (Funk-Kanal Up / Lautstärke +)"
+          "description": "Lautstärke / Kanal Auf"
         },
         {
           "pad": "10",
-          "official_pin_name": "NC",
-          "gpio": null,
+          "gpio": 5,
           "net": "BTN_4",
           "fw_define": "OMM_PIN_SW_VOL_DOWN",
           "signal_type": "Digital In",
           "target": "SW4",
-          "description": "Taster 4 (Funk-Kanal Down / Lautstärke -)"
+          "description": "Lautstärke / Kanal Ab"
         },
         {
           "pad": "12",
-          "official_pin_name": "IO4",
-          "gpio": 4,
+          "gpio": 0,
           "net": "WS2812_DATA",
           "fw_define": "OMM_PIN_WS2812B",
           "signal_type": "Digital Out",
           "target": "D1.4",
-          "description": "Onboard WS2812B-2020 Smart RGB Status-LED"
+          "description": "WS2812B RGB Status-LED"
         },
         {
           "pad": "13",
-          "official_pin_name": "IO6",
-          "gpio": 6,
+          "gpio": 1,
           "net": "CHG_STAT",
           "fw_define": "OMM_PIN_CHG_STAT",
           "signal_type": "Digital In",
-          "target": "U5.5 (BQ24075)",
-          "description": "Akku-Ladestatus BQ24075 (/STAT Active-Low)"
+          "target": "U2.11",
+          "description": "BQ24075 Ladestatusanzeige"
         },
         {
           "pad": "15",
-          "official_pin_name": "NC",
-          "gpio": null,
+          "gpio": 6,
           "net": "I2C_SCL",
           "fw_define": "OMM_PIN_I2C_SCL",
           "signal_type": "I2C_SCL",
-          "target": "U2.27 (ES8388)",
-          "description": "ES8388 Audio-Codec I2C Taktleitung"
+          "target": "U4.27",
+          "description": "ES8388 Codec I2C Clock"
         },
         {
           "pad": "16",
-          "official_pin_name": "IO7",
           "gpio": 7,
           "net": "I2C_SDA",
           "fw_define": "OMM_PIN_I2C_SDA",
           "signal_type": "I2C_SDA",
-          "target": "U2.28 (ES8388)",
-          "description": "ES8388 Audio-Codec I2C Datenleitung"
+          "target": "U4.28",
+          "description": "ES8388 Codec I2C Data"
         },
         {
           "pad": "17",
-          "official_pin_name": "IO8",
-          "gpio": 8,
+          "gpio": 12,
           "net": "USB_DN",
           "fw_define": "OMM_PIN_USB_DN",
-          "signal_type": "USB_D-",
+          "signal_type": "USB_DM",
           "target": "J1.A7/B7",
-          "description": "USB Data Minus (UAC Audio / CDC Telemetrie)"
+          "description": "USB 2.0 D- Datenleitung"
         },
         {
           "pad": "18",
-          "official_pin_name": "IO9",
-          "gpio": 9,
+          "gpio": 13,
           "net": "USB_DP",
           "fw_define": "OMM_PIN_USB_DP",
-          "signal_type": "USB_D+",
+          "signal_type": "USB_DP",
           "target": "J1.A6/B6",
-          "description": "USB Data Plus (UAC Audio / CDC Telemetrie)"
+          "description": "USB 2.0 D+ Datenleitung"
         },
         {
           "pad": "19",
-          "official_pin_name": "NC",
-          "gpio": null,
+          "gpio": 14,
           "net": "SA818_TXD",
           "fw_define": "OMM_PIN_SA818_TXD",
           "signal_type": "UART_TX",
-          "target": "U3.17 (SA818 RXD)",
-          "description": "SA818-DMR Transceiver AT-Kommando Schnittstelle TXD"
+          "target": "U3.17",
+          "description": "SA818 AT Command TX"
         },
         {
           "pad": "20",
-          "official_pin_name": "IO12",
-          "gpio": 12,
+          "gpio": 15,
           "net": "SA818_RXD",
           "fw_define": "OMM_PIN_SA818_RXD",
           "signal_type": "UART_RX",
-          "target": "U3.18 (SA818 TXD)",
-          "description": "SA818-DMR Transceiver Status / Telemetrie RXD"
+          "target": "U3.18",
+          "description": "SA818 AT Command RX"
         },
         {
           "pad": "22",
-          "official_pin_name": "IO0",
-          "gpio": 0,
+          "gpio": 8,
           "net": "SA818_PTT",
           "fw_define": "OMM_PIN_SA818_PTT",
           "signal_type": "Digital Out",
-          "target": "U3.15 (SA818 PTT)",
-          "description": "SA818 Funk-Sendeaktivierung (Hardware PTT, Active Low)"
+          "target": "U3.5",
+          "description": "SA818 PTT Steuerausgang"
         },
         {
           "pad": "23",
-          "official_pin_name": "IO1",
-          "gpio": 1,
+          "gpio": 9,
           "net": "SA818_SQL",
           "fw_define": "OMM_PIN_SA818_SQL",
           "signal_type": "Digital In",
-          "target": "U3.14 (SA818 SQL)",
-          "description": "SA818 Funk-Rauschsperre / Carrier Trägererkennung (Squelch, Active Low)"
+          "target": "U3.14",
+          "description": "SA818 Squelch Status"
         },
         {
           "pad": "24",
-          "official_pin_name": "IO17 / U0RXD",
-          "gpio": 17,
+          "gpio": 18,
           "net": "SA818_PWR_HL",
           "fw_define": "OMM_PIN_SA818_PWR_HL",
           "signal_type": "Digital Out",
-          "target": "U3.16 (SA818 H/L)",
-          "description": "SA818 Sendeleistungsumschaltung (0 = 0.2W Helm / 1 = 0.5W Bike Pod)"
+          "target": "U3.6",
+          "description": "SA818 Power High/Low Umschaltung"
         },
         {
           "pad": "25",
-          "official_pin_name": "NC",
-          "gpio": null,
+          "gpio": 19,
           "net": "I2S_MCLK",
           "fw_define": "OMM_PIN_I2S_MCLK",
           "signal_type": "I2S_MCLK",
-          "target": "U2.1 (ES8388)",
-          "description": "ES8388 Audio-Codec Master-Clock (12.288 MHz)"
+          "target": "U4.1",
+          "description": "I2S Master Clock (12.288 MHz)"
         },
         {
           "pad": "26",
-          "official_pin_name": "TXD0 / IO16",
-          "gpio": 16,
+          "gpio": 20,
           "net": "I2S_BCLK",
           "fw_define": "OMM_PIN_I2S_BCLK",
           "signal_type": "I2S_BCLK",
-          "target": "U2.2 (ES8388)",
-          "description": "ES8388 Audio-Codec Bit-Clock"
+          "target": "U4.2",
+          "description": "I2S Bit Clock (3.072 MHz)"
         },
         {
           "pad": "27",
-          "official_pin_name": "NC",
-          "gpio": null,
+          "gpio": 21,
           "net": "I2S_WS",
           "fw_define": "OMM_PIN_I2S_WS",
           "signal_type": "I2S_WS",
-          "target": "U2.3 (ES8388)",
-          "description": "ES8388 Audio-Codec Word Select / Frame Sync (48 kHz)"
+          "target": "U4.3",
+          "description": "I2S Word Select (48 kHz)"
         },
         {
           "pad": "28",
-          "official_pin_name": "IO18",
-          "gpio": 18,
+          "gpio": 22,
           "net": "I2S_DOUT",
           "fw_define": "OMM_PIN_I2S_DOUT",
           "signal_type": "I2S_DOUT",
-          "target": "U2.4 (ES8388)",
-          "description": "ES8388 Audio-Codec DAC Serial Data Out"
+          "target": "U4.5",
+          "description": "I2S DAC Data Out"
         },
         {
           "pad": "29",
-          "official_pin_name": "IO19",
-          "gpio": 19,
+          "gpio": 23,
           "net": "I2S_DIN",
           "fw_define": "OMM_PIN_I2S_DIN",
           "signal_type": "I2S_DIN",
-          "target": "U2.5 (ES8388)",
-          "description": "ES8388 Audio-Codec ADC Serial Data In"
+          "target": "U4.4",
+          "description": "I2S ADC Data In"
+        },
+        {
+          "pad": "30",
+          "gpio": 17,
+          "net": "BT_UART_RX",
+          "fw_define": "OMM_PIN_BT_UART_RX",
+          "signal_type": "UART_RX",
+          "target": "U6.28",
+          "description": "UART RX von U6 (ESP32-PICO-V3-02 Bluetooth Co-Prozessor)"
+        },
+        {
+          "pad": "31",
+          "gpio": 16,
+          "net": "BT_UART_TX",
+          "fw_define": "OMM_PIN_BT_UART_TX",
+          "signal_type": "UART_TX",
+          "target": "U6.27",
+          "description": "UART TX an U6 (ESP32-PICO-V3-02 Bluetooth Co-Prozessor)"
         }
       ],
       "sub_chips": {
         "U3": {
           "ref": "U3",
-          "chip_key": "SA818-DMR",
+          "chip_key": "SA818",
           "name": "NiceRF SA818-DMR Tier I & Analog PMR446 Funk-Transceiver",
-          "package": "18-Pad SMD Module",
-          "datasheet_url": "https://www.nicerf.com/item/dmr-walkie-talkie-module-sa818-dmr",
-          "pin_description_url": "https://www.nicerf.com/item/dmr-walkie-talkie-module-sa818-dmr",
-          "table_ref": "Section 3: Pin Definitions (18-Pad Module)",
+          "package": "SMD Module (38x16 mm)",
+          "datasheet_url": "https://www.nicerf.com",
+          "pin_description_url": "https://www.nicerf.com",
+          "table_ref": "Pin Definitions",
           "pins": [
             {
-              "pad": "1",
-              "pin_name": "ANT",
-              "net": "RF_446M_ANT",
-              "type": "RF 446 MHz",
-              "target": "J3 (U.FL / Helix)",
-              "spec": "446 MHz Funk-Antennenanschluss (1W TX / RX)"
-            },
-            {
-              "pad": "4",
+              "pad": "5",
               "pin_name": "PTT",
               "net": "SA818_PTT",
-              "type": "Digital In",
-              "target": "U1 (ESP32-C6)",
-              "spec": "Sendetaste PTT (Active Low = Senden)"
-            },
-            {
-              "pad": "5",
-              "pin_name": "PD / SLEEP",
-              "net": "SA818_PD",
-              "type": "Digital In",
-              "target": "U1 (ESP32-C6)",
-              "spec": "Power Down / Sleep Mode"
+              "type": "Control In",
+              "target": "U1.22",
+              "spec": "PTT Sendeaktivierung Active Low"
             },
             {
               "pad": "6",
-              "pin_name": "AUDIO_IN",
-              "net": "VOICE_MIC_DMR",
-              "type": "Analog Audio In",
-              "target": "U4.12 (ES8388)",
-              "spec": "Sprach-Modulationseingang vom Codec"
+              "pin_name": "PD",
+              "net": "SA818_PWR_HL",
+              "type": "Control In",
+              "target": "U1.24",
+              "spec": "Power High/Low Umschaltung"
             },
             {
-              "pad": "7",
-              "pin_name": "AUDIO_OUT",
-              "net": "VOICE_RX_DMR",
-              "type": "Analog Audio Out",
-              "target": "U4.8 (ES8388)",
-              "spec": "Empfangenes Sprachsignal an Codec ADC"
-            },
-            {
-              "pad": "8",
-              "pin_name": "SQ / CARRIER",
-              "net": "SA818_SQ",
+              "pad": "14",
+              "pin_name": "SQL",
+              "net": "SA818_SQL",
               "type": "Digital Out",
-              "target": "U1 (ESP32-C6)",
-              "spec": "Squelch / Trägererkennung (Carrier Detect)"
+              "target": "U1.23",
+              "spec": "Squelch Indikator Active Low"
             },
             {
-              "pad": "9",
-              "pin_name": "UART_TX",
-              "net": "SA818_UART_TX",
-              "type": "UART Out",
-              "target": "U1 (ESP32-C6)",
-              "spec": "Konfigurations-UART TX (Kanal, CTCSS, DMR ID)"
-            },
-            {
-              "pad": "10",
-              "pin_name": "UART_RX",
-              "net": "SA818_UART_RX",
+              "pad": "17",
+              "pin_name": "RXD",
+              "net": "SA818_TXD",
               "type": "UART In",
-              "target": "U1 (ESP32-C6)",
-              "spec": "Konfigurations-UART RX"
+              "target": "U1.19",
+              "spec": "AT Command RX vom ESP32-C6"
+            },
+            {
+              "pad": "18",
+              "pin_name": "TXD",
+              "net": "SA818_RXD",
+              "type": "UART Out",
+              "target": "U1.20",
+              "spec": "AT Command TX an ESP32-C6"
             }
           ]
         },
@@ -4496,7 +4634,7 @@
               "net": "I2S_DIN",
               "type": "Audio Out",
               "target": "U1 (ESP32-C6)",
-              "spec": "Empfangenes Funk-Audio digital an ESP32-C6"
+              "spec": "Digitalisiertes Mikrofon-Signal an MCU"
             },
             {
               "pad": "5",
@@ -4504,7 +4642,7 @@
               "net": "I2S_DOUT",
               "type": "Audio In",
               "target": "U1 (ESP32-C6)",
-              "spec": "Sendesprache digital vom ESP32-C6 zum Funkmodul"
+              "spec": "Mesh/Funk Audio Stream zum Kopfhörer DAC"
             }
           ]
         }
@@ -4517,28 +4655,46 @@
           "mating": "Standard USB-C Kabel",
           "pins": [
             {
-              "pin": "A1/B12",
-              "net": "GND",
+              "pin": "A1",
+              "net": "PGND",
               "type": "Power Return",
-              "spec": "Massebezug"
+              "spec": "Power Ground"
             },
             {
-              "pin": "A4/B9",
-              "net": "VBUS_USB",
+              "pin": "A4",
+              "net": "VBUS_5V",
               "type": "Power In (+5V)",
               "spec": "5V USB Ladespannung für BQ24075"
             },
             {
-              "pin": "A6/B6",
+              "pin": "A6",
               "net": "USB_DP",
               "type": "USB D+",
               "spec": "USB 2.0 Full-Speed D+ zu ESP32-C6"
             },
             {
-              "pin": "A7/B7",
-              "net": "USB_DM",
-              "type": "USB 2.0 D-",
+              "pin": "A7",
+              "net": "USB_DN",
+              "type": "USB D-",
               "spec": "USB 2.0 Full-Speed D- zu ESP32-C6"
+            },
+            {
+              "pin": "B6",
+              "net": "USB_DP",
+              "type": "USB D+",
+              "spec": "USB 2.0 Full-Speed D+ zu ESP32-C6"
+            },
+            {
+              "pin": "B7",
+              "net": "USB_DN",
+              "type": "USB D-",
+              "spec": "USB 2.0 Full-Speed D- zu ESP32-C6"
+            },
+            {
+              "pin": "B12",
+              "net": "PGND",
+              "type": "Power Return",
+              "spec": "Power Ground"
             }
           ]
         },
@@ -4550,39 +4706,39 @@
           "pins": [
             {
               "pin": "1",
-              "net": "HELMET_SPK_L",
+              "net": "AUDIO_OUT_L",
               "type": "Analog Out",
               "spec": "Lautsprecher Links (32 Ohm Treiber)"
             },
             {
               "pin": "2",
-              "net": "HELMET_SPK_R",
+              "net": "AUDIO_OUT_R",
               "type": "Analog Out",
               "spec": "Lautsprecher Rechts (32 Ohm Treiber)"
             },
             {
               "pin": "3",
-              "net": "GND",
+              "net": "AGND_SPK",
               "type": "Power Return",
-              "spec": "Gemeinsame Lautsprecher- und Mikrofonmasse"
+              "spec": "Lautsprechermasse"
             },
             {
               "pin": "4",
-              "net": "HELMET_MIC_P",
+              "net": "VOICE_IN",
               "type": "Analog In",
-              "spec": "Mikrofonsignal Positiv (Bias 2.2V)"
+              "spec": "Mikrofonsignal Positiv"
             },
             {
               "pin": "5",
-              "net": "HELMET_PTT",
-              "type": "Digital In",
-              "spec": "Helm PTT-Taster gegen Masse"
+              "net": "AGND_MIC",
+              "type": "Power Return",
+              "spec": "Mikrofonmasse"
             },
             {
               "pin": "6",
-              "net": "GND",
-              "type": "Power Return",
-              "spec": "Schirmmasse"
+              "net": "BTN_1",
+              "type": "Digital In",
+              "spec": "Helm PTT-Taster gegen Masse"
             }
           ]
         }

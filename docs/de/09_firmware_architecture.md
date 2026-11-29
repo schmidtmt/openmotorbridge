@@ -42,7 +42,7 @@ In v10.0 ist das Gesamtsystem auf einen robusten, geschirmten **4-Draht Automoti
 - **LoRa 868 MHz Mesh Engine (`sx1262_lora_engine.cpp`):** Direkte SPI-Anbindung (`GPIO 10..12`, `CS=9`, `BUSY=3`, `DIO1=8`) an den onboard Semtech SX1262 Transceiver auf `PCBA 01` (24/7 USV-gepuffert für Diebstahl-Sentry und Gruppen-Telemetrie).
 - **BLE GATT Server (`ble_service_server.cpp`):** Web-Bluetooth Anbindung für das PWA-Dashboard (`0x180D`, `0x180A`, `0xFFE0`).
 - **Group Split Fallback Engine (`group_split_rescue_engine.cpp`):** Automatische Zustandsmaschine zur Überbrückung von Funkschatten zwischen Sena Mesh, Cardo DMC, OMM 2.4 GHz, 5.9 GHz V2X und LoRa 868 MHz Notfall-Beacon.
-- **WebDAV TLS 1.3 Client (`webdav_uploader.cpp`):** Asynchroner Upload von GPX-Touren zu Nextcloud/Synology im **Garage Post-Ride Sync Mode** bei Zündung AUS (`KL15 = LOW`).
+- **GPX Blackbox Sync Coordinator (`gpx_sync_manager.cpp`):** Koordiniert bei Zündung AUS (`KL15 = LOW`) den sequenziellen GPX-Track-Transfer über den 4-Draht USB-Backbone an den Front-Node (TCU) mit Track-by-Track Handshake (`.uploaded`-Marker nur bei verifiziertem OK) und sofortigem Stop-Sync bei Walk-Away des Fahrers.
 - **SDIO Logging Task (`sdio_ring_buffer.cpp`):** 4-Bit High-Speed SD-Karten-Logger (`GPIO 33..39`) mit Ringpuffer (`esp_vfs_fat_info`), automatischem BGH-Datenschutz-Purge und SHA-256 Chain + Hardware-eFuse Signatur.
 - **ADR-EKF Filter (`adr_ekf_filter.cpp`):** 15-State Sensorfusion aus 10 Hz Multi-GNSS-Telemetrie (vom Front-Knoten via USB) und onboard Bosch BMI270 6-Achs IMU (`I2C 0x68`) für unterbrechungsfreie Navigation in Tunneln.
 
@@ -82,6 +82,12 @@ enum UsbBackbonePktType : uint8_t {
     USB_CMD_POWER_CYCLE        = 0x10,  // Zentralbox -> Front-Node / Pods: Kaltstart & Power-Gating
     USB_CMD_CONFIG             = 0x11,  // Zentralbox -> Satelliten: Zündungs-Sync & Sleep-State
     USB_CMD_PAIRING_REQUEST    = 0x12,  // Pairing-Ablauf nach SW1 Tasterdruck (60s Fenster)
+    USB_PKT_WIFI_UPLOAD_TRIGGER= 0x17,  // Zentralbox -> Front-Node: Automatischer Wi-Fi Sync / WebDAV Upload bei Zündung AUS
+    USB_PKT_CLOUD_UPLINK_STATUS= 0x18,  // Front-Node -> Zentralbox: Status des Cloud-Uplinks (0 = OFFLINE, 1 = READY_PHONE, 2 = READY_GARAGE)
+    USB_PKT_GPX_TRANSFER_START = 0x19,  // Zentralbox -> Front-Node: Start eines GPX-Track-Transfers (ID, Name, Größe)
+    USB_PKT_GPX_DATA_CHUNK     = 0x1A,  // Zentralbox -> Front-Node: GPX Daten-Chunk (96B segmentiert)
+    USB_PKT_GPX_TRANSFER_END   = 0x1B,  // Zentralbox -> Front-Node: Ende des GPX-Transfers (CRC32)
+    USB_PKT_GPX_TRACK_RESULT   = 0x1C,  // Front-Node -> Zentralbox: Ergebnis pro Track (0 = OK/HTTP 201, 1 = ERROR)
 
     // --- Pod-Steuerung & Schnittstellen-Protokoll (Pod 1 & 2) ---
     USB_DESC_POD_ANNOUNCE      = 0x20,  // Handshake: Hardware-Klasse, Modell-ID, UID, Status, USB-PD Profil

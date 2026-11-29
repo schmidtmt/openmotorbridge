@@ -872,7 +872,7 @@ The rear transceiver board `PCBA 04` and its enclosure are completely eliminated
 ## 7. PCBA 05: Universal Front Node (`openmotorbridge_front_node`)
 
 ![PCBA 05 Universal Front Node Top 3D](../images/pcba/pcba05_front_node_3d.png)
-*Figure 7.5a: KiCad 3D view of the Universal Front Node Top (PCBA 05, 82 x 50 mm) featuring the ESP32-S31 Dual-Core RISC-V Host MCU (native 480 Mbps USB HS PHY, internal 2.4G disabled), ESP32-E22 Companion Radio (Wi-Fi 6E 5/6 GHz 2x2 MIMO with Dual-U.FL Ports via SDIO 3.0), USB2514Bi Industrial Hub, modular Sensor Puck interface, Knowles MEMS acoustic sensor, 60W Power Engine (SW3526 30W USB-PD, TPS54302 5V Buck, TPS2051B Dongle Gate, TPS1H100 Aux Switch), and modular JST automotive connectors.*
+*Figure 7.5a: KiCad 3D view of the Universal Front Node Top (PCBA 05, 82 x 50 mm) featuring the ESP32-S31 Dual-Core RISC-V Host MCU (native 480 Mbps USB HS PHY, internal 2.4G disabled), ESP32-E22 Companion Radio (Wi-Fi 6E 5/6 GHz 2x2 MIMO with Dual-U.FL Ports via SDIO 3.0), Feasycom FSC-BT802 CSR8670 Infotainment Audio Bridge, modular Sensor Puck interface, Knowles MEMS acoustic sensor, 60W Power Engine (SW3526 30W USB-PD, TPS54302 5V Buck, TPS1H100 Aux Switch), and modular JST automotive connectors.*
 
 ### 7.1 Board Specifications & v10 Dual-Chip Architecture (ESP32-S31 + ESP32-E22)
 * **Dimensions:** $82.0 \times 50.0\,\text{mm}$ with 4x M2.5 mounting holes ($75.0 \times 43.0\,\text{mm}$ hole pitch, enclosure footprint $98 \times 68 \times 25\,\text{mm}$ in sealed IP68 monocoque housing at handlebar riser).
@@ -1114,7 +1114,7 @@ The rear transceiver board `PCBA 04` and its enclosure are completely eliminated
 
 <!-- AUTO_CONNECTORS_END: PCBA_05 -->
 
-### 7.1.5 Sub-Chips & Peripherals (USB2514Bi, C3-Bridge)
+### 7.1.5 Sub-Chips & Peripherals (Feasycom FSC-BT802)
 
 <!-- AUTO_SUBCHIPS_START: PCBA_05 -->
 

@@ -3,6 +3,9 @@
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "driver/gpio.h"
+#include "driver/i2c.h"
+
+#define SW3526_I2C_ADDR 0x3C
 
 static const char* TAG = "FAST_CHARGE_MGR";
 
@@ -29,26 +32,30 @@ FastChargeManager::FastChargeManager()
 }
 
 bool FastChargeManager::init() {
-    // 1. Configure Power Enable Pin (GPIO57, Output, Active-High)
-    gpio_config_t en_conf = {
-        .pin_bit_mask = (1ULL << PIN_FAST_CHARGE_EN),
-        .mode = GPIO_MODE_OUTPUT,
-        .pull_up_en = GPIO_PULLUP_DISABLE,
-        .pull_down_en = GPIO_PULLDOWN_ENABLE,
-        .intr_type = GPIO_INTR_DISABLE,
-    };
-    gpio_config(&en_conf);
-    gpio_set_level(PIN_FAST_CHARGE_EN, 0); // Start OFF
+    // 1. Configure Power Enable Pin if present
+    if (PIN_FAST_CHARGE_EN != GPIO_NUM_NC) {
+        gpio_config_t en_conf = {
+            .pin_bit_mask = (1ULL << PIN_FAST_CHARGE_EN),
+            .mode = GPIO_MODE_OUTPUT,
+            .pull_up_en = GPIO_PULLUP_DISABLE,
+            .pull_down_en = GPIO_PULLDOWN_ENABLE,
+            .intr_type = GPIO_INTR_DISABLE,
+        };
+        gpio_config(&en_conf);
+        gpio_set_level(PIN_FAST_CHARGE_EN, 0); // Start OFF
+    }
 
-    // 2. Configure Fault Alert Pin (GPIO56, Input, Active-Low)
-    gpio_config_t fault_conf = {
-        .pin_bit_mask = (1ULL << PIN_FAST_CHARGE_FAULT_N),
-        .mode = GPIO_MODE_INPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE, // Open-Drain interrupt
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE,
-    };
-    gpio_config(&fault_conf);
+    // 2. Configure Fault Alert Pin if present
+    if (PIN_FAST_CHARGE_FAULT_N != GPIO_NUM_NC) {
+        gpio_config_t fault_conf = {
+            .pin_bit_mask = (1ULL << PIN_FAST_CHARGE_FAULT_N),
+            .mode = GPIO_MODE_INPUT,
+            .pull_up_en = GPIO_PULLUP_ENABLE, // Open-Drain interrupt
+            .pull_down_en = GPIO_PULLDOWN_DISABLE,
+            .intr_type = GPIO_INTR_DISABLE,
+        };
+        gpio_config(&fault_conf);
+    }
 
     // Initial power-up
     set_power(true);
@@ -63,14 +70,18 @@ void FastChargeManager::set_power(bool enable) {
     }
 
     m_power_enabled = enable;
-    gpio_set_level(PIN_FAST_CHARGE_EN, enable ? 1 : 0);
+    if (PIN_FAST_CHARGE_EN != GPIO_NUM_NC) {
+        gpio_set_level(PIN_FAST_CHARGE_EN, enable ? 1 : 0);
+    }
     m_state = enable ? FAST_CHARGE_STATE_STANDBY : FAST_CHARGE_STATE_OFF;
     ESP_LOGI(TAG, "Glovebox J4 fast charge power %s", enable ? "ENABLED (+VBUS ON)" : "DISABLED (0V OFF)");
 }
 
 void FastChargeManager::trigger_hard_reset() {
     ESP_LOGW(TAG, "1-Click Hard Reset triggered! Power-cycling glovebox fast charger for %d ms...", OTTOCAST_RESET_PULSE_MS);
-    gpio_set_level(PIN_FAST_CHARGE_EN, 0);
+    if (PIN_FAST_CHARGE_EN != GPIO_NUM_NC) {
+        gpio_set_level(PIN_FAST_CHARGE_EN, 0);
+    }
     m_state = FAST_CHARGE_STATE_REBOOTING;
     m_reset_start_us = esp_timer_get_time();
 }
@@ -92,18 +103,34 @@ void FastChargeManager::set_ignition(bool ignition_on) {
 
 void FastChargeManager::pause_charging(uint32_t duration_ms) {
     ESP_LOGI(TAG, "Pausing fast charging for %lu ms (thermal / power negotiation)", duration_ms);
-    gpio_set_level(PIN_FAST_CHARGE_EN, 0);
+    if (PIN_FAST_CHARGE_EN != GPIO_NUM_NC) {
+        gpio_set_level(PIN_FAST_CHARGE_EN, 0);
+    }
     m_pause_until_us = esp_timer_get_time() + (duration_ms * 1000ULL);
 }
 
 void FastChargeManager::poll_sw3526_i2c() {
-    // In production hardware, read SW3526 registers over I2C (SW3526_I2C_ADDR = 0x3C):
-    // Reg 0x01: Output Voltage (mV)
-    // Reg 0x02: Output Current (mA)
-    // Reg 0x03: Die / NTC Temperature
-    // Reg 0x04: Fast Charge Protocol (0x01=QC2, 0x02=QC3, 0x04=PD, 0x08=PPS, 0x10=Qi)
-    
-    // Default simulated / normal baseline:
+    // Read SW3526 telemetry registers over I2C (Address 0x3C):
+    // Reg 0x01: Output Voltage (100 mV/LSB)
+    // Reg 0x02: Output Current (20 mA/LSB)
+    // Reg 0x03: Die / NTC Temperature (1 °C/LSB)
+    // Reg 0x04: Fast Charge Protocol (Bit 2: PD, Bit 4: Qi)
+    uint8_t reg = 0x01;
+    uint8_t data[4] = {0};
+    esp_err_t err = i2c_master_write_read_device(I2C_NUM_0, SW3526_I2C_ADDR, &reg, 1, data, sizeof(data), pdMS_TO_TICKS(10));
+    if (err == ESP_OK) {
+        m_vbus_mv = (uint16_t)data[0] * 100;
+        m_current_ma = (uint16_t)data[1] * 20;
+        m_temp_c_10 = (int16_t)data[2] * 10;
+        uint8_t proto = data[3];
+        if (proto & 0x04) {
+            m_pd_profile = 2; // PD Fast Charge active
+        }
+        if (proto & 0x10) {
+            m_qi_state = 2; // Qi Fast Charging active
+        }
+    }
+
     if (m_power_enabled) {
         if (m_current_ma > 1800) {
             m_state = FAST_CHARGE_STATE_FAST_CHARGING;
@@ -130,17 +157,21 @@ void FastChargeManager::poll_sw3526_i2c() {
 void FastChargeManager::update() {
     uint64_t now = esp_timer_get_time();
 
-    // 1. Check Hardware Overcurrent / Fault Pin (Active-Low)
-    int fault_pin = gpio_get_level(PIN_FAST_CHARGE_FAULT_N);
-    if (fault_pin == 0 && !m_fault_detected) {
-        m_fault_detected = true;
-        m_state = FAST_CHARGE_STATE_FAULT;
-        ESP_LOGE(TAG, "🚨 OVERCURRENT FAULT DETECTED on glovebox fast charger! Hardware shutdown triggered.");
-        gpio_set_level(PIN_FAST_CHARGE_EN, 0);
-    } else if (fault_pin == 1 && m_fault_detected) {
-        m_fault_detected = false;
-        ESP_LOGI(TAG, "Fault condition cleared. Auto-recovering fast charger.");
-        set_power(true);
+    // 1. Check Hardware Overcurrent / Fault Pin (Active-Low) if present
+    if (PIN_FAST_CHARGE_FAULT_N != GPIO_NUM_NC) {
+        int fault_pin = gpio_get_level(PIN_FAST_CHARGE_FAULT_N);
+        if (fault_pin == 0 && !m_fault_detected) {
+            m_fault_detected = true;
+            m_state = FAST_CHARGE_STATE_FAULT;
+            ESP_LOGE(TAG, "🚨 OVERCURRENT FAULT DETECTED on glovebox fast charger! Hardware shutdown triggered.");
+            if (PIN_FAST_CHARGE_EN != GPIO_NUM_NC) {
+                gpio_set_level(PIN_FAST_CHARGE_EN, 0);
+            }
+        } else if (fault_pin == 1 && m_fault_detected) {
+            m_fault_detected = false;
+            ESP_LOGI(TAG, "Fault condition cleared. Auto-recovering fast charger.");
+            set_power(true);
+        }
     }
 
     // 2. Handle Reboot Timer

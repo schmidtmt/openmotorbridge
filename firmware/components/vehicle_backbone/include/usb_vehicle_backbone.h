@@ -50,6 +50,8 @@ public:
     // -------------------------------------------------------------------------
     esp_err_t send_ptt_event(UsbHandlebarButton button, UsbPttEventType evt, uint16_t duration_ms = 0, uint8_t bat_pct = 100);
     esp_err_t send_front_telemetry(const UsbFrontTelemetryPkt &telem);
+    esp_err_t send_time_sync(const UsbTimeSyncPkt &sync_pkt);
+    esp_err_t send_can_telemetry(const UsbCanTelemetryPkt &can_pkt);
     esp_err_t send_cockpit_hud_state(const UsbCockpitHudStatePkt &hud);
     esp_err_t send_cartridge_announce(uint8_t hw_class, uint16_t model_id, uint64_t uid, uint16_t vcc_mv, uint8_t status_flags = 0x07);
     esp_err_t send_cartridge_opcode(UsbNodeType target_bay, uint8_t token, UsbPodControlOpcode opcode, uint16_t pulse_ms = 0, uint8_t act_mask = 0);
@@ -68,6 +70,19 @@ public:
     esp_err_t send_sd_block_data(UsbNodeType target_node, const UsbSdBlockDataPkt &data);
     esp_err_t send_cam_trigger(const UsbCamTriggerPkt &trig);
     esp_err_t send_cam_status(const UsbCamStatusFeedPkt &status);
+    esp_err_t send_cloud_uplink_status(UsbNodeType target_node, const UsbCloudUplinkStatusPkt &status_pkt);
+    esp_err_t send_gpx_transfer_start(UsbNodeType target_node, const UsbGpxTransferStartPkt &start_pkt);
+    esp_err_t send_gpx_data_chunk(UsbNodeType target_node, const UsbGpxDataChunkPkt &chunk_pkt);
+    esp_err_t send_gpx_transfer_end(UsbNodeType target_node, const UsbGpxTransferEndPkt &end_pkt);
+    esp_err_t send_gpx_track_result(UsbNodeType target_node, const UsbGpxTrackResultPkt &result_pkt);
+    esp_err_t send_pod_bonding_key(const UsbPodBondingKeyPkt &pkt);
+    esp_err_t send_pod_audio_routing(const UsbPodAudioRoutingCmdPkt &cmd);
+
+    /**
+     * @brief Custom physical transport sender callback (z.B. USB CDC, USB-Serial-JTAG, Host-Pipe)
+     */
+    typedef std::function<esp_err_t(const uint8_t *frame, size_t len)> PhysicalTxHandler;
+    void set_physical_tx_handler(PhysicalTxHandler handler) { m_physical_tx_handler = handler; }
 
     /**
      * @brief Universelles Senden eines beliebigen USB-Backbone-Pakets
@@ -87,6 +102,8 @@ public:
     // -------------------------------------------------------------------------
     void set_ptt_callback(std::function<void(const UsbPttEventPkt&, UsbNodeType source)> cb) { m_ptt_cb = cb; }
     void set_telemetry_callback(std::function<void(const UsbFrontTelemetryPkt&)> cb) { m_telem_cb = cb; }
+    void set_time_sync_callback(std::function<void(const UsbTimeSyncPkt&, UsbNodeType source)> cb) { m_time_sync_cb = cb; }
+    void set_can_telemetry_callback(std::function<void(const UsbCanTelemetryPkt&, UsbNodeType source)> cb) { m_can_telem_cb = cb; }
     void set_cockpit_hud_callback(std::function<void(const UsbCockpitHudStatePkt&)> cb) { m_hud_cb = cb; }
     void set_cartridge_announce_callback(std::function<void(const UsbPodAnnouncePkt&, UsbNodeType source)> cb) { m_cart_ann_cb = cb; }
     void set_cartridge_opcode_callback(std::function<void(const UsbPodControlPkt&, UsbNodeType source)> cb) { m_cart_op_cb = cb; }
@@ -103,6 +120,13 @@ public:
     void set_sd_block_data_callback(std::function<void(const UsbSdBlockDataPkt&, UsbNodeType source)> cb) { m_sd_data_cb = cb; }
     void set_cam_trigger_callback(std::function<void(const UsbCamTriggerPkt&, UsbNodeType source)> cb) { m_cam_trig_cb = cb; }
     void set_cam_status_callback(std::function<void(const UsbCamStatusFeedPkt&, UsbNodeType source)> cb) { m_cam_stat_cb = cb; }
+    void set_cloud_uplink_status_callback(std::function<void(const UsbCloudUplinkStatusPkt&, UsbNodeType source)> cb) { m_cloud_uplink_cb = cb; }
+    void set_gpx_transfer_start_callback(std::function<void(const UsbGpxTransferStartPkt&, UsbNodeType source)> cb) { m_gpx_start_cb = cb; }
+    void set_gpx_data_chunk_callback(std::function<void(const UsbGpxDataChunkPkt&, UsbNodeType source)> cb) { m_gpx_chunk_cb = cb; }
+    void set_gpx_transfer_end_callback(std::function<void(const UsbGpxTransferEndPkt&, UsbNodeType source)> cb) { m_gpx_end_cb = cb; }
+    void set_gpx_track_result_callback(std::function<void(const UsbGpxTrackResultPkt&, UsbNodeType source)> cb) { m_gpx_result_cb = cb; }
+    void set_pod_bonding_key_callback(std::function<void(const UsbPodBondingKeyPkt&, UsbNodeType source)> cb) { m_pod_bonding_key_cb = cb; }
+    void set_pod_audio_routing_callback(std::function<void(const UsbPodAudioRoutingCmdPkt&, UsbNodeType source)> cb) { m_pod_audio_routing_cb = cb; }
     void set_generic_packet_callback(std::function<void(UsbBackbonePktType type, const uint8_t *payload, size_t len, UsbNodeType source)> cb) { m_generic_cb = cb; }
 
     // -------------------------------------------------------------------------
@@ -153,6 +177,8 @@ private:
     // Callbacks
     std::function<void(const UsbPttEventPkt&, UsbNodeType source)> m_ptt_cb;
     std::function<void(const UsbFrontTelemetryPkt&)> m_telem_cb;
+    std::function<void(const UsbTimeSyncPkt&, UsbNodeType source)> m_time_sync_cb;
+    std::function<void(const UsbCanTelemetryPkt&, UsbNodeType source)> m_can_telem_cb;
     std::function<void(const UsbCockpitHudStatePkt&)> m_hud_cb;
     std::function<void(const UsbPodAnnouncePkt&, UsbNodeType source)> m_cart_ann_cb;
     std::function<void(const UsbPodControlPkt&, UsbNodeType source)> m_cart_op_cb;
@@ -169,7 +195,15 @@ private:
     std::function<void(const UsbSdBlockDataPkt&, UsbNodeType source)> m_sd_data_cb;
     std::function<void(const UsbCamTriggerPkt&, UsbNodeType source)> m_cam_trig_cb;
     std::function<void(const UsbCamStatusFeedPkt&, UsbNodeType source)> m_cam_stat_cb;
+    std::function<void(const UsbCloudUplinkStatusPkt&, UsbNodeType source)> m_cloud_uplink_cb;
+    std::function<void(const UsbGpxTransferStartPkt&, UsbNodeType source)> m_gpx_start_cb;
+    std::function<void(const UsbGpxDataChunkPkt&, UsbNodeType source)> m_gpx_chunk_cb;
+    std::function<void(const UsbGpxTransferEndPkt&, UsbNodeType source)> m_gpx_end_cb;
+    std::function<void(const UsbGpxTrackResultPkt&, UsbNodeType source)> m_gpx_result_cb;
+    std::function<void(const UsbPodBondingKeyPkt&, UsbNodeType source)> m_pod_bonding_key_cb;
+    std::function<void(const UsbPodAudioRoutingCmdPkt&, UsbNodeType source)> m_pod_audio_routing_cb;
     std::function<void(UsbBackbonePktType type, const uint8_t *payload, size_t len, UsbNodeType source)> m_generic_cb;
+    PhysicalTxHandler m_physical_tx_handler;
 };
 
 using UwbVehicleBackbone = UsbVehicleBackbone;

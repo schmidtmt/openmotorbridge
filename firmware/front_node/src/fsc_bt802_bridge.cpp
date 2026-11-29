@@ -124,7 +124,7 @@ esp_err_t fsc_bt802_bridge_set_mode(FscBt802OperatingMode mode, bool force) {
         vTaskDelay(pdMS_TO_TICKS(50));
         bt802_send_at("AT+NAME=OpenMotorBridge Headset");
         bt802_send_at("AT+PROFILE=24"); // HFP + A2DP Sink
-        bt802_send_at("AT+I2SCFG=1,0,0,16"); // 48kHz I2S Master
+        bt802_send_at("AT+I2SCFG=1,0,0,16"); // I2S Enable=1, Role=0 (Slave, S31 is Clock Master), Format=0 (Philips), 16-bit
         bt802_send_at("AT+SCAN=1"); // Make discoverable for head unit pairing
         s_status.mode = BT802_MODE_HEADSET_SINK;
         ESP_LOGI(TAG, "FSC-BT802 configured as Headset Sink (Receiving bike nav prompts via I2S)");
@@ -135,7 +135,7 @@ esp_err_t fsc_bt802_bridge_set_mode(FscBt802OperatingMode mode, bool force) {
         vTaskDelay(pdMS_TO_TICKS(50));
         bt802_send_at("AT+NAME=OpenMotorBridge Audio");
         bt802_send_at("AT+PROFILE=02"); // A2DP Source
-        bt802_send_at("AT+I2SCFG=1,0,0,16");
+        bt802_send_at("AT+I2SCFG=1,0,0,16"); // I2S Enable=1, Role=0 (Slave, S31 is Clock Master), Format=0 (Philips), 16-bit
         bt802_send_at("AT+AUTOCONN=1"); // Auto connect to paired SkylineOS / Boom! Box
         s_status.mode = BT802_MODE_BIKE_SPEAKER_SOURCE;
         ESP_LOGI(TAG, "FSC-BT802 configured as Speaker Source (Streaming master mix to bike speakers)");

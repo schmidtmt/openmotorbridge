@@ -83,8 +83,21 @@
   * Das Cockpit dient als robustes, blendfreies Dashboard für native Fahrzeug-Telemetrie, Reifendruck, Radar-Gefahrenzonen, Lenkertastenbedienung und BLE-Pfeilnavigation.
 * **Handschuhfach & Stromversorgung:**
   * Der historische USB-Hub (`PCBA 05B`) entfällt ersatzlos.
-  * Ersatz durch einen **magnetischen Qi-Ladepuck (15W/20W MagSafe/Qi2)** mit integrierter **Zusatz-Lademöglichkeit (USB-C PD)** für Zubehör (z. B. Dashcam, Action-Cam oder Zweitgerät).
-  * Gespeist über eine reine 2-adrige DC-Leitung (keine USB-Datenleitung ins Handschuhfach, keine EMV-Einkopplung).
+  * Ersatz durch einen **magnetischen Qi-Ladepuck (15W/20W MagSafe/Qi2)** mit integrierter **Zusatz-Lademöglichkeit (USB-C PD)** für Smartphone-Schnellladung und Zubehör.
+  * Anbindung über den **6-Pin Steckverbinder `J4`**: Führt USB-PD mit CC1/CC2-Verhandlung (`VBUS_PD1_OUT`, `GND`, `USB_DN1_CC1`, `USB_DN1_CC2`) plus geschaltete `VCC_5V` und `GND_PWR` – **keine USB-2.0-Datenleitungen (D+/D-) zum Smartphone**, rein für sichere Hochleistungsladung ohne EMV-Einkopplung.
+
+* **Cockpit-Telematics-Gateway & Internet-Uplink (`ESP32-E22` Wi-Fi 6E + `ESP32-S31` 2.4G SoftAP):**
+  * **Uplink zum Smartphone (`U9` ESP32-E22):** 5/6 GHz Wi-Fi 6E MIMO Station (`STA`) zum mobilen Smartphone-Hotspot (oder Heim-/Werkstatt-WLAN in der Garage).
+  * **Bord-WLAN für Cockpit-Navis (`U1` ESP32-S31):**
+    * Das interne 2,4-GHz-Funkteil des Front-Node `ESP32-S31` (`U1`) spannt ein lokales, energiesparsames **2,4-GHz-Bord-WLAN (`OMB-Vehicle-2.4G`)** als SoftAP auf.
+    * **Sendeleistung:** Stark gedrosselt auf **$+2\,\text{dBm}$ ($\approx 1{,}5\,\text{mW}$)** über `esp_wifi_set_max_tx_power(8)` – 98 % weniger HF, null Störung des Bluetooth-Bands, ideale Signalstärke (-35 dBm) für den 20 cm entfernten BMW Navigator V/VI oder Garmin Zūmo.
+    * **Routing:** `U1` routet über den internen 4-Bit SDIO 3.0 Bus direkt zu `U9` (NAPT/IP-Forwarding) $\rightarrow$ Navis erhalten vollwertige Live-Verkehrsdaten für automatische Stauumfahrungen (Rerouting).
+    * **RF-Ausgang & Antenne:** Anbindung über Pad 63 (`WIFI_RF_2G4`) an die Onboard-Keramikantenne `ANT4` (Johanson 2450AT18A100) im westlichen Platinenspalt zwischen `SW1` und `U1` (Ausrichtung mit GND nach Westen). Vollständig onboard auf PCBA 05 realisiert, kein externes HF-Kabel zum Gehäusedeckel erforderlich.
+  * **Cockpit-Gateway Funktionen:**
+    * Versorgt das Harley Werks-Navi (Skyline OS / Boom! GTS) über USB CDC-NCM Ethernet-Emulation mit Live-Verkehrsdaten für HERE-Karten.
+    * Lädt u-blox AssistNow A-GPS Ephemeriden aus dem Netz und injiziert sie via I2C in den `SAM-M10Q` (Kaltstart-Fix in < 1,5 s).
+    * Pusht fertige Blackbox-GPX-Tracks und Telemetrie per WebDAV / HTTPS in die Cloud.
+    * Stellt über den 480 Mbps USB-Backbone (CDC-NCM IP-Bridge) den transparenten Internet-Uplink für die Zentralbox (`PCBA 01`) bereit.
 
 ---
 
@@ -92,13 +105,19 @@
 * **Lage:** Auf der Batteriebrücke unter der Sitzbank (IP67, $110 \times 74 \times 38\,\text{mm}$).
 * **Bluetooth-Architektur (Triple-QCC3086 Gleichteil-Design):**
 
-| Chip-Referenz | Chip-Typ | Funktion | Bluetooth-Rolle | Antennen-Typ & Platzierung |
+| Chip-Referenz | Chip-Typ | Funktion | Bluetooth-Rolle & Signalfluss | Antennen-Typ & Platzierung |
 | :--- | :--- | :--- | :--- | :--- |
-| **`U9`** | **Qualcomm QCC3086** | Smartphone Link | Sink (A2DP Musik) + HFP 1.8 Low-Latency Voice-Rückkanal | **Taoglas FXP73 Flex im Deckel (`ANT2`)** |
-| **`U13`** | **Qualcomm QCC3086** | Helm 1 (Fahrer) | Source (A2DP Audio) + Low-Latency Mic In | Onboard Keramik (Johanson 2450AT, Nordost-Kante) |
-| **`U14`** | **Qualcomm QCC3086** | Helm 2 (Sozius) | Source (A2DP Audio) + Low-Latency Mic In | Onboard Keramik (Johanson 2450AT, Südost-Kante) |
-| **`U2`** | **ESP32-S31** | System-MCU, DSP, BLE | BLE (Dashboard, App-Telemetrie) | Onboard Keramik (`ANT3`, West-Kante) |
+| **`U9`** | **Qualcomm QCC3086** | Smartphone Link | **Bidirektional:** A2DP Sink (Musik/Navi-Downlink) & HFP 1.8 Wideband Voice (Anruferstimme in den DSP + Fahrermikrofon zum Anrufer). Anbindung an S31 via I2S + UART. | **Taoglas FXP73 Flex im Deckel (`ANT2`)** |
+| **`U13`** | **Qualcomm QCC3086** | Helm 1 (Fahrer) | **Bidirektional:** A2DP Source aptX Adaptive Hi-Fi (Downlink) & HFP 1.8 Helmmikrofon (Uplink via `HELM1_I2S_DIN`). Steuerung via UART. | Onboard Keramik (Johanson 2450AT, Nordost-Kante) |
+| **`U14`** | **Qualcomm QCC3086** | Helm 2 (Sozius) | **Bidirektional:** A2DP Source aptX/LC3 (Downlink) & HFP 1.8 Helmmikrofon (Uplink via `HELM2_I2S_DIN`). Steuerung via `HELM2_UART`. | Onboard Keramik (Johanson 2450AT, Südost-Kante) |
+| **`U2`** | **ESP32-S31** | System-MCU, DSP, BLE | **BLE Master/Server:** Direkter Steuerkanal zur Android App (`bar.f0o.omb`), Trigger für Waze Auto-Klick Intent, Action-Cam BLE-Steuerung. | Onboard Keramik (`ANT3`, West-Kante) |
 | **`U10`** | **Semtech SX1262** | LoRa 868 MHz Sentry | LoRa P2P Beacon & Keyfob Pager | **Taoglas FXP895 Flex im Deckel (`ANT1`)** |
+
+* **Digitaler Audio-Signalfluss (Rein I2S/TDM – keine analogen Leitungen):**
+  * Alle drei QCC3086 (`U9`, `U13`, `U14`) kommunizieren mit dem ESP32-S31 Audio-DSP rein digital über I2S/TDM:
+    * `U9` liefert Smartphone-Audio/Anrufe über I2S in den DSP und erhält das gemischte Fahrermikrofon zurück.
+    * `U13` und `U14` erhalten den gemischten Downlink-Stream (Musik, Navi, Ducking, Intercom) und senden ihre Mikrofon-Uplinks (`HELM1_I2S_DIN` und `HELM2_I2S_DIN`) direkt in den S31-DSP.
+    * Steuerung (Anrufannahme `ATA`, Abweisen `ATH`, Lautstärke `AVRCP`) erfolgt parallel über dedizierte UART-Kanäle. USB an `U9` bleibt passives DFU-/Tuning-Interface.
 
 * **Antennen- und Gehäuse-Thermik:**
   * Im Deckel befinden sich **nur zwei Antennen**: `ANT1` (LoRa $85 \times 18\,\text{mm}$) und `ANT2` (Smartphone $47 \times 7\,\text{mm}$).
@@ -115,18 +134,21 @@
 ### 3.3 Zone 3: Koffer-Pods (`PCBA 03` in Seitentaschen)
 * **Lage:** In den Seitenkoffern / Packtaschen.
 * **Verbindung:** Über geschirmten 4-Ader-Bus (Stränge 2 & 3).
-* **Mechatronik (1:1 unverändert in allen Stufen):**
-  * Startimpuls erfolgt bei Zündung-EIN (KL15) über einen definierten Bestromungsimpuls auf den Taster/Magneten.
+* **Mechatronik & Identität (1:1 unverändert in allen Stufen):**
+  * **Rolle:** OpenMotorBridge tritt gegenüber Sena und Cardo immer als **„1. Handy“ (Phone 1)** auf.
+  * **Hands-Free Mechatronik:** Zwei Mini-Hubmagnete (`ACT_1`, `ACT_2`) auf Universalschlitten (`012_universal_actuator_slide_bracket.scad`) lösen prellfrei statische Halte-Impulse aus:
+    * Zündung-EIN (KL15): 1,5–2,0 s Kaltstart-Einschalten.
+    * Koppelbefehl (*Phone Pairing*): 5,0 s Halteimpuls vollautomatisch per Software-Klick.
+    * Cardo DMC-Grouping: 5,0 s Halteimpuls. Kein Kofferöffnen nötig!
   * Cradles, Stecker und mechanische Passung bleiben 100 % identisch, unabhängig davon, ob das System mit oder ohne Radar betrieben wird.
-* **Dual-Modus Betriebsstrategie:**
+* **Dual-Modus Betriebsstrategie & PWA Audio-Routing:**
   * **Stufe 1 (Basis ohne Radar): Kabelgebundener Betrieb**
-    * Sprache und Audio aus dem Sena/Cardo-Mesh werden über die Onboard-`ES8388`-Codecs (analoge AD/DA-Wandlung mit Kelvin-Masse) verarbeitet.
-    * OMM (OpenMotorMesh) Datenanbindung läuft stabil über USB.
+    * PTT-Sprache aus dem Sena/Cardo-Mesh wird über die Onboard-`ES8388`-Codecs (analoge AD/DA-Wandlung mit Kelvin-Masse) verarbeitet.
+    * Steuerung & Telemetrie: ESP32-S31 verbindet sich direkt per BLE als Phone 1 Companion (Kanäle 1–9, Mute, Akku %).
     * Latenz: $< 0{,}2\,\text{ms}$, 100 % autark, absolut störungsfrei.
-  * **Stufe 2 (Upgrade mit Radar-Node PCBA 08): Drahtlose Bluetooth-Anbindung**
-    * Die 2× QCC3086 des Radar-Nodes übernehmen die Audio-Strecke zu den Pods per Bluetooth.
-    * Ermöglicht Hi-Fi Music-Sharing in die gesamte externe Mesh-Gruppe.
-    * Die analogen `ES8388` AD/DA-Wandler auf PCBA 03 gehen in den **Cold Standby** (stehen als redundanter Fallback jederzeit bereit).
+  * **Stufe 2 (Upgrade mit Radar-Node PCBA 08): Drahtlose Bluetooth-Anbindung & PWA-Wahlmodus**
+    * Die 2× QCC3086 des Radar-Nodes übernehmen die Audio-Strecke zu den Pods per Bluetooth A2DP (<20 ms aptX).
+    * **Wählbarer Audio-Modus in PWA:** Der Fahrer kann in der PWA jederzeit zwischen *„Hi-Fi Wireless (QCC3086)“* und *„Zero-Delay Kabel (ES8388 reine PTT-Sprache)“* wählen. Im Kabelmodus gehen die QCC3086 am Heck in den Deep-Sleep (`BT_EN = LOW`), sparen 35 mA und schalten HF ab. Die BLE-Steuerung über den S31 bleibt unterbrechungsfrei aktiv!
 
 ---
 
@@ -168,8 +190,9 @@ Um dem Anspruch von puristischen Custom Bikes (kein Kasten am Heck) bis zur voll
 | * Alle Funktionen aus Stufe 1 bleiben zu 100 % erhalten                                 |
 | * Totwinkel-Radar & V2X-Gefahrenwarnungen (akustisch im Helm & optisch auf Display)     |
 | * AUDIO-UPGRADE & MUSIC-SHARING:                                                        |
-|   2x QCC3086 auf PCBA 08 übernehmen die Audio-Strecke zu den Pods drahtlos via BT.      |
-|   Synchronisiertes Hi-Fi Music-Sharing in die gesamte Sena/Cardo-Gruppe!                |
+|   2× QCC3086 (U4, U5) auf PCBA 08 übernehmen die Audio-Strecke zu den Pod-Adaptern       |
+|   drahtlos via BT (bidirektional: Audio senden & Sprache/Mic empfangen).                 |
+|   Anbindung über I2S/TDM an die Radar-Sub-MCU und via 480 Mbps USB-Bus zur Zentralbox!  |
 | * Pod-AD/DA-Wandler (ES8388) gehen in den Cold Standby (Redundanz). Mechatronik bleibt.  |
 +-----------------------------------------------------------------------------------------+
 ```

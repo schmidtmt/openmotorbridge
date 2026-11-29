@@ -410,26 +410,28 @@ Jedes Hardwareprofil liegt als eigenständige JSON-Datei im internen Flash-Datei
   "input_gain_db": 1.5,
   "output_gain_db": 0.0,
   "noise_gate_threshold_db": -44,
-  "control_mode": "direct_digital_and_opto",
+  "control_mode": "phone_1_companion_and_mechatronics",
   "direct_interface": {
     "controller_type": "ESP32C6_RISCV",
     "onewire_emulation": true,
     "protocol": "usb_cdc_or_uart",
-    "num_actuators": 4,
+    "num_actuators": 2,
+    "actuator_mapping": {
+      "ch1": "ACT_PLUS",
+      "ch2": "ACT_CENTER"
+    },
     "command_table": {
-      "0x01": { "name": "POWER_BOOT", "actuators": [1, 3], "duration_ms": 1000 },
-      "0x02": { "name": "POWER_OFF", "actuators": [1, 3], "duration_ms": 200 },
-      "0x03": { "name": "VOL_PLUS", "actuators": [1], "duration_ms": 100 },
-      "0x04": { "name": "VOL_MINUS", "actuators": [2], "duration_ms": 100 },
-      "0x05": { "name": "MESH_TOGGLE", "actuators": [4], "duration_ms": 200 },
-      "0x06": { "name": "GROUP_MESH_TOGGLE", "actuators": [4], "duration_ms": 3000 }
+      "0x01": { "name": "POWER_BOOT", "actuators": [1, 2], "duration_ms": 1500 },
+      "0x02": { "name": "PAIRING_BOOT", "actuators": [2], "duration_ms": 5000 },
+      "0x03": { "name": "POWER_OFF", "actuators": [1, 2], "duration_ms": 300 }
     }
   },
   "ble_control": {
     "supported": true,
-    "flavor": "sena_rc_gatt",
+    "flavor": "phone_1_companion_gatt",
     "service_uuid": "0xFFE0",
     "device_name_prefix": "SPIDER-X",
+    "role": "phone_1",
     "capabilities": {
       "power_boot": false,
       "power_off": true,
@@ -445,9 +447,18 @@ Jedes Hardwareprofil liegt als eigenständige JSON-Datei im internen Flash-Datei
       "0x03": { "name": "VOL_PLUS", "ble_cmd": "0xAA550301" },
       "0x04": { "name": "VOL_MINUS", "ble_cmd": "0xAA550302" },
       "0x05": { "name": "MESH_TOGGLE", "ble_cmd": "0xAA550501" },
-      "0x06": { "name": "GROUP_MESH_TOGGLE", "ble_cmd": "0xAA550601" }
+      "0x06": { "name": "GROUP_MESH_TOGGLE", "ble_cmd": "0xAA550601" },
+      "0x07": { "name": "CHANNEL_NEXT", "ble_cmd": "0xAA550701" },
+      "0x08": { "name": "CHANNEL_PREV", "ble_cmd": "0xAA550702" }
     },
     "fallback_to_mechatronics_on_disconnect": true
+  },
+  "audio_routing": {
+    "modes_supported": ["hi_fi_wireless_qcc3086", "zero_delay_wired_es8388"],
+    "default_mode": "hi_fi_wireless_qcc3086",
+    "radar_sleep_pin": "BT_EN",
+    "wired_latency_ms": 0.18,
+    "wireless_latency_ms": 18.5
   },
   "mesh_capabilities": {
     "protocol": "Sena_Mesh_3.0_Wave",

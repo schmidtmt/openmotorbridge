@@ -127,28 +127,29 @@ Der Front-Node stellt **zwei getrennte USB-Client-Pfade** bereit:
 * **Grund:** Vermeidung von Funküberlagerung (RF Congestion) durch 3 parallele 2.4-GHz-Sender auf engstem Raum.
 * **Konsequenz:** Alle PTT-, Steuer- und Einschalt-Signale (`Q1..Q4`) werden **ausschließlich kabelgebunden digital** von der Zentralbox über den USB-Backbone an den Pod übertragen.
 
-### 4.3 Hybrid-Audio & PTT-Umschaltung an Stecker J4 via Signal-Switch (TMUX1574)
-Der 8-polige Intercom-Schnittstellenstecker `J4` (`AUDIO_PWR_8P`) verbindet den Pod mit dem jeweiligen Intercom-Adapter (Sena, Cardo, Midland oder OMM). **An `J4` liegt kein USB an.** Die Umschaltung zwischen analogem Headset und digitalem Mesh erfolgt über einen kompakten 4-Kanal 2:1 Signal-Switch (`TI TMUX1574`, WQFN-16 / TSSOP-16) anhand des Signals `OMM_DETECT` (Pin 6):
+### 4.3 Hybrid-Audio & PTT-Umschaltung an Stecker J4 via Signal-Switch (TS5A23157) & CH554E USB-Host
+Der 8-polige Intercom-Schnittstellenstecker `J4` (`AUDIO_PWR_8P`) verbindet den Pod mit dem jeweiligen Intercom-Adapter (Sena, Cardo, Midland oder OMM). Die Umschaltung zwischen analogem Headset und digitalem Mesh erfolgt über einen kompakten 2-Kanal SPDT Analog/USB-Switch (`TI TS5A23157`, MSOP-10) anhand des Steuersignals `OMM_DETECT` (Pin 6):
 
-| Pin J4 | Basis-Signal | Bank 0: OEM-Adapter (`OMM_DETECT = 0`, Analog) | Bank 1: OpenMotorMesh (`OMM_DETECT = 1`, Digital I2S) |
+| Pin J4 | Basis-Signal | Bank 0: OEM-Adapter (`OMM_DETECT = HIGH / Offen`, Analog) | Bank 1: OpenMotorMesh (`OMM_DETECT = LOW / 0V`, Digital USB) |
 | :---: | :---: | :--- | :--- |
-| **1** | `PGND` | Power-Masse | Power-Masse |
-| **2** | `VBUS_5V` | 5V Stromversorgung Intercom | 5V Stromversorgung OMM |
-| **3** | `AGND` | Analoge Audio-Masse | Schirm / Digitale Masse |
-| **4** | **MUX CH1** | `AUDIO_IN_L` (Analog Audio Out L vom Codec-DAC zum Helm) | `I2S_BCLK` (Digital Audio Bit Clock vom ESP32-C6) |
-| **5** | **MUX CH2** | `AUDIO_IN_R` (Analog Audio Out R vom Codec-DAC zum Helm) | `I2S_WS` (Digital Audio Word Select / LRCLK vom ESP32-C6) |
-| **6** | `OMM_DETECT` | Pull-Down auf PCBA 03 (Logisch `0`) | Pull-Up auf PCBA 09/10 (Logisch `1`) |
-| **7** | **MUX CH3** | `VOICE_OUT` (Analoges Helmmikrofon zum Codec-ADC) | `I2S_DOUT` (Digital Audio Data Out zum Mesh) |
-| **8** | **MUX CH4** | `PTT_BTN` (Hardware-PTT nach GND getastet) | `I2S_DIN` (Digital Audio Data In vom Mesh) *(PTT digital im Stream)* |
+| **1** | `GND` | Power- & Signalmasse | Power- & Signalmasse |
+| **2** | `VCC_5V_PROT` | Polyfuse-geschützte 5V Speisung für Intercom-Ladeelektronik | 5V Stromversorgung & USV-Ladung für OMM-Modul |
+| **3** | `GND` | Massebezug | Massebezug |
+| **4** | `POD_IO_DP_L` | `AUDIO_IN_L` (Analog Audio Line-In L zum ES8388 Codec) | `OMM_USB_DP` (USB 2.0 Full-Speed D+ zum CH554E USB-Host) |
+| **5** | `POD_IO_DM_R` | `AUDIO_IN_R` (Analog Audio Line-In R zum ES8388 Codec) | `OMM_USB_DM` (USB 2.0 Full-Speed D- zum CH554E USB-Host) |
+| **6** | `OMM_DETECT` | **Offen / HIGH** (Pull-Up `R9` auf 3.3V $\rightarrow$ `U4` auf NO/Analog) | **GND-Brücke im Stecker / LOW** ($\rightarrow$ `U4` auf NC/Digital) |
+| **7** | `VOICE_OUT` | `VOICE_OUT` (Analoges Mikrofonsignal vom ES8388 DAC zum Helm) | N/C |
+| **8** | `PTT_BTN` | `PTT_BTN` (Hardware-PTT nach GND getastet) | N/C (PTT digital im USB-Stream) |
 
 * **OEM-Mode (Sena / Cardo / Midland):**
-  * Zentralbox streamt Audiodaten im OMB-Frameformat (`USB_PKT_AUDIO_STREAM_DOWN`, 0x24) über USB an den Pod-ESP32-C6 $\rightarrow$ I2S an Codec `ES8388` $\rightarrow$ analoge Ausgabe über Pins 4/5 an Helm.
+  * Zentralbox streamt Audiodaten im OMB-Frameformat (`USB_PKT_AUDIO_STREAM_DOWN`, 0x24) über den Backbone an den Pod-ESP32-C6 $\rightarrow$ I2S an Codec `ES8388` $\rightarrow$ analoge Ausgabe über Pins 4/5 an Helm.
   * Helmmikrofon kommt über Pin 7 in den Pod-Codec `ES8388` $\rightarrow$ Digitalisierung via I2S $\rightarrow$ ESP32-C6 packt Samples in OMB-Frames (`USB_PKT_AUDIO_STREAM_UP`, 0x25) $\rightarrow$ USB an Zentralbox.
-  * PTT-Taste am Lenker $\rightarrow$ Signal an Front-Node $\rightarrow$ Zentralbox schickt digitales PTT-Event an Pod $\rightarrow$ Pod-MCU zieht Pin 8 per Open-Drain gegen Masse.
+  * PTT-Taste am Lenker $\rightarrow$ Signal an Front-Node $\rightarrow$ Zentralbox schickt digitales PTT-Event an Pod $\rightarrow$ Pod-MCU steuert Pin 8 per Open-Drain gegen Masse.
 * **Native OpenMotorMesh Mode (OMM):**
-  * Vollständig verlustfreier, digitaler I2S-Direktpfad zwischen Pod-ESP32-C6 und OMM-Transceiver.
+  * Bei gestecktem OMM-Modul (`PCBA 09` / `10`) schließt die Brücke im Adapterkabel Pin 6 (`OMM_DETECT`) gegen Masse (LOW).
+  * `U4` (`TS5A23157`) schaltet die Pins 4/5 direkt auf den dedizierten USB 2.0 Full-Speed Host-Controller `U7` (`WCH CH554E`).
+  * Der CH554E USB-Host enumeriert das OMM-Modul als USB Audio Class (UAC) / CDC-Gerät und tauscht PCM/Opus-Audiodaten über einen 3.0 Mbps UART-Link direkt mit dem ESP32-C6 aus.
   * Keine unnötige D/A $\rightarrow$ A/D Wandlung; minimale Latenz und maximale Sprachqualität im Mesh.
-  * **In-Band PTT:** Das PTT-Signal wird im OMM-Modus digital als Status-Flag im Audiostream übertragen. Dadurch wird Pin 8 auf Stecker `J4` frei und übernimmt als vierter I2S-Pin die Datenleitung `I2S_DIN` (Return-Audio vom Mesh).
   * Der On-Board Codec `ES8388` wird in diesem Modus per I2C schlafen gelegt (Power-Down, Ausgänge Hi-Z).
 
 ### 4.4 Backbone-Audio im OpenMotorBridge-Frameformat (Kein UAC / Kein USB-Switch)
@@ -162,7 +163,35 @@ Der 8-polige Intercom-Schnittstellenstecker `J4` (`AUDIO_PWR_8P`) verbindet den 
 
 ---
 
-## 5. Checkliste für zukünftige Schaltungs- und Softwareänderungen
+## 5. Grundprinzip 4: Post-Ride Telemetrie- & GPX-Synchronisation (COMM_11 & COMM_68) mit Walk-Away Schutz
+
+### 5.1 Front Node als alleiniger WebDAV-/HTTP-Client (TCU)
+* **Zentralbox-Schutz:** Der `ESP32-S31` der Zentralbox (`PCBA 01`) führt **keinerlei Wi-Fi STA- oder HTTP/TLS-Clients** aus, um den echtzeitkritischen I2S/TDM Audio-DSP-Betrieb (48 kHz / 24-Bit über 3x Qualcomm QCC3086) vor Netzwerk-Interrupts und mbedTLS-Latenzen zu schützen.
+* **Front Node Telematics Control Unit:** Sämtliche Internet-Uploads und Downloads (Nextcloud WebDAV PUT via `COMM_68`, u-blox AssistNow A-GPS via `COMM_67`) werden über den Front Node (`PCBA 05`) und dessen Wi-Fi 6E Co-Prozessor (`ESP32-E22`, 5/6 GHz) abgewickelt.
+
+### 5.2 Deterministisches USB-Backbone GPX-Transfer-Protokoll (0x17 .. 0x1C)
+Die Übertragung aufgezeichneter Touren von der MicroSD der Zentralbox an den Front Node erfolgt strikt sequenziell (Track-by-Track) über folgende Opcodes:
+
+| Opcode | Paket-Typ | Richtung | Nutzlast / Funktion |
+| :---: | :--- | :---: | :--- |
+| **`0x17`** | `USB_PKT_WIFI_UPLOAD_TRIGGER` | Zentralbox $\rightarrow$ Front Node | Zündung AUS Signal; fordert Front Node zur Uplink-Prüfung auf |
+| **`0x18`** | `USB_PKT_CLOUD_UPLINK_STATUS` | Front Node $\rightarrow$ Zentralbox | Status (`0 = OFFLINE`, `1 = READY_PHONE`, `2 = READY_GARAGE`), RSSI, SSID |
+| **`0x19`** | `USB_PKT_GPX_TRANSFER_START` | Zentralbox $\rightarrow$ Front Node | Initialisierung des Transfers (File-ID, Dateigröße, Dateiname) |
+| **`0x1A`** | `USB_PKT_GPX_DATA_CHUNK` | Zentralbox $\rightarrow$ Front Node | 96-Byte Datenblock (`USB_GPX_CHUNK_SIZE` $\le 128\,\text{Byte}$ Frame-Ceiling) |
+| **`0x1B`** | `USB_PKT_GPX_TRANSFER_END` | Zentralbox $\rightarrow$ Front Node | Abschluss des Transfers mit IEEE 802.3 CRC-32 Prüfsumme |
+| **`0x1C`** | `USB_PKT_GPX_TRACK_RESULT` | Front Node $\rightarrow$ Zentralbox | Bestätigung (`0 = OK/HTTP 201`, `1 = ERR_OFFLINE`, `2 = ERR_SERVER`) |
+
+### 5.3 Walk-Away Schutz & Markierungs-Sicherheit
+1. **Markierung nur bei Quittung:** Die Zentralbox legt die Markierungsdatei `<track>.gpx.uploaded` **ausschließlich nach Erhalt von `GPX_RESULT_OK` (HTTP 201/204)** an. Scheitert ein Transfer, verbleibt der Track unmarkiert auf der MicroSD.
+2. **Fahrer entfernt sich mit Smartphone (Walk-Away):**
+   * Reißt der Phone-Hotspot während des Transfers oder zwischen zwei Tracks ab, versucht der Front Node sofort ein bekanntes Heim-/Garagen-WLAN (`m_home_ssid`).
+   * Ist Garagen-WLAN vorhanden: Nahtlose Umschaltung auf `CLOUD_UPLINK_READY_GARAGE` und Retry des aktuellen Tracks aus dem Front-Node RAM-Puffer.
+   * Kein WLAN in Reichweite (Unterwegs / Raststätte): Front Node meldet sofort `CLOUD_UPLINK_OFFLINE` (Stop-Sync) an die Zentralbox.
+   * Die Zentralbox bricht den Sync-Loop unverzüglich ab, schützt alle noch nicht synchronisierten Daten und schaltet geordnet in den Deep Sleep ab.
+
+---
+
+## 6. Checkliste für zukünftige Schaltungs- und Softwareänderungen
 
 Vor der Freigabe jeder Hardware- oder Firmware-Änderung ist diese Checkliste verbindlich abzuarbeiten:
 
@@ -173,8 +202,10 @@ Vor der Freigabe jeder Hardware- oder Firmware-Änderung ist diese Checkliste ve
 | **CP-03** | Sind Front-Node Backbone-Client und Infotainment-Client galvanisch/elektrisch voneinander getrennt? | [ ] |
 | **CP-04** | Schaltet der Front-Node Infotainment-Pfad via Hardware-Mux zwischen SkylineOS und Nachrüst-AA um? | [ ] |
 | **CP-05** | Meldet sich der Pod mit genau einer eindeutigen USB-ID an (kein interner Hub, kein COTS-Soundchip)? | [ ] |
-| **CP-06** | Schaltet der Pod-Bus-Switch `TMUX1574` Pins 4, 5, 7, 8 anhand von `OMM_DETECT` sauber zwischen Analog/PTT und I2S um? | [ ] |
+| **CP-06** | Schaltet der Pod-Bus-Switch `TS5A23157` Pins 4/5 anhand von `OMM_DETECT` (LOW = Digital OMM USB-Host CH554E, HIGH = Analog ES8388) sauber um? | [ ] |
 | **CP-07** | Bleibt der Pod frei von eigenen BLE/2.4GHz-Sendern und Ladeport J2 frei von Datenleitungen? | [ ] |
+| **CP-08** | Führt die Zentralbox weder Wi-Fi STA noch HTTP-Clients aus und delegiert WebDAV/A-GPS an den Front Node? | [ ] |
+| **CP-09** | Werden GPX-Tracks über 0x17..0x1C übertragen und .uploaded Marker erst nach explizitem OK gesetzt? | [ ] |
 
 ---
 **Genehmigt und festgehalten im Projekt OpenMotorBridge.**  
