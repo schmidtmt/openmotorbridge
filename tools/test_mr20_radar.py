@@ -689,14 +689,14 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
                         elapsed = int(now - start_time)
                         print(f"[{time.strftime('%H:%M:%S')}] [{label}] WAITING: 0 Bytes empfangen ({elapsed}s) | Prüfe 12V Power!")
                     else:
-                        t_summary = ", ".join([f"ID={t.id}: {t.distance_m:.1f}m ({t.rel_speed_kmh:+.1f}km/h, {t.azimuth_deg:+.1f}°)" for t in targets])
-                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] Bytes={total_bytes_rx} | Frames={frame_count} | Targets={len(targets)} | {last_status_msg} | {t_summary}")
+                        t_summary = ", ".join([f"ID={t.id}: {t.distance_m:.1f}m ({t.rel_speed_kmh:+.1f}km/h, {t.azimuth_deg:+.1f}°)" for t in confirmed_targets])
+                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] Bytes={total_bytes_rx} | Frames={frame_count} | Targets={len(confirmed_targets)}/{len(all_targets)} | {last_status_msg} | {t_summary}")
                 else:
                     # Full Terminal Dashboard
                     sys.stdout.write(CLR_CLEAR_SCREEN)
                     print(f"{CLR_BOLD}================================================================================")
                     print(f"  📡 OpenMotorBridge - Wheeltec MR20 77-GHz mmWave Radar Monitor [{label}]")
-                    print(f"  Port: {port} | Baud: {baudrate} | Rx Bytes: {total_bytes_rx} | Frames: {frame_count} | Targets: {len(targets)}")
+                    print(f"  Port: {port} | Baud: {baudrate} | Rx Bytes: {total_bytes_rx} | Frames: {frame_count} | Targets: {len(confirmed_targets)} (Total: {len(all_targets)})")
                     print(f"  Status: {CLR_CYAN}{last_status_msg}{CLR_RESET}")
                     print(f"================================================================================{CLR_RESET}\n")
 
