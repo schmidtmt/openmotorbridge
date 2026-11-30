@@ -413,11 +413,11 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
    * **Nach oben zum Dach:** Ein $2{,}5\,\text{m}$ langes RG-174 Koaxialkabel führt unter dem Teppich nach hinten durch die Heckklappendichtung zur externen $\varnothing 30\,\text{mm}$ Magnetfuß-Dachantenne. Garantiert $15\dots 25\,\text{km}$ LoRa-Reichweite zur Motorradgruppe über Berge hinweg (überwindet die Faradaysche Dämpfung der Blechkarosserie).
    * **Zur Frontscheibe:** Ein dünnes 4-adriges Sensorkabel führt zur Scheibenbasis (Mautbox-Fenster) zum SAM-M10Q GNSS-Puck.
    * **Zu den Sonnenblenden:** Zwei 4-adrige Flachbandkabel führen verdeckt entlang der A-Säulen-Dichtungen zu Pod 1 (Fahrer: Sena/OMM) und Pod 2 (Beifahrer: Cardo/Midland).
-   * **Zur Mittelkonsole (AAWireless Clean Power-Injection):**
-     * Der AAWireless- oder Ottocast-Adapter wird direkt an den $5\,\text{V}\,/\,3\,\text{A}$ ($15\,\text{W}$) USB-Port von OpenMotorBridge eingesteckt.
-     * Ein reines High-Speed Datenkabel (`D+`, `D-`, `GND` mit isoliertem `VBUS`) führt in den OEM-Media-USB-Port des Autos.
-     * **Effekt:** Das Auto-Radio empfängt sofort stabiles Android Auto / Apple CarPlay ohne die berüchtigten Bootloops, die durch die schwachen $500\,\text{mA}$-Werksbuchsen entstehen!
-     * Der PTT-Taster wird mit Klett am Schalthebel oder an der Handbremse befestigt.
+   * **Zur Mittelkonsole (AAWireless Clean Power-Injection & VBUS-Isolierung):**
+     * Der AAWireless- oder Ottocast-Adapter wird für die Stromversorgung direkt an den $5\,\text{V}\,/\,3\,\text{A}$ ($15\,\text{W}$) Port `J4` der Front-Node angeschlossen.
+     * Ein reines High-Speed Datenkabel führt in den OEM-Media-USB-Port des Autos – **wichtig: Pin 1 (`VBUS`) muss zwingend isoliert sein** (z. B. mit einem schmalen Streifen Kapton-Band auf dem USB-A-Stecker oder einem Data-Only-Blocker). Werkseitige Y-Kabel mancher Dongles schalten VBUS oft hart parallel, was bei Zündung-Aus durch Phantomspannungen des Autos die Starterbatterie leersaugen würde!
+     * **Effekt:** Das Auto-Radio empfängt sofort stabiles Android Auto / Apple CarPlay ohne Bootloops. Das Auto liefert 0,00 mA Strom, und OMB schaltet den Dongle bei Zündung AUS (`KL15 = OFF`) automatisch komplett stromlos. Ein manueller Wippschalter entfällt!
+     * **PTT-Pflicht für Sprache:** Da die Auto-Headunit Musik/Hörbücher abspielt und OMB nicht die Single Source im Audiopfad ist, ist ein physischer PTT-Taster (mit Klett am Schalthebel oder Handbremse) zwingend erforderlich, um ein Einsprechen der Pkw-Innenraummusik in den Motorradfunk sicher zu verhindern. Reines VOX ist im Pkw ungeeignet.
 3. **Mietwagen- & Rallye-Tauglichkeit:** Das gesamte Setup ist in weniger als 10 Minuten in jedem beliebigen Begleitfahrzeug einsatzbereit und hinterlässt beim Ausbau null Montagespuren.
 
 ---
