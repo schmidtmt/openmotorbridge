@@ -319,6 +319,69 @@ static void parse_submcu_packet(const uint8_t *data, size_t len) {
     }
 }
 
+// Parse Direct Raw Wheeltec MR20 Stream (14-Byte Continental CAN-over-UART: 0xAA 0xAA ... 0x55 0x55)
+static void parse_mr20_raw_stream(const uint8_t *data, size_t len) {
+    if (len < 14) return;
+
+    for (size_t i = 0; i <= len - 14; i++) {
+        if (data[i] == MR20_RAW_HEADER_1 && data[i + 1] == MR20_RAW_HEADER_2) {
+            if (data[i + 12] == MR20_RAW_TAIL_1 && data[i + 13] == MR20_RAW_TAIL_2) {
+                uint16_t msg_id = (data[i + 3] << 8) | data[i + 2];
+                const uint8_t *payload = &data[i + 4];
+                uint16_t msg_base = msg_id & 0x0FFF;
+
+                if (msg_base == MR20_CAN_MSG_OBJ_STATUS) {
+                    if (s_radar_mutex && xSemaphoreTake(s_radar_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
+                        s_radar_state.hw_type = RADAR_HW_TYPE_MR20_V2;
+                        uint8_t count = payload[0];
+                        if (count > 8) count = 8;
+                        s_radar_state.target_count = count;
+                        if (count == 0) {
+                            s_radar_state.max_threat = RADAR_THREAT_CLEAR;
+                            s_radar_state.blind_spot_left = false;
+                            s_radar_state.blind_spot_right = false;
+                            s_radar_state.closest_distance_m = 999.0f;
+                        }
+                        xSemaphoreGive(s_radar_mutex);
+                    }
+                } else if (msg_base == MR20_CAN_MSG_OBJ_GENERAL) {
+                    uint8_t tid = payload[0];
+                    uint64_t val64 = 0;
+                    memcpy(&val64, payload, sizeof(val64));
+
+                    uint16_t raw_dist_long = (val64 >> 8) & 0x1FFF;
+                    uint16_t raw_dist_lat  = (val64 >> 21) & 0x07FF;
+                    uint16_t raw_vrel_long = (val64 >> 32) & 0x03FF;
+
+                    float dist_long_m;
+                    if (raw_dist_long >= 5000) {
+                        dist_long_m = (float)(raw_dist_long - 5000) * 0.01f;
+                    } else if (raw_dist_long >= 4000) {
+                        dist_long_m = (float)(raw_dist_long - 4000) * 0.01f;
+                    } else {
+                        dist_long_m = (float)raw_dist_long * 0.01f;
+                    }
+
+                    int16_t signed_lat = (raw_dist_lat >= 1024) ? ((int16_t)raw_dist_lat - 2048) : (int16_t)raw_dist_lat;
+                    float sensor_lat_m = (float)signed_lat * 0.01f;
+                    // Heckmontage: Sensor-Right (-Y) is Driver-Left!
+                    float driver_lat_m = -sensor_lat_m;
+
+                    float vrel_mps = ((float)raw_vrel_long - 128.0f) * 0.25f;
+                    if (fabsf(vrel_mps) < 0.15f) vrel_mps = 0.0f;
+                    float rel_speed_kmh = -vrel_mps * 3.6f; // positive = approaching
+
+                    float dist_m = hypotf(dist_long_m, driver_lat_m);
+                    float azimuth_deg = atan2f(driver_lat_m, fmaxf(dist_long_m, 0.02f)) * (180.0f / (float)M_PI);
+
+                    radar_inject_simulated_target(dist_m, rel_speed_kmh, (int8_t)azimuth_deg);
+                }
+                i += 13; // Advance past frame
+            }
+        }
+    }
+}
+
 // Parse Garmin Varia Stream (Legacy Mode)
 static void parse_varia_stream(const uint8_t *data, size_t len) {
     for (size_t i = 0; i < len; i++) {
@@ -342,7 +405,7 @@ static void parse_varia_stream(const uint8_t *data, size_t len) {
 }
 
 static void parse_radar_stream(const uint8_t *data, size_t len) {
-    // Check for Radar 2.0 Sub-MCU first
+    // 1. Check for Radar 2.0 Sub-MCU first (0x5A 0xA5)
     if (len >= sizeof(SubMcuTelemetryPkt_t)) {
         for (size_t i = 0; i < len - 1; i++) {
             if (data[i] == OMB_RADAR_SYNC_1 && data[i + 1] == OMB_RADAR_SYNC_2) {
@@ -351,7 +414,14 @@ static void parse_radar_stream(const uint8_t *data, size_t len) {
             }
         }
     }
-    // Fall back to Garmin Varia
+    // 2. Direct Raw Wheeltec MR20 14-byte frames (0xAA 0xAA ... 0x55 0x55)
+    for (size_t i = 0; i < len - 1; i++) {
+        if (data[i] == MR20_RAW_HEADER_1 && data[i + 1] == MR20_RAW_HEADER_2) {
+            parse_mr20_raw_stream(data, len);
+            return;
+        }
+    }
+    // 3. Fall back to Garmin Varia
     parse_varia_stream(data, len);
 }
 

@@ -285,28 +285,32 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool, Optio
                         dist_long = raw_dist_long * 0.01
 
                     # Lateral position: 11-bit signed two's complement (-1024..+1023 cm)
-                    # Values >= 1024 are negative (bit 10 is sign bit, e.g. 2034 -> -14 cm)
+                    # Sensor ISO convention (Continental / ARS408): +Y = Sensor-Left, -Y = Sensor-Right
                     if raw_dist_lat >= 1024:
                         signed_lat = raw_dist_lat - 2048
                     else:
                         signed_lat = raw_dist_lat
-                    dist_lat = signed_lat * 0.01
+                    sensor_lat = signed_lat * 0.01
 
                     # Clean boundaries
                     dist_long = max(0.05, min(dist_long, 35.0))
-                    if abs(dist_lat) > 20.0:
-                        dist_lat = 0.0
+                    if abs(sensor_lat) > 20.0:
+                        sensor_lat = 0.0
+
+                    # Coordinate Transformation: On a rear-mounted radar facing backwards,
+                    # Sensor-Right (-Y) corresponds to driver's LEFT blind spot, and vice versa!
+                    driver_lat = -sensor_lat  # Rear-facing motorcycle default
 
                     # Relative speed: offset 128 = 0.0 m/s (0.25 m/s per tick, negative = approaching)
                     vrel_long = (raw_vrel_long - 128) * 0.25
                     if abs(vrel_long) < 0.15:
                         vrel_long = 0.0
 
-                    dist_euclid = math.hypot(dist_long, dist_lat)
-                    azimuth_deg = math.degrees(math.atan2(dist_lat, max(dist_long, 0.02)))
+                    dist_euclid = math.hypot(dist_long, driver_lat)
+                    azimuth_deg = math.degrees(math.atan2(driver_lat, max(dist_long, 0.02)))
                     raw_debug = f"L={raw_dist_long} Y={raw_dist_lat} V={raw_vrel_long}"
 
-                    target = RadarTarget(tid, dist_euclid, vrel_long, azimuth_deg, 100, dist_long, dist_lat, raw_debug)
+                    target = RadarTarget(tid, dist_euclid, vrel_long, azimuth_deg, 100, dist_long, driver_lat, raw_debug)
                     return [target], rem_buf, True, None
 
                 # 0x060C: Object Quality Information

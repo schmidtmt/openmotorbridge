@@ -117,10 +117,27 @@ typedef struct __attribute__((packed)) {
     uint16_t checksum;
 } RadarConfigMacrosPacket_t;
 
-// --- Wheeltec MR20 Raw Radar Frame Parsing ---
-// The Wheeltec MR20 77-GHz module outputs binary clusters at 20 Hz (115200 baud default)
+// --- Wheeltec MR20 Raw Radar Frame Parsing (Continental / Nanoradar ARS408 14-Byte CAN-over-UART) ---
+// The Wheeltec MR20 77-GHz module outputs binary clusters at 20 Hz (115200 baud default 8N1)
 #define MR20_RAW_HEADER_1           0xAA
-#define MR20_RAW_HEADER_2           0x55
+#define MR20_RAW_HEADER_2           0xAA
+#define MR20_RAW_TAIL_1             0x55
+#define MR20_RAW_TAIL_2             0x55
+#define MR20_RAW_FRAME_LEN          14
+
+// Continental / Nanoradar CAN Message IDs encapsulated in UART
+#define MR20_CAN_MSG_OBJ_STATUS     0x060A // Object List Status / Count (byte 4 = NofObjects, byte 5 = CycleCounter)
+#define MR20_CAN_MSG_OBJ_GENERAL    0x060B // Object General Kinematics (DistLong, DistLat, VrelLong, DynProp, RCS)
+#define MR20_CAN_MSG_OBJ_QUALITY    0x060C // Object Quality Information (ProbOfExist, MeasState)
+
+// Mounting Orientation for Driver Perspective Transformation
+typedef enum {
+    RADAR_MOUNT_REAR_FACING  = 0, // Heckmontage (Blick nach hinten): Links/Rechts invertieren
+    RADAR_MOUNT_FRONT_FACING = 1  // Frontmontage (Blick nach vorn): 1:1 unverändert
+} RadarMountOrientation_t;
+
+// Legacy / Alternative frame headers
+#define MR20_RAW_LEGACY_HEADER_2    0x55
 #define MR20_RAW_FRAME_TYPE_TARGETS 0x01
 
 typedef struct __attribute__((packed)) {

@@ -130,62 +130,170 @@ static void init_uarts(void) {
              PIN_MR20_TX, PIN_MR20_RX);
 }
 
-// Parse Wheeltec MR20 77-GHz raw mmWave clusters
-static void parse_mr20_frame(const uint8_t *buf, size_t len) {
-    if (len < 5) return;
+// Mounting Orientation SSOT (Default: Heck-Montage looking rearward)
+static RadarMountOrientation_t s_radar_mount_orientation = RADAR_MOUNT_REAR_FACING;
 
-    for (size_t i = 0; i < len - 4; i++) {
-        if (buf[i] == MR20_RAW_HEADER_1 && buf[i + 1] == MR20_RAW_HEADER_2) {
-            uint8_t frame_len = buf[i + 2];
-            uint8_t frame_type = buf[i + 3];
+// Stream buffer to handle UART chunks and frame boundaries
+static uint8_t s_mr20_stream_buf[512];
+static size_t s_mr20_stream_len = 0;
 
-            if (i + frame_len <= len && frame_type == MR20_RAW_FRAME_TYPE_TARGETS) {
-                uint8_t target_count = buf[i + 4];
-                if (target_count > 8) target_count = 8;
+// Parse Wheeltec MR20 77-GHz mmWave frames (Continental / Nanoradar 14-Byte CAN-over-UART)
+static void parse_mr20_frame(const uint8_t *data, size_t len) {
+    if (!data || len == 0) return;
 
-                if (s_radar_data_mutex && xSemaphoreTake(s_radar_data_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
-                    s_current_telemetry.target_count = target_count;
-                    s_last_mr20_rx_time_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
+    // Append to stream buffer, preventing overflow
+    if (s_mr20_stream_len + len > sizeof(s_mr20_stream_buf)) {
+        s_mr20_stream_len = 0; // Buffer overrun recovery
+    }
+    memcpy(s_mr20_stream_buf + s_mr20_stream_len, data, len);
+    s_mr20_stream_len += len;
 
-                    for (uint8_t t = 0; t < target_count; t++) {
-                        size_t offset = i + 5 + (t * 8);
-                        if (offset + 8 <= len) {
-                            uint8_t id = buf[offset];
-                            int16_t dist_raw = (int16_t)((buf[offset + 1] << 8) | buf[offset + 2]);
-                            int16_t speed_raw = (int16_t)((buf[offset + 3] << 8) | buf[offset + 4]);
-                            int16_t azim_raw = (int16_t)((buf[offset + 5] << 8) | buf[offset + 6]);
-                            uint8_t snr __attribute__((unused)) = buf[offset + 7];
+    size_t idx = 0;
+    while (idx + 14 <= s_mr20_stream_len) {
+        // Look for Nanoradar / Wheeltec MR20 14-byte frame: 0xAA 0xAA ... 0x55 0x55
+        if (s_mr20_stream_buf[idx] == MR20_RAW_HEADER_1 && s_mr20_stream_buf[idx + 1] == MR20_RAW_HEADER_2) {
+            if (s_mr20_stream_buf[idx + 12] == MR20_RAW_TAIL_1 && s_mr20_stream_buf[idx + 13] == MR20_RAW_TAIL_2) {
+                uint16_t msg_id = (s_mr20_stream_buf[idx + 3] << 8) | s_mr20_stream_buf[idx + 2];
+                const uint8_t *payload = &s_mr20_stream_buf[idx + 4];
+                uint16_t msg_base = msg_id & 0x0FFF;
 
-                            s_current_telemetry.targets[t].id = id;
-                            s_current_telemetry.targets[t].distance_cm = (uint16_t)(dist_raw * 10);
-                            s_current_telemetry.targets[t].rel_speed_cms = speed_raw;
-                            s_current_telemetry.targets[t].azimuth_cdeg = (int16_t)(azim_raw * 10);
+                s_last_mr20_rx_time_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
 
-                            // Calculate TTC (Time to collision)
-                            if (speed_raw < -50 && dist_raw > 0) { // Approaching vehicle (relative speed negative)
-                                float dist_m = (float)dist_raw * 0.1f;
-                                float speed_mps = fabsf((float)speed_raw * 0.01f);
-                                float ttc_s = dist_m / speed_mps;
-                                s_current_telemetry.targets[t].ttc_tenths_s = (uint8_t)(ttc_s * 10.0f);
+                // 0x060A: Object List Status / Header
+                if (msg_base == MR20_CAN_MSG_OBJ_STATUS) {
+                    uint8_t nof_objects = payload[0];
+                    if (nof_objects > 8) nof_objects = 8;
 
-                                if (ttc_s < 1.5f) {
-                                    s_current_telemetry.targets[t].threat_level = RADAR_THREAT_LVL_RED;
-                                } else if (ttc_s < 3.0f) {
-                                    s_current_telemetry.targets[t].threat_level = RADAR_THREAT_LVL_AMBER;
-                                } else {
-                                    s_current_telemetry.targets[t].threat_level = RADAR_THREAT_LVL_CLEAR;
-                                }
-                            } else {
-                                s_current_telemetry.targets[t].ttc_tenths_s = 255; // No collision threat
-                                s_current_telemetry.targets[t].threat_level = RADAR_THREAT_LVL_CLEAR;
-                            }
+                    if (s_radar_data_mutex && xSemaphoreTake(s_radar_data_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
+                        s_current_telemetry.target_count = nof_objects;
+                        if (nof_objects == 0) {
+                            s_current_telemetry.max_threat = RADAR_THREAT_LVL_CLEAR;
+                            s_current_telemetry.blind_spot_left = false;
+                            s_current_telemetry.blind_spot_right = false;
+                            s_current_telemetry.closest_dist_cm = 9999;
+                        }
+                        xSemaphoreGive(s_radar_data_mutex);
+                    }
+                }
+                // 0x060B: Object General Information (Continental / Nanoradar 77GHz standard)
+                else if (msg_base == MR20_CAN_MSG_OBJ_GENERAL) {
+                    uint8_t tid = payload[0];
+                    uint64_t val64 = 0;
+                    memcpy(&val64, payload, sizeof(val64));
+
+                    uint16_t raw_dist_long = (val64 >> 8) & 0x1FFF;   // 13 bits (0..8191)
+                    uint16_t raw_dist_lat  = (val64 >> 21) & 0x07FF;  // 11 bits (0..2047)
+                    uint16_t raw_vrel_long = (val64 >> 32) & 0x03FF;  // 10 bits (0..1023)
+
+                    // Longitudinal distance (0.01m / 1 cm resolution, base offset 5000 / 4000)
+                    float dist_long_m;
+                    if (raw_dist_long >= 5000) {
+                        dist_long_m = (float)(raw_dist_long - 5000) * 0.01f;
+                    } else if (raw_dist_long >= 4000) {
+                        dist_long_m = (float)(raw_dist_long - 4000) * 0.01f;
+                    } else {
+                        dist_long_m = (float)raw_dist_long * 0.01f;
+                    }
+                    if (dist_long_m < 0.05f) dist_long_m = 0.05f;
+                    if (dist_long_m > 70.0f) dist_long_m = 70.0f;
+
+                    // Lateral position: 11-bit signed two's complement (-1024..+1023 cm)
+                    // Sensor ISO convention: +Y = Left, -Y = Right
+                    int16_t signed_lat;
+                    if (raw_dist_lat >= 1024) {
+                        signed_lat = (int16_t)raw_dist_lat - 2048;
+                    } else {
+                        signed_lat = (int16_t)raw_dist_lat;
+                    }
+                    float sensor_lat_m = (float)signed_lat * 0.01f;
+                    if (fabsf(sensor_lat_m) > 20.0f) sensor_lat_m = 0.0f;
+
+                    // Coordinate Transformation: On a rear-mounted radar facing backwards,
+                    // sensor-right (-Y) corresponds to driver's LEFT blind spot, and vice versa!
+                    float driver_lat_m = (s_radar_mount_orientation == RADAR_MOUNT_REAR_FACING)
+                                         ? -sensor_lat_m
+                                         :  sensor_lat_m;
+
+                    // Relative velocity: offset 128 = 0.0 m/s (0.25 m/s per tick, negative = approaching)
+                    float vrel_mps = ((float)raw_vrel_long - 128.0f) * 0.25f;
+                    if (fabsf(vrel_mps) < 0.15f) vrel_mps = 0.0f;
+
+                    // Polar coordinates
+                    float dist_euclid_m = hypotf(dist_long_m, driver_lat_m);
+                    float azimuth_deg = atan2f(driver_lat_m, fmaxf(dist_long_m, 0.02f)) * (180.0f / (float)M_PI);
+                    int16_t azimuth_cdeg = (int16_t)(azimuth_deg * 100.0f);
+
+                    // TTC and Threat Level
+                    uint8_t threat_level = RADAR_THREAT_LVL_CLEAR;
+                    uint8_t ttc_tenths = 255;
+                    if (vrel_mps < -0.5f && dist_euclid_m > 0.1f) {
+                        float ttc_s = dist_euclid_m / fabsf(vrel_mps);
+                        if (ttc_s < 25.5f) {
+                            ttc_tenths = (uint8_t)(ttc_s * 10.0f);
+                        }
+                        if (ttc_s < 1.5f || (dist_euclid_m < 25.0f && vrel_mps < -7.0f)) {
+                            threat_level = RADAR_THREAT_LVL_RED;
+                        } else if (ttc_s < 3.0f || (dist_euclid_m < 50.0f && vrel_mps < -4.0f)) {
+                            threat_level = RADAR_THREAT_LVL_AMBER;
                         }
                     }
-                    xSemaphoreGive(s_radar_data_mutex);
+
+                    // Update target in slot (using tid % 8)
+                    uint8_t slot = tid % 8;
+                    if (s_radar_data_mutex && xSemaphoreTake(s_radar_data_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
+                        s_current_telemetry.targets[slot].id = tid;
+                        s_current_telemetry.targets[slot].distance_cm = (uint16_t)(dist_euclid_m * 100.0f);
+                        s_current_telemetry.targets[slot].rel_speed_cms = (int16_t)(vrel_mps * 100.0f);
+                        s_current_telemetry.targets[slot].azimuth_cdeg = azimuth_cdeg;
+                        s_current_telemetry.targets[slot].ttc_tenths_s = ttc_tenths;
+                        s_current_telemetry.targets[slot].threat_level = threat_level;
+
+                        // Recompute aggregate metrics
+                        uint8_t max_th = RADAR_THREAT_LVL_CLEAR;
+                        uint16_t min_d = 9999;
+                        int16_t max_sp = 0;
+                        bool bsd_l = false;
+                        bool bsd_r = false;
+
+                        for (uint8_t t = 0; t < s_current_telemetry.target_count && t < 8; t++) {
+                            if (s_current_telemetry.targets[t].threat_level > max_th) {
+                                max_th = s_current_telemetry.targets[t].threat_level;
+                            }
+                            if (s_current_telemetry.targets[t].distance_cm < min_d) {
+                                min_d = s_current_telemetry.targets[t].distance_cm;
+                            }
+                            if (s_current_telemetry.targets[t].rel_speed_cms < max_sp) {
+                                max_sp = s_current_telemetry.targets[t].rel_speed_cms;
+                            }
+                            // BSD: Distance < 15 m and outside +/- 3° center cone
+                            if (s_current_telemetry.targets[t].distance_cm < 1500) {
+                                if (s_current_telemetry.targets[t].azimuth_cdeg < -300) bsd_l = true;
+                                if (s_current_telemetry.targets[t].azimuth_cdeg >  300) bsd_r = true;
+                            }
+                        }
+                        s_current_telemetry.max_threat = max_th;
+                        s_current_telemetry.closest_dist_cm = min_d;
+                        s_current_telemetry.highest_speed_cms = max_sp;
+                        s_current_telemetry.blind_spot_left = bsd_l;
+                        s_current_telemetry.blind_spot_right = bsd_r;
+
+                        xSemaphoreGive(s_radar_data_mutex);
+                    }
                 }
-                break;
+
+                idx += 14;
+                continue;
             }
         }
+        idx++;
+    }
+
+    // Retain unparsed residual bytes at start of stream buffer
+    if (idx < s_mr20_stream_len) {
+        memmove(s_mr20_stream_buf, s_mr20_stream_buf + idx, s_mr20_stream_len - idx);
+        s_mr20_stream_len -= idx;
+    } else {
+        s_mr20_stream_len = 0;
     }
 }
 

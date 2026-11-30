@@ -1601,12 +1601,56 @@ Die separate Platine `PCBA 06` ist in v10.0 **vollständig und ersatzlos entfall
 
 | Pad | Pin-Name | Signal / KiCad Net | Signal-Typ | Ziel / Quelle | Funktion & Elektr. Spezifikation |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 1 | `VCC_5V` | `VCC_5V` | **Power In** | U3.3 (TPS54302) | +5V Speisung für 77GHz Radar-Frontend |
+| 1 | `VCC_12V` | `VCC_12V` | **Power In** | J2.1 (+12V Bordnetz) | +12V Speisung für 77GHz Radar-Frontend (9.0V–24V DC, ca. 200 mA @ 12V, 2.5W) |
 | 2 | `GND` | `GND` | **Power Return** | GND Plane | Massebezug |
-| 3 | `TX` | `RADAR_TX` | **UART Out** | U1 (ESP32-C5 RX) | 20 Hz Radar Objekt-Target Stream (921.6 kbps) |
-| 4 | `RX` | `RADAR_RX` | **UART In** | U1 (ESP32-C5 TX) | Radar Konfigurations- und Schwellenwerte |
+| 3 | `TX` | `RADAR_TX` | **UART Out** | U1 (ESP32-C5 RX) | 20 Hz Radar Objekt-Target Stream (Continental CAN-over-UART @ 115.200 Baud, 3.3V TTL) |
+| 4 | `RX` | `RADAR_RX` | **UART In** | U1 (ESP32-C5 TX) | Radar Konfigurations- und Schwellenwerte (3.3V TTL) |
 
 <!-- AUTO_SUBCHIPS_END: PCBA_08 -->
+
+### 10.4.2 Wheeltec MR20 Radar-Protokoll, Kinematik & Koordinatentransformation
+
+#### 1. Protokoll-Spezifikation (Continental ARS408 / Nanoradar 14-Byte CAN-over-UART)
+Das Wheeltec MR20 77-GHz-Radarmodul kommuniziert ab Werk über eine serielle 3,3V-TTL-UART-Schnittstelle mit **115.200 Baud (8N1)**. Es kapselt Continental ARS408-kompatible CAN-Frames in einen 14-Byte-UART-Rahmen:
+
+```text
+[0xAA 0xAA] [MsgID_L] [MsgID_H] [D0..D7] [0x55 0x55]
+ │           │                   │        │
+ ├─ Sync     ├─ CAN Message ID   ├─ Data  └─ Tail (2 Bytes)
+ (2 Bytes)   (2 Bytes LE)        (8 Bytes)
+```
+
+* **`0x060A` (Obj_0_Status):** Überträgt `NofObjects` (Byte 0: 0–8 aktive Ziele) und `CycleCounter` (Byte 1: Messzyklus-Index).
+* **`0x060B` (Obj_1_General):** Überträgt die 64-Bit-Kinematik des jeweiligen Ziels `Obj_ID` (Byte 0):
+  * **Längsabstand (`DistLong`):** 13-Bit (`val64 >> 8 & 0x1FFF`). Basis 5000 / 4000 mit $1\,\text{cm}$-Auflösung:
+    $$\text{DistLong} = (\text{raw\_dist\_long} - 5000) \times 0{,}01\,\text{m}$$
+  * **Querabstand (`DistLat`):** 11-Bit vorzeichenbehaftetes 2er-Komplement (`val64 >> 21 & 0x07FF`, Vorzeichen-Bit bei 1024) mit $1\,\text{cm}$-Auflösung:
+    $$\text{Sensor\_Lat} = (\text{raw} \ge 1024 \;?\; \text{raw} - 2048 : \text{raw}) \times 0{,}01\,\text{m}$$
+  * **Doppler-Geschwindigkeit (`VrelLong`):** 10-Bit (`val64 >> 32 & 0x03FF`). Ruhepunktoffset bei 128 mit $0{,}25\,\text{m/s}$ Auflösung (negativ = nähert sich):
+    $$\text{Vrel} = (\text{raw\_vrel} - 128) \times 0{,}25\,\text{m/s}$$
+
+#### 2. Koordinatensystem: Sensor-ISO vs. Motorrad-Heckmontage
+Nach dem automotiven Standard (ISO 8855 / Continental DBC) gilt für das Radar selbst:
+* $+X$ (DistLong): Blickrichtung der Antenne nach vorn.
+* $+Y$ (DistLat): **Sensor-LINKS**.
+* $-Y$ (DistLat): **Sensor-RECHTS**.
+
+Da das Totwinkel-Radar am Motorrad-Heck montiert wird und **nach HINTEN** in den rückwärtigen Verkehr blickt, ist das Sichtfeld um $180^\circ$ gedreht. Für die Fahrer-Perspektive (Außenspiegel links/rechts) invertiert die Firmware die Querachse (`RADAR_MOUNT_REAR_FACING`):
+$$\text{Fahrer\_Lateral} = -\text{Sensor\_Lateral}$$
+
+* Nähert sich ein Fahrzeug von hinten links (Überholspur), erfasst das nach hinten gerichtete Radar das Objekt auf seiner **rechten** Seite ($-Y$). Durch die Invertierung schlägt korrekt die Warnung für den **linken Toten Winkel** an (`blind_spot_left`, linker Spiegel).
+* Nähert sich ein Fahrzeug von hinten rechts, schlägt die Warnung für den **rechten Toten Winkel** an (`blind_spot_right`, rechter Spiegel).
+
+#### 3. Hardware-Verifikation & Test-Tooling
+Zur Verifikation und Kalibrierung im Labor existiert das native Test-Skript:
+```bash
+# Automatischer Baudraten- & Protokoll-Scan
+python3 tools/test_mr20_radar.py --scan
+
+# Live-Monitor mit 2D ASCII-Horizon-Scope & Totwinkel-Anzeige
+python3 tools/test_mr20_radar.py --port /dev/cu.usbserial-00061 --baud 115200
+```
+Das Skript visualisiert Zieldistanzen, Relativgeschwindigkeiten, TTC (Time-to-Collision), Azimut und Blind-Spot-Zustände in Echtzeit auf jedem macOS-/Linux-Terminal ohne zusätzliche Python-Dependencies.
 
 | Modul-Pad | Signalname | MCU GPIO / Funktion | Beschreibung / Hardware-Verbindung |
 | :---: | :--- | :--- | :--- |
