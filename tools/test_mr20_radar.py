@@ -24,6 +24,7 @@ import struct
 import argparse
 import threading
 import array
+import math
 from typing import Optional, List, Dict, Tuple
 
 # Try importing pyserial, fall back to native POSIX termios
@@ -254,22 +255,55 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool, Optio
                 rem_buf = buf[idx + 14:]
 
                 msg_base = msg_id & 0x0FFF
-                if (msg_base & 0x0F00) == 0x0600:
-                    # 0x060A: System Status
-                    roll = payload[0]
-                    mode = payload[1]
-                    code = payload[2]
-                    status = f"System Status 0x{msg_id:04X}: Roll={roll}, Mode={mode}, Code={code}"
+                # 0x060A: Object List Status / Header
+                if msg_base in (0x060A, 0x061A, 0x062A):
+                    nof_objects = payload[0]
+                    meas_count = payload[1]
+                    status = f"Radar Online: {nof_objects} Objekte erfasst (Messzyklus #{meas_count})"
                     return [], rem_buf, True, status
 
+                # 0x060B: Object General Information (Continental / Nanoradar 77GHz standard)
+                elif msg_base in (0x060B, 0x061B, 0x062B):
+                    tid = payload[0]
+                    # Longitudinal distance (DistLong: bits 8..20, 13 bits, 0.2m)
+                    raw_dist_long = payload[1] | ((payload[2] & 0x1F) << 8)
+                    dist_long = raw_dist_long * 0.2
+
+                    # Lateral distance (DistLat: bits 21..31, 11 bits, 0.2m, offset -204.6m)
+                    raw_dist_lat = ((payload[2] >> 5) & 0x07) | (payload[3] << 3)
+                    dist_lat = (raw_dist_lat * 0.2) - 204.6
+
+                    # If offset calculation overflowed or outside normal radar FoV:
+                    if abs(dist_lat) > 60.0 or dist_long > 250.0:
+                        # Fallback simple 16-bit big-endian
+                        dist_long = ((payload[1] << 8) | payload[2]) * 0.1
+                        dist_lat = (payload[3] - 128) * 0.1
+
+                    # Relative speed (VrelLong: bits 32..41, 10 bits, 0.25m/s, offset -128m/s)
+                    raw_vrel = payload[4] | ((payload[5] & 0x03) << 8)
+                    vrel_long = (raw_vrel * 0.25) - 128.0
+                    if abs(vrel_long) > 75.0:
+                        vrel_long = (payload[4] - 128) * 0.2
+
+                    # Calculate Euclidean distance and Azimuth angle
+                    dist_euclid = math.hypot(dist_long, dist_lat)
+                    azimuth_deg = math.degrees(math.atan2(dist_lat, max(dist_long, 0.05)))
+
+                    target = RadarTarget(tid, dist_euclid, vrel_long, azimuth_deg, 100)
+                    return [target], rem_buf, True, None
+
+                # 0x060C: Object Quality Information
+                elif msg_base in (0x060C, 0x061C, 0x062C):
+                    return [], rem_buf, True, None
+
+                # 0x070B: Nanoradar Target Count Status
                 elif msg_base in (0x070B, 0x071B, 0x072B):
-                    # 0x070B: Target Count Status
                     t_count = payload[0]
-                    status = f"Target Status 0x{msg_id:04X}: Tracked Targets={t_count}"
+                    status = f"Target Status: {t_count} Ziele"
                     return [], rem_buf, True, status
 
+                # 0x070C: Nanoradar Target Information
                 elif msg_base in (0x070C, 0x071C, 0x072C):
-                    # 0x070C: Target Information
                     tid = payload[0]
                     rcs_db = payload[1] * 0.5 - 50.0
 
