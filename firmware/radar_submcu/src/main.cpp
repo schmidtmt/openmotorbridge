@@ -52,9 +52,12 @@ typedef struct {
     uint8_t dimming_pwm_pct;
     bool bsd_left_active;
     bool bsd_right_active;
+    uint8_t left_bsd_state;
+    uint8_t right_bsd_state;
 } RadarActiveCommand_t;
 
 static RadarActiveCommand_t s_current_command;
+static float s_current_ego_speed_mps = 0.0f;
 static uint16_t s_radar_frame_index = 0;
 static uint32_t s_last_mr20_rx_time_ms = 0;
 
@@ -170,8 +173,7 @@ static void parse_mr20_frame(const uint8_t *data, size_t len) {
                     s_radar_tracker.end_cycle();
 
                     // 2. Start new measurement cycle with current motorcycle speed
-                    float ego_speed_mps = 0.0f; // Can be updated from central vehicle telemetry
-                    s_radar_tracker.start_cycle(now_ms, ego_speed_mps);
+                    s_radar_tracker.start_cycle(now_ms, s_current_ego_speed_mps);
 
                     // 3. Update telemetry and active warning flags with CONFIRMED tracks only
                     if (s_radar_data_mutex && xSemaphoreTake(s_radar_data_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
@@ -261,22 +263,6 @@ static void parse_mr20_frame(const uint8_t *data, size_t len) {
     }
 }
 
-                idx += 14;
-                continue;
-            }
-        }
-        idx++;
-    }
-
-    // Retain unparsed residual bytes at start of stream buffer
-    if (idx < s_mr20_stream_len) {
-        memmove(s_mr20_stream_buf, s_mr20_stream_buf + idx, s_mr20_stream_len - idx);
-        s_mr20_stream_len -= idx;
-    } else {
-        s_mr20_stream_len = 0;
-    }
-}
-
 // -----------------------------------------------------------------------------
 // 5.9 GHz ETSI ITS-G5 (IEEE 802.11p OCB Promiscuous) V2X Frame Parser
 // Supports SPATEM (GLOSA Green Wave), MAPEM, CAM (Emergency Vehicle) & DENM
@@ -341,13 +327,21 @@ static void task_neopixel_halo(void *arg) {
     uint32_t frame_count = 0;
 
     while (true) {
+        uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
         uint8_t max_threat = RADAR_THREAT_LVL_CLEAR;
-        uint16_t enabled_macros = 0;
+        uint16_t enabled_macros = s_enabled_macros;
         uint8_t brightness_pct = 100;
+        uint8_t macro_mode = 0;
         bool bsd_left = false;
         bool bsd_right = false;
+        uint8_t left_bsd_state = 0;
+        uint8_t right_bsd_state = 0;
 
         if (s_radar_data_mutex && xSemaphoreTake(s_radar_data_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
+            max_threat = s_current_telemetry.max_threat;
+            bsd_left   = s_current_telemetry.blind_spot_left;
+            bsd_right  = s_current_telemetry.blind_spot_right;
+
             for (uint8_t t = 0; t < s_current_telemetry.target_count; t++) {
                 if (s_current_telemetry.targets[t].threat_level > max_threat) {
                     max_threat = s_current_telemetry.targets[t].threat_level;
@@ -357,61 +351,118 @@ static void task_neopixel_halo(void *arg) {
                     if (s_current_telemetry.targets[t].azimuth_cdeg > 300)  bsd_right = true;
                 }
             }
-            enabled_macros = s_enabled_macros;
-            brightness_pct = s_current_command.dimming_pwm_pct;
-            bsd_left = bsd_left || s_current_command.bsd_left_active;
-            bsd_right = bsd_right || s_current_command.bsd_right_active;
+            macro_mode      = s_current_command.macro_mode;
+            brightness_pct  = s_current_command.dimming_pwm_pct;
+            bsd_left        = bsd_left || s_current_command.bsd_left_active;
+            bsd_right       = bsd_right || s_current_command.bsd_right_active;
+            left_bsd_state  = s_current_command.left_bsd_state;
+            right_bsd_state = s_current_command.right_bsd_state;
             xSemaphoreGive(s_radar_data_mutex);
         }
 
         float brightness_scale = (float)brightness_pct / 100.0f;
+        if (brightness_scale < 0.10f && brightness_pct > 0) brightness_scale = 0.10f;
 
-        // Threat Warning on Dual Wings (Directional BSD & TTC Level)
-        if (max_threat == RADAR_THREAT_LVL_RED || max_threat == RADAR_THREAT_LVL_AMBER) {
-            bool strobe = (frame_count % 3) == 0;
-            uint8_t target_r = (uint8_t)(255 * brightness_scale);
-            uint8_t target_g = (max_threat == RADAR_THREAT_LVL_AMBER) ? (uint8_t)(140 * brightness_scale) : 0;
+        // ---------------------------------------------------------------------
+        // 1. Startup Power-On Self-Test (POST) Progressive Outward Sweep (0.8s)
+        // ---------------------------------------------------------------------
+        if (s_post_running && (enabled_macros & RADAR_MACRO_POST_SWEEP_EN)) {
+            uint32_t post_elapsed = now_ms - s_post_start_ms;
+            if (post_elapsed < 800) {
+                // Progressive beam from center (Left 17, Right 18) outwards to tips (Left 0, Right 35)
+                float progress = (float)post_elapsed / 550.0f;
+                int max_reach = (int)(progress * (float)WING_LEDS);
+                if (max_reach > WING_LEDS) max_reach = WING_LEDS;
+
+                for (int i = 0; i < WING_LEDS; i++) {
+                    int dist_from_center = i;
+                    int left_idx  = (WING_LEDS - 1) - i; // 17 down to 0
+                    int right_idx = WING_LEDS + i;       // 18 up to 35
+
+                    if (post_elapsed < 550) {
+                        if (dist_from_center <= max_reach) {
+                            s_led_buffer[left_idx]  = { (uint8_t)(255 * brightness_scale), (uint8_t)(130 * brightness_scale), 0 };
+                            s_led_buffer[right_idx] = { (uint8_t)(255 * brightness_scale), (uint8_t)(130 * brightness_scale), 0 };
+                        } else {
+                            s_led_buffer[left_idx]  = { 0, 0, 0 };
+                            s_led_buffer[right_idx] = { 0, 0, 0 };
+                        }
+                    } else {
+                        // 550..800 ms: Emerald Green pulse signaling all 18 pairs passed self-test
+                        uint8_t g_val = (uint8_t)(220 * brightness_scale);
+                        s_led_buffer[left_idx]  = { 0, g_val, 0 };
+                        s_led_buffer[right_idx] = { 0, g_val, 0 };
+                    }
+                }
+                update_neopixel_halo();
+                frame_count++;
+                vTaskDelay(pdMS_TO_TICKS(25));
+                continue;
+            } else {
+                s_post_running = false;
+            }
+        }
+
+        // ---------------------------------------------------------------------
+        // 2. High-Priority Safety Macros & Radar Threat Handling
+        // ---------------------------------------------------------------------
+        if (macro_mode == 4) {
+            // Mode 4: Emergency Stop Signal (ESS) Brake Strobe @ 4.5 Hz (ECE R48: 222 ms period)
+            bool ess_on = ((now_ms % 222) < 111);
+            uint8_t r_val = ess_on ? (uint8_t)(255 * brightness_scale) : 0;
+            for (int i = 0; i < NUM_LEDS; i++) {
+                s_led_buffer[i] = { r_val, 0, 0 };
+            }
+        }
+        else if (macro_mode == 3 || max_threat == RADAR_THREAT_LVL_RED) {
+            // Mode 3 or TTC < 1.5s: Urgent Imminent Collision Red Strobe @ 8 Hz (125 ms period)
+            bool strobe_on = ((now_ms % 125) < 62);
+            uint8_t r_val = strobe_on ? (uint8_t)(255 * brightness_scale) : (uint8_t)(35 * brightness_scale);
+            for (int i = 0; i < NUM_LEDS; i++) {
+                s_led_buffer[i] = { r_val, 0, 0 };
+            }
+        }
+        else if (macro_mode == 2 || max_threat == RADAR_THREAT_LVL_AMBER || bsd_left || bsd_right) {
+            // Mode 2 / BSD Warning Amber
+            // Left Wing (LEDs 0..17)
+            bool flash_left = bsd_left || (!bsd_right && max_threat == RADAR_THREAT_LVL_AMBER);
+            bool left_strobe_on = (left_bsd_state == 2) ? ((now_ms % 200) < 100) : true;
             uint8_t base_r = (uint8_t)(40 * brightness_scale);
 
-            // Left Wing (LEDs 0..17)
-            bool flash_left = bsd_left || (!bsd_right);
             for (int i = 0; i < WING_LEDS; i++) {
-                if (flash_left && (strobe || max_threat == RADAR_THREAT_LVL_AMBER)) {
-                    s_led_buffer[i].r = target_r;
-                    s_led_buffer[i].g = target_g;
-                    s_led_buffer[i].b = 0;
+                if (flash_left && left_strobe_on) {
+                    s_led_buffer[i] = { (uint8_t)(255 * brightness_scale), (uint8_t)(140 * brightness_scale), 0 };
+                } else if (flash_left && !left_strobe_on) {
+                    s_led_buffer[i] = { 0, 0, 0 };
                 } else {
-                    s_led_buffer[i].r = base_r;
-                    s_led_buffer[i].g = 0;
-                    s_led_buffer[i].b = 0;
+                    s_led_buffer[i] = { base_r, 0, 0 };
                 }
             }
 
             // Right Wing (LEDs 18..35)
-            bool flash_right = bsd_right || (!bsd_left);
+            bool flash_right = bsd_right || (!bsd_left && max_threat == RADAR_THREAT_LVL_AMBER);
+            bool right_strobe_on = (right_bsd_state == 2) ? ((now_ms % 200) < 100) : true;
+
             for (int i = WING_LEDS; i < NUM_LEDS; i++) {
-                if (flash_right && (strobe || max_threat == RADAR_THREAT_LVL_AMBER)) {
-                    s_led_buffer[i].r = target_r;
-                    s_led_buffer[i].g = target_g;
-                    s_led_buffer[i].b = 0;
+                if (flash_right && right_strobe_on) {
+                    s_led_buffer[i] = { (uint8_t)(255 * brightness_scale), (uint8_t)(140 * brightness_scale), 0 };
+                } else if (flash_right && !right_strobe_on) {
+                    s_led_buffer[i] = { 0, 0, 0 };
                 } else {
-                    s_led_buffer[i].r = base_r;
-                    s_led_buffer[i].g = 0;
-                    s_led_buffer[i].b = 0;
+                    s_led_buffer[i] = { base_r, 0, 0 };
                 }
             }
-        } else if (enabled_macros & RADAR_MACRO_AMBIENT_GLOW_EN) {
-            uint8_t base_r = (uint8_t)(50 * brightness_scale);
+        }
+        else if (enabled_macros & RADAR_MACRO_AMBIENT_GLOW_EN) {
+            // Mode 1 / Default: Ambient Dusk/Night Taillight Glow
+            uint8_t base_r = (uint8_t)(45 * brightness_scale);
             for (int i = 0; i < NUM_LEDS; i++) {
-                s_led_buffer[i].r = base_r;
-                s_led_buffer[i].g = 0;
-                s_led_buffer[i].b = 0;
+                s_led_buffer[i] = { base_r, 0, 0 };
             }
-        } else {
+        }
+        else {
             for (int i = 0; i < NUM_LEDS; i++) {
-                s_led_buffer[i].r = 0;
-                s_led_buffer[i].g = 0;
-                s_led_buffer[i].b = 0;
+                s_led_buffer[i] = { 0, 0, 0 };
             }
         }
 
@@ -512,11 +563,27 @@ extern "C" void app_main(void) {
         if (s_radar_data_mutex && xSemaphoreTake(s_radar_data_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
             s_current_command.macro_mode = cmd.macro_mode;
             s_current_command.dimming_pwm_pct = cmd.brightness_pct;
+            s_current_command.left_bsd_state = cmd.left_bsd_state;
+            s_current_command.right_bsd_state = cmd.right_bsd_state;
             s_current_command.bsd_left_active = (cmd.left_bsd_state != 0);
             s_current_command.bsd_right_active = (cmd.right_bsd_state != 0);
             xSemaphoreGive(s_radar_data_mutex);
         }
     });
+
+    UsbVehicleBackbone::instance().set_can_telemetry_callback([](const UsbCanTelemetryPkt &pkt, UsbNodeType source) {
+        (void)source;
+        // CAN vehicle speed in 0.1 km/h -> m/s
+        s_current_ego_speed_mps = (float)pkt.speed_kph_10 * 0.1f / 3.6f;
+    });
+
+    UsbVehicleBackbone::instance().set_telemetry_callback([](const UsbFrontTelemetryPkt &pkt) {
+        // Fallback to Front-Node GNSS speed if CAN speed is not actively reporting (>0)
+        if (s_current_ego_speed_mps <= 0.05f && pkt.speed_kph_100 > 0 && pkt.gnss_fix_type >= 2) {
+            s_current_ego_speed_mps = (float)pkt.speed_kph_100 * 0.01f / 3.6f;
+        }
+    });
+
     UsbVehicleBackbone::instance().set_time_sync_callback([](const UsbTimeSyncPkt &sync, UsbNodeType source) {
         if (sync.utc_epoch_s > 1700000000) {
             struct timeval tv = {
