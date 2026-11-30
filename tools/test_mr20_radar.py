@@ -297,16 +297,8 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool, Optio
                     if abs(dist_lat) > 20.0:
                         dist_lat = 0.0
 
-                    # Relative speed: 10-bit signed (two's complement or offset 512)
-                    if raw_vrel_long >= 512:
-                        signed_vrel = raw_vrel_long - 1024
-                    else:
-                        signed_vrel = raw_vrel_long
-
-                    vrel_long = signed_vrel * 0.05
-                    if abs(vrel_long) > 20.0:
-                        vrel_long = (raw_vrel_long - 512) * 0.05
-                    # Noise deadband on stationary targets
+                    # Relative speed: offset 128 = 0.0 m/s (0.25 m/s per tick, negative = approaching)
+                    vrel_long = (raw_vrel_long - 128) * 0.25
                     if abs(vrel_long) < 0.15:
                         vrel_long = 0.0
 
