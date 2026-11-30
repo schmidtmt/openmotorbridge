@@ -21,14 +21,14 @@ static bool s_alarm_triggered = false;
 static uint32_t s_idle_timer_ms = 0;
 
 // Callback: LoRa Security Alarm received from Central Box (up to 4.5 km range)
-static void on_lora_alarm_received(const KeyfobLoRaAlarmPkt& pkt) {
-    if (pkt.header != 0xFE) return;
+static void on_lora_alarm_received(const LoRaTrackerPacket_t& pkt, int8_t rssi_dbm) {
+    if (pkt.magic != LORA_MAGIC_UNIFIED) return;
 
     s_alarm_triggered = true;
     s_idle_timer_ms = 0;
 
-    ESP_LOGW(TAG, "🚨 LORA ALARM RECEIVED! Type: 0x%02X from Central Box 0x%08X (RSSI %d dBm)",
-             pkt.alarm_type, (unsigned int)pkt.sender_uid, pkt.rssi_dbm);
+    ESP_LOGW(TAG, "🚨 LORA ALARM RECEIVED! MsgType: 0x%02X from Node 0x%02X Flags: 0x%02X (RSSI %d dBm)",
+             pkt.msg_type, pkt.node_id, pkt.flags, rssi_dbm);
 
     // 1. Acoustic Buzzer Siren (high penetration sweep)
     BuzzerDriver::instance().play_pattern(BUZZER_PATTERN_ALARM_SIREN);
@@ -72,7 +72,8 @@ static void handle_button_arm() {
         KeyfobBle::instance().notify_alarm_state(s_is_armed);
         KeyfobBle::instance().notify_button_event(1, false);
     } else {
-        Sx1262LoRa::instance().send_command(s_is_armed ? 0x20 : 0x21, 0x19680001);
+        uint16_t vbat = KeyfobPowerManager::instance().get_battery_voltage_mv();
+        Sx1262LoRa::instance().send_command(s_is_armed ? 0x20 : 0x21, 0x19680001, vbat);
     }
 }
 
@@ -85,8 +86,9 @@ static void handle_button_sos() {
     BuzzerDriver::instance().play_pattern(BUZZER_PATTERN_SOS_MORSE);
     Ws2812bLed::instance().set_mode(KEYFOB_LED_SOS_WHITE_RED);
 
-    // Broadcast Emergency SOS Frame over 868.5 MHz LoRa
-    Sx1262LoRa::instance().send_sos_panic(0x19680001);
+    // Broadcast Emergency SOS Frame over 868.0 MHz LoRa
+    uint16_t vbat = KeyfobPowerManager::instance().get_battery_voltage_mv();
+    Sx1262LoRa::instance().send_sos_panic(vbat);
 
     if (KeyfobBle::instance().is_connected()) {
         KeyfobBle::instance().notify_button_event(2, true);
@@ -141,6 +143,30 @@ static void keyfob_main_task(void* pvParameters) {
             KeyfobPowerManager::instance().enter_light_sleep(1000);
             s_idle_timer_ms = 25000; // Reset timer so it wakes up periodically
             Ws2812bLed::instance().set_mode(s_is_armed ? KEYFOB_LED_ARMED_CYAN : KEYFOB_LED_STANDBY_BREATHING_GREEN);
+        }
+
+        // 5. Battery Protection: Low Battery Dying Gasp & Deep Sleep
+        if (!KeyfobPowerManager::instance().is_charging() && KeyfobPowerManager::instance().is_low_battery()) {
+            uint16_t vbat = KeyfobPowerManager::instance().get_battery_voltage_mv();
+            ESP_LOGE(TAG, "🪫 CRITICAL BATTERY (%u mV <= %d mV)! Sending dying gasp & entering Deep Sleep...",
+                     vbat, KEYFOB_BAT_LOW_THRESH_MV);
+
+            // Transmit dying-gasp beacon over LoRa (twice for link reliability)
+            Sx1262LoRa::instance().send_low_battery_shutdown(vbat);
+            vTaskDelay(pdMS_TO_TICKS(50));
+            Sx1262LoRa::instance().send_low_battery_shutdown(vbat);
+
+            // Optical & acoustic warning before sleep
+            Ws2812bLed::instance().set_color(255, 0, 0); // Red
+            BuzzerDriver::instance().play_tone(1500, 200);
+            vTaskDelay(pdMS_TO_TICKS(250));
+            BuzzerDriver::instance().play_tone(1000, 300);
+            vTaskDelay(pdMS_TO_TICKS(400));
+            Ws2812bLed::instance().set_mode(KEYFOB_LED_OFF);
+            Ws2812bLed::instance().update(0);
+
+            // Enter deep sleep until placed on Qi pad or woken by button
+            KeyfobPowerManager::instance().enter_deep_sleep();
         }
     }
 }

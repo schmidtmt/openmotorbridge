@@ -31,7 +31,7 @@
 #define KEYFOB_PIN_BAT_SENSE        GPIO_NUM_0
 #define KEYFOB_ADC1_CHANNEL_VBAT    ADC_CHANNEL_0
 #define KEYFOB_PAD_BAT_SENSE        "4"
-#define KEYFOB_BAT_LOW_THRESH_MV    3400 // 3.4V Low Battery Cut-Off / Alert
+#define KEYFOB_BAT_LOW_THRESH_MV    3350 // 3.35V Low Battery Cut-Off / Alert
 #define KEYFOB_BAT_FULL_THRESH_MV   4200 // 4.2V Full LiPo Charge
 
 // -----------------------------------------------------------------------------
@@ -69,11 +69,11 @@
 #define KEYFOB_PIN_LORA_RESET       GPIO_NUM_7  // Hardware Reset (Pad 13)
 #define KEYFOB_PAD_LORA_RESET       "13"
 
-// LoRa RF Parameters
-#define KEYFOB_LORA_FREQ_HZ         868500000 // 868.5 MHz EU Channel 3
+// LoRa RF Parameters (Unified Profile: 868.0 MHz / SF9 / BW125 / CR 4/7)
+#define KEYFOB_LORA_FREQ_HZ         868000000 // 868.0 MHz EU (Matching Central Box, Wishmesh Tags & Home Receiver)
 #define KEYFOB_LORA_BANDWIDTH_KHZ   125
-#define KEYFOB_LORA_SPREADING_FACTOR 7        // SF7 for fast < 25 ms transmission
-#define KEYFOB_LORA_CODING_RATE     5        // 4/5
+#define KEYFOB_LORA_SPREADING_FACTOR 9        // SF9 (Matching Unified Profile)
+#define KEYFOB_LORA_CODING_RATE     7        // CR 4/7
 #define KEYFOB_LORA_TX_POWER_DBM    14       // +14 dBm (25 mW legal ERP)
 #define KEYFOB_LORA_SYNC_WORD       0x1424   // OpenMotorBridge Network Sync Word
 

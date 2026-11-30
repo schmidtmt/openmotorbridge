@@ -22,8 +22,28 @@ static const char* TAG = "Sx1262LoRa";
 #define SX126X_CMD_SET_TX                   0x83
 #define SX126X_CMD_SET_DIO3_AS_TCXO_CTRL    0x97
 #define SX126X_CMD_SET_DIO2_AS_RF_SWITCH    0x9D
+#define SX126X_CMD_CLEAR_IRQ_STATUS         0x02
+#define SX126X_CMD_GET_RX_BUFFER_STATUS     0x14
+#define SX126X_CMD_GET_PACKET_STATUS        0x1D
+#define SX126X_CMD_WRITE_BUFFER             0x0E
+#define SX126X_CMD_READ_BUFFER              0x1E
 
 static spi_device_handle_t s_spi_handle = nullptr;
+
+uint8_t Sx1262LoRa::calculate_crc8(const uint8_t *data, size_t len) {
+    uint8_t crc = 0x00;
+    for (size_t i = 0; i < len; i++) {
+        crc ^= data[i];
+        for (uint8_t j = 0; j < 8; j++) {
+            if (crc & 0x80) {
+                crc = (crc << 1) ^ 0x31;
+            } else {
+                crc = (crc << 1);
+            }
+        }
+    }
+    return crc;
+}
 
 Sx1262LoRa& Sx1262LoRa::instance() {
     static Sx1262LoRa s_instance;
@@ -34,7 +54,6 @@ Sx1262LoRa::Sx1262LoRa()
     : m_alarm_cb(nullptr), m_initialized(false), m_sequence(0) {}
 
 void Sx1262LoRa::wait_on_busy() {
-    // Poll KEYFOB_PIN_LORA_BUSY until LOW (active high busy)
     uint32_t timeout_us = 10000;
     while (gpio_get_level(KEYFOB_PIN_LORA_BUSY) == 1 && timeout_us > 0) {
         esp_rom_delay_us(10);
@@ -90,6 +109,46 @@ void Sx1262LoRa::read_command(uint8_t opcode, uint8_t *data, size_t len) {
     spi_device_polling_transmit(s_spi_handle, &t_dummy);
 
     // Read payload
+    spi_transaction_t t_data = {};
+    t_data.length = len * 8;
+    t_data.rx_buffer = data;
+    spi_device_polling_transmit(s_spi_handle, &t_data);
+
+    gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
+}
+
+void Sx1262LoRa::write_buffer(uint8_t offset, const uint8_t *data, size_t len) {
+    if (!s_spi_handle || !data || len == 0) return;
+    wait_on_busy();
+
+    gpio_set_level(KEYFOB_PIN_LORA_NSS, 0);
+
+    uint8_t header[2] = {SX126X_CMD_WRITE_BUFFER, offset};
+    spi_transaction_t t_hdr = {};
+    t_hdr.length = 16;
+    t_hdr.tx_buffer = header;
+    spi_device_polling_transmit(s_spi_handle, &t_hdr);
+
+    spi_transaction_t t_data = {};
+    t_data.length = len * 8;
+    t_data.tx_buffer = data;
+    spi_device_polling_transmit(s_spi_handle, &t_data);
+
+    gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
+}
+
+void Sx1262LoRa::read_buffer(uint8_t offset, uint8_t *data, size_t len) {
+    if (!s_spi_handle || !data || len == 0) return;
+    wait_on_busy();
+
+    gpio_set_level(KEYFOB_PIN_LORA_NSS, 0);
+
+    uint8_t header[3] = {SX126X_CMD_READ_BUFFER, offset, 0x00};
+    spi_transaction_t t_hdr = {};
+    t_hdr.length = 24;
+    t_hdr.tx_buffer = header;
+    spi_device_polling_transmit(s_spi_handle, &t_hdr);
+
     spi_transaction_t t_data = {};
     t_data.length = len * 8;
     t_data.rx_buffer = data;
@@ -156,8 +215,8 @@ bool Sx1262LoRa::init() {
     uint8_t pkt_type = 0x01;
     write_command(SX126X_CMD_SET_PACKET_TYPE, &pkt_type, 1);
 
-    // RF Frequency 868.5 MHz: Freq = (868500000 * 2^25) / 32000000 = 0x36480000
-    uint8_t rf_freq[4] = {0x36, 0x48, 0x00, 0x00};
+    // RF Frequency 868.0 MHz: Freq = (868000000 * 2^25) / 32000000 = 0x36400000
+    uint8_t rf_freq[4] = {0x36, 0x40, 0x00, 0x00};
     write_command(SX126X_CMD_SET_RF_FREQUENCY, rf_freq, 4);
 
     // Enable DIO2 as internal RF Switch
@@ -172,8 +231,24 @@ bool Sx1262LoRa::init() {
     uint8_t tx_params[2] = {0x0E, 0x02};
     write_command(SX126X_CMD_SET_TX_PARAMS, tx_params, 2);
 
+    // Modulation params: SF9 (0x09), BW125 (0x04), CR 4/7 (0x03 in SX1262 register), LowDataRateOptimize off (0x00)
+    uint8_t mod_params[4] = {0x09, 0x04, 0x03, 0x00};
+    write_command(SX126X_CMD_SET_MODULATION_PARAMS, mod_params, 4);
+
+    // Packet params: Preamble 12, Header Explicit (0x00), Payload 18 Bytes, CRC On (0x01), Standard IQ (0x00)
+    uint8_t pkt_params[6] = {0x00, 0x0C, 0x00, 18, 0x01, 0x00};
+    write_command(SX126X_CMD_SET_PACKET_PARAMS, pkt_params, 6);
+
+    // Buffer base address: TX 0x00, RX 0x00
+    uint8_t buf_base[2] = {0x00, 0x00};
+    write_command(SX126X_CMD_SET_BUFFER_BASE_ADDRESS, buf_base, 2);
+
+    // Set DIO1 IRQ Params: RxDone (bit 1 = 0x02), TxDone (bit 0 = 0x01), CrcErr (bit 6 = 0x40)
+    uint8_t dio1_cfg[8] = {0x02, 0x43, 0x02, 0x43, 0x00, 0x00, 0x00, 0x00};
+    write_command(SX126X_CMD_SET_DIO_IRQ_PARAMS, dio1_cfg, 8);
+
     m_initialized = true;
-    ESP_LOGI(TAG, "SX1262 LoRa 868.5 MHz Transceiver successfully initialized via SPI2");
+    ESP_LOGI(TAG, "✓ Semtech SX1262 ready on 868.0 MHz (SF9/BW125/CR4:7, +14 dBm ERP).");
     start_rx();
     return true;
 }
@@ -190,17 +265,96 @@ bool Sx1262LoRa::start_rx() {
     return true;
 }
 
-bool Sx1262LoRa::send_command(uint8_t cmd_code, uint32_t target_vehicle_id) {
+bool Sx1262LoRa::transmit_packet(const LoRaTrackerPacket_t& pkt) {
     if (!m_initialized) return false;
-    ESP_LOGI(TAG, "TX LoRa Command 0x%02X -> Vehicle 0x%08X (Seq %d)",
-             cmd_code, (unsigned int)target_vehicle_id, m_sequence++);
+
+    // 1. Standby
+    uint8_t stdby_mode = 0x00;
+    write_command(SX126X_CMD_SET_STANDBY, &stdby_mode, 1);
+
+    // 2. Set buffer base address
+    uint8_t buf_base[2] = {0x00, 0x00};
+    write_command(SX126X_CMD_SET_BUFFER_BASE_ADDRESS, buf_base, 2);
+
+    // 3. Write payload into TX buffer
+    write_buffer(0x00, (const uint8_t*)&pkt, sizeof(pkt));
+
+    // 4. Set packet params for exact size
+    uint8_t pkt_params[6] = {0x00, 0x0C, 0x00, (uint8_t)sizeof(pkt), 0x01, 0x00};
+    write_command(SX126X_CMD_SET_PACKET_PARAMS, pkt_params, 6);
+
+    // 5. Clear IRQ
+    uint8_t clear_irq[2] = {0xFF, 0xFF};
+    write_command(SX126X_CMD_CLEAR_IRQ_STATUS, clear_irq, 2);
+
+    // 6. Set TX
+    uint8_t tx_timeout[3] = {0x00, 0x00, 0x00};
+    write_command(SX126X_CMD_SET_TX, tx_timeout, 3);
+
+    // Wait until transmission completes
+    wait_on_busy();
+
+    // Re-enable RX mode
+    start_rx();
     return true;
 }
 
-bool Sx1262LoRa::send_sos_panic(uint32_t user_id) {
+bool Sx1262LoRa::send_command(uint8_t cmd_code, uint32_t target_vehicle_id, uint16_t batt_mv) {
     if (!m_initialized) return false;
-    ESP_LOGW(TAG, "TX LoRa EMERGENCY SOS PANIC -> User 0x%08X!", (unsigned int)user_id);
-    return true;
+
+    LoRaTrackerPacket_t pkt = {};
+    pkt.magic    = LORA_MAGIC_UNIFIED;
+    pkt.msg_type = LORA_MSG_TYPE_ALARM_EVENT; // Command / Arm event
+    pkt.node_id  = LORA_NODE_KEYFOB_PAGER;
+    pkt.seq      = m_sequence++;
+    pkt.flags    = LORA_FLAG_MANUAL_TRIGGER;
+    pkt.lat      = (int32_t)target_vehicle_id; // target ID encoded in lat/lon
+    pkt.lon      = cmd_code;
+    pkt.speedKmh = 0;
+    pkt.battMv   = batt_mv;
+    pkt.crc8     = calculate_crc8((const uint8_t*)&pkt, 17);
+
+    ESP_LOGI(TAG, "📡 TX LoRa Command 0x%02X -> Vehicle 0x%08X (Seq %u)",
+             cmd_code, (unsigned int)target_vehicle_id, pkt.seq);
+    return transmit_packet(pkt);
+}
+
+bool Sx1262LoRa::send_sos_panic(uint16_t batt_mv) {
+    if (!m_initialized) return false;
+
+    LoRaTrackerPacket_t pkt = {};
+    pkt.magic    = LORA_MAGIC_UNIFIED;
+    pkt.msg_type = LORA_MSG_TYPE_ALARM_EVENT;
+    pkt.node_id  = LORA_NODE_KEYFOB_PAGER;
+    pkt.seq      = m_sequence++;
+    pkt.flags    = LORA_FLAG_MANUAL_TRIGGER | LORA_FLAG_SENTRY_THEFT;
+    pkt.lat      = 0;
+    pkt.lon      = 0;
+    pkt.speedKmh = 0;
+    pkt.battMv   = batt_mv;
+    pkt.crc8     = calculate_crc8((const uint8_t*)&pkt, 17);
+
+    ESP_LOGW(TAG, "🚨 TX LoRa EMERGENCY SOS PANIC BEACON (VBAT=%u mV, Seq %u)!", batt_mv, pkt.seq);
+    return transmit_packet(pkt);
+}
+
+bool Sx1262LoRa::send_low_battery_shutdown(uint16_t batt_mv) {
+    if (!m_initialized) return false;
+
+    LoRaTrackerPacket_t pkt = {};
+    pkt.magic    = LORA_MAGIC_UNIFIED;
+    pkt.msg_type = LORA_MSG_TYPE_LOW_BATT_SHUTDOWN;
+    pkt.node_id  = LORA_NODE_KEYFOB_PAGER;
+    pkt.seq      = m_sequence++;
+    pkt.flags    = LORA_FLAG_LOW_BATT;
+    pkt.lat      = 0;
+    pkt.lon      = 0;
+    pkt.speedKmh = 0;
+    pkt.battMv   = batt_mv;
+    pkt.crc8     = calculate_crc8((const uint8_t*)&pkt, 17);
+
+    ESP_LOGW(TAG, "🪫 TX LoRa LOW-BATT DYING GASP (VBAT=%u mV, Seq %u) -> Deep Sleep", batt_mv, pkt.seq);
+    return transmit_packet(pkt);
 }
 
 void Sx1262LoRa::update() {
@@ -208,16 +362,37 @@ void Sx1262LoRa::update() {
 
     // Check if DIO1 IRQ is active (incoming packet)
     if (gpio_get_level(KEYFOB_PIN_LORA_DIO1) == 1) {
-        if (m_alarm_cb) {
-            KeyfobLoRaAlarmPkt pkt = {};
-            pkt.header = 0xFE;
-            pkt.alarm_type = LORA_ALARM_IMU_SHOCK;
-            pkt.sender_uid = 0x19680001;
-            pkt.sequence = m_sequence;
-            pkt.rssi_dbm = -75;
-            pkt.snr_db = 9;
-            m_alarm_cb(pkt);
+        // Read Rx buffer status
+        uint8_t rx_status[2] = {0};
+        read_command(SX126X_CMD_GET_RX_BUFFER_STATUS, rx_status, 2);
+        uint8_t payload_len = rx_status[0];
+        uint8_t rx_start_ptr = rx_status[1];
+
+        if (payload_len >= sizeof(LoRaTrackerPacket_t)) {
+            LoRaTrackerPacket_t pkt = {};
+            read_buffer(rx_start_ptr, (uint8_t*)&pkt, sizeof(pkt));
+
+            // Read RSSI
+            uint8_t pkt_status[3] = {0};
+            read_command(SX126X_CMD_GET_PACKET_STATUS, pkt_status, 3);
+            int8_t rssi_dbm = (int8_t)(-pkt_status[0] / 2);
+
+            if (pkt.magic == LORA_MAGIC_UNIFIED && calculate_crc8((const uint8_t*)&pkt, 17) == pkt.crc8) {
+                ESP_LOGI(TAG, "📥 Valid LoRa Packet: Type 0x%02X Node 0x%02X Flags 0x%02X (RSSI %d dBm)",
+                         pkt.msg_type, pkt.node_id, pkt.flags, rssi_dbm);
+
+                if (m_alarm_cb && (pkt.msg_type == LORA_MSG_TYPE_ALARM_EVENT || (pkt.flags & LORA_FLAG_SENTRY_THEFT))) {
+                    m_alarm_cb(pkt, rssi_dbm);
+                }
+            } else {
+                ESP_LOGW(TAG, "Packet rejected: magic=0x%02X, CRC mismatch", pkt.magic);
+            }
         }
+
+        // Clear IRQ
+        uint8_t clear_irq[2] = {0xFF, 0xFF};
+        write_command(SX126X_CMD_CLEAR_IRQ_STATUS, clear_irq, 2);
+
         start_rx();
     }
 }

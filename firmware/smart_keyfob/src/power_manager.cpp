@@ -125,5 +125,5 @@ uint8_t KeyfobPowerManager::get_battery_percentage() const {
 }
 
 bool KeyfobPowerManager::is_low_battery() const {
-    return m_battery_pct < 15;
+    return (m_vbat_mv <= KEYFOB_BAT_LOW_THRESH_MV) || (m_battery_pct <= 5);
 }
