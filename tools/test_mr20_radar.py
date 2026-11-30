@@ -102,7 +102,7 @@ class SerialDevice:
         attrs[0] &= ~(termios.IGNBRK | termios.BRKINT | termios.PARMRK | termios.ISTRIP |
                       termios.INLCR | termios.IGNCR | termios.ICRNL | termios.IXON)
         attrs[1] &= ~termios.OPOST
-        attrs[2] &= ~(termios.CSIZE | termios.PARENB)
+        attrs[2] &= ~(termios.CSIZE | termios.PARENB | termios.CRTSCTS)
         attrs[2] |= (termios.CS8 | termios.CREAD | termios.CLOCAL)
         attrs[3] &= ~(termios.ECHO | termios.ECHONL | termios.ICANON | termios.ISIG | termios.IEXTEN)
 
@@ -111,6 +111,22 @@ class SerialDevice:
         attrs[6][termios.VTIME] = int(self.timeout * 10)
 
         termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
+        termios.tcflush(self.fd, termios.TCIOFLUSH)
+
+        # Assert DTR and RTS (some USB-UART chips hold buffer if deasserted)
+        try:
+            status = struct.pack('I', termios.TIOCM_DTR | termios.TIOCM_RTS)
+            fcntl.ioctl(self.fd, termios.TIOCMBIS, status)
+        except Exception:
+            pass
+
+        # High baudrates on macOS (e.g. 460800, 921600)
+        if sys.platform == 'darwin' and self.baudrate > 230400:
+            try:
+                # IOSSIOSPEED is 0x80085402 on 64-bit Darwin
+                fcntl.ioctl(self.fd, 0x80085402, struct.pack('Q', self.baudrate))
+            except Exception:
+                pass
 
     def read(self, size: int = 512) -> bytes:
         if HAVE_PYSERIAL and self.ser:
@@ -333,6 +349,74 @@ def render_ascii_radar_scope(targets: List[RadarTarget]) -> str:
 
 
 # -----------------------------------------------------------------------------
+# Baudrate Scanner
+# -----------------------------------------------------------------------------
+def scan_baudrates(port: str):
+    """Scans common baudrates on the given port to detect incoming data streams."""
+    test_bauds = [115200, 921600, 460800, 256000, 230400, 57600, 38400, 19200, 9600]
+    print(f"\n{CLR_BOLD}================================================================================")
+    print(f"  🔍 OpenMotorBridge - Baudrate & Protokoll-Auto-Scanner")
+    print(f"  Ziel-Port: {port}")
+    print(f"================================================================================{CLR_RESET}\n")
+    print("Scanne gängige Baudraten (jeweils 1.2s Hörprobe)... Bitte warten:\n")
+
+    candidates = []
+
+    for b in test_bauds:
+        sys.stdout.write(f"  • Teste {b:>6} Baud... ")
+        sys.stdout.flush()
+        try:
+            dev = SerialDevice(port, baudrate=b, timeout=0.1)
+            dev.open()
+        except Exception as e:
+            print(f"{CLR_RED}Konnte Port nicht öffnen: {e}{CLR_RESET}")
+            continue
+
+        # Listen for 1.2s
+        t_end = time.time() + 1.2
+        rx_buf = b""
+        while time.time() < t_end:
+            c = dev.read(256)
+            if c:
+                rx_buf += c
+            time.sleep(0.02)
+        dev.close()
+
+        if len(rx_buf) == 0:
+            print(f"{CLR_WHITE}0 Bytes (Still){CLR_RESET}")
+        else:
+            # Check for Wheeltec 0xAA 0x55 or OMB 0x5A 0xA5
+            has_mr20 = (b"\xaa\x55" in rx_buf)
+            has_omb  = (b"\x5a\xa5" in rx_buf)
+            hex_sample = " ".join(f"{x:02X}" for x in rx_buf[:16])
+
+            if has_mr20:
+                print(f"{CLR_BG_RED} MATCH! {CLR_RESET} {CLR_GREEN}{len(rx_buf)} Bytes | Wheeltec Header (0xAA 0x55) GEFUNDEN!{CLR_RESET}")
+                candidates.append((b, "MR20 (0xAA 0x55)", len(rx_buf)))
+            elif has_omb:
+                print(f"{CLR_GREEN}{len(rx_buf)} Bytes | OMB Sub-MCU Header (0x5A 0xA5) GEFUNDEN!{CLR_RESET}")
+                candidates.append((b, "OMB (0x5A 0xA5)", len(rx_buf)))
+            else:
+                print(f"{CLR_YELLOW}{len(rx_buf)} Bytes empfangen{CLR_RESET} (Hex: {hex_sample}...)")
+                candidates.append((b, "Raw Traffic", len(rx_buf)))
+
+    print("\n" + "=" * 80)
+    if not candidates:
+        print(f"{CLR_RED}Keine Daten auf irgendeiner Baudrate empfangen!{CLR_RESET}\n")
+        print(f"{CLR_BOLD}Mögliche Hardware-Ursachen:{CLR_RESET}")
+        print("  1. TX/RX gekreuzt? Sensor-TX muss an Adapter-RX (und Sensor-RX an Adapter-TX)!")
+        print("  2. Stromversorgung: Hat das MR20 5V und GND? (Automotive mmWave Radare ziehen ~300 mA)")
+        print("  3. Ist der USB-Adapter defekt oder nicht richtig mit dem Steckverbinder verbunden?")
+    else:
+        print(f"{CLR_GREEN}Erfolgreich! Daten empfangen auf folgenden Baudraten:{CLR_RESET}")
+        for baud, desc, bcount in candidates:
+            print(f"  --> {CLR_BOLD}{baud} Baud{CLR_RESET}: {desc} ({bcount} Bytes/s)")
+        best_baud = candidates[0][0]
+        print(f"\nStarte jetzt mit: {CLR_CYAN}python3 tools/test_mr20_radar.py -p {port} -b {best_baud}{CLR_RESET}")
+    print("=" * 80 + "\n")
+
+
+# -----------------------------------------------------------------------------
 # Main Dashboard Loop
 # -----------------------------------------------------------------------------
 def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, label: str = "Radar"):
@@ -345,79 +429,126 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
         return
 
     buffer = b""
+    total_bytes_rx = 0
     frame_count = 0
+    start_time = time.time()
     last_print = 0.0
+    last_rx_time = 0.0
+    last_hex_wait = time.time()
+    recent_hex_sample = ""
+    current_targets = []
 
     print(f"{CLR_GREEN}✓ Connected! Listening for Wheeltec MR20 mmWave frames...{CLR_RESET}")
-    if not log_mode and not hex_mode:
-        time.sleep(0.5)
 
     try:
         while True:
             chunk = dev.read(256)
+            now = time.time()
+
             if chunk:
-                buffer += chunk
+                total_bytes_rx += len(chunk)
+                last_rx_time = now
+                recent_hex_sample = " ".join(f"{b:02X}" for b in chunk[:24])
 
                 if hex_mode:
                     hex_str = " ".join(f"{b:02X}" for b in chunk)
                     print(f"[{label}] {hex_str}")
                     continue
 
-                targets, buffer = parse_mr20_buffer(buffer)
-
-                now = time.time()
-                # Update display at max ~20 Hz
-                if (targets or (now - last_print > 0.5)) and not hex_mode:
-                    last_print = now
+                buffer += chunk
+                new_targets, buffer = parse_mr20_buffer(buffer)
+                if new_targets:
+                    current_targets = new_targets
                     frame_count += 1
+            else:
+                if hex_mode:
+                    if now - last_hex_wait > 2.0 and total_bytes_rx == 0:
+                        last_hex_wait = now
+                        elapsed = int(now - start_time)
+                        print(f"{CLR_YELLOW}[{label}] Warte auf ankommende serielle Daten auf {port} ({elapsed}s verstrichen, 0 Bytes empfangen)...{CLR_RESET}")
+                        print(f"       -> Prüfe: Radar-TX mit Adapter-RX verbunden? 5V Stromversorgung anliegend?")
+                    time.sleep(0.01)
+                    continue
 
-                    bsd_left_active = any(t.bsd_left for t in targets)
-                    bsd_right_active = any(t.bsd_right for t in targets)
-                    max_threat = "CLEAR"
-                    if any(t.threat == "RED" for t in targets):
-                        max_threat = "RED"
-                    elif any(t.threat == "AMBER" for t in targets):
-                        max_threat = "AMBER"
+            # Update display at ~3 Hz or on new targets
+            if not hex_mode and (now - last_print > 0.35):
+                last_print = now
 
-                    if log_mode:
-                        t_summary = ", ".join([f"ID={t.id}: {t.distance_m:.1f}m ({t.rel_speed_kmh:+.1f}km/h, {t.azimuth_deg:+.1f}°)" for t in targets])
-                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] Targets={len(targets)} | Threat={max_threat} | BSD=[L:{bsd_left_active}|R:{bsd_right_active}] | {t_summary}")
+                targets = current_targets
+                bsd_left_active = any(t.bsd_left for t in targets)
+                bsd_right_active = any(t.bsd_right for t in targets)
+                max_threat = "CLEAR"
+                if any(t.threat == "RED" for t in targets):
+                    max_threat = "RED"
+                elif any(t.threat == "AMBER" for t in targets):
+                    max_threat = "AMBER"
+
+                if log_mode:
+                    if total_bytes_rx == 0:
+                        elapsed = int(now - start_time)
+                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] WAITING: 0 Bytes empfangen ({elapsed}s) | Prüfe TX/RX & 5V Power!")
                     else:
-                        # Full Terminal Dashboard
-                        sys.stdout.write(CLR_CLEAR_SCREEN)
-                        print(f"{CLR_BOLD}================================================================================")
-                        print(f"  📡 OpenMotorBridge - Wheeltec MR20 77-GHz mmWave Radar Monitor [{label}]")
-                        print(f"  Port: {port} | Baud: {baudrate} | Frames: {frame_count} | Targets Detected: {len(targets)}")
-                        print(f"================================================================================{CLR_RESET}\n")
+                        t_summary = ", ".join([f"ID={t.id}: {t.distance_m:.1f}m ({t.rel_speed_kmh:+.1f}km/h, {t.azimuth_deg:+.1f}°)" for t in targets])
+                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] Bytes={total_bytes_rx} | Frames={frame_count} | Targets={len(targets)} | Threat={max_threat} | BSD=[L:{bsd_left_active}|R:{bsd_right_active}] | {t_summary}")
+                else:
+                    # Full Terminal Dashboard
+                    sys.stdout.write(CLR_CLEAR_SCREEN)
+                    print(f"{CLR_BOLD}================================================================================")
+                    print(f"  📡 OpenMotorBridge - Wheeltec MR20 77-GHz mmWave Radar Monitor [{label}]")
+                    print(f"  Port: {port} | Baud: {baudrate} | Rx Bytes: {total_bytes_rx} | Frames: {frame_count} | Targets: {len(targets)}")
+                    print(f"================================================================================{CLR_RESET}\n")
 
+                    if total_bytes_rx == 0:
+                        elapsed = int(now - start_time)
+                        print(f"{CLR_BG_RED} ⚠️  STATUS: KEINE SERIELLEN DATEN EMPFANGEN ({elapsed}s) {CLR_RESET}\n")
+                        print("┌──────────────────────── HARDWARE-SCHNELLCHECK ───────────────────────────────┐")
+                        print("│ 1. UART-Leitungen gekreuzt?                                                  │")
+                        print("│    • MR20 Sensor TX  ──►  USB-Serial Adapter RXD                             │")
+                        print("│    • MR20 Sensor RX  ◄──  USB-Serial Adapter TXD                             │")
+                        print("│    • Häufigster Fehler: TX auf TX verbunden! Bitte TX und RX tauschen.       │")
+                        print("│                                                                              │")
+                        print("│ 2. Stromversorgung (+5V DC):                                                 │")
+                        print("│    • MR20 benötigt zwingend +5V und GND (Automotive mmWave zieht ~300 mA).   │")
+                        print("│    • Manche USB-UART-Dongles liefern an ihrem 3.3V-Pin zu wenig Strom.       │")
+                        print("│                                                                              │")
+                        print("│ 3. Andere Baudrate?                                                          │")
+                        print(f"│    • Teste den automatischen Scanner: {CLR_CYAN}python3 tools/test_mr20_radar.py --scan{CLR_RESET}   │")
+                        print("└──────────────────────────────────────────────────────────────────────────────┘\n")
+                    elif frame_count == 0:
+                        print(f"{CLR_BG_YEL} ⚠️  STATUS: DATEN EMPFANGEN, ABER KEIN 0xAA 0x55 HEADER ERKANNT {CLR_RESET}")
+                        print(f"Empfangene Bytes: {total_bytes_rx} | Letzte Rohdaten: {CLR_CYAN}{recent_hex_sample}{CLR_RESET}")
+                        print("Tipp: Eventuell weicht die Baudrate ab oder der Sensor sendet ein anderes Format.\n")
+                    else:
                         # BSD Alert Banner
                         bsd_l_banner = f"{CLR_BG_RED} ◄◄ LEFT BLIND SPOT ACTIVE  {CLR_RESET}" if bsd_left_active else f"{CLR_GREEN} [L-BSD CLEAR] {CLR_RESET}"
                         bsd_r_banner = f"{CLR_BG_RED}  RIGHT BLIND SPOT ACTIVE ►► {CLR_RESET}" if bsd_right_active else f"{CLR_GREEN} [R-BSD CLEAR] {CLR_RESET}"
                         threat_color = CLR_BG_RED if max_threat == "RED" else (CLR_BG_YEL if max_threat == "AMBER" else CLR_GREEN)
                         print(f"   {bsd_l_banner}      Threat: {threat_color} {max_threat} {CLR_RESET}      {bsd_r_banner}\n")
 
-                        # Visual Radar Scope
-                        print(render_ascii_radar_scope(targets))
-                        print("")
+                    # Visual Radar Scope
+                    print(render_ascii_radar_scope(targets))
+                    print("")
 
-                        # Targets Table
-                        print(f"{CLR_BOLD}  ID   Distance      Rel. Speed          Azimuth       TTC        Threat   Blind-Spot{CLR_RESET}")
-                        print("  ─────────────────────────────────────────────────────────────────────────────")
-                        if not targets:
-                            print(f"  {CLR_WHITE}No mmWave clusters or targets detected in field of view (Clear road).{CLR_RESET}")
+                    # Targets Table
+                    print(f"{CLR_BOLD}  ID   Distance      Rel. Speed          Azimuth       TTC        Threat   Blind-Spot{CLR_RESET}")
+                    print("  ─────────────────────────────────────────────────────────────────────────────")
+                    if not targets:
+                        if total_bytes_rx > 0 and frame_count > 0:
+                            print(f"  {CLR_WHITE}Radar aktiv & synchronisiert: Freie Bahn / Keine Objekte im Erfassungsbereich.{CLR_RESET}")
                         else:
-                            for t in targets:
-                                speed_arrow = "🔴 ◄" if t.rel_speed_mps < -0.5 else ("🟢 ►" if t.rel_speed_mps > 0.5 else "  ═")
-                                dir_arrow = "◀ L" if t.azimuth_deg < -1.0 else ("▶ R" if t.azimuth_deg > 1.0 else "  ▲")
-                                ttc_str = f"{t.ttc_s:.1f} s" if t.ttc_s < 20.0 else "> 20 s"
-                                threat_badge = f"{CLR_RED}CRITICAL{CLR_RESET}" if t.threat == "RED" else (f"{CLR_YELLOW}WARNING{CLR_RESET}" if t.threat == "AMBER" else f"{CLR_GREEN}CLEAR{CLR_RESET}")
-                                bsd_str = f"{CLR_RED}LEFT{CLR_RESET}" if t.bsd_left else (f"{CLR_RED}RIGHT{CLR_RESET}" if t.bsd_right else "─")
+                            print(f"  {CLR_WHITE}Warte auf Radar-Telemetrie vom Sensor...{CLR_RESET}")
+                    else:
+                        for t in targets:
+                            speed_arrow = "🔴 ◄" if t.rel_speed_mps < -0.5 else ("🟢 ►" if t.rel_speed_mps > 0.5 else "  ═")
+                            dir_arrow = "◀ L" if t.azimuth_deg < -1.0 else ("▶ R" if t.azimuth_deg > 1.0 else "  ▲")
+                            ttc_str = f"{t.ttc_s:.1f} s" if t.ttc_s < 20.0 else "> 20 s"
+                            threat_badge = f"{CLR_RED}CRITICAL{CLR_RESET}" if t.threat == "RED" else (f"{CLR_YELLOW}WARNING{CLR_RESET}" if t.threat == "AMBER" else f"{CLR_GREEN}CLEAR{CLR_RESET}")
+                            bsd_str = f"{CLR_RED}LEFT{CLR_RESET}" if t.bsd_left else (f"{CLR_RED}RIGHT{CLR_RESET}" if t.bsd_right else "─")
 
-                                print(f"  #{t.id:<3} {t.distance_m:>5.1f} m     {speed_arrow} {t.rel_speed_kmh:>+6.1f} km/h   {dir_arrow} {t.azimuth_deg:>+5.1f}°     {ttc_str:>6}     {threat_badge:<17} {bsd_str}")
-                        print("  ─────────────────────────────────────────────────────────────────────────────")
-                        print(f"\n{CLR_WHITE}[Tipp: Halte die Hand oder bewege dich vor dem Sensor, um Doppler & Distanz zu sehen!]{CLR_RESET}")
-                        print(f"{CLR_WHITE}[Drücke Strg+C zum Beenden]{CLR_RESET}")
-                        sys.stdout.flush()
+                            print(f"  #{t.id:<3} {t.distance_m:>5.1f} m     {speed_arrow} {t.rel_speed_kmh:>+6.1f} km/h   {dir_arrow} {t.azimuth_deg:>+5.1f}°     {ttc_str:>6}     {threat_badge:<17} {bsd_str}")
+                    print("  ─────────────────────────────────────────────────────────────────────────────")
+                    print(f"\n{CLR_WHITE}[Tipp: Hand oder Objekt vor den Sensor halten zum Testen | Strg+C zum Beenden]{CLR_RESET}")
+                    sys.stdout.flush()
 
             time.sleep(0.01)
 
@@ -458,6 +589,7 @@ def main():
     parser.add_argument("-p2", "--port2", type=str, help="Second serial port for dual radar testing")
     parser.add_argument("-b", "--baud", type=int, default=115200, help="Baudrate (default: 115200)")
     parser.add_argument("-l", "--list", action="store_true", help="List all detected serial ports and exit")
+    parser.add_argument("-s", "--scan", action="store_true", help="Auto-scan common baudrates to find active data stream")
     parser.add_argument("--log", action="store_true", help="Log mode (streaming single lines instead of full dashboard)")
     parser.add_argument("--hex", action="store_true", help="Raw hex inspector mode (prints raw byte stream)")
 
@@ -506,6 +638,10 @@ def main():
             print(f"Bitte stecke den USB-Serial-Adapter ein und prüfe mit: python3 tools/test_mr20_radar.py --list")
             return
 
+    if args.scan:
+        scan_baudrates(port)
+        return
+
     if port2:
         run_dual_monitor(port, port2, args.baud)
     else:
@@ -514,3 +650,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
