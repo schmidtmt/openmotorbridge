@@ -1,6 +1,7 @@
 idf_component_register(
     SRCS
         "main.cpp"
+        "radar_plausibility_tracker.cpp"
     INCLUDE_DIRS
         "."
     REQUIRES

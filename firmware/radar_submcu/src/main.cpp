@@ -14,6 +14,7 @@
 #include "esp_cpu.h"
 #include "esp_rom_sys.h"
 #include "radar_mr20_protocol.h"
+#include "radar_plausibility_tracker.h"
 #include "usb_vehicle_backbone.h"
 #include "usb_backbone_types.h"
 
@@ -133,6 +134,9 @@ static void init_uarts(void) {
 // Mounting Orientation SSOT (Default: Heck-Montage looking rearward)
 static RadarMountOrientation_t s_radar_mount_orientation = RADAR_MOUNT_REAR_FACING;
 
+// Kinematic Plausibility & Gating Tracker Instance
+static RadarPlausibilityTracker s_radar_tracker;
+
 // Stream buffer to handle UART chunks and frame boundaries
 static uint8_t s_mr20_stream_buf[512];
 static size_t s_mr20_stream_len = 0;
@@ -157,21 +161,40 @@ static void parse_mr20_frame(const uint8_t *data, size_t len) {
                 const uint8_t *payload = &s_mr20_stream_buf[idx + 4];
                 uint16_t msg_base = msg_id & 0x0FFF;
 
-                s_last_mr20_rx_time_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
+                uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
+                s_last_mr20_rx_time_ms = now_ms;
 
-                // 0x060A: Object List Status / Header
+                // 0x060A: Object List Status / Header (Triggers cycle boundary & confirmation)
                 if (msg_base == MR20_CAN_MSG_OBJ_STATUS) {
-                    uint8_t nof_objects = payload[0];
-                    if (nof_objects > 8) nof_objects = 8;
+                    // 1. Finalize previous measurement cycle in tracker
+                    s_radar_tracker.end_cycle();
 
+                    // 2. Start new measurement cycle with current motorcycle speed
+                    float ego_speed_mps = 0.0f; // Can be updated from central vehicle telemetry
+                    s_radar_tracker.start_cycle(now_ms, ego_speed_mps);
+
+                    // 3. Update telemetry and active warning flags with CONFIRMED tracks only
                     if (s_radar_data_mutex && xSemaphoreTake(s_radar_data_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
-                        s_current_telemetry.target_count = nof_objects;
-                        if (nof_objects == 0) {
-                            s_current_telemetry.max_threat = RADAR_THREAT_LVL_CLEAR;
-                            s_current_telemetry.blind_spot_left = false;
-                            s_current_telemetry.blind_spot_right = false;
-                            s_current_telemetry.closest_dist_cm = 9999;
+                        s_current_telemetry.max_threat        = s_radar_tracker.get_max_threat();
+                        s_current_telemetry.closest_dist_cm   = s_radar_tracker.get_closest_dist_cm();
+                        s_current_telemetry.highest_speed_cms = s_radar_tracker.get_highest_closing_speed_cms();
+                        s_current_telemetry.blind_spot_left   = s_radar_tracker.is_bsd_left();
+                        s_current_telemetry.blind_spot_right  = s_radar_tracker.is_bsd_right();
+
+                        const RadarTrack_t *tracks = s_radar_tracker.get_tracks();
+                        uint8_t confirmed_count = 0;
+                        for (int t = 0; t < RADAR_TRACKER_MAX_TRACKS && confirmed_count < 8; t++) {
+                            if (tracks[t].confirmed) {
+                                s_current_telemetry.targets[confirmed_count].id = tracks[t].track_id;
+                                s_current_telemetry.targets[confirmed_count].distance_cm = (uint16_t)(tracks[t].dist_euclid_m * 100.0f);
+                                s_current_telemetry.targets[confirmed_count].rel_speed_cms = (int16_t)(tracks[t].vrel_mps * 100.0f);
+                                s_current_telemetry.targets[confirmed_count].azimuth_cdeg = tracks[t].azimuth_cdeg;
+                                s_current_telemetry.targets[confirmed_count].ttc_tenths_s = (tracks[t].ttc_s < 25.5f) ? (uint8_t)(tracks[t].ttc_s * 10.0f) : 255;
+                                s_current_telemetry.targets[confirmed_count].threat_level = tracks[t].threat_level;
+                                confirmed_count++;
+                            }
                         }
+                        s_current_telemetry.target_count = confirmed_count;
                         xSemaphoreGive(s_radar_data_mutex);
                     }
                 }
@@ -218,68 +241,25 @@ static void parse_mr20_frame(const uint8_t *data, size_t len) {
                     float vrel_mps = ((float)raw_vrel_long - 128.0f) * 0.25f;
                     if (fabsf(vrel_mps) < 0.15f) vrel_mps = 0.0f;
 
-                    // Polar coordinates
-                    float dist_euclid_m = hypotf(dist_long_m, driver_lat_m);
-                    float azimuth_deg = atan2f(driver_lat_m, fmaxf(dist_long_m, 0.02f)) * (180.0f / (float)M_PI);
-                    int16_t azimuth_cdeg = (int16_t)(azimuth_deg * 100.0f);
-
-                    // TTC and Threat Level
-                    uint8_t threat_level = RADAR_THREAT_LVL_CLEAR;
-                    uint8_t ttc_tenths = 255;
-                    if (vrel_mps < -0.5f && dist_euclid_m > 0.1f) {
-                        float ttc_s = dist_euclid_m / fabsf(vrel_mps);
-                        if (ttc_s < 25.5f) {
-                            ttc_tenths = (uint8_t)(ttc_s * 10.0f);
-                        }
-                        if (ttc_s < 1.5f || (dist_euclid_m < 25.0f && vrel_mps < -7.0f)) {
-                            threat_level = RADAR_THREAT_LVL_RED;
-                        } else if (ttc_s < 3.0f || (dist_euclid_m < 50.0f && vrel_mps < -4.0f)) {
-                            threat_level = RADAR_THREAT_LVL_AMBER;
-                        }
-                    }
-
-                    // Update target in slot (using tid % 8)
-                    uint8_t slot = tid % 8;
-                    if (s_radar_data_mutex && xSemaphoreTake(s_radar_data_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
-                        s_current_telemetry.targets[slot].id = tid;
-                        s_current_telemetry.targets[slot].distance_cm = (uint16_t)(dist_euclid_m * 100.0f);
-                        s_current_telemetry.targets[slot].rel_speed_cms = (int16_t)(vrel_mps * 100.0f);
-                        s_current_telemetry.targets[slot].azimuth_cdeg = azimuth_cdeg;
-                        s_current_telemetry.targets[slot].ttc_tenths_s = ttc_tenths;
-                        s_current_telemetry.targets[slot].threat_level = threat_level;
-
-                        // Recompute aggregate metrics
-                        uint8_t max_th = RADAR_THREAT_LVL_CLEAR;
-                        uint16_t min_d = 9999;
-                        int16_t max_sp = 0;
-                        bool bsd_l = false;
-                        bool bsd_r = false;
-
-                        for (uint8_t t = 0; t < s_current_telemetry.target_count && t < 8; t++) {
-                            if (s_current_telemetry.targets[t].threat_level > max_th) {
-                                max_th = s_current_telemetry.targets[t].threat_level;
-                            }
-                            if (s_current_telemetry.targets[t].distance_cm < min_d) {
-                                min_d = s_current_telemetry.targets[t].distance_cm;
-                            }
-                            if (s_current_telemetry.targets[t].rel_speed_cms < max_sp) {
-                                max_sp = s_current_telemetry.targets[t].rel_speed_cms;
-                            }
-                            // BSD: Distance < 15 m and outside +/- 3° center cone
-                            if (s_current_telemetry.targets[t].distance_cm < 1500) {
-                                if (s_current_telemetry.targets[t].azimuth_cdeg < -300) bsd_l = true;
-                                if (s_current_telemetry.targets[t].azimuth_cdeg >  300) bsd_r = true;
-                            }
-                        }
-                        s_current_telemetry.max_threat = max_th;
-                        s_current_telemetry.closest_dist_cm = min_d;
-                        s_current_telemetry.highest_speed_cms = max_sp;
-                        s_current_telemetry.blind_spot_left = bsd_l;
-                        s_current_telemetry.blind_spot_right = bsd_r;
-
-                        xSemaphoreGive(s_radar_data_mutex);
-                    }
+                    // Feed detection into Plausibility & Gating Tracker Engine
+                    s_radar_tracker.update_detection(tid, dist_long_m, driver_lat_m, vrel_mps, now_ms);
                 }
+
+                idx += 14;
+                continue;
+            }
+        }
+        idx++;
+    }
+
+    // Retain unparsed residual bytes at start of stream buffer
+    if (idx < s_mr20_stream_len) {
+        memmove(s_mr20_stream_buf, s_mr20_stream_buf + idx, s_mr20_stream_len - idx);
+        s_mr20_stream_len -= idx;
+    } else {
+        s_mr20_stream_len = 0;
+    }
+}
 
                 idx += 14;
                 continue;

@@ -198,7 +198,7 @@ def find_available_serial_ports() -> List[str]:
 
 
 # -----------------------------------------------------------------------------
-# Radar Target Model
+# Radar Target Model & Plausibility Tracker
 # -----------------------------------------------------------------------------
 class RadarTarget:
     def __init__(self, target_id: int, distance_m: float, rel_speed_mps: float, azimuth_deg: float, snr: int, dist_long: float = 0.0, dist_lat: float = 0.0, raw_debug: str = ""):
@@ -211,6 +211,7 @@ class RadarTarget:
         self.rel_speed_kmh = rel_speed_mps * 3.6
         self.azimuth_deg = azimuth_deg     # Negative = Left, Positive = Right
         self.snr = snr
+        self.confirmed = False
 
         # Time-to-collision (TTC)
         if self.rel_speed_mps < -0.5 and self.distance_m > 0:
@@ -229,6 +230,39 @@ class RadarTarget:
         # Blind Spot Detection (BSD: < 15 m and outside +/- 3° center)
         self.bsd_left = (self.distance_m < 15.0 and self.azimuth_deg < -3.0)
         self.bsd_right = (self.distance_m < 15.0 and self.azimuth_deg > 3.0)
+
+
+class RadarTrack:
+    """M-out-of-N persistence and spatial gating tracker."""
+    def __init__(self, target: RadarTarget, now: float):
+        self.id = target.id
+        self.target = target
+        self.hit_count = 1
+        self.miss_count = 0
+        self.confirmed = False
+        self.last_seen = now
+        self.prev_dist = target.distance_m
+
+    def update(self, target: RadarTarget, now: float):
+        self.hit_count = min(self.hit_count + 1, 20)
+        self.miss_count = 0
+        if self.hit_count >= 3:
+            self.confirmed = True
+
+        # Exponential moving average filter (alpha-beta smoothing)
+        alpha_p = 0.65
+        alpha_v = 0.50
+        dist_long = alpha_p * target.dist_long + (1.0 - alpha_p) * self.target.dist_long
+        dist_lat  = alpha_p * target.dist_lat  + (1.0 - alpha_p) * self.target.dist_lat
+        vrel      = alpha_v * target.rel_speed_mps + (1.0 - alpha_v) * self.target.rel_speed_mps
+
+        dist_euclid = math.hypot(dist_long, dist_lat)
+        azimuth_deg = math.degrees(math.atan2(dist_lat, max(dist_long, 0.02)))
+
+        self.prev_dist = self.target.distance_m
+        self.last_seen = now
+        self.target = RadarTarget(target.id, dist_euclid, vrel, azimuth_deg, target.snr, dist_long, dist_lat, target.raw_debug)
+        self.target.confirmed = self.confirmed
 
 
 # -----------------------------------------------------------------------------
@@ -572,7 +606,7 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
     last_rx_time = 0.0
     last_hex_wait = time.time()
     recent_hex_sample = ""
-    active_targets: Dict[int, Tuple[RadarTarget, float]] = {}
+    active_tracks: Dict[int, RadarTrack] = {}
     last_status_msg = "Warte auf Synchronisation..."
 
     print(f"{CLR_GREEN}✓ Connected! Listening for Wheeltec MR20 mmWave frames...{CLR_RESET}")
@@ -600,8 +634,26 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
                     frame_count += 1
                     if status_msg:
                         last_status_msg = status_msg
+
+                    # Ingest targets into Kinematic Gating & Plausibility Tracker
                     for t in new_targets:
-                        active_targets[t.id] = (t, now)
+                        # Spatial Gating: Find best matching existing track
+                        best_tid = None
+                        best_dist_sq = 3.5 * 3.5 # 3.5m spatial gate
+
+                        for tid, trk in active_tracks.items():
+                            dx = t.dist_long - trk.target.dist_long
+                            dy = t.dist_lat - trk.target.dist_lat
+                            dist_sq = dx * dx + dy * dy
+                            if dist_sq < best_dist_sq and abs(t.rel_speed_mps - trk.target.rel_speed_mps) < 12.0:
+                                best_dist_sq = dist_sq
+                                best_tid = tid
+
+                        if best_tid is not None:
+                            active_tracks[best_tid].update(t, now)
+                        else:
+                            active_tracks[t.id] = RadarTrack(t, now)
+
             else:
                 if hex_mode:
                     if now - last_hex_wait > 2.0 and total_bytes_rx == 0:
@@ -616,16 +668,20 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
             if not hex_mode and (now - last_print > 0.35):
                 last_print = now
 
-                # Prune targets older than 0.8s
-                active_targets = {tid: (t, ts) for tid, (t, ts) in active_targets.items() if now - ts <= 0.8}
-                targets = sorted([t for t, ts in active_targets.values()], key=lambda x: x.distance_m)
+                # Prune tracks not seen in last 0.45s (~9 cycles missed)
+                active_tracks = {tid: trk for tid, trk in active_tracks.items() if now - trk.last_seen <= 0.45}
 
-                bsd_left_active = any(t.bsd_left for t in targets)
-                bsd_right_active = any(t.bsd_right for t in targets)
+                # Confirmed vs Candidate targets
+                confirmed_targets = sorted([trk.target for trk in active_tracks.values() if trk.confirmed], key=lambda x: x.distance_m)
+                all_targets = sorted([trk.target for trk in active_tracks.values()], key=lambda x: x.distance_m)
+
+                # Warnings are triggered ONLY by CONFIRMED targets (suppressing ghost spikes!)
+                bsd_left_active = any(t.bsd_left for t in confirmed_targets)
+                bsd_right_active = any(t.bsd_right for t in confirmed_targets)
                 max_threat = "CLEAR"
-                if any(t.threat == "RED" for t in targets):
+                if any(t.threat == "RED" for t in confirmed_targets):
                     max_threat = "RED"
-                elif any(t.threat == "AMBER" for t in targets):
+                elif any(t.threat == "AMBER" for t in confirmed_targets):
                     max_threat = "AMBER"
 
                 if log_mode:
@@ -662,29 +718,29 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
                         threat_color = CLR_BG_RED if max_threat == "RED" else (CLR_BG_YEL if max_threat == "AMBER" else CLR_GREEN)
                         print(f"   {bsd_l_banner}      Threat: {threat_color} {max_threat} {CLR_RESET}      {bsd_r_banner}\n")
 
-                    # Visual Radar Scope
-                    print(render_ascii_radar_scope(targets))
+                    # Visual Radar Scope (CONFIRMED tracks only - suppresses ghost spikes!)
+                    print(render_ascii_radar_scope(confirmed_targets))
                     print("")
 
-                    # Targets Table
-                    print(f"{CLR_BOLD}  ID   Distance   (Long / Lat)      Raw Diagnostic          Rel. Speed        Azimuth      TTC       Threat   Blind-Spot{CLR_RESET}")
+                    # Targets Table (Shows confirmed tracks and unconfirmed candidates)
+                    print(f"{CLR_BOLD}  ID   Status       Distance   (Long / Lat)      Rel. Speed        Azimuth      TTC       Threat   Blind-Spot{CLR_RESET}")
                     print("  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────")
-                    if not targets:
+                    if not all_targets:
                         if total_bytes_rx > 0 and frame_count > 0:
                             print(f"  {CLR_WHITE}Radar aktiv & synchronisiert: Freie Bahn / Keine Objekte im Erfassungsbereich.{CLR_RESET}")
                         else:
                             print(f"  {CLR_WHITE}Warte auf Radar-Telemetrie vom Sensor...{CLR_RESET}")
                     else:
-                        for t in targets:
+                        for t in all_targets:
                             speed_arrow = "🔴 ◄" if t.rel_speed_mps < -0.5 else ("🟢 ►" if t.rel_speed_mps > 0.5 else "  ═")
                             dir_arrow = "◀ L" if t.azimuth_deg < -1.0 else ("▶ R" if t.azimuth_deg > 1.0 else "  ▲")
                             ttc_str = f"{t.ttc_s:.1f} s" if t.ttc_s < 20.0 else "> 20 s"
                             threat_badge = f"{CLR_RED}CRITICAL{CLR_RESET}" if t.threat == "RED" else (f"{CLR_YELLOW}WARNING{CLR_RESET}" if t.threat == "AMBER" else f"{CLR_GREEN}CLEAR{CLR_RESET}")
                             bsd_str = f"{CLR_RED}LEFT{CLR_RESET}" if t.bsd_left else (f"{CLR_RED}RIGHT{CLR_RESET}" if t.bsd_right else "─")
                             pos_str = f"({t.dist_long:.2f}m/{t.dist_lat:+.2f}m)"
-                            raw_s = f"[{t.raw_debug}]" if t.raw_debug else ""
+                            status_tag = f"{CLR_GREEN}[CONFIRMED]{CLR_RESET}" if t.confirmed else f"{CLR_YELLOW}[CANDIDATE]{CLR_RESET}"
 
-                            print(f"  #{t.id:<2} {t.distance_m:>5.2f} m  {pos_str:<17} {raw_s:<23} {speed_arrow} {t.rel_speed_kmh:>+5.1f} km/h  {dir_arrow} {t.azimuth_deg:>+5.1f}°  {ttc_str:>6}  {threat_badge:<17} {bsd_str}")
+                            print(f"  #{t.id:<2} {status_tag:<21} {t.distance_m:>5.2f} m  {pos_str:<17} {speed_arrow} {t.rel_speed_kmh:>+5.1f} km/h  {dir_arrow} {t.azimuth_deg:>+5.1f}°  {ttc_str:>6}  {threat_badge:<17} {bsd_str}")
                     print("  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────")
                     print(f"\n{CLR_WHITE}[Tipp: Hand oder Objekt vor den Sensor halten zum Testen | Strg+C zum Beenden]{CLR_RESET}")
                     sys.stdout.flush()
