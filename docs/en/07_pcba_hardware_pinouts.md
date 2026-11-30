@@ -1562,22 +1562,22 @@ The PCBA 07 assembly constitutes the electronics core inside the pocket keyfob e
 | **4** | `USB_DM` | **USB 2.0 D-** | USB 2.0 High-Speed D- zur Zentralbox |
 | **MP** | `GND` | **Shield** | Rastlaschen auf Masse |
 
-#### Connector `J2`: MR20 77 GHz Radar-Modul Verbindung
-> **Type:** `JST-SH 4-Pin 1.0mm SMD Vertikal (BM04B-SRSS-TB)` | **Mating Connector:** `JST SHR-04V-S-B (AWG28-30)`  
+#### Connector `J2`: MR20 77 GHz Radar-Modul Verbindung (Pigtail Adapter Interface)
+> **Type:** `JST-SH 4-Pin 1.0mm SMD Vertical (BM04B-SRSS-TB)` | **Mating Connector:** `JST SHR-04V-S-B (AWG28-30)`  
 
 | Pin | Signal / KiCad Net | Signal Type | Electrical Specification & Function |
 | :---: | :--- | :---: | :--- |
-| **1** | `VCC_5V` | **Power Out (+5V)** | +5V Radar-Sensor Versorgung |
-| **2** | `GND` | **Power Return** | Sensor-Masse |
-| **3** | `RADAR_TX` | **UART In** | Objekt-Target Stream vom Radar-Modul |
-| **4** | `RADAR_RX` | **UART Out** | Konfigurationsbefehle an Radar-Modul |
+| **1** | `VCC_12V` | **Power Out (+12V)** | +12V switched vehicle power for MR20 radar module (9.0V–24V DC, approx. 200 mA @ 12V / 2.5W) |
+| **2** | `GND` | **Power & Signal Return** | Common power and signal ground |
+| **3** | `MR20_TX` | **UART In** | 20 Hz radar target vectors from MR20 (115,200 baud, 3.3V TTL to ESP32 GPIO 2) |
+| **4** | `MR20_RX` | **UART Out** | Configuration commands to MR20 (3.3V TTL from ESP32 GPIO 3) |
 
 <!-- AUTO_CONNECTORS_END: PCBA_08 -->
 
 #### Header `J1` -- Central Box Bus & Vehicle Power Link (JST-GH 4-Pin Vertical)
 | Pin | Signal Name | Signal Type | Description |
 | :---: | :--- | :---: | :--- |
-| **1** | `VCC_12V` | Power In | +12V switched vehicle power (Branch 3 of Central Box harness) |
+| **1** | `VCC_12V` | Power In | +12V switched vehicle power (Branch 4 of Central Box harness) |
 | **2** | `GND` | Power | System ground / power return |
 | **3** | `BUS_DP` | USB 2.0 D+ | Differential data pair (Port 5 of USB2517I Hub) / Native USB DFU |
 | **4** | `BUS_DM` | USB 2.0 D- | Differential data pair (Port 5 of USB2517I Hub) / Native USB DFU |
@@ -1586,11 +1586,30 @@ The PCBA 07 assembly constitutes the electronics core inside the pocket keyfob e
 #### Header `J2` -- Wheeltec MR20 77-GHz Radar Interface (JST-SH 4-Pin Vertical)
 | Pin | Signal Name | Signal Type | Description |
 | :---: | :--- | :---: | :--- |
-| **1** | `VCC_5V` | Power Out | +5.0V regulated power for MR20 radar sensor (max. 400 mA) |
+| **1** | `VCC_12V` | Power Out | +12V switched vehicle power for MR20 radar module (approx. 200 mA @ 12V / 2.5W) |
 | **2** | `GND` | Power | Signal and power ground |
-| **3** | `MR20_TX` | UART In | 115,200 baud radar target vectors from MR20 (to MCU GPIO4 / U1 Pin 4) |
-| **4** | `MR20_RX` | UART Out | Configuration commands to MR20 (from MCU GPIO5 / U1 Pin 5) |
+| **3** | `MR20_TX` | UART In | 115,200 baud radar target vectors from MR20 (to MCU GPIO 2 / U1 Pin 4, 3.3V TTL) |
+| **4** | `MR20_RX` | UART Out | Configuration commands to MR20 (from MCU GPIO 3 / U1 Pin 5, 3.3V TTL) |
 | **MP**| `GND` | Shield | Mechanical SMD shield anchor tabs |
+
+#### 10.3.1 MR20 Flexible Adapter Cable (Pigtail Specification)
+To connect the elastomer-damped Wheeltec MR20 radar module to `PCBA 08` with vibration decoupling and without modifying the factory sensor cable, a flexible **8–10 cm adapter pigtail cable** serves as the bridge:
+
+* **Board side:** 4-pin JST-SH mating connector (`SHR-04V-S-B`) to header `J2`.
+* **Branching (Pigtail):**
+  1. **Power Branch (2 wires):** Leads from Pin 1 (`VCC_12V`) and Pin 2 (`GND`) to a low-profile **DC 5.5 / 2.1 mm 90° right-angle plug** (Male, center positive, outer ground). Plugs directly into the radar's female DC barrel jack.
+  2. **Signal Branch (3 wires):** Leads to a **JST-PH 2.0 mm 6-pin female receptacle housing** accepting the factory white radar connector:
+     * Pin 1 (White): `MR20_TX` $\rightarrow$ to `J2` Pin 3
+     * Pin 2 (Orange): `MR20_RX` $\rightarrow$ to `J2` Pin 4
+     * Pin 3 (Green): `CAN_L` (NC / optional tap)
+     * Pin 4 (Yellow): `CAN_H` (NC / optional tap)
+     * Pin 5 (Black): `GND` $\rightarrow$ to `J2` Pin 2
+     * Pin 6: `NC` (Empty)
+
+* **Key Advantages:**
+  * **Zero mechanical stress:** No rigid DC jacks on the PCB; vibrations are absorbed by the flexible cable.
+  * **100% factory preservation:** The Wheeltec sensor remains untouched and can be replaced 1:1 anytime.
+  * **Ultra-low profile:** Board height stays under 5 mm.
 
 ---
 

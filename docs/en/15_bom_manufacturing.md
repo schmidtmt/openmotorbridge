@@ -193,7 +193,7 @@ This document serves as the master reference (Single Source of Truth) for the co
 | **`U3`** | TPS54302DDCR | SOT-23-6 | TI 28V Synchronous Buck (5.0V / 3A) for MR20 Radar & 36x Halo LEDs | `C311974` |
 | **`D1..36`**| WS2812B-2020 | SMD 2020 | 36x Digital RGB LEDs in Dual Warning Wings (18 left, 18 right, autonomous strobe) | `C2843530` |
 | **`J1`** | JST-GH 4-Pin (`BM04B-GHS-TBT`) | SMD Vertical 1.25mm | 4-Wire Automotive Bus from Branch 4 (`12V_RADAR`, `GND`, `UART_TX`, `UART_RX`) | `C2897370` |
-| **`J2`** | JST-SH 4-Pin (`BM04B-SRSS-TB`) | SMD Vertical 1.0mm | UART & 5V Interface to Wheeltec MR20 77-GHz mmWave Radar (`5V`, `GND`, `RX`, `TX`) | `C160401` |
+| **`J2`** | JST-SH 4-Pin (`BM04B-SRSS-TB`) | SMD Vertical 1.0mm | Pigtail Interface to Wheeltec MR20 77-GHz Radar (`12V_OUT`, `GND`, `MR20_TX`, `MR20_RX`) | `C160401` |
 | **`SW1..2`**| Alps SKRK SMD | SMD 3.9x2.9mm | Local Boot and Reset push-buttons | `C115358` |
 
 ---
@@ -388,7 +388,7 @@ For all interconnections between the hermetic IP68 Front Node, the Glovebox Hub,
 | **Left Mirror Pod (PTT & BSD)** | Front Node `J_POD_L` | JST-GH 4-Pin (1.25 mm Latch) | `PCBA 05C` in left Under-Perch Mirror Pod (`J1`) | 45 cm | COTS JST-GH 4P cable (PTT switch & 2x amber BSD alert LEDs) |
 | **Right Mirror Pod (CAM & BSD)**| Front Node `J_POD_R` | JST-GH 4-Pin (1.25 mm Latch) | `PCBA 05C` in right Under-Perch Mirror Pod (`J1`) | 45 cm | COTS JST-GH 4P cable (Action cam tag button & 2x BSD LEDs) |
 | **Sensor Puck (GNSS / Climate / Light / Baro)** | Front Node `J_SENSOR_EXT` | JST-GH 8-Pin (1.25 mm Latch) | `PCBA 05D` in Sensor Puck enclosure (`J1`) | 15–30 cm | COTS JST-GH 8P cable (`3V3`, `GND`, `I2C_SDA`, `I2C_SCL`, `GNSS_TIMEPULSE`, `GNSS_TX`, `GNSS_RX`, `GNSS_RESET_N`) |
-| **MR20 Radar Interconnect** | Radar `PCBA 08` `J2` | JST-SH 4-Pin (1.0 mm) | 4-Pin JST-SH connector directly to Wheeltec MR20 module | 40–50 mm | COTS JST-SH 4P to JST-SH 4P |
+| **MR20 Radar Pigtail Adapter** | Radar `PCBA 08` `J2` | JST-SH 4-Pin (1.0 mm) | Y-cable adapter: JST-SH 4P to DC 5.5/2.1mm 90° (12V) + JST-PH 6P receptacle (TX/RX/GND) | 8–10 cm | Modular pigtail cable (vibration decoupling) |
 | **Central Box Service Port**| Central Box `PCBA 01` `J3` | USB-C SMD Receptacle | Waterproof USB-C receptacle (IP67) at front lid | Direct | Integrated in `020_slide_lid.stl` |
 | **UPS LiPo Battery Plug** | Central Box `PCBA 01` `J5` | Micro-Lock Plus 4-Pin (1.25 mm) | Integrated harness with 10k NTC of 2,200 mAh LiPo pack | 8 cm | Pre-crimped on LiPo battery pouch |
 

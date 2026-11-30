@@ -24,7 +24,7 @@ Generate Complete KiCad 10 Project for PCBA 08: OpenMotorBridge Radar 2.0 Sub-MC
         - U2: TPS7A0533 / AP2112K 3.3V 500mA LDO Regulator (SOT-23-5)
         - C1, C2: 10uF 0805 filter capacitors (5V input, 3.3V output)
         - J1: JST-SH 1.0mm 4-Pin Horizontal (Binder M5 Pigtail: 5V, GND, CENTRAL_TX, CENTRAL_RX)
-        - J2: JST-SH 1.0mm 4-Pin Horizontal (MR20 Radar Adapter: 5V, GND, MR20_RX, MR20_TX)
+        - J2: JST-SH 1.0mm 4-Pin Horizontal (MR20 Radar Adapter: 12V, GND, MR20_TX, MR20_RX)
         - D25: SOT-23 TVS diode array (PESD5V0S2BT) for UART line protection
 """
 

@@ -4672,9 +4672,9 @@
           "pins": [
             {
               "pin": "1",
-              "net": "VCC_5V",
-              "type": "Power Out (+5V)",
-              "spec": "+5V Radar-Sensor Versorgung"
+              "net": "VCC_12V",
+              "type": "Power Out (+12V)",
+              "spec": "+12V geschaltetes Bordnetz für MR20 Radarmodul (ca. 200 mA @ 12V / 2.5W)"
             },
             {
               "pin": "2",

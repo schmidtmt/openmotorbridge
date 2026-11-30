@@ -768,7 +768,7 @@ def update_ssot():
                 "type": "JST-SH 4-Pin 1.0mm SMD Vertikal (BM04B-SRSS-TB)",
                 "mating": "JST SHR-04V-S-B (AWG28-30)",
                 "pins": [
-                    {"pin": "1", "net": "VCC_5V", "type": "Power Out (+5V)", "spec": "+5V Radar-Sensor Versorgung"},
+                    {"pin": "1", "net": "VCC_12V", "type": "Power Out (+12V)", "spec": "+12V geschaltetes Bordnetz für MR20 Radarmodul (ca. 200 mA @ 12V / 2.5W)"},
                     {"pin": "2", "net": "GND", "type": "Power Return", "spec": "Sensor-Masse"},
                     {"pin": "3", "net": "MR20_TX", "type": "UART In", "spec": "Objekt-Target Stream vom Radar-Modul"},
                     {"pin": "4", "net": "MR20_RX", "type": "UART Out", "spec": "Konfigurationsbefehle an Radar-Modul"}

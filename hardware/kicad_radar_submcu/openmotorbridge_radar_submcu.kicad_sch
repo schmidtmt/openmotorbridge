@@ -832,7 +832,7 @@
 		(pin "4" (uuid "680f8eb6-5404-4677-9788-a1a00dd91d0a"))
 		(pin "MP" (uuid "fed6145a-f5da-4eba-a788-9c7f87e130b5"))
 	)
-	(global_label "VCC_5V" (shape bidirectional) (at 20.32 187.96 180) (effects (font (size 1.27 1.27))))
+	(global_label "VCC_12V" (shape bidirectional) (at 20.32 187.96 180) (effects (font (size 1.27 1.27))))
 	(global_label "GND" (shape bidirectional) (at 20.32 190.50 180) (effects (font (size 1.27 1.27))))
 	(global_label "MR20_TX" (shape bidirectional) (at 20.32 193.04 180) (effects (font (size 1.27 1.27))))
 	(global_label "MR20_RX" (shape bidirectional) (at 20.32 195.58 180) (effects (font (size 1.27 1.27))))
