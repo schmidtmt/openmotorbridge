@@ -57,13 +57,24 @@ CLR_CLEAR_SCREEN = "\033[2J\033[H"
 # -----------------------------------------------------------------------------
 # Protocol Constants
 # -----------------------------------------------------------------------------
-MR20_SYNC_1       = 0xAA
-MR20_SYNC_2       = 0x55
-MR20_TYPE_TARGETS = 0x01
+# Nanoradar / Wheeltec MR20 14-byte UART Frame (0xAA 0xAA ... 0x55 0x55)
+NANO_SYNC_1           = 0xAA
+NANO_SYNC_2           = 0xAA
+NANO_TAIL_1           = 0x55
+NANO_TAIL_2           = 0x55
 
-OMB_SYNC_1        = 0x5A
-OMB_SYNC_2        = 0xA5
-OMB_TYPE_TELEMETRY= 0x10
+NANO_MSG_SYS_STATUS   = 0x060A # System Status
+NANO_MSG_TARGET_COUNT = 0x070B # Target Output Status
+NANO_MSG_TARGET_INFO  = 0x070C # Target Output Information
+
+# Legacy / Alternate Protocols
+MR20_SYNC_1           = 0xAA
+MR20_SYNC_2           = 0x55
+MR20_TYPE_TARGETS     = 0x01
+
+OMB_SYNC_1            = 0x5A
+OMB_SYNC_2            = 0xA5
+OMB_TYPE_TELEMETRY    = 0x10
 
 
 # -----------------------------------------------------------------------------
@@ -219,28 +230,89 @@ class RadarTarget:
 # -----------------------------------------------------------------------------
 # Frame Parsers
 # -----------------------------------------------------------------------------
-def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool]:
+def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool, Optional[str]]:
     """
-    Parses Wheeltec MR20 raw frames:
-      Byte 0: 0xAA (Sync 1)
-      Byte 1: 0x55 (Sync 2)
-      Byte 2: Length
-      Byte 3: Type (0x01 = Targets)
-      Byte 4: Target Count
-      Followed by N * 8 Bytes: [ID(1), Dist(2), Speed(2), Angle(2), SNR(1)]
-    Returns: (targets, remaining_buffer, valid_frame_parsed)
+    Parses Nanoradar / Wheeltec MR20 raw frames:
+      - 14-Byte Nanoradar Frame: [0xAA 0xAA] [MsgID(2)] [Payload(8)] [0x55 0x55]
+      - Legacy Frame:  [0xAA 0x55] [Len(1)] [Type(1)] [Count(1)] ...
+      - OMB Frame:     [0x5A 0xA5] [0x02] [0x10] ...
+    Returns: (targets, remaining_buffer, valid_frame_parsed, status_string)
     """
     targets = []
     idx = 0
 
     while idx < len(buf) - 4:
-        # Search for MR20 header 0xAA 0x55
-        if buf[idx] == MR20_SYNC_1 and buf[idx + 1] == MR20_SYNC_2:
+        # 1. Nanoradar / Wheeltec 14-Byte Frame: 0xAA 0xAA ... 0x55 0x55
+        if buf[idx] == NANO_SYNC_1 and buf[idx + 1] == NANO_SYNC_2:
+            if idx + 14 > len(buf):
+                # Incomplete 14-byte frame, wait for more data
+                break
+
+            if buf[idx + 12] == NANO_TAIL_1 and buf[idx + 13] == NANO_TAIL_2:
+                msg_id = (buf[idx + 3] << 8) | buf[idx + 2]
+                payload = buf[idx + 4 : idx + 12]
+                rem_buf = buf[idx + 14:]
+
+                msg_base = msg_id & 0x0FFF
+                if (msg_base & 0x0F00) == 0x0600:
+                    # 0x060A: System Status
+                    roll = payload[0]
+                    mode = payload[1]
+                    code = payload[2]
+                    status = f"System Status 0x{msg_id:04X}: Roll={roll}, Mode={mode}, Code={code}"
+                    return [], rem_buf, True, status
+
+                elif msg_base in (0x070B, 0x071B, 0x072B):
+                    # 0x070B: Target Count Status
+                    t_count = payload[0]
+                    status = f"Target Status 0x{msg_id:04X}: Tracked Targets={t_count}"
+                    return [], rem_buf, True, status
+
+                elif msg_base in (0x070C, 0x071C, 0x072C):
+                    # 0x070C: Target Information
+                    tid = payload[0]
+                    rcs_db = payload[1] * 0.5 - 50.0
+
+                    # Range (cm / 0.01m)
+                    dist_raw = (payload[2] << 8) | payload[3]
+                    dist_m = dist_raw * 0.01
+                    if dist_m > 120.0:
+                        dist_raw_le = (payload[3] << 8) | payload[2]
+                        if dist_raw_le * 0.01 <= 120.0:
+                            dist_m = dist_raw_le * 0.01
+
+                    # Azimuth Angle
+                    angle_val = payload[4]
+                    if angle_val > 180:
+                        angle_deg = float(angle_val - 256)
+                    elif angle_val > 90:
+                        angle_deg = float(angle_val - 90)
+                    elif angle_val > 0:
+                        angle_deg = float(angle_val * 2 - 90)
+                    else:
+                        angle_deg = 0.0
+
+                    # Doppler Velocity (closing speed)
+                    vrel_raw = ((payload[5] & 0x07) << 8) | payload[6]
+                    speed_mps = (vrel_raw * 0.05) - 35.0
+                    if abs(speed_mps) > 70.0:
+                        speed_mps = struct.unpack(">h", payload[5:7])[0] * 0.05
+
+                    snr = payload[7]
+                    target = RadarTarget(tid, dist_m, speed_mps, angle_deg, snr)
+                    return [target], rem_buf, True, None
+
+                else:
+                    return [], rem_buf, True, f"Frame 0x{msg_id:04X}"
+
+            idx += 1
+
+        # 2. Legacy Raw Frame: 0xAA 0x55
+        elif buf[idx] == MR20_SYNC_1 and buf[idx + 1] == MR20_SYNC_2:
             frame_len = buf[idx + 2]
             frame_type = buf[idx + 3]
 
             if idx + frame_len > len(buf):
-                # Incomplete frame, wait for more data
                 break
 
             if frame_type == MR20_TYPE_TARGETS:
@@ -252,13 +324,11 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool]:
                     offset = idx + 5 + (t * 8)
                     if offset + 8 <= idx + frame_len:
                         tid = buf[offset]
-                        # Try Big-Endian first (Wheeltec MR20 default: 0.1m, 0.1m/s, 0.1deg)
                         dist_raw = (buf[offset + 1] << 8) | buf[offset + 2]
                         speed_raw = struct.unpack(">h", bytes([buf[offset + 3], buf[offset + 4]]))[0]
                         angle_raw = struct.unpack(">h", bytes([buf[offset + 5], buf[offset + 6]]))[0]
                         snr = buf[offset + 7]
 
-                        # Check if Little-Endian makes more sense (if dist_raw > 1500 = 150m)
                         if dist_raw > 1500:
                             dist_raw = (buf[offset + 2] << 8) | buf[offset + 1]
                             speed_raw = struct.unpack("<h", bytes([buf[offset + 3], buf[offset + 4]]))[0]
@@ -267,16 +337,15 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool]:
                         dist_m = dist_raw * 0.1
                         speed_mps = speed_raw * 0.1
                         angle_deg = angle_raw * 0.1
-
                         targets.append(RadarTarget(tid, dist_m, speed_mps, angle_deg, snr))
 
-                # Frame successfully parsed, advance index
                 buf = buf[idx + frame_len:]
-                return targets, buf, True
+                return targets, buf, True, None
 
             idx += 1
+
+        # 3. Sub-MCU Telemetry frame (0x5A 0xA5, 0x02, 0x10)
         elif buf[idx] == OMB_SYNC_1 and buf[idx + 1] == OMB_SYNC_2:
-            # Sub-MCU Telemetry frame (0x5A 0xA5, 0x02, 0x10)
             if idx + 72 <= len(buf) and buf[idx + 2] == 0x02 and buf[idx + 3] == OMB_TYPE_TELEMETRY:
                 count = buf[idx + 5]
                 for t in range(min(count, 8)):
@@ -287,13 +356,12 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool]:
                     azim_cdeg = struct.unpack("<h", buf[toff+5:toff+7])[0]
                     targets.append(RadarTarget(tid, dist_cm / 100.0, speed_cms / 100.0, azim_cdeg / 100.0, 100))
                 buf = buf[idx + 72:]
-                return targets, buf, True
+                return targets, buf, True, None
             idx += 1
         else:
             idx += 1
 
-    # Keep remainder buffer if sync header found at the end
-    return targets, buf[idx:], False
+    return targets, buf[idx:], False, None
 
 
 # -----------------------------------------------------------------------------
@@ -394,12 +462,16 @@ def scan_baudrates(port: str):
         if len(rx_buf) == 0:
             print(f"{CLR_WHITE}0 Bytes (Still){CLR_RESET}")
         else:
-            # Check for Wheeltec 0xAA 0x55 or OMB 0x5A 0xA5
+            # Check for Nanoradar 14B (0xAA 0xAA ... 0x55 0x55), Wheeltec 0xAA 0x55 or OMB 0x5A 0xA5
+            has_nano = (b"\xaa\xaa" in rx_buf and b"\x55\x55" in rx_buf)
             has_mr20 = (b"\xaa\x55" in rx_buf)
             has_omb  = (b"\x5a\xa5" in rx_buf)
             hex_sample = " ".join(f"{x:02X}" for x in rx_buf[:16])
 
-            if has_mr20:
+            if has_nano:
+                print(f"{CLR_BG_RED} MATCH! {CLR_RESET} {CLR_GREEN}{len(rx_buf)} Bytes | Wheeltec/Nanoradar 14B Frames (0xAA 0xAA ... 0x55 0x55) GEFUNDEN!{CLR_RESET}")
+                candidates.append((b, "Wheeltec/Nanoradar (0xAA 0xAA ... 0x55 0x55)", len(rx_buf)))
+            elif has_mr20:
                 print(f"{CLR_BG_RED} MATCH! {CLR_RESET} {CLR_GREEN}{len(rx_buf)} Bytes | Wheeltec Header (0xAA 0x55) GEFUNDEN!{CLR_RESET}")
                 candidates.append((b, "MR20 (0xAA 0x55)", len(rx_buf)))
             elif has_omb:
@@ -445,7 +517,8 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
     last_rx_time = 0.0
     last_hex_wait = time.time()
     recent_hex_sample = ""
-    current_targets = []
+    active_targets: Dict[int, Tuple[RadarTarget, float]] = {}
+    last_status_msg = "Warte auf Synchronisation..."
 
     print(f"{CLR_GREEN}✓ Connected! Listening for Wheeltec MR20 mmWave frames...{CLR_RESET}")
 
@@ -465,17 +538,22 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
                     continue
 
                 buffer += chunk
-                new_targets, buffer, frame_valid = parse_mr20_buffer(buffer)
-                if frame_valid:
+                while True:
+                    new_targets, buffer, frame_valid, status_msg = parse_mr20_buffer(buffer)
+                    if not frame_valid:
+                        break
                     frame_count += 1
-                    current_targets = new_targets
+                    if status_msg:
+                        last_status_msg = status_msg
+                    for t in new_targets:
+                        active_targets[t.id] = (t, now)
             else:
                 if hex_mode:
                     if now - last_hex_wait > 2.0 and total_bytes_rx == 0:
                         last_hex_wait = now
                         elapsed = int(now - start_time)
                         print(f"{CLR_YELLOW}[{label}] Warte auf ankommende serielle Daten auf {port} ({elapsed}s verstrichen, 0 Bytes empfangen)...{CLR_RESET}")
-                        print(f"       -> Prüfe: Radar-TX mit Adapter-RX verbunden? 5V Stromversorgung anliegend?")
+                        print(f"       -> Prüfe: Radar-TX mit Adapter-RX verbunden? 12V Stromversorgung anliegend?")
                     time.sleep(0.01)
                     continue
 
@@ -483,7 +561,10 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
             if not hex_mode and (now - last_print > 0.35):
                 last_print = now
 
-                targets = current_targets
+                # Prune targets older than 0.8s
+                active_targets = {tid: (t, ts) for tid, (t, ts) in active_targets.items() if now - ts <= 0.8}
+                targets = sorted([t for t, ts in active_targets.values()], key=lambda x: x.distance_m)
+
                 bsd_left_active = any(t.bsd_left for t in targets)
                 bsd_right_active = any(t.bsd_right for t in targets)
                 max_threat = "CLEAR"
@@ -495,38 +576,30 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
                 if log_mode:
                     if total_bytes_rx == 0:
                         elapsed = int(now - start_time)
-                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] WAITING: 0 Bytes empfangen ({elapsed}s) | Prüfe TX/RX & 5V Power!")
+                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] WAITING: 0 Bytes empfangen ({elapsed}s) | Prüfe 12V Power!")
                     else:
                         t_summary = ", ".join([f"ID={t.id}: {t.distance_m:.1f}m ({t.rel_speed_kmh:+.1f}km/h, {t.azimuth_deg:+.1f}°)" for t in targets])
-                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] Bytes={total_bytes_rx} | Frames={frame_count} | Targets={len(targets)} | Threat={max_threat} | BSD=[L:{bsd_left_active}|R:{bsd_right_active}] | {t_summary}")
+                        print(f"[{time.strftime('%H:%M:%S')}] [{label}] Bytes={total_bytes_rx} | Frames={frame_count} | Targets={len(targets)} | {last_status_msg} | {t_summary}")
                 else:
                     # Full Terminal Dashboard
                     sys.stdout.write(CLR_CLEAR_SCREEN)
                     print(f"{CLR_BOLD}================================================================================")
                     print(f"  📡 OpenMotorBridge - Wheeltec MR20 77-GHz mmWave Radar Monitor [{label}]")
                     print(f"  Port: {port} | Baud: {baudrate} | Rx Bytes: {total_bytes_rx} | Frames: {frame_count} | Targets: {len(targets)}")
+                    print(f"  Status: {CLR_CYAN}{last_status_msg}{CLR_RESET}")
                     print(f"================================================================================{CLR_RESET}\n")
 
                     if total_bytes_rx == 0:
                         elapsed = int(now - start_time)
                         print(f"{CLR_BG_RED} ⚠️  STATUS: KEINE SERIELLEN DATEN EMPFANGEN ({elapsed}s) {CLR_RESET}\n")
                         print("┌──────────────────────── HARDWARE-SCHNELLCHECK ───────────────────────────────┐")
-                        print("│ 1. UART-Leitungen gekreuzt?                                                  │")
-                        print("│    • MR20 Sensor TX  ──►  USB-Serial Adapter RXD                             │")
-                        print("│    • MR20 Sensor RX  ◄──  USB-Serial Adapter TXD                             │")
-                        print("│    • Häufigster Fehler: TX auf TX verbunden! Bitte TX und RX tauschen.       │")
-                        print("│                                                                              │")
-                        print("│ 2. Stromversorgung (+5V DC):                                                 │")
-                        print("│    • MR20 benötigt zwingend +5V und GND (Automotive mmWave zieht ~300 mA).   │")
-                        print("│    • Manche USB-UART-Dongles liefern an ihrem 3.3V-Pin zu wenig Strom.       │")
-                        print("│                                                                              │")
-                        print("│ 3. Andere Baudrate?                                                          │")
-                        print(f"│    • Teste den automatischen Scanner: {CLR_CYAN}python3 tools/test_mr20_radar.py --scan{CLR_RESET}   │")
+                        print("│ 1. Stromversorgung (+12V DC):                                                │")
+                        print("│    • Das MR20 benötigt zwingend +12V DC (9V-24V) an VCC (zieht ca. 200 mA).  │")
+                        print("│    • USB-Adapter allein versorgt nur den CH9102-Chip, nicht das Radar!       │")
                         print("└──────────────────────────────────────────────────────────────────────────────┘\n")
                     elif frame_count == 0:
-                        print(f"{CLR_BG_YEL} ⚠️  STATUS: DATEN EMPFANGEN, ABER KEIN 0xAA 0x55 HEADER ERKANNT {CLR_RESET}")
-                        print(f"Empfangene Bytes: {total_bytes_rx} | Letzte Rohdaten: {CLR_CYAN}{recent_hex_sample}{CLR_RESET}")
-                        print("Tipp: Eventuell weicht die Baudrate ab oder der Sensor sendet ein anderes Format.\n")
+                        print(f"{CLR_BG_YEL} ⚠️  STATUS: DATEN EMPFANGEN, ABER NOCH KEIN FRAME ERKANNT {CLR_RESET}")
+                        print(f"Empfangene Bytes: {total_bytes_rx} | Letzte Rohdaten: {CLR_CYAN}{recent_hex_sample}{CLR_RESET}\n")
                     else:
                         # BSD Alert Banner
                         bsd_l_banner = f"{CLR_BG_RED} ◄◄ LEFT BLIND SPOT ACTIVE  {CLR_RESET}" if bsd_left_active else f"{CLR_GREEN} [L-BSD CLEAR] {CLR_RESET}"
