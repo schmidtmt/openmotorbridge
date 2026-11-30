@@ -106,7 +106,7 @@ esp_err_t sx1262_lora_init(void);
 bool sx1262_lora_is_ready(void);
 
 /**
- * @brief Sendet ein Roh-Datenpaket über 868.1 MHz LoRa (SF9 / BW125 / +22 dBm)
+ * @brief Sendet ein Roh-Datenpaket über 868.0 MHz LoRa (SF9 / BW125 / CR4:7 / +22 dBm)
  */
 esp_err_t sx1262_lora_transmit(const uint8_t *data, size_t len);
 

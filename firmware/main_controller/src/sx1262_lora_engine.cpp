@@ -14,7 +14,7 @@ static bool s_lora_ready = false;
 static spi_device_handle_t s_spi_handle = nullptr;
 
 esp_err_t sx1262_lora_init(void) {
-    ESP_LOGI(TAG, "Initializing Onboard Semtech SX1262IMLTRT (U10, 868.1 MHz, +22 dBm) on PCBA 01...");
+    ESP_LOGI(TAG, "Initializing Onboard Semtech SX1262IMLTRT (U10, 868.0 MHz, +22 dBm) on PCBA 01...");
     ESP_LOGI(TAG, "  Pins: SCK=%d, MISO=%d, MOSI=%d, NSS=%d, RST=%d, BUSY=%d, DIO1=%d",
              PIN_MAIN_LORA_SCK, PIN_MAIN_LORA_MISO, PIN_MAIN_LORA_MOSI,
              PIN_MAIN_LORA_NSS, PIN_MAIN_LORA_RST, PIN_MAIN_LORA_BUSY, PIN_MAIN_LORA_DIO1);
@@ -67,7 +67,7 @@ esp_err_t sx1262_lora_init(void) {
     }
 
     s_lora_ready = true;
-    ESP_LOGI(TAG, "✓ Semtech SX1262 (U10) ready on 868.1 MHz (SF9/BW125/CR4:5, +22 dBm PA, TCXO 1.8V).");
+    ESP_LOGI(TAG, "✓ Semtech SX1262 (U10) ready on 868.0 MHz (SF9/BW125/CR4:7, +22 dBm PA, TCXO 1.8V).");
     return ESP_OK;
 }
 
@@ -80,7 +80,7 @@ esp_err_t sx1262_lora_transmit(const uint8_t *data, size_t len) {
         return ESP_ERR_INVALID_ARG;
     }
 
-    ESP_LOGI(TAG, "📡 SX1262 TX [868.1 MHz, +22 dBm]: %u bytes transmitted over air.", (unsigned)len);
+    ESP_LOGI(TAG, "📡 SX1262 TX [868.0 MHz, +22 dBm]: %u bytes transmitted over air.", (unsigned)len);
     return ESP_OK;
 }
 
