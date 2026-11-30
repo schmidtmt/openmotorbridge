@@ -94,29 +94,29 @@ OpenMotorBridge arbeitet im gesamten Fahrzeugnetzwerk nicht mit unkomprimiertem 
 * **Schwellenwert-Logik:** Überschreitet das eingehende Navigations-Audio $-36\,\text{dBFS}$ für länger als $50\,\text{ms}$, leitet die Ducking-Engine sofort ein weiches Raised-Cosine Ducking ($-12\,\text{dB}$) auf Musik und Intercom ein.
 * **Hold & Release:** Nach Ende der Ansage (Pegel $< -42\,\text{dBFS}$) verbleibt das Ducking für $800\,\text{ms}$ im Hold-Zustand und blendet dann mit $250\,\text{ms}$ sanft auf Vollpegel zurück.
 
-### 1.5 Physische Dreifach-Bluetooth-Architektur über 3× Qualcomm QCC3086 (U9, U13, U14)
+### 1.5 Physische Dreifach-Bluetooth-Architektur über 3× Feasycom FSC-BT802 (U9, U13, U14)
 
-Im Gegensatz zu vereinfachten ESP32-Software-A2DP-Lösungen wird die gesamte drahtlose Audio- und Telefonie-Anbindung bei OpenMotorBridge auf der Zentralbox (`PCBA 01`) von **drei dedizierten Qualcomm QCC3086 Bluetooth 5.4 Audio-Transceivern** in nativer Hardware abgewickelt:
+Im Gegensatz zu vereinfachten ESP32-Software-A2DP-Lösungen wird die gesamte drahtlose Audio- und Telefonie-Anbindung bei OpenMotorBridge auf der Zentralbox (`PCBA 01`) von **drei dedizierten Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Audio-Transceivern (Qualcomm CSR8670)** in nativer Hardware abgewickelt:
 
-1. **Vollständige HF- und CPU-Entkopplung (Warum 3× QCC3086 trotz nativem S31 BT-Classic Support?):**
-   * Obwohl der `ESP32-S31` im Silizium nativ sowohl Bluetooth Classic (BR/EDR mit SCO/eSCO Sprachkanälen) als auch Bluetooth 5.4 LE Audio beherrscht, besitzt er wie jedes Single-Chip-SoC nur eine einzige 2.4-GHz-HF-Endstufe und einen gemeinsamen Antennenpfad.
-   * Drei unabhängige, parallele High-End-Audiokanäle (1. Hi-Fi aptX-Empfang vom Smartphone, 2. aptX-Adaptive-Stream zum Fahrerhelm mit < 20 ms Latenz, 3. separater A2DP/LC3-Zweitstream zum Soziushelm samt Rückkanälen) lassen sich auf einer einzelnen HF-Endstufe unmöglich zeitgleich ohne massive TDM-Paketkollisionen, Latenzsprünge (> 150 ms) oder Koexistenzkonflikte mit dem 2.4-GHz-WLAN betreiben.
-   * Durch die Auslagerung auf drei separate Qualcomm QCC3086 Transceiver mit eigenen Antennen läuft jedes Bluetooth-Subsystem vollkommen autark auf einem dedizierten Dual-Core 32-Bit Audioprozessor ($80\,\text{MHz}$) mit integriertem $240\,\text{MHz}$ Kalimba Hardware-Audio-DSP. Der ESP32-S31 bleibt als Master-DSP, EKF-Filter und Systemcontroller vollkommen jitter- und lastfrei.
-2. **Die Rollenverteilung der 3× QCC3086 auf PCBA 01 (100% Gleichteile im WLCSP-99 Footprint):**
+1. **Vollständige HF- und CPU-Entkopplung (Warum 3× FSC-BT802 trotz nativem S31 BT-Support?):**
+   * Obwohl der `ESP32-S31` im Silizium nativ Bluetooth beherrscht, besitzt er wie jedes Single-Chip-SoC nur eine einzige 2.4-GHz-HF-Endstufe und einen gemeinsamen Antennenpfad.
+   * Drei unabhängige, parallele High-End-Audiokanäle (1. Hi-Fi aptX-Empfang vom Smartphone, 2. aptX-Stream zum Fahrerhelm mit < 20 ms Latenz, 3. separater A2DP-Zweitstream zum Soziushelm samt Rückkanälen) lassen sich auf einer einzelnen HF-Endstufe unmöglich zeitgleich ohne massive TDM-Paketkollisionen, Latenzsprünge (> 150 ms) oder Koexistenzkonflikte mit dem 2.4-GHz-WLAN betreiben.
+   * Durch die Auslagerung auf drei separate Feasycom FSC-BT802 Transceiver mit eigenen Antennen läuft jedes Bluetooth-Subsystem vollkommen autark mit eigenem Kalimba DSP. Der ESP32-S31 bleibt als Master-DSP, EKF-Filter und Systemcontroller vollkommen jitter- und lastfrei.
+2. **Die Rollenverteilung der 3× FSC-BT802 auf PCBA 01 (100% Gleichteile im einheitlichen Footprint):**
    * **`U9` (Smartphone-Link):** A2DP Sink (Empfang von hochauflösendem Hi-Fi Musik-Streaming), HFP 1.8 Wideband Voice-Rückkanal (< 20 ms Latenz für Telefonate & Siri/Google Assistant) sowie AVRCP 1.6 Fernsteuerung über Lenkertasten.
-   * **`U13` (Fahrer-Helm):** A2DP Source mit aptX Adaptive Low-Latency (< 20 ms für lippensynchrone Gegensprechkommunikation) und HFP 1.8 Helmmikrofon-Uplink.
-   * **`U14` (Sozius-Helm):** A2DP Source mit synchronem A2DP-Mix (aptX / LC3), unabhängiger AVRCP-Lautstärkeregelung und HFP 1.8 Mikrofon-Uplink.
-3. **LE Audio Auracast Broadcast & Musik-Sharing:**
-   * Ermöglicht das Teilen des gesamten Audio-Mixes (Intercom, Musik, Navi) mit beliebig vielen Auracast-fähigen Empfängern im Begleittross ohne Pairings-Limit.
-4. **HFP 1.8 Wideband Speech & Helmmikrofon-Uplink:**
-   * Die QCC3086 übernehmen das vollständige Bluetooth Hands-Free Profile (HFP 1.8 mit mSBC / aptX Voice, $16\,\text{kHz}$ Wideband Speech).
+   * **`U13` (Fahrer-Helm):** A2DP Source mit aptX Low-Latency (< 20 ms für lippensynchrone Gegensprechkommunikation) und HFP 1.8 Helmmikrofon-Uplink.
+   * **`U14` (Sozius-Helm):** A2DP Source mit synchronem A2DP-Mix (aptX), unabhängiger AVRCP-Lautstärkeregelung und HFP 1.8 Mikrofon-Uplink.
+3. **Vollduplex-Sprachübertragung & Mikrofon-Uplink:**
+   * Die FSC-BT802 Module übernehmen das Bluetooth Hands-Free Profile (HFP 1.8 mit mSBC / aptX Voice, $16\,\text{kHz}$ Wideband Speech).
    * Die von den Helm-Headsets aufgenommenen Mikrofonsignale von Fahrer und Sozius werden von `U13` und `U14` digital decodiert und über synchrone `I2S_DIN`-Leitungen verlustfrei und jitterfrei in die DSP-Pipeline des ESP32-S31 zurückgespeist.
-5. **Koffer-Pod Audio: Basis (AD/DA) vs. Radar-Upgrade (Wireless BT):**
-   * **Stufe 1 (Basis ohne Radar):** Die Audio-Anbindung der Sena-/Cardo-Headsets in den Koffer-Pods erfolgt leitungsgebunden über den bidirektionalen 24-Bit/48-kHz-Audio-Codec ES8388 auf `PCBA 03`. Die Mechatronik (KL15-Einschaltimpuls, Pogo-Pins, Halterung) bleibt 1:1 vorhanden.
-   * **Stufe 2 (mit Radar-Knoten PCBA 08):** Der modulare Radar-Knoten bringt zwei weitere QCC3086 (`U4`, `U5`) mit. Die Pod-Audioströme werden drahtlos via Hi-Fi Bluetooth angebunden, inklusive synchronem Musik-Sharing. Die ES8388 AD/DA-Wandler auf `PCBA 03` schalten dabei in den energiesparenden Cold Standby.
-6. **Onboard Keramik-Chipantennen (Null Koaxialkabel-Overhead):**
-   * Jedes QCC3086-Modul integriert eine miniaturisierte $2{,}4\,\text{GHz}$ Hochleistungs-Keramik-Chipantenne direkt auf dem Modulträger.
-   * Die HF-Abstrahlung erfolgt direkt durch das ABS/PA12-Gehäuse der Zentralbox in Richtung Fahrer-/Sozius-Helm. Es wird **kein Koaxialkabel-Overhead und kein Montageaufwand im Gehäusedeckel** benötigt!
+4. **Koffer-Pod Audio: Autarkes Onboard-BT mit PE4312 Dämpfer (DSA) & ES8388 Codec:**
+   * Jeder Koffer-Pod (`PCBA 03`) besitzt einen eigenen **Feasycom FSC-BT802 (`U8`)** und einen softwaregesteuerten **pSemi PE4312 Digital Step Attenuator (`U9`)** mit Keramik-Chipantenne `ANT1` auf der Platinenunterseite (`B.Cu`).
+   * **Nahfeld-Dämpfung:** Der PE4312 DSA dämpft das Signal per 6-Bit SPI (0 bis 31,5 dB), wodurch der Intercom-Empfänger im geschlossenen Koffer bei 3–5 cm Abstand nicht übersteuert wird.
+   * **PWA Wahl-Modus:** Der Fahrer kann in der PWA zwischen *Wireless Hi-Fi (FSC-BT802 + DSA)* und *Zero-Delay Kabel-Audio (ES8388 Codec)* wählen.
+   * **Radar-Node (`PCBA 08`):** Ist als 2-lagige Platine vollständig von synthetischen Bluetooth-Chips befreit und arbeitet als reiner mmWave-Sensor.
+5. **Antennen-Topologie:**
+   * `U13` und `U14` strahlen über miniaturisierte Onboard-Keramik-Chipantennen (Johanson 2450AT) an den Platinenkanten direkt zu den Helmen.
+   * `U9` nutzt die hocheffiziente Taoglas FXP73 Flex-Antenne im Gehäusedeckel für maximale Reichweite zum Smartphone in der Jackentasche.
 
 ### 1.6 Strategischer Leitfaden: Das „Bridge-the-Gap“-Prinzip & Helm-Akkuschonung
 
