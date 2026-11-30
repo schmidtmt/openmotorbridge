@@ -201,11 +201,12 @@ def find_available_serial_ports() -> List[str]:
 # Radar Target Model
 # -----------------------------------------------------------------------------
 class RadarTarget:
-    def __init__(self, target_id: int, distance_m: float, rel_speed_mps: float, azimuth_deg: float, snr: int, dist_long: float = 0.0, dist_lat: float = 0.0):
+    def __init__(self, target_id: int, distance_m: float, rel_speed_mps: float, azimuth_deg: float, snr: int, dist_long: float = 0.0, dist_lat: float = 0.0, raw_debug: str = ""):
         self.id = target_id
         self.distance_m = distance_m
         self.dist_long = dist_long
         self.dist_lat = dist_lat
+        self.raw_debug = raw_debug
         self.rel_speed_mps = rel_speed_mps # Negative = approaching
         self.rel_speed_kmh = rel_speed_mps * 3.6
         self.azimuth_deg = azimuth_deg     # Negative = Left, Positive = Right
@@ -272,39 +273,40 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool, Optio
                     raw_dist_lat  = (val64 >> 21) & 0x07FF  # 11 bits (0..2047)
                     raw_vrel_long = (val64 >> 32) & 0x03FF  # 10 bits (0..1023)
 
-                    # Longitudinal Distance (Offset -500.0m on high raw values)
-                    if raw_dist_long >= 4500:
-                        dist_long = (raw_dist_long * 0.1) - 500.0
-                    elif raw_dist_long >= 2000:
-                        dist_long = (raw_dist_long * 0.2) - 500.0
+                    # Wheeltec MR20 mmWave Radar:
+                    # 13-bit range (0..8191), base 5000 = 0.00m, 1 cm resolution (0.01m per tick)
+                    # Range: 0 .. 31.91 meters!
+                    if raw_dist_long >= 5000:
+                        dist_long = (raw_dist_long - 5000) * 0.01
+                    elif raw_dist_long >= 4000:
+                        dist_long = (raw_dist_long - 4000) * 0.01
                     else:
-                        dist_long = raw_dist_long * 0.1
+                        dist_long = raw_dist_long * 0.01
 
-                    # Lateral Distance (Center ~1024 / offset -102.4m)
-                    if raw_dist_lat >= 800:
-                        dist_lat = (raw_dist_lat * 0.1) - 102.4
-                    elif raw_dist_lat >= 400:
-                        dist_lat = (raw_dist_lat * 0.2) - 102.4
+                    # Lateral position: 11-bit (0..2047), center 1000/1024 = 0.00m, 1 cm resolution
+                    if raw_dist_lat >= 500:
+                        dist_lat = (raw_dist_lat - 1000) * 0.01
                     else:
-                        dist_lat = (raw_dist_lat - 100) * 0.1
+                        dist_lat = (raw_dist_lat - 100) * 0.01
 
                     # Clean boundaries
-                    dist_long = max(0.05, min(dist_long, 150.0))
-                    if abs(dist_lat) > 30.0:
+                    dist_long = max(0.05, min(dist_long, 35.0))
+                    if abs(dist_lat) > 20.0:
                         dist_lat = 0.0
 
-                    # Relative speed (offset -128.0 m/s)
-                    if raw_vrel_long >= 400:
-                        vrel_long = (raw_vrel_long * 0.25) - 128.0
+                    # Relative speed: center 500 = 0.0 m/s
+                    if raw_vrel_long >= 200:
+                        vrel_long = (raw_vrel_long - 500) * 0.05
                     else:
-                        vrel_long = (raw_vrel_long - 128) * 0.1
-                    if abs(vrel_long) > 60.0:
+                        vrel_long = (raw_vrel_long - 50) * 0.05
+                    if abs(vrel_long) > 50.0:
                         vrel_long = 0.0
 
                     dist_euclid = math.hypot(dist_long, dist_lat)
-                    azimuth_deg = math.degrees(math.atan2(dist_lat, max(dist_long, 0.05)))
+                    azimuth_deg = math.degrees(math.atan2(dist_lat, max(dist_long, 0.02)))
+                    raw_debug = f"raw[L={raw_dist_long}, Y={raw_dist_lat}]"
 
-                    target = RadarTarget(tid, dist_euclid, vrel_long, azimuth_deg, 100, dist_long, dist_lat)
+                    target = RadarTarget(tid, dist_euclid, vrel_long, azimuth_deg, 100, dist_long, dist_lat, raw_debug)
                     return [target], rem_buf, True, None
 
                 # 0x060C: Object Quality Information
@@ -661,8 +663,8 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
                     print("")
 
                     # Targets Table
-                    print(f"{CLR_BOLD}  ID   Distance   (Long / Lat)         Rel. Speed          Azimuth       TTC        Threat   Blind-Spot{CLR_RESET}")
-                    print("  ─────────────────────────────────────────────────────────────────────────────────────────────")
+                    print(f"{CLR_BOLD}  ID   Distance   (Long / Lat)      Raw Diagnostic          Rel. Speed        Azimuth      TTC       Threat   Blind-Spot{CLR_RESET}")
+                    print("  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────")
                     if not targets:
                         if total_bytes_rx > 0 and frame_count > 0:
                             print(f"  {CLR_WHITE}Radar aktiv & synchronisiert: Freie Bahn / Keine Objekte im Erfassungsbereich.{CLR_RESET}")
@@ -675,10 +677,11 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
                             ttc_str = f"{t.ttc_s:.1f} s" if t.ttc_s < 20.0 else "> 20 s"
                             threat_badge = f"{CLR_RED}CRITICAL{CLR_RESET}" if t.threat == "RED" else (f"{CLR_YELLOW}WARNING{CLR_RESET}" if t.threat == "AMBER" else f"{CLR_GREEN}CLEAR{CLR_RESET}")
                             bsd_str = f"{CLR_RED}LEFT{CLR_RESET}" if t.bsd_left else (f"{CLR_RED}RIGHT{CLR_RESET}" if t.bsd_right else "─")
-                            pos_str = f"({t.dist_long:.1f}m / {t.dist_lat:+.1f}m)"
+                            pos_str = f"({t.dist_long:.2f}m/{t.dist_lat:+.2f}m)"
+                            raw_s = f"[{t.raw_debug}]" if t.raw_debug else ""
 
-                            print(f"  #{t.id:<3} {t.distance_m:>5.1f} m  {pos_str:<16}  {speed_arrow} {t.rel_speed_kmh:>+6.1f} km/h   {dir_arrow} {t.azimuth_deg:>+5.1f}°     {ttc_str:>6}     {threat_badge:<17} {bsd_str}")
-                    print("  ─────────────────────────────────────────────────────────────────────────────────────────────")
+                            print(f"  #{t.id:<2} {t.distance_m:>5.2f} m  {pos_str:<17} {raw_s:<23} {speed_arrow} {t.rel_speed_kmh:>+5.1f} km/h  {dir_arrow} {t.azimuth_deg:>+5.1f}°  {ttc_str:>6}  {threat_badge:<17} {bsd_str}")
+                    print("  ─────────────────────────────────────────────────────────────────────────────────────────────────────────────")
                     print(f"\n{CLR_WHITE}[Tipp: Hand oder Objekt vor den Sensor halten zum Testen | Strg+C zum Beenden]{CLR_RESET}")
                     sys.stdout.flush()
 
