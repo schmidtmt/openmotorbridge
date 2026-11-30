@@ -274,8 +274,9 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool, Optio
                     raw_vrel_long = (val64 >> 32) & 0x03FF  # 10 bits (0..1023)
 
                     # Wheeltec MR20 mmWave Radar:
-                    # 13-bit range (0..8191), base 5000 = 0.00m, 1 cm resolution (0.01m per tick)
-                    # Range: 0 .. 31.91 meters!
+                    # 13-bit range (0..8191):
+                    # Values >= 4000 use base 5000 (0.01m / 1 cm resolution)
+                    # Values < 4000 use base 0 (0.01m / 1 cm resolution)
                     if raw_dist_long >= 5000:
                         dist_long = (raw_dist_long - 5000) * 0.01
                     elif raw_dist_long >= 4000:
@@ -283,28 +284,35 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool, Optio
                     else:
                         dist_long = raw_dist_long * 0.01
 
-                    # Lateral position: 11-bit (0..2047), center 1000/1024 = 0.00m, 1 cm resolution
-                    if raw_dist_lat >= 500:
-                        dist_lat = (raw_dist_lat - 1000) * 0.01
+                    # Lateral position: 11-bit signed two's complement (-1024..+1023 cm)
+                    # Values >= 1024 are negative (bit 10 is sign bit, e.g. 2034 -> -14 cm)
+                    if raw_dist_lat >= 1024:
+                        signed_lat = raw_dist_lat - 2048
                     else:
-                        dist_lat = (raw_dist_lat - 100) * 0.01
+                        signed_lat = raw_dist_lat
+                    dist_lat = signed_lat * 0.01
 
                     # Clean boundaries
                     dist_long = max(0.05, min(dist_long, 35.0))
                     if abs(dist_lat) > 20.0:
                         dist_lat = 0.0
 
-                    # Relative speed: center 500 = 0.0 m/s
-                    if raw_vrel_long >= 200:
-                        vrel_long = (raw_vrel_long - 500) * 0.05
+                    # Relative speed: 10-bit signed (two's complement or offset 512)
+                    if raw_vrel_long >= 512:
+                        signed_vrel = raw_vrel_long - 1024
                     else:
-                        vrel_long = (raw_vrel_long - 50) * 0.05
-                    if abs(vrel_long) > 50.0:
+                        signed_vrel = raw_vrel_long
+
+                    vrel_long = signed_vrel * 0.05
+                    if abs(vrel_long) > 20.0:
+                        vrel_long = (raw_vrel_long - 512) * 0.05
+                    # Noise deadband on stationary targets
+                    if abs(vrel_long) < 0.15:
                         vrel_long = 0.0
 
                     dist_euclid = math.hypot(dist_long, dist_lat)
                     azimuth_deg = math.degrees(math.atan2(dist_lat, max(dist_long, 0.02)))
-                    raw_debug = f"raw[L={raw_dist_long}, Y={raw_dist_lat}]"
+                    raw_debug = f"L={raw_dist_long} Y={raw_dist_lat} V={raw_vrel_long}"
 
                     target = RadarTarget(tid, dist_euclid, vrel_long, azimuth_deg, 100, dist_long, dist_lat, raw_debug)
                     return [target], rem_buf, True, None
