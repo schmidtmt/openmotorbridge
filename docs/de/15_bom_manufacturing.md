@@ -197,7 +197,7 @@ Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die voll
 | **`U3`** | TPS54302DDCR | SOT-23-6 | TI 28V Synchronous Buck (5.0V / 3A) für MR20 Radar & 36x Halo-LEDs | `C311974` |
 | **`D1..36`**| WS2812B-2020 | SMD 2020 | 36x Digital RGB-LEDs in Doppel-Warnflügeln (18 links, 18 rechts) | `C2843530` |
 | **`J1`** | JST-GH 4-Pin (`BM04B-GHS-TBT`) | SMD Vertikal 1.25mm | 4-Draht Automotive-Bus von Strang 4 (`12V_RADAR`, `GND`, `UART_TX`, `UART_RX`) | `C2897370` |
-| **`J2`** | JST-SH 4-Pin (`BM04B-SRSS-TB`) | SMD Vertikal 1.0mm | UART- & 5V-Verbindung zum Wheeltec MR20 77-GHz Transceiver (`5V`, `GND`, `RX`, `TX`) | `C160401` |
+| **`J2`** | JST-SH 4-Pin (`BM04B-SRSS-TB`) | SMD Vertikal 1.0mm | Pigtail-Interface zum Wheeltec MR20 77-GHz Radar (`12V_OUT`, `GND`, `MR20_TX`, `MR20_RX`) | `C160401` |
 | **`SW1..2`**| Alps SKRK SMD | SMD 3.9x2.9mm | Lokale Boot- und Reset-Taster | `C115358` |
 
 ---
@@ -395,7 +395,7 @@ Für alle Verbindungen zwischen dem hermetischen IP68 Front-Node, dem Handschuhf
 | **Linker Spiegel-Pod (PTT & BSD)**| Front-Node `J_POD_L` | JST-GH 4-Pin (1.25 mm Latch) | `PCBA 05C` im linken Under-Perch Spiegel-Pod (`J1`) | 45 cm | COTS JST-GH 4P Kabel (PTT-Taster & 2x bernsteinfarbene BSD-LEDs) |
 | **Rechter Spiegel-Pod (CAM & BSD)**| Front-Node `J_POD_R` | JST-GH 4-Pin (1.25 mm Latch) | `PCBA 05C` im rechten Under-Perch Spiegel-Pod (`J1`) | 45 cm | COTS JST-GH 4P Kabel (Action-Cam Taster & 2x BSD-LEDs) |
 | **Sensor-Puck (GNSS / Klima / Licht / Baro)** | Front-Node `J_SENSOR_EXT` | JST-GH 8-Pin (1.25 mm Latch) | `PCBA 05D` im Sensor-Puck Gehäuse (`J1`) | 15–30 cm | COTS JST-GH 8P Kabel (`3V3`, `GND`, `I2C_SDA`, `I2C_SCL`, `GNSS_TIMEPULSE`, `GNSS_TX`, `GNSS_RX`, `GNSS_RESET_N`) |
-| **MR20 Radar-Interconnect** | Radar `PCBA 08` `J2` | JST-SH 4-Pin (1.0 mm) | 4-Pin JST-SH Stecker direkt in das Wheeltec MR20 Sensormodul | 40–50 mm | COTS JST-SH 4P zu JST-SH 4P |
+| **MR20 Radar Pigtail-Adapter** | Radar `PCBA 08` `J2` | JST-SH 4-Pin (1.0 mm) | Y-Kabeladapter: JST-SH 4P auf DC 5,5/2,1mm 90° (12V) + JST-PH 6P Kupplung (TX/RX/GND) | 8–10 cm | Modulares Pigtail-Kabel (schwingungsentkoppelnd) |
 | **Zentralbox Service/CarPlay Port**| Zentralbox `PCBA 01` `J3` | USB-C SMD Buchse | Wasserdichte USB-C Buchse (IP67) am Stirndeckel | Direkt | Integriert im `020_slide_lid.stl` |
 | **USV LiPo-Akku Anschluss**| Zentralbox `PCBA 01` `J5` | Micro-Lock Plus 4-Pin (1.25 mm) | Anschlusskabel mit 10k NTC-Sensor des 2.200 mAh LiPo Flat-Packs | 8 cm | Am LiPo-Pouch vorkonfektioniert |
 

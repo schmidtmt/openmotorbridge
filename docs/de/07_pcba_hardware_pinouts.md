@@ -1542,15 +1542,15 @@ Die separate Platine `PCBA 06` ist in v10.0 **vollständig und ersatzlos entfall
 | **4** | `USB_DM` | **USB 2.0 D-** | USB 2.0 High-Speed D- zur Zentralbox |
 | **MP** | `GND` | **Shield** | Rastlaschen auf Masse |
 
-#### Stecker `J2`: MR20 77 GHz Radar-Modul Verbindung
+#### Stecker `J2`: MR20 77 GHz Radar-Adapter-Interface (Pigtail-Anbindung)
 > **Typ:** `JST-SH 4-Pin 1.0mm SMD Vertikal (BM04B-SRSS-TB)` | **Gegenstecker:** `JST SHR-04V-S-B (AWG28-30)`  
 
 | Pin | Signal / KiCad Net | Signal-Typ | Elektrische Spezifikation & Funktion |
 | :---: | :--- | :---: | :--- |
-| **1** | `VCC_12V` | **Power Out (+12V)** | +12V Bordnetz-Speisung für das MR20 Radarmodul (9.0V–24V DC, ca. 2.5W) |
-| **2** | `GND` | **Power Return** | Sensor-Masse |
-| **3** | `RADAR_TX` | **UART In** | Objekt-Target Stream vom Radar-Modul (115200 Baud, 3.3V TTL) |
-| **4** | `RADAR_RX` | **UART Out** | Konfigurationsbefehle an Radar-Modul (3.3V TTL) |
+| **1** | `VCC_12V` | **Power Out (+12V)** | +12V geschaltetes Bordnetz für das MR20 Radarmodul (9.0V–24V DC, ca. 200 mA @ 12V, 2.5W) |
+| **2** | `GND` | **Power & Signal Return** | Gemeinsame Versorgungs- und Signalmasse |
+| **3** | `MR20_TX` | **UART In** | 20 Hz Radar-Zielvektoren vom MR20 (115.200 Baud, 3.3V TTL an ESP32 GPIO 2) |
+| **4** | `MR20_RX` | **UART Out** | Konfigurationskommandos an das MR20 (3.3V TTL von ESP32 GPIO 3) |
 
 <!-- AUTO_CONNECTORS_END: PCBA_08 -->
 
@@ -1563,14 +1563,33 @@ Die separate Platine `PCBA 06` ist in v10.0 **vollständig und ersatzlos entfall
 | **4** | `BUS_DM` | USB 2.0 D- | Differenzielles Datenpaar (Port 5 USB2517I Hub) / Native USB DFU |
 | **MP**| `GND` | Shield | Mechanische SMD-Schirmlaschen |
 
-#### Header `J2` – Wheeltec MR20 77-GHz-Radar-Interface (JST-SH 4-Pin Vertikal)
+#### Header `J2` – Wheeltec MR20 77-GHz-Radar-Interface (JST-SH 4-Pin)
 | Pin | Signalname | Signal-Typ | Beschreibung |
 | :---: | :--- | :---: | :--- |
-| **1** | `VCC_12V` | Power Out | +12V geschaltete Speisung für das MR20 Radarmodul (9.0V–24V DC, ca. 200 mA @ 12V) |
-| **2** | `GND` | Power | Signal- und Versorgungsmasse |
-| **3** | `MR20_TX` | UART In | 115.200 Baud Radar-Zielvektoren vom MR20 (an MCU GPIO4 / U1 Pin 4, 3.3V TTL) |
-| **4** | `MR20_RX` | UART Out | Konfigurationskommandos zum MR20 (von MCU GPIO5 / U1 Pin 5, 3.3V TTL) |
+| **1** | `VCC_12V` | Power Out | +12V geschaltetes Bordnetz für das MR20 Radarmodul (ca. 200 mA @ 12V / 2.5W) |
+| **2** | `GND` | Power/Signal | Gemeinsame Versorgungs- und Signalmasse |
+| **3** | `MR20_TX` | UART In | 115.200 Baud Radar-Zielvektoren vom MR20 (an MCU GPIO 2 / U1 Pin 4, 3.3V TTL) |
+| **4** | `MR20_RX` | UART Out | Konfigurationskommandos zum MR20 (von MCU GPIO 3 / U1 Pin 5, 3.3V TTL) |
 | **MP**| `GND` | Shield | Mechanische SMD-Schirmlaschen |
+
+#### 10.3.1 MR20 Flexibles Adapter-Kabel (Pigtail-Spezifikation)
+Um das elastisch gedämpfte Wheeltec MR20 Radarmodul schwingungsentkoppelt und ohne Modifikation des Originalkabels mit `PCBA 08` zu verbinden, fungiert ein ca. **8–10 cm langes flexibles Adapterkabel** als Brücke:
+
+* **Platinenseite:** 4-Pin JST-SH Gegenstecker (`SHR-04V-S-B`) an `J2`.
+* **Verzweigung (Pigtail):**
+  1. **Strom-Zweig (2 Adern):** Führt von Pin 1 (`VCC_12V`) und Pin 2 (`GND`) auf einen flachen **DC 5,5 / 2,1 mm $90^\circ$-Winkelstecker** (Male, Plus innen, Masse außen). Dieser steckt direkt in der Hohlstecker-Buchse des Radars.
+  2. **Signal-Zweig (3 Adern):** Führt auf eine **JST-PH 2.0 mm 6-Pin Buchsenleiste/Kupplung** zum direkten Einstecken des weißen Original-Radarsteckers:
+     * Pin 1 (Weiß): `MR20_TX` $\rightarrow$ an `J2` Pin 3
+     * Pin 2 (Orange): `MR20_RX` $\rightarrow$ an `J2` Pin 4
+     * Pin 3 (Grün): `CAN_L` (NC / optionaler Abgriff)
+     * Pin 4 (Gelb): `CAN_H` (NC / optionaler Abgriff)
+     * Pin 5 (Schwarz): `GND` $\rightarrow$ an `J2` Pin 2
+     * Pin 6: `NC` (Leer)
+
+* **Vorteile:**
+  * **Null mechanische Belastung:** Keine starren Hohlstecker auf der Platine, Vibrationen werden im flexiblen Kabel absorbiert.
+  * **100 % Original-Erhalt:** Das Wheeltec-Radarmodul bleibt unberührt und kann jederzeit als Ersatzteil 1:1 getauscht werden.
+  * **Ultra-flache Bauhöhe:** Die Bauhöhe über der Platine bleibt unter 5 mm.
 
 ---
 
