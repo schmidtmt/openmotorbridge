@@ -41,14 +41,14 @@
     "NODE_POD_L": {
       "id": "PCBA 03 - Bay 1",
       "name": "Universal Smart Cartridge Bay 1 (Koffer Links)",
-      "controller": "ESP32-C6-MINI-1U (U1) + ES8388 Codec (U2) + CH554E (U7)",
-      "role": "USB-Client an Zentralbox Strang 2, Mechatronik-Steuerung 1:1 aktiv; Stufe 1: Onboard ES8388 Audio DAC/ADC aktiv; Stufe 2 (Upgrade mit Radar PCBA 08): Drahtlose BT-Anbindung via QCC3086, ES8388 im Cold Standby"
+      "controller": "ESP32-C6-MINI-1U (U1) + FSC-BT802 (U8) + PE4312 DSA (U9) + ES8388 Codec (U2) + CH554E (U7)",
+      "role": "USB-Client an Zentralbox Strang 2, Mechatronik-Steuerung 1:1 aktiv; Onboard FSC-BT802 (U8) + PE4312 DSA (U9) auf B.Cu für drahtlose Nahfeld-BT-Kopplung an Kassette, ES8388 für Kabel-Audio"
     },
     "NODE_POD_R": {
       "id": "PCBA 03 - Bay 2",
       "name": "Universal Smart Cartridge Bay 2 (Koffer Rechts)",
-      "controller": "ESP32-C6-MINI-1U (U1) + ES8388 Codec (U2) + CH554E (U7)",
-      "role": "USB-Client an Zentralbox Strang 3, Mechatronik-Steuerung 1:1 aktiv; Stufe 1: Onboard ES8388 Audio DAC/ADC aktiv; Stufe 2 (Upgrade mit Radar PCBA 08): Drahtlose BT-Anbindung via QCC3086, ES8388 im Cold Standby"
+      "controller": "ESP32-C6-MINI-1U (U1) + FSC-BT802 (U8) + PE4312 DSA (U9) + ES8388 Codec (U2) + CH554E (U7)",
+      "role": "USB-Client an Zentralbox Strang 3, Mechatronik-Steuerung 1:1 aktiv; Onboard FSC-BT802 (U8) + PE4312 DSA (U9) auf B.Cu für drahtlose Nahfeld-BT-Kopplung an Kassette, ES8388 für Kabel-Audio"
     },
     "NODE_OEM_ADAPTER_L": {
       "id": "Cartridge Slot 1",
@@ -76,9 +76,9 @@
     },
     "NODE_RADAR": {
       "id": "PCBA 08 (Optional)",
-      "name": "Heck-Radar 2.0 & Audio-Upgrade Sub-MCU",
-      "controller": "ESP32-C5-WROOM-1U (U1) + MR20 77GHz Radar + 2x QCC3086 (U4, U5)",
-      "role": "Modulares Stufe 2 Upgrade: USB-Client an Zentralbox Strang 4, 20 Hz Radar Target Stream, C-ITS V2X, 36x RGB Matrix, 2x QCC3086 f\u00fcr drahtlose Pod-Anbindung & Music-Sharing"
+      "name": "Heck-Radar 2.0 Sub-MCU",
+      "controller": "ESP32-C5-WROOM-1U (U1) + MR20 77GHz Radar",
+      "role": "Modulares Stufe 2 Upgrade: USB-Client an Zentralbox Strang 4, 20 Hz Radar Target Stream, C-ITS V2X, 36x RGB Matrix (Reiner Radar- & Sicherheitsknoten, befreit von Audio-Chips)"
     },
     "NODE_HELMET_DRIVER": {
       "id": "Helm 1",
@@ -151,7 +151,7 @@
     "BUS_VEHICLE_CAN": "Zweiadriger verdrillter Automotive CAN-Bus (Motorrad-Kabelbaum <-> Zentralbox U6 TCAN334G)",
     "BUS_POWER_NAVI_J10": "2-polige abgesicherte +12V_PROT Stromleitung (Frontnode J10 -> Garmin/TomTom Cradle)",
     "BUS_BLE_ACTIONCAM": "Drahtlose Bluetooth Low Energy 5.0 Funkverbindung (Zentralbox ANT3 / Frontnode <-> Actioncam: GATT Shutter Control, Hilight-Tags, Telemetrie)",
-    "BUS_A2DP_POD_MESH": "Drahtlose Classic Bluetooth A2DP Audio-Verbindung (Radar PCBA 08 2x QCC3086 U4/U5 -> OEM-Adapter Sena/Cardo im Koffer-Pod: Stereo A2DP Musikstream f\u00fcr natives Mesh-Music-Sharing in Stufe 2)",
+    "BUS_A2DP_POD_MESH": "Drahtlose Classic Bluetooth A2DP Audio-Verbindung (Onboard FSC-BT802 U8 + PE4312 DSA U9 auf PCBA 03 B.Cu -> OEM-Adapter Sena/Cardo im Koffer-Pod: Stereo A2DP Musikstream für natives Mesh-Music-Sharing)",
     "BUS_FRONT_I2S": "4-Draht synchroner I2S Digital-Audiobus auf PCBA 05 (U1 ESP32-S31 <-> U2 FSC-BT802): BT_I2S_BCLK, BT_I2S_WS, BT_I2S_DOUT, BT_I2S_DIN f\u00fcr latenzfreie Audio\u00fcbertragung zu SkylineOS / Bordlautsprechern und Mikrofon-R\u00fcckkanal",
     "BUS_BT_RF_FRONT": "2.45 GHz Bluetooth 5.1 RF Verbindung von U2 (FSC-BT802) \u00fcber 50-Ohm Microstrip und Keramik-Chipantenne ANT3 (Johanson 2450AT18A100) zu SkylineOS / Helm / Smartphone",
     "BUS_POWER_GLOVEBOX_J4": "6-Pin JST-GH Handschuhfach-Versorgung (J4): 30W USB-PD (SW3526 U5) + 5V/3A Dauerstrom (TPS54302 U3) f\u00fcr Qi-Lader und Zubeh\u00f6r",
@@ -903,12 +903,12 @@
     },
     {
       "id": "COMM_44_POD_BONDING_KEY",
-      "source": "NODE_RADAR",
+      "source": "NODE_POD_L",
       "target": "NODE_CENTRAL_BOX",
-      "bus": "BUS_USB_BACKBONE_CH4",
+      "bus": "BUS_USB_BACKBONE_CH2",
       "protocol": "USB-CDC Event",
       "pkt_type": "USB_PKT_POD_BONDING_KEY (0x33)",
-      "rate": "Event-basiert",
+      "rate": "Event-basiert (nach Pod FSC-BT802 Pairing)",
       "payload": [
         "Pod_ID (1=Links, 2=Rechts)",
         "Intercom_MAC (6 Byte)",
@@ -916,14 +916,14 @@
         "Derived_BLE_LTK (16 Byte)",
         "Key_Valid"
       ],
-      "purpose": "Überträgt Phone 1 Classic Link Key an ESP32-S31 zur NimBLE Security-Store Injektion (CTKD Identity Bridge)",
+      "purpose": "Cartridge ESP32-C6 überträgt Phone 1 Classic Link Key an ESP32-S31 zur NimBLE Security-Store Injektion (CTKD Identity Bridge)",
       "fw_status": "implemented"
     },
     {
       "id": "COMM_45_POD_AUDIO_ROUTING",
       "source": "NODE_CENTRAL_BOX",
-      "target": "NODE_RADAR",
-      "bus": "BUS_USB_BACKBONE_CH4",
+      "target": "NODE_POD_L",
+      "bus": "BUS_USB_BACKBONE_CH2",
       "protocol": "USB-CDC Command",
       "pkt_type": "USB_CMD_POD_AUDIO_ROUTING (0x34)",
       "rate": "Event-basiert",
@@ -931,7 +931,7 @@
         "Pod_ID (1/2/0xFF)",
         "Audio_Mode (0=Wireless Hi-Fi, 1=Zero-Delay Wired)"
       ],
-      "purpose": "Zentralbox schaltet QCC3086 Power/Sleep (BT_L_EN/BT_R_EN) zur HF-Abschaltung bei latenzfreiem Kabelbetrieb",
+      "purpose": "Zentralbox schaltet Cartridge FSC-BT802 Power/Sleep zur HF-Abschaltung bei latenzfreiem Kabelbetrieb",
       "fw_status": "implemented"
     },
     {
@@ -1149,10 +1149,10 @@
     },
     {
       "id": "COMM_57_POD_A2DP_MUSIC_SHARE",
-      "source": "NODE_RADAR",
+      "source": "NODE_POD_L",
       "target": "NODE_OEM_ADAPTER_L",
       "bus": "BUS_A2DP_POD_MESH",
-      "protocol": "Classic Bluetooth 5.4 A2DP Source (aptX / AAC / SBC via QCC3086 U4/U5)",
+      "protocol": "Classic Bluetooth A2DP Source (aptX / SBC via FSC-BT802 U8 + PE4312 DSA U9 auf PCBA 03)",
       "pkt_type": "A2DP Stereo Media Audio Stream",
       "rate": "Dauerhafter Audio-Stream bei aktivem Music-Sharing",
       "payload": [
@@ -1160,7 +1160,7 @@
         "AVRCP_Playback_State",
         "Track_Metadata"
       ],
-      "purpose": "Stufe 2 Upgrade: Radar PCBA 08 streamt \u00fcber seine QCC3086 (U4, U5) drahtlos A2DP Musik an die Sena/Cardo Adapter im Koffer-Pod, wodurch die gesamte externe Mesh-Gruppe Hi-Fi Music-Sharing empf\u00e4ngt (Pod AD/DA-Wandler im Cold Standby)",
+      "purpose": "Cartridge PCBA 03 streamt über ihr Onboard FSC-BT802 (U8) mit PE4312 DSA (U9) drahtlos A2DP Musik an den Sena/Cardo Adapter im Koffer-Pod, wodurch die gesamte externe Mesh-Gruppe Hi-Fi Music-Sharing empfängt",
       "fw_status": "implemented"
     },
     {

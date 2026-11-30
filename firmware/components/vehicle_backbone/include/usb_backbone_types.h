@@ -1,4 +1,6 @@
 #pragma once
+#ifndef USB_BACKBONE_TYPES_H
+#define USB_BACKBONE_TYPES_H
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -107,8 +109,8 @@ enum UsbBackbonePktType : uint8_t {
     USB_PKT_RADAR_TARGETS       = 0x30,  // 20 Hz voroptimierte Zielliste (TTC, Distanz, Azimut) + URGENT-Flag
     USB_PKT_RADAR_LED_CMD       = 0x31,  // Zentralbox -> Radar-C5: 36x WS2812B Matrix Makro-Befehl
     USB_PKT_V2X_CITS_EVENT      = 0x32,  // Radar-C5 -> Zentralbox: 5.9 GHz 802.11p OCB C-ITS Paket (SPATEM/DENM/CAM)
-    USB_PKT_POD_BONDING_KEY     = 0x33,  // Radar-C5 -> Zentralbox: 128-Bit Link Key & abgeleiteter BLE LTK für Pod 1/2
-    USB_CMD_POD_AUDIO_ROUTING   = 0x34,  // Zentralbox -> Radar-C5: QCC3086 Power/Sleep (Hi-Fi Wireless vs Zero-Delay Wired)
+    USB_PKT_POD_BONDING_KEY     = 0x33,  // Pod-C6 -> Zentralbox: 128-Bit Link Key & abgeleiteter BLE LTK für Pod 1/2
+    USB_CMD_POD_AUDIO_ROUTING   = 0x34,  // Zentralbox -> Pod-C6: FSC-BT802 Power/Sleep (Hi-Fi Wireless vs Zero-Delay Wired)
 
     // --- Remote SD-Card Zugriff & Asset-Transfer (COMM_05 / COMM_06) ---
     USB_PKT_SD_BLOCK_REQ        = 0x40,  // Front-Node -> Zentralbox: Sektor-/Asset-Anforderung
@@ -653,11 +655,11 @@ typedef struct __attribute__((packed)) {
 
 typedef UsbRadarLedCmdPkt UwbRadarLedCmdPkt;
 
-// Pod Phone 1 Cryptographic Key Sharing (QCC3086 UART -> Radar C5 -> Zentralbox S31)
+// Pod Phone 1 Cryptographic Key Sharing (FSC-BT802 UART -> Pod C6 -> Zentralbox S31)
 typedef struct __attribute__((packed)) {
     uint8_t pod_id;         // 1 = Left Pod, 2 = Right Pod
     uint8_t mac[6];         // Intercom BD_ADDR
-    uint8_t link_key[16];   // Raw 128-bit Link Key (LK) from QCC3086 UART
+    uint8_t link_key[16];   // Raw 128-bit Link Key (LK) from FSC-BT802 UART
     uint8_t ble_ltk[16];    // Derived BLE LTK = h6(LK, "tmp1") via CTKD
     uint8_t key_valid;      // 1 = Valid, 0 = Inval/Cleared
 } UsbPodBondingKeyPkt;
@@ -823,4 +825,6 @@ static inline uint16_t uwb_calculate_crc16(const uint8_t *data, size_t len) {
 #ifdef __cplusplus
 }
 #endif
+
+#endif // USB_BACKBONE_TYPES_H
 

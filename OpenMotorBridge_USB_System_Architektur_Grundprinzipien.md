@@ -122,10 +122,11 @@ Der Front-Node stellt **zwei getrennte USB-Client-Pfade** bereit:
 * **Vermeidung von Host-Rennen:**
   Die Zentralbox weist den Audio-Stream deterministisch dem jeweiligen Helm (Fahrer / Sozius) zu. Dynamische ALSA-Soundkarten-Vertauschungen beim Heißstecken sind physikalisch ausgeschlossen.
 
-### 4.2 Keine HF-Sender auf der Pod-Platine
-* Im Pod-Gehäuse befindet sich **kein eigener BLE- oder 2.4-GHz-Transceiver** (außer dem eigentlichen eingesteckten OEM- oder OMM-Funkmodul).
-* **Grund:** Vermeidung von Funküberlagerung (RF Congestion) durch 3 parallele 2.4-GHz-Sender auf engstem Raum.
-* **Konsequenz:** Alle PTT-, Steuer- und Einschalt-Signale (`Q1..Q4`) werden **ausschließlich kabelgebunden digital** von der Zentralbox über den USB-Backbone an den Pod übertragen.
+### 4.2 Dedizierte Nahfeld-Bluetooth-Anbindung auf der Cartridge-Unterseite (FSC-BT802 + PE4312 DSA)
+* Auf der Unterseite (`B.Cu`) von `PCBA 03` befindet sich das **Feasycom FSC-BT802** Bluetooth-Modul (`U8`) mit dem **pSemi PE4312** 6-Bit Digital Step Attenuator (`U9`) und der Johanson 2450AT18x100 Chipantenne (`ANT1`).
+* **Vermeidung von HF-Übersteuerung (Near-Field Overdrive Avoidance):** Da die eingesteckte Sena/Cardo-Kassette nur ca. 10–25 mm von der Antenne entfernt liegt, dämpft der `PE4312` DSA das Signal über SPI-Steuerung um bis zu **31,5 dB** ab. Dies verhindert HF-Intermodulationsverzerrungen und Signalübersteuerung des OEM-Headsets im geschlossenen Gehäuse zuverlässig.
+* **CTKD-Link-Key Übertragung:** Nach dem automatisierten 5s-Phone-Pairing liest der Cartridge-MCU `ESP32-C6` den erzeugten Classic Link Key über die HCI/UART-Schnittstelle von `U8` aus und sendet ihn über den USB-Backbone (`COMM_44_POD_BONDING_KEY`, Opcode `0x33`) an den `ESP32-S31` der Zentralbox.
+* **Kabelgebundene PTT- & Steuersignale:** Alle PTT-, Steuer- und Einschalt-Signale (`Q1..Q4`) werden weiterhin **kabelgebunden digital** von der Zentralbox über den USB-Backbone an den Pod übertragen.
 
 ### 4.3 Hybrid-Audio & PTT-Umschaltung an Stecker J4 via Signal-Switch (TS5A23157) & CH554E USB-Host
 Der 8-polige Intercom-Schnittstellenstecker `J4` (`AUDIO_PWR_8P`) verbindet den Pod mit dem jeweiligen Intercom-Adapter (Sena, Cardo, Midland oder OMM). Die Umschaltung zwischen analogem Headset und digitalem Mesh erfolgt über einen kompakten 2-Kanal SPDT Analog/USB-Switch (`TI TS5A23157`, MSOP-10) anhand des Steuersignals `OMM_DETECT` (Pin 6):
@@ -203,7 +204,7 @@ Vor der Freigabe jeder Hardware- oder Firmware-Änderung ist diese Checkliste ve
 | **CP-04** | Schaltet der Front-Node Infotainment-Pfad via Hardware-Mux zwischen SkylineOS und Nachrüst-AA um? | [ ] |
 | **CP-05** | Meldet sich der Pod mit genau einer eindeutigen USB-ID an (kein interner Hub, kein COTS-Soundchip)? | [ ] |
 | **CP-06** | Schaltet der Pod-Bus-Switch `TS5A23157` Pins 4/5 anhand von `OMM_DETECT` (LOW = Digital OMM USB-Host CH554E, HIGH = Analog ES8388) sauber um? | [ ] |
-| **CP-07** | Bleibt der Pod frei von eigenen BLE/2.4GHz-Sendern und Ladeport J2 frei von Datenleitungen? | [ ] |
+| **CP-07** | Nutzt der Pod für die drahtlose Kassetten-Kopplung den bedämpften FSC-BT802/PE4312-Pfad und bleibt Ladeport J2 frei von Datenleitungen? | [ ] |
 | **CP-08** | Führt die Zentralbox weder Wi-Fi STA noch HTTP-Clients aus und delegiert WebDAV/A-GPS an den Front Node? | [ ] |
 | **CP-09** | Werden GPX-Tracks über 0x17..0x1C übertragen und .uploaded Marker erst nach explizitem OK gesetzt? | [ ] |
 
