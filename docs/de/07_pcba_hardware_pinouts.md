@@ -1547,10 +1547,10 @@ Die separate Platine `PCBA 06` ist in v10.0 **vollständig und ersatzlos entfall
 
 | Pin | Signal / KiCad Net | Signal-Typ | Elektrische Spezifikation & Funktion |
 | :---: | :--- | :---: | :--- |
-| **1** | `VCC_5V` | **Power Out (+5V)** | +5V Radar-Sensor Versorgung |
+| **1** | `VCC_12V` | **Power Out (+12V)** | +12V Bordnetz-Speisung für das MR20 Radarmodul (9.0V–24V DC, ca. 2.5W) |
 | **2** | `GND` | **Power Return** | Sensor-Masse |
-| **3** | `RADAR_TX` | **UART In** | Objekt-Target Stream vom Radar-Modul |
-| **4** | `RADAR_RX` | **UART Out** | Konfigurationsbefehle an Radar-Modul |
+| **3** | `RADAR_TX` | **UART In** | Objekt-Target Stream vom Radar-Modul (115200 Baud, 3.3V TTL) |
+| **4** | `RADAR_RX` | **UART Out** | Konfigurationsbefehle an Radar-Modul (3.3V TTL) |
 
 <!-- AUTO_CONNECTORS_END: PCBA_08 -->
 
@@ -1566,10 +1566,10 @@ Die separate Platine `PCBA 06` ist in v10.0 **vollständig und ersatzlos entfall
 #### Header `J2` – Wheeltec MR20 77-GHz-Radar-Interface (JST-SH 4-Pin Vertikal)
 | Pin | Signalname | Signal-Typ | Beschreibung |
 | :---: | :--- | :---: | :--- |
-| **1** | `VCC_5V` | Power Out | +5.0V geregelte Speisung für das MR20 Radarmodul (max. 400 mA) |
+| **1** | `VCC_12V` | Power Out | +12V geschaltete Speisung für das MR20 Radarmodul (9.0V–24V DC, ca. 200 mA @ 12V) |
 | **2** | `GND` | Power | Signal- und Versorgungsmasse |
-| **3** | `MR20_TX` | UART In | 115.200 Baud Radar-Zielvektoren vom MR20 (an MCU GPIO4 / U1 Pin 4) |
-| **4** | `MR20_RX` | UART Out | Konfigurationskommandos zum MR20 (von MCU GPIO5 / U1 Pin 5) |
+| **3** | `MR20_TX` | UART In | 115.200 Baud Radar-Zielvektoren vom MR20 (an MCU GPIO4 / U1 Pin 4, 3.3V TTL) |
+| **4** | `MR20_RX` | UART Out | Konfigurationskommandos zum MR20 (von MCU GPIO5 / U1 Pin 5, 3.3V TTL) |
 | **MP**| `GND` | Shield | Mechanische SMD-Schirmlaschen |
 
 ---

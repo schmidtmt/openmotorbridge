@@ -149,7 +149,7 @@ def build_pcb():
 
     # Net setup
     net_names = [
-        "GND", "VCC_5V", "VCC_3V3",
+        "GND", "VCC_12V", "VCC_5V", "VCC_3V3",
         "CENTRAL_TX", "CENTRAL_RX",
         "MR20_TX", "MR20_RX",
         "WS2812_DATA", "ESP_EN", "ESP_IO9_BOOT", "RF_5G9"
@@ -430,7 +430,7 @@ def build_pcb():
         j2_fp.Flip(pos, False)
         for pad in j2_fp.Pads():
             num = pad.GetNumber()
-            if num == "1": pad.SetNet(net_map["VCC_5V"])
+            if num == "1": pad.SetNet(net_map["VCC_12V"])
             elif num == "2": pad.SetNet(net_map["GND"])
             elif num == "3": pad.SetNet(net_map["MR20_TX"])
             elif num == "4": pad.SetNet(net_map["MR20_RX"])
