@@ -23,6 +23,7 @@ import time
 import struct
 import argparse
 import threading
+import array
 from typing import Optional, List, Dict, Tuple
 
 # Try importing pyserial, fall back to native POSIX termios
@@ -120,13 +121,20 @@ class SerialDevice:
         except Exception:
             pass
 
-        # High baudrates on macOS (e.g. 460800, 921600)
-        if sys.platform == 'darwin' and self.baudrate > 230400:
-            try:
-                # IOSSIOSPEED is 0x80085402 on 64-bit Darwin
-                fcntl.ioctl(self.fd, 0x80085402, struct.pack('Q', self.baudrate))
-            except Exception:
-                pass
+        # High / Non-standard baudrates on macOS (e.g. 256000, 460800, 921600)
+        if sys.platform == 'darwin' and self.baudrate not in (9600, 19200, 38400, 57600, 115200, 230400):
+            # pySerial standard macOS ioctl: IOSSIOSPEED = 0x80045402 (_IOW('T', 2, speed_t))
+            for ioss in (0x80045402, 0x80085402):
+                try:
+                    buf = array.array('i', [self.baudrate])
+                    fcntl.ioctl(self.fd, ioss, buf, 1)
+                    break
+                except Exception:
+                    try:
+                        fcntl.ioctl(self.fd, ioss, struct.pack('Q', self.baudrate))
+                        break
+                    except Exception:
+                        pass
 
     def read(self, size: int = 512) -> bytes:
         if HAVE_PYSERIAL and self.ser:
@@ -164,6 +172,8 @@ def find_available_serial_ports() -> List[str]:
     patterns = [
         "/dev/cu.usbserial*",
         "/dev/cu.wchusbserial*",
+        "/dev/cu.wch*",
+        "/dev/cu.CH*",
         "/dev/cu.SLAB_USBtoUART*",
         "/dev/cu.usbmodem*",
         "/dev/ttyUSB*",
@@ -209,7 +219,7 @@ class RadarTarget:
 # -----------------------------------------------------------------------------
 # Frame Parsers
 # -----------------------------------------------------------------------------
-def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes]:
+def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes, bool]:
     """
     Parses Wheeltec MR20 raw frames:
       Byte 0: 0xAA (Sync 1)
@@ -218,6 +228,7 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes]:
       Byte 3: Type (0x01 = Targets)
       Byte 4: Target Count
       Followed by N * 8 Bytes: [ID(1), Dist(2), Speed(2), Angle(2), SNR(1)]
+    Returns: (targets, remaining_buffer, valid_frame_parsed)
     """
     targets = []
     idx = 0
@@ -261,8 +272,7 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes]:
 
                 # Frame successfully parsed, advance index
                 buf = buf[idx + frame_len:]
-                idx = 0
-                return targets, buf
+                return targets, buf, True
 
             idx += 1
         elif buf[idx] == OMB_SYNC_1 and buf[idx + 1] == OMB_SYNC_2:
@@ -277,14 +287,13 @@ def parse_mr20_buffer(buf: bytes) -> Tuple[List[RadarTarget], bytes]:
                     azim_cdeg = struct.unpack("<h", buf[toff+5:toff+7])[0]
                     targets.append(RadarTarget(tid, dist_cm / 100.0, speed_cms / 100.0, azim_cdeg / 100.0, 100))
                 buf = buf[idx + 72:]
-                idx = 0
-                return targets, buf
+                return targets, buf, True
             idx += 1
         else:
             idx += 1
 
     # Keep remainder buffer if sync header found at the end
-    return targets, buf[idx:]
+    return targets, buf[idx:], False
 
 
 # -----------------------------------------------------------------------------
@@ -353,7 +362,7 @@ def render_ascii_radar_scope(targets: List[RadarTarget]) -> str:
 # -----------------------------------------------------------------------------
 def scan_baudrates(port: str):
     """Scans common baudrates on the given port to detect incoming data streams."""
-    test_bauds = [115200, 921600, 460800, 256000, 230400, 57600, 38400, 19200, 9600]
+    test_bauds = [921600, 256000, 115200, 460800, 230400, 57600, 38400, 19200, 9600]
     print(f"\n{CLR_BOLD}================================================================================")
     print(f"  🔍 OpenMotorBridge - Baudrate & Protokoll-Auto-Scanner")
     print(f"  Ziel-Port: {port}")
@@ -456,10 +465,10 @@ def run_radar_monitor(port: str, baudrate: int, log_mode: bool, hex_mode: bool, 
                     continue
 
                 buffer += chunk
-                new_targets, buffer = parse_mr20_buffer(buffer)
-                if new_targets:
-                    current_targets = new_targets
+                new_targets, buffer, frame_valid = parse_mr20_buffer(buffer)
+                if frame_valid:
                     frame_count += 1
+                    current_targets = new_targets
             else:
                 if hex_mode:
                     if now - last_hex_wait > 2.0 and total_bytes_rx == 0:
