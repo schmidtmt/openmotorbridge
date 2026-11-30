@@ -49,18 +49,15 @@ esp_err_t sdio_storage_init(void) {
     };
 
     sdmmc_host_t host = SDMMC_HOST_DEFAULT();
-    host.flags = SDMMC_HOST_FLAG_4BIT;
+    host.flags = SDMMC_HOST_FLAG_1BIT;
     host.max_freq_khz = SDMMC_FREQ_HIGHSPEED;
 
     sdmmc_slot_config_t slot_config = SDMMC_SLOT_CONFIG_DEFAULT();
-    slot_config.width = 4;
-    slot_config.clk = PIN_MAIN_SD_CLK;   // GPIO 35 (U2 Pad 35 -> J2 Pin 5)
-    slot_config.cmd = PIN_MAIN_SD_CMD;   // GPIO 36 (U2 Pad 36 -> J2 Pin 3)
-    slot_config.d0  = PIN_MAIN_SD_DAT0;  // GPIO 37 (U2 Pad 37 -> J2 Pin 7)
-    slot_config.d1  = PIN_MAIN_SD_DAT1;  // GPIO 33 (U2 Pad 33 -> J2 Pin 8)
-    slot_config.d2  = PIN_MAIN_SD_DAT2;  // GPIO 34 (U2 Pad 34 -> J2 Pin 1)
-    slot_config.d3  = PIN_MAIN_SD_DAT3;  // GPIO 38 (U2 Pad 38 -> J2 Pin 2)
-    slot_config.cd  = PIN_MAIN_SD_CD;    // GPIO 39 (U2 Pad 39 -> J2 Pin 9)
+    slot_config.width = 1;
+    slot_config.clk = PIN_MAIN_SD_CLK;   // GPIO 55 (U2 Pad 35 -> J2 Pin 5)
+    slot_config.cmd = PIN_MAIN_SD_CMD;   // GPIO 59 (U2 Pad 36 -> J2 Pin 3)
+    slot_config.d0  = PIN_MAIN_SD_DAT0;  // GPIO 58 (U2 Pad 37 -> J2 Pin 7)
+    slot_config.cd  = GPIO_NUM_NC;
 
     esp_err_t ret = esp_vfs_fat_sdmmc_mount(MOUNT_POINT, &host, &slot_config, &mount_config, &s_card);
     if (ret != ESP_OK) {

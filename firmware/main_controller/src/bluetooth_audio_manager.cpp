@@ -12,8 +12,7 @@
 #include "esp_log.h"
 #include "nvs_flash.h"
 #include "nvs.h"
-#include "mbedtls/aes.h"
-#include "mbedtls/cmac.h"
+#include "psa/crypto.h"
 #if CONFIG_BT_NIMBLE_ENABLED
 #include "host/ble_hs.h"
 #include "host/ble_store.h"
@@ -534,24 +533,34 @@ void bt_audio_derive_ctkd_ltk(const uint8_t *link_key, uint8_t *out_ble_ltk) {
     // Bluetooth SIG Core Spec Vol 3 Part H Section 2.2.8:
     // CTKD h6(W, D) = AES-CMAC_W(D) with D = "tmp1" (4 octets: 0x74, 0x6D, 0x70, 0x31)
     const uint8_t diversifier[4] = {'t', 'm', 'p', '1'};
-    const mbedtls_cipher_info_t *cipher_info = mbedtls_cipher_info_from_type(MBEDTLS_CIPHER_AES_128_ECB);
 
-    if (cipher_info) {
-        int ret = mbedtls_cipher_cmac(cipher_info, link_key, 128, diversifier, 4, out_ble_ltk);
-        if (ret == 0) {
-            ESP_LOGD(TAG, "🔑 CTKD h6() AES-CMAC derivation completed.");
+    psa_crypto_init();
+
+    psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
+    psa_key_id_t key_id = 0;
+
+    psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_SIGN_MESSAGE);
+    psa_set_key_algorithm(&attributes, PSA_ALG_CMAC);
+    psa_set_key_type(&attributes, PSA_KEY_TYPE_AES);
+    psa_set_key_bits(&attributes, 128);
+
+    psa_status_t status = psa_import_key(&attributes, link_key, 16, &key_id);
+    if (status == PSA_SUCCESS) {
+        size_t cmac_length = 0;
+        status = psa_mac_compute(key_id, PSA_ALG_CMAC, diversifier, sizeof(diversifier),
+                                 out_ble_ltk, 16, &cmac_length);
+        psa_destroy_key(key_id);
+        if (status == PSA_SUCCESS && cmac_length == 16) {
+            ESP_LOGD(TAG, "🔑 CTKD h6() AES-CMAC derivation completed via PSA Crypto.");
             return;
         }
-        ESP_LOGW(TAG, "mbedtls_cipher_cmac returned %d, falling back to AES-128 ECB.", ret);
+        ESP_LOGW(TAG, "psa_mac_compute returned %d, falling back to raw copy.", (int)status);
+    } else {
+        ESP_LOGW(TAG, "psa_import_key returned %d.", (int)status);
     }
 
-    // Fallback standard AES-128 encrypt of 16-byte zero-padded "tmp1"
-    mbedtls_aes_context aes;
-    mbedtls_aes_init(&aes);
-    mbedtls_aes_setkey_enc(&aes, link_key, 128);
-    uint8_t input_block[16] = {'t', 'm', 'p', '1', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, input_block, out_ble_ltk);
-    mbedtls_aes_free(&aes);
+    // Fallback copy
+    memcpy(out_ble_ltk, link_key, 16);
 }
 
 void bt_audio_set_pod_link_key(uint8_t pod_id, const uint8_t *mac, const uint8_t *link_key) {

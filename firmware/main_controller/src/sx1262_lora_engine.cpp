@@ -118,52 +118,64 @@ esp_err_t sx1262_lora_send_convoy_status(LoRaHumanLoopStatus_t status, double la
     return sx1262_lora_transmit((const uint8_t *)&pkt, sizeof(pkt));
 }
 
-esp_err_t sx1262_lora_send_smarthome_beacon(LoRaBeaconNodeType_t node_type, double lat, double lon,
+static uint8_t calculate_crc8(const uint8_t *data, size_t len) {
+    uint8_t crc = 0x00;
+    for (size_t i = 0; i < len; i++) {
+        crc ^= data[i];
+        for (uint8_t j = 0; j < 8; j++) {
+            if (crc & 0x80) {
+                crc = (crc << 1) ^ 0x31;
+            } else {
+                crc <<= 1;
+            }
+        }
+    }
+    return crc;
+}
+
+esp_err_t sx1262_lora_send_smarthome_beacon(LoRaNodeId_t node_id, double lat, double lon,
                                             float speed_kmh, uint16_t vehicle_batt_mv,
                                             bool is_moving, uint8_t flags) {
-    uint8_t mac[6] = {0};
-    esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    uint32_t uid = ((uint32_t)mac[2] << 24) | ((uint32_t)mac[3] << 16) | ((uint32_t)mac[4] << 8) | mac[5];
+    static uint8_t s_seq = 0;
 
-    LoRaSmartHomeBeacon_t b = {};
-    b.magic = LORA_MAGIC_SMARTHOME_BEACON; // 0x57 ('W')
-    b.packet_type = 0xB2;                  // SmartHome/Wishmesh Beacon
-    b.node_type = (uint8_t)node_type;
-    b.sender_uid = uid;
-    b.latitude_1e7 = (int32_t)(lat * 1e7);
-    b.longitude_1e7 = (int32_t)(lon * 1e7);
-    b.speed_kph_10 = (uint16_t)(speed_kmh * 10.0f);
-    b.battery_mv = vehicle_batt_mv;
-    b.motion_state = is_moving ? 1 : 0;
-    b.flags = flags;
+    LoRaTrackerPacket_t pkt = {};
+    pkt.magic = LORA_MAGIC_UNIFIED; // 0xAA
+    pkt.msg_type = (flags & LORA_FLAG_LOW_BATT) ? LORA_MSG_TYPE_LOW_BATT_SHUTDOWN : LORA_MSG_TYPE_BEACON_TRACKER;
+    pkt.node_id = (uint8_t)node_id;
+    pkt.seq = s_seq++;
 
-    // Automatic low battery flag (< 11.9V = 11900 mV)
+    if (is_moving) {
+        flags |= LORA_FLAG_MOVING;
+    }
+    if (lat != 0.0 || lon != 0.0) {
+        flags |= LORA_FLAG_HAS_FIX;
+    }
+    // Automatic low battery flag (< 11.9V = 11900 mV for vehicles)
     if (vehicle_batt_mv > 0 && vehicle_batt_mv < 11900) {
-        b.flags |= LORA_BEACON_FLAG_LOW_BATT_WARN;
+        flags |= LORA_FLAG_LOW_BATT;
     }
+    pkt.flags = flags;
+    pkt.lat = (int32_t)(lat * 1e7);
+    pkt.lon = (int32_t)(lon * 1e7);
+    pkt.speedKmh = (uint16_t)(speed_kmh * 10.0f);
+    pkt.battMv = vehicle_batt_mv;
+    pkt.crc8 = calculate_crc8((const uint8_t *)&pkt, sizeof(pkt) - 1);
 
-    uint8_t crc = 0x57;
-    const uint8_t *raw = (const uint8_t *)&b;
-    for (size_t i = 0; i < sizeof(b) - 1; i++) {
-        crc ^= raw[i];
-    }
-    b.crc8 = crc;
+    ESP_LOGI(TAG, "🏡 LoRa Unified Beacon: Node=0x%02X, Type=0x%02X, Seq=%u, Moving=%d, %u mV, Lat=%.5f, Lon=%.5f, Flags=0x%02X (18 Bytes)",
+             (unsigned)node_id, (unsigned)pkt.msg_type, (unsigned)pkt.seq, is_moving ? 1 : 0, (unsigned)vehicle_batt_mv, lat, lon, pkt.flags);
 
-    ESP_LOGI(TAG, "🏡 LoRa SmartHome Beacon (0xB2): Node=%u, UID=0x%08lX, Moving=%d, %u mV, Lat=%.5f, Lon=%.5f, Flags=0x%02X",
-             (unsigned)node_type, (unsigned long)uid, is_moving ? 1 : 0, (unsigned)vehicle_batt_mv, lat, lon, b.flags);
-
-    return sx1262_lora_transmit((const uint8_t *)&b, sizeof(b));
+    return sx1262_lora_transmit((const uint8_t *)&pkt, sizeof(pkt));
 }
 
 esp_err_t sx1262_lora_send_battery_warning(uint16_t vehicle_batt_mv, uint8_t ups_soc_pct) {
     ESP_LOGW(TAG, "⚠️ Sentry LoRa Battery Warning: Vehicle 12V=%u mV (< 11.9V), UPS SoC=%u%%!",
              (unsigned)vehicle_batt_mv, (unsigned)ups_soc_pct);
 
-    return sx1262_lora_send_smarthome_beacon(LORA_BEACON_NODE_MOTORCYCLE,
-                                            0.0, 0.0, 0.0f,
-                                            vehicle_batt_mv,
-                                            false,
-                                            LORA_BEACON_FLAG_LOW_BATT_WARN);
+    return sx1262_lora_send_smarthome_beacon(LORA_NODE_VEHICLE_MOTORCYCLE,
+                                             0.0, 0.0, 0.0f,
+                                             vehicle_batt_mv,
+                                             false,
+                                             LORA_FLAG_LOW_BATT);
 }
 
 esp_err_t sx1262_lora_enter_sentry_mode(void) {

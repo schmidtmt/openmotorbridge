@@ -261,7 +261,7 @@ esp_err_t gpx_sync_manager_execute_post_ride_sync(uint32_t timeout_ms) {
         }
 
         // 3e. Success: Mark file as uploaded!
-        char marker_path[320];
+        char marker_path[350];
         snprintf(marker_path, sizeof(marker_path), "%s.uploaded", local_path);
         FILE *mfp = fopen(marker_path, "w");
         if (mfp) {

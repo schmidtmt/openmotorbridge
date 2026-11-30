@@ -6,6 +6,7 @@
 #include "esp_system.h"
 #include "esp_log.h"
 #include "esp_sleep.h"
+#include "esp_timer.h"
 #include "nvs_flash.h"
 #include "driver/gpio.h"
 #include "esp_adc/adc_oneshot.h"
@@ -355,11 +356,11 @@ void task_power_supervisor(void *pvParameters) {
         if (s_lora_beacon_timer_sec >= beacon_interval) {
             s_lora_beacon_timer_sec = 0;
             uint16_t vehicle_batt_mv = (uint16_t)(s_v_ign * 1000.0f);
-            uint8_t flags = LORA_BEACON_FLAG_NONE;
+            uint8_t flags = LORA_FLAG_NONE;
             if (vehicle_batt_mv > 0 && vehicle_batt_mv < 11900) {
-                flags |= LORA_BEACON_FLAG_LOW_BATT_WARN;
+                flags |= LORA_FLAG_LOW_BATT;
             }
-            sx1262_lora_send_smarthome_beacon(LORA_BEACON_NODE_MOTORCYCLE,
+            sx1262_lora_send_smarthome_beacon(LORA_NODE_VEHICLE_MOTORCYCLE,
                                               s_last_lat, s_last_lon,
                                               s_last_speed_kmh,
                                               vehicle_batt_mv,
