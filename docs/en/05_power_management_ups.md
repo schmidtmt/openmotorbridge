@@ -149,7 +149,7 @@ By eliminating the CarPlay/Android Auto video streaming stack (no Wi-Fi Direct, 
 ```
 
 ### 4.1 Automatic Thermal Management & Overcurrent Protection
-* The `SW3526` PD controller on `PCBA 05` continuously monitors current, voltage, and die temperature over I2C.
+* The `SW3526` PD controller on `PCBA 05` operates fully autonomously on `+12V_PROT` with built-in hardware current limiting and thermal shutdown ($150\,^\circ\text{C}$ junction), requiring no I2C bus connection.
 * In the event of excessive glovebox temperatures or smartphone misalignment on the Qi puck, the controller throttles charging current dynamically or performs a protective shutdown ($> 120\,^\circ\text{C}$).
 * Upon ignition OFF (`KL15`), the power management engine safely disables charging with a delayed turn-off to protect the motorcycle battery.
 
@@ -193,7 +193,11 @@ The OpenMotorBridge ecosystem continuously monitors its decentralized peripheral
 Mounted in the cockpit, the Front Node is powered via the 4-wire branch (12V + USB 2.0) from the Central Box and regulates locally via its `TPS54302` buck converter (`U1`) and `SW3526` 65W USB-PD controller (`U4`). A high-impedance precision divider feeds the `ESP32-S31` ADC input to report handlebar switchgear and cockpit socket voltages to the Central Box in real time.
 
 ### 6.2 Smart Keyfob & Pager (PCBA 07): Qi Wireless Charging & LiPo Monitoring (BLE Service 0x180F & LoRa)
-The portable Smart Keyfob is powered by an internal 3.7V LiPo cell (350-500 mAh) charged wirelessly via the integrated Qi receiver coil and Texas Instruments `BQ51050B` direct Li-Ion wireless charge controller (`U4`). Service and DFU access is provided via 4-pin header `J2`. Cell voltage is monitored via a high-impedance precision voltage divider connected to an ADC channel of the `ESP32-C3`. The Keyfob reports its battery status periodically via the standard **Bluetooth SIG Battery Service (`UUID 0x180F`)** and within its periodic LoRa health beacons:
+The portable Smart Keyfob is powered by an internal 3.7V LiPo cell (350-500 mAh) charged wirelessly via the integrated Qi receiver coil and Texas Instruments `BQ51050B` direct Li-Ion wireless charge controller (`U4`). Service and DFU access is provided via 4-pin header `J2`. Cell voltage is monitored via a high-impedance precision voltage divider connected to an ADC channel of the `ESP32-C3`.
+
+*BQ51050B (`U4`) circuit design note:* Pin 10 (`TERM`) is tied directly to circuit ground (`GND`). Per the official Texas Instruments datasheet (SLUSB42, Section 8.3.4.3.2 *"Alternative Disable State"*), grounding `TERM` is a documented operating mode that disables current-based charge termination so the charger holds continuous constant-voltage (4.2 V CV) regulation, avoiding premature cutoff on small/high-impedance LiPo cells under inductive coupling variations.
+
+The Keyfob reports its battery status periodically via the standard **Bluetooth SIG Battery Service (`UUID 0x180F`)** and within its periodic LoRa health beacons:
 
 ```
 +--------------+---------------+----------------------------------------------+

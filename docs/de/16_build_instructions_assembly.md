@@ -81,7 +81,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
   * **Handschuhfach Schnellladung (Ersatz PCBA 05B):** Qi-Ladepuck & USB-C Buchse (historisches 5-Port Hub `PCBA 05B` und CarPlay-Dongles entfallen ersatzlos).
   * **2x PCBA 05C (All-in-One Under-Perch Spiegel-Pod Platine):** Baugleiche 2-Layer Mini-Platinen ($18{,}25 \times 14{,}0\,\text{mm}$) für linken und rechten Spiegelfuß mit hochpräzisem Mikrotaster (Links: PTT; Rechts: Cam-Highlight) und ultraheller Amber-LED (BSD).
   * **1x PCBA 05D (Environmental Sensor-Puck):** 4-Layer Platine ($34 \times 34\,\text{mm}$) für SAM-M10Q GNSS, TMP117, OPT3001 und Bosch BMP390 Barometer (Knowles MEMS-Mikrofon `MK1` sitzt im Boden des Front-Nodes).
-  * **1x PCBA 07 (Smart-Keyfob & LoRa Pager):** 4-Layer Platine ($46 \times 26\,\text{mm}$) mit nRF52840, SX1262 LoRa, BQ51050B Qi-Empfänger und DRV2605L Haptik-Treiber.
+  * **1x PCBA 07 (Smart-Keyfob & LoRa Pager):** 4-Layer Platine ($38 \times 19\,\text{mm}$) mit ESP32-C3FH4, SX1262 LoRa, BQ51050B Qi-Empfänger und CUI CPT-9019S Piezo-Summer.
   * **1x PCBA 08 (Heck-Radar Sub-MCU):** 4-Layer 77 GHz Radar-Controller ($68 \times 28\,\text{mm}$) mit ESP32-C5-WROOM-1, TPS54302 und 36x Strobe-Warn-LEDs.
   * **Optional 1x PCBA 09 (OMM 2.4 GHz Transceiver) / 1x PCBA 10 (Midland PMR446 Bridge):** 4-Layer Funk-Erweiterungsplatinen ($56 \times 32\,\text{mm}$).
 * [ ] **V4A Edelstahl-Normteile, Magnete & Aktuatoren (100 % lötfrei & schraubenlose Deckel):**

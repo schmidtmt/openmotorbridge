@@ -225,6 +225,7 @@ ESP32_C6_MINI_PINS = {
 KICAD_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 
 SSOT_PINOUTS_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "pcba_pinouts.json")
+IC_GROUND_TRUTH_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "ic_datasheet_ground_truth.json")
 
 def run_drc(pcb_path):
     json_path = "/tmp/audit_drc.json"
@@ -639,56 +640,154 @@ def audit_board(board_id, cfg):
                     print(f"    ❌ Firmware Header: {fw_err} GPIO mismatch(es) / missing define(s)!")
                     errors += fw_err
 
-    # 8. Sub-Chips Ground-Truth & Manufacturer Rules Audit
-    sub_chips = b_ssot.get("sub_chips", {}) if b_ssot else {}
-    if sub_chips:
-        print(f"\n[8] Sub-Chips & Manufacturer Ground Truth Rules Audit:")
-        for sc_ref, sc_cfg in sub_chips.items():
-            sc_fp = board.FindFootprintByReference(sc_ref)
-            if not sc_fp:
-                print(f"    ❌ Subchip Footprint {sc_ref} ({sc_cfg.get('name')}) NOT FOUND on PCB!")
+    # 8. Comprehensive Independent Manufacturer Datasheet Ground-Truth Audit (ALL ICs on Board)
+    ic_gt_db = {}
+    if os.path.exists(IC_GROUND_TRUTH_PATH):
+        with open(IC_GROUND_TRUTH_PATH, "r", encoding="utf-8") as f:
+            ic_gt_db = json.load(f).get("ics", {})
+
+    def _is_nc(net):
+        if not net:
+            return True
+        u = net.upper()
+        return u in ("NC", "N/C", "UNCONNECTED") or "UNCONNECTED-(" in u or "_NC" in u or u.endswith("NC")
+
+    def _is_gnd(net):
+        if not net:
+            return False
+        u = net.upper()
+        return any(k in u for k in ("GND", "VSS")) or u == "0"
+
+    def _is_supply_rail(net):
+        if not net or _is_gnd(net) or _is_nc(net):
+            return False
+        u = net.upper()
+        return any(k in u for k in ("VCC", "VDD", "VBUS", "VBAT", "KL30", "KL15", "+12V", "12V", "+5V", "5V", "3V3", "3.3V", "PWR", "SYS", "BAT", "VIN", "VOUT", "V_IN", "V_OUT", "V_IO", "V_SYS", "V_BAT", "AUX_12V", "OUT", "VS"))
+
+    def _is_pure_vcc(net):
+        if not net or _is_gnd(net) or _is_nc(net):
+            return False
+        u = net.upper()
+        return any(u == r or u.startswith(r) for r in ("VCC_", "+3V3", "+5V", "+12V", "VDD_", "3V3", "5V_"))
+
+    mcu_ref_skip = cfg.get("mcu_ref") if str(cfg.get("mcu_type", "")).startswith("ESP32") else None
+    ic_footprints = []
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        val = fp.GetValue()
+        if ref == mcu_ref_skip:
+            continue
+        is_ic = (
+            re.match(r"^(U|IC|K|MK)\d+", ref) is not None
+            or (ref.startswith("Q") and any(k in val.upper() for k in ("TPS", "LM", "BTS", "VNQ", "DRV")))
+            or (ref.startswith("D") and any(k in val.upper() for k in ("LM66", "LM50", "USBLC", "TPD")))
+        )
+        if is_ic:
+            ic_footprints.append(fp)
+
+    if ic_footprints:
+        print(f"\n[8] All-IC Independent Manufacturer Datasheet Audit ({len(ic_footprints)} non-host ICs):")
+        for sc_fp in sorted(ic_footprints, key=lambda x: (re.sub(r"\d+", "", x.GetReference()), int(re.sub(r"\D+", "", x.GetReference()) or 0))):
+            sc_ref = sc_fp.GetReference()
+            fp_val = sc_fp.GetValue()
+            fp_id = sc_fp.GetFPIDAsString()
+            # Build unique numbered pad -> net map
+            pad_map = {}
+            for p in sc_fp.Pads():
+                pnum = str(p.GetNumber()).strip()
+                if pnum:
+                    # Prefer non-empty net if thermal pad has multiple pads with same number
+                    if pnum not in pad_map or (not pad_map[pnum] and p.GetNetname()):
+                        pad_map[pnum] = p.GetNetname()
+            unique_pad_count = len(pad_map)
+
+            # Match against independent ground truth DB
+            matched_key = None
+            matched_gt = None
+            search_str = f"{fp_val} {fp_id}".upper()
+            for gt_key, gt_entry in ic_gt_db.items():
+                if any(pat.upper() in search_str for pat in gt_entry.get("match_patterns", [])):
+                    matched_key = gt_key
+                    matched_gt = gt_entry
+                    break
+
+            if not matched_gt:
+                print(f"    ❌ UNVERIFIED IC: {sc_ref} ({fp_val} | {fp_id}, {unique_pad_count} pads) has NO entry in data/ic_datasheet_ground_truth.json!")
                 errors += 1
                 continue
-            sc_pads = list(sc_fp.Pads())
-            pad_count = len(sc_pads)
-            fp_val = sc_fp.GetValue().upper()
-            fp_id = sc_fp.GetFPIDAsString().upper()
-            sc_key = sc_cfg.get("chip_key", "").upper()
-            print(f"    Subchip {sc_ref}: {sc_cfg.get('name')} | Footprint: {sc_fp.GetFPIDAsString()} | Pads: {pad_count}")
-            
-            # Check FSC-BT802
-            if "FSC-BT802" in sc_key or "FSC-BT802" in fp_val or "FSC-BT802" in fp_id:
-                if pad_count != FSC_BT802_EXPECTED_PINS:
-                    print(f"    ❌ CRITICAL FOOTPRINT PIN COUNT ERROR: {sc_ref} has {pad_count} pads on PCB, but Feasycom FSC-BT802 V1.4 requires {FSC_BT802_EXPECTED_PINS} pins!")
-                    errors += 1
-                for p in sc_pads:
-                    p_num = str(p.GetNumber())
-                    net_name = p.GetNetname()
-                    if p_num in FSC_BT802_PIN_RULES:
-                        rule_name, rule_type = FSC_BT802_PIN_RULES[p_num]
-                        if rule_type == "GND_PROHIBITED" and ("GND" in net_name or net_name == "0"):
-                            print(f"    ❌ DANGEROUS PINOUT: {sc_ref}.{p_num} ({rule_name}) is shorted to GND '{net_name}'!")
-                            errors += 1
-                        elif rule_type == "VCC_PROHIBITED" and ("VCC" in net_name or "3V3" in net_name):
-                            print(f"    ❌ DANGEROUS PINOUT: {sc_ref}.{p_num} ({rule_name}) is tied to VCC rail '{net_name}'!")
-                            errors += 1
-                        elif rule_type == "VCC_REQUIRED" and (not net_name or "GND" in net_name):
-                            print(f"    ❌ UNPOWERED CHIP: {sc_ref}.{p_num} ({rule_name}) has no power connected (net: '{net_name}')!")
-                            errors += 1
-                        elif rule_type == "NOT_ANT" and "ANT" in net_name:
-                            print(f"    ❌ WRONG RF PIN: {sc_ref}.{p_num} ({rule_name}) is connected to antenna net '{net_name}' instead of Pin 26!")
-                            errors += 1
 
-            # Check BQ51050B
-            if "BQ51050" in sc_key or "BQ51050" in fp_val or "BQ51050" in fp_id:
-                for p in sc_pads:
-                    p_num = str(p.GetNumber())
-                    net_name = p.GetNetname()
-                    if p_num in BQ51050B_PIN_RULES:
-                        rule_name, rule_type = BQ51050B_PIN_RULES[p_num]
-                        if rule_type == "GND_PROHIBITED" and ("GND" in net_name or net_name == "0"):
-                            print(f"    ❌ DANGEROUS PINOUT: {sc_ref}.{p_num} ({rule_name}) is shorted to GND '{net_name}'! Push-pull output must be left OPEN if unused!")
-                            errors += 1
+            ic_errs = 0
+            exp_pads = matched_gt.get("expected_pads")
+            if matched_gt.get("unverified_module"):
+                print(f"    ❌ PLACEHOLDER / UNVERIFIED MODULE: {sc_ref} ({fp_val}) -> {matched_gt.get('datasheet')} (PCB has {unique_pad_count} pads, {fp_id})")
+                ic_errs += 1
+            elif exp_pads and unique_pad_count != exp_pads:
+                print(f"    ❌ PACKAGE / PAD COUNT MISMATCH on {sc_ref} ({matched_key}): PCB has {unique_pad_count} unique pads ({fp_id}), datasheet specifies {exp_pads} pads ({matched_gt.get('package')})!")
+                ic_errs += 1
+
+            for pin_no, rule in matched_gt.get("pin_rules", {}).items():
+                r_name = rule["name"]
+                r_chk = rule["check"]
+                act_net = pad_map.get(str(pin_no), "")
+
+                if str(pin_no) not in pad_map:
+                    print(f"       ❌ MISSING PAD: {sc_ref}.{pin_no} ({matched_key} {r_name}) does not exist on footprint {fp_id}!")
+                    ic_errs += 1
+                    continue
+
+                if r_chk == "GND":
+                    if not _is_gnd(act_net):
+                        print(f"       ❌ PINOUT ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST be GND, got '{act_net or 'UNCONNECTED'}'")
+                        ic_errs += 1
+                elif r_chk == "GND_OR_NC":
+                    if not (_is_gnd(act_net) or _is_nc(act_net)):
+                        print(f"       ❌ PINOUT ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST be GND or NC, got '{act_net}'")
+                        ic_errs += 1
+                elif r_chk == "OPEN_REQUIRED":
+                    if not _is_nc(act_net):
+                        print(f"       ❌ DANGEROUS PINOUT: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST be left OPEN/NC, got '{act_net}'!")
+                        ic_errs += 1
+                elif r_chk in ("POWER_IN", "POWER_OUT"):
+                    if _is_nc(act_net) or _is_gnd(act_net):
+                        print(f"       ❌ POWER PIN ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST connect to power/output rail, got '{act_net or 'UNCONNECTED'}'!")
+                        ic_errs += 1
+                elif r_chk == "RF":
+                    if _is_nc(act_net) or _is_gnd(act_net) or _is_pure_vcc(act_net):
+                        print(f"       ❌ RF PIN ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST connect to RF/antenna net, got '{act_net or 'UNCONNECTED'}'!")
+                        ic_errs += 1
+                elif r_chk == "NOT_RF":
+                    if act_net and any(k in act_net.upper() for k in ("ANT", "_RF")):
+                        print(f"       ❌ WRONG RF PIN: {sc_ref}.{pin_no} ({matched_key} {r_name}) connected to RF net '{act_net}'!")
+                        ic_errs += 1
+                elif r_chk == "NOT_GND":
+                    if _is_gnd(act_net):
+                        print(f"       ❌ PINOUT ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) is shorted to GND '{act_net}'!")
+                        ic_errs += 1
+                elif r_chk == "NOT_VCC":
+                    if _is_pure_vcc(act_net):
+                        print(f"       ❌ PINOUT ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) is shorted to supply rail '{act_net}'!")
+                        ic_errs += 1
+                elif r_chk == "NOT_GND_NOT_VCC":
+                    if _is_nc(act_net) or _is_gnd(act_net) or _is_pure_vcc(act_net):
+                        print(f"       ❌ PINOUT ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) expected active node/signal, got '{act_net or 'UNCONNECTED'}'!")
+                        ic_errs += 1
+                elif r_chk == "CONNECTED":
+                    if _is_nc(act_net):
+                        print(f"       ❌ UNCONNECTED PIN: {sc_ref}.{pin_no} ({matched_key} {r_name}) is unconnected!")
+                        ic_errs += 1
+                elif r_chk == "SIGNAL":
+                    kws = [k.upper() for k in rule.get("keywords", [])]
+                    if _is_nc(act_net) or _is_gnd(act_net):
+                        print(f"       ❌ SIGNAL PIN ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) expected signal {kws}, got '{act_net or 'UNCONNECTED'}'!")
+                        ic_errs += 1
+                    elif kws and not any(k in act_net.upper() for k in kws):
+                        print(f"       ❌ SIGNAL MISMATCH: {sc_ref}.{pin_no} ({matched_key} {r_name}) expected one of {kws}, got '{act_net}'!")
+                        ic_errs += 1
+
+            if ic_errs == 0:
+                print(f"    ✅ {sc_ref} ({matched_key}): {unique_pad_count} pads & all {len(matched_gt.get('pin_rules', {}))} datasheet rules PASSED.")
+            else:
+                errors += ic_errs
 
     # 9. Connectors Net Parity Audit
     connectors = b_ssot.get("connectors", {}) if b_ssot else {}

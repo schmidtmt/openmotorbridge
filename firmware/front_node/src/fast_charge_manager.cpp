@@ -3,9 +3,6 @@
 #include "esp_timer.h"
 #include "esp_log.h"
 #include "driver/gpio.h"
-#include "driver/i2c.h"
-
-#define SW3526_I2C_ADDR 0x3C
 
 static const char* TAG = "FAST_CHARGE_MGR";
 
@@ -19,15 +16,14 @@ FastChargeManager::FastChargeManager()
     , m_power_enabled(false)
     , m_fault_detected(false)
     , m_ignition_active(true)
-    , m_vbus_mv(5000)
+    , m_vbus_mv(0)
     , m_current_ma(0)
-    , m_temp_c_10(250)
+    , m_temp_c_10(0)
     , m_qi_state(0)
     , m_pd_profile(0)
     , m_reset_start_us(0)
     , m_cafe_timer_start_us(0)
     , m_pause_until_us(0)
-    , m_last_i2c_poll_us(0)
 {
 }
 
@@ -109,51 +105,6 @@ void FastChargeManager::pause_charging(uint32_t duration_ms) {
     m_pause_until_us = esp_timer_get_time() + (duration_ms * 1000ULL);
 }
 
-void FastChargeManager::poll_sw3526_i2c() {
-    // Read SW3526 telemetry registers over I2C (Address 0x3C):
-    // Reg 0x01: Output Voltage (100 mV/LSB)
-    // Reg 0x02: Output Current (20 mA/LSB)
-    // Reg 0x03: Die / NTC Temperature (1 °C/LSB)
-    // Reg 0x04: Fast Charge Protocol (Bit 2: PD, Bit 4: Qi)
-    uint8_t reg = 0x01;
-    uint8_t data[4] = {0};
-    esp_err_t err = i2c_master_write_read_device(I2C_NUM_0, SW3526_I2C_ADDR, &reg, 1, data, sizeof(data), pdMS_TO_TICKS(10));
-    if (err == ESP_OK) {
-        m_vbus_mv = (uint16_t)data[0] * 100;
-        m_current_ma = (uint16_t)data[1] * 20;
-        m_temp_c_10 = (int16_t)data[2] * 10;
-        uint8_t proto = data[3];
-        if (proto & 0x04) {
-            m_pd_profile = 2; // PD Fast Charge active
-        }
-        if (proto & 0x10) {
-            m_qi_state = 2; // Qi Fast Charging active
-        }
-    }
-
-    if (m_power_enabled) {
-        if (m_current_ma > 1800) {
-            m_state = FAST_CHARGE_STATE_FAST_CHARGING;
-            m_qi_state = 2; // Fast charging
-            m_pd_profile = 2; // 12V / 2.5A or 9V / 3A
-        } else if (m_current_ma > 100) {
-            m_state = FAST_CHARGE_STATE_CHARGING;
-            m_qi_state = 1; // Standard charging
-            m_pd_profile = 0; // 5V / 3A
-        } else {
-            m_state = FAST_CHARGE_STATE_STANDBY;
-            m_qi_state = 0; // Idle
-        }
-
-        // Thermal protection check (> 55°C = 550 * 0.1°C)
-        if (m_temp_c_10 > 550) {
-            ESP_LOGW(TAG, "⚠️ Thermal warning: SW3526 / Puck temp is %d.%d°C -> Throttling!",
-                     m_temp_c_10 / 10, m_temp_c_10 % 10);
-            m_state = FAST_CHARGE_STATE_THERMAL_THROTTLE;
-        }
-    }
-}
-
 void FastChargeManager::update() {
     uint64_t now = esp_timer_get_time();
 
@@ -198,11 +149,7 @@ void FastChargeManager::update() {
         set_power(true);
     }
 
-    // 5. Periodic I2C Polling (every 500 ms)
-    if (now - m_last_i2c_poll_us >= 500000ULL) {
-        m_last_i2c_poll_us = now;
-        poll_sw3526_i2c();
-    }
+    // Note: SW3526 (U5) runs autonomously on +12V_PROT (no I2C bus connected on PCBA 05).
 }
 
 FastChargeState FastChargeManager::get_state() const {

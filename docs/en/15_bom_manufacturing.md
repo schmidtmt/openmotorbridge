@@ -14,9 +14,9 @@ This document serves as the master reference (Single Source of Truth) for the co
 | **U5** | BMI270 | Bosch Sensortec | LGA-14 (B.Cu) | C2836813 | 6-Axis IMU for Lean Angle & Dynamics |
 | **U6** | TCAN334G | Texas Instruments | SOIC-8 (B.Cu) | C842340 | 3.3V Automotive CAN-FD Transceiver (±58V Fault Protection) |
 | **U8** | USB2517I-JZX | Microchip | QFN-64 | C136706 | Industrial 7-Port High-Speed USB 2.0 Hub Controller (-40°C...+85°C) |
-| **U9** | Qualcomm QCC3086 | Qualcomm | WLCSP-99 (SMD) | C-Qualcomm | Bluetooth 5.4 Transceiver (Smartphone Link: A2DP Sink, HFP 1.8 Low-Latency Voice Return, AVRCP 1.6) |
-| **U13** | Qualcomm QCC3086 | Qualcomm | WLCSP-99 (SMD) | C-Qualcomm | Bluetooth 5.4 Transceiver (Rider Helmet: aptX Adaptive Hi-Fi, HFP 1.8 Microphone Uplink) |
-| **U14** | Qualcomm QCC3086 | Qualcomm | WLCSP-99 (SMD) | C-Qualcomm | Bluetooth 5.4 Transceiver (Pillion Helmet: aptX / LC3 Stream, HFP 1.8 Microphone Uplink) |
+| **U9** | Feasycom FSC-BT802 | Feasycom (CSR8670) | 36-Pin LGA (9.7x11.5mm) | C-FSC-BT802 | Bluetooth 5.1 Dual-Mode Audio Module (Smartphone Link: A2DP Sink, HFP 1.8 Voice Return, AVRCP 1.6) |
+| **U13** | Feasycom FSC-BT802 | Feasycom (CSR8670) | 36-Pin LGA (9.7x11.5mm) | C-FSC-BT802 | Bluetooth 5.1 Dual-Mode Audio Module (Rider Helmet: aptX/AAC/SBC A2DP Source, HFP 1.8 Microphone Uplink) |
+| **U14** | Feasycom FSC-BT802 | Feasycom (CSR8670) | 36-Pin LGA (9.7x11.5mm) | C-FSC-BT802 | Bluetooth 5.1 Dual-Mode Audio Module (Pillion Helmet: aptX/AAC/SBC A2DP Source, HFP 1.8 Microphone Uplink) |
 | **U10** | SX1262IMLTRT | Semtech | QFN-24 | C190184 | Onboard 868 MHz LoRa Transceiver (+22 dBm, 24/7 UPS buffered) |
 | **U11** | TPS7A0533 | Texas Instruments | SOT-23-5 (B.Cu)| C2845350 | 3.3V Ultra-Low-Noise LDO for Analog & Audio Rails |
 | **U12** | TPS4H160BQPWPRQ1 | Texas Instruments | HTSSOP-28-1EP | C969241 | Automotive 40V Quad High-Side Smart Switch (AEC-Q100, Isolated Protection for Front, Pod 1, Pod 2, Radar) |
@@ -32,7 +32,7 @@ This document serves as the master reference (Single Source of Truth) for the co
 | **J3** | TYPE-C-31-M-12 | Korean HRO | USB-C 16-Pin SMD Receptacle | C2765186 | Front Service, DFU Flash & Diagnostic Port (USB 2.0 High-Speed) |
 | **J2** | DM3D-SF | Hirose | SMD Push-Pull (B.Cu) | C266624 | 4-Bit High-Speed SDIO MicroSD Socket for Tour Logging & Offline Maps |
 | **ANT1** | U.FL-R-SMT-1 | Hirose / Murata | SMD RF | C2834595 | LoRa 868 MHz U.FL socket to Taoglas FXP895 in lid |
-| **ANT2** | U.FL-R-SMT-1 | Hirose / Murata | SMD RF | C2834595 | Helmet Audio 2.4 GHz U.FL socket to Taoglas BT antenna in lid (Qualcomm QCC3086) |
+| **ANT2** | U.FL-R-SMT-1 | Hirose / Murata | SMD RF | C2834595 | Helmet Audio 2.4 GHz U.FL socket to Taoglas BT antenna in lid (Feasycom FSC-BT802 U9) |
 | **ANT3** | 2450AT18D0100 | Johanson Technology | SMD 3216 (3.2x1.6mm) | C983086 | Onboard 2.4 GHz ceramic chip antenna for ESP32-S31 BLE Master (Pods, Cam, Keyfob, TPMS) |
 
 *(Note: All PCB headers J1, J6, J5, J4, J7 point vertically UP into the housing overhead wiring channel, eliminating sharp wire bends and allowing the slide-in sled to be removed vibration-free).*
@@ -82,10 +82,9 @@ This document serves as the master reference (Single Source of Truth) for the co
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **U1** | ESP32-S31-WROOM-1U | Espressif Systems | SMD Module (18x19.2mm) | `C983085` | Dual-Core 320 MHz RISC-V SoC with native 480 Mbps High-Speed USB 2.0 PHY, AI-SIMD, U.FL (2.4 GHz internal radio disabled via firmware) |
 | **U9** | ESP32-E22-WROOM-2X2 | Espressif Systems | SMD Module (Top) | `C5356490` | Wi-Fi 6E (2.4/5/6 GHz 2x2 MIMO) & Bluetooth 5.4 Dual-Radio Co-Processor for Wireless CarPlay / Android Auto |
-| **U2** | USB2514Bi-AEZG / USB2514B | Microchip | QFN-36 | `C16251` | Automotive/Industrial USB 2.0 High-Speed 480 Mbps 4-Port Hub Controller |
-| **U3** | TPS54302DDCR | Texas Instruments | SOT-23-6 | `C311974` | Automotive 28V Synchronous Buck (5V / 3.0A) for Hub & Cockpit Peripherals |
-| **U4** | TPS2051BDBVR | Texas Instruments | SOT-23-5 | `C7818` | High-Side USB VBUS Power Switch (1.05A Clamp) for Dongle Port Cold-Reboot Reset |
-| **U5** | SW3526 | Ismartware | QFN-24 | `C2920045` | Integrated 30W USB-PD Fast-Charge Buck Controller (5V/3A, 9V/3A, 12V/2.5A) for Smartphone & Glovebox Hub |
+| **U2** | Feasycom FSC-BT802 | Feasycom (CSR8670) | 36-Pin LGA (9.7x11.5mm) | `C-FSC-BT802` | Bluetooth 5.1 Dual-Mode Audio Bridge (SkylineOS / Boom! Box GTS / BMW TFT Infotainment) |
+| **U3** | TPS54302DDCR | Texas Instruments | SOT-23-6 | `C311974` | Automotive 28V Synchronous Buck (5V / 3.0A) for Cockpit Peripherals & Pods |
+| **U5** | SW3526 | Ismartware | QFN-24 | `C2920045` | Autonomous 30W USB-PD Fast-Charge Buck Controller (5V/3A, 9V/3A, 12V/2.5A) for Smartphone & Qi-Puck at J4 |
 | **U6** | TCAN334GDCNT | Texas Instruments | SOT-23-8 | `C2843515` | 3.3V CAN Transceiver (5 Mbps CAN-FD capable, with Pin 8 Silent-Listen-Only Mode) |
 | **U7** | LM5050-Q1 | Texas Instruments | SOT-23-6 (B.Cu)| `C111394` | Automotive Ideal-Diode Controller for Dual-Power Input OR-ing |
 | **K1** | CPC1017NTR | IXYS / Littelfuse | SOP-4 | `C26789` | 60V / 100mA 1-Form-A Solid-State Relay for switchable 120R CAN Termination (Auto-Sensing) |

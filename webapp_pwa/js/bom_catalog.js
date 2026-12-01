@@ -1289,7 +1289,7 @@ const BOM_PARTS = {
       "de": "PCBA 01: Zentralbox Controller",
       "en": "PCBA 01: Central Box Controller"
     },
-    "spec": "ESP32-S31, 3x QCC3086 BT5.4 Transceiver, SX1262 LoRa, USV, Zwei-Kabel-Architektur (DTM-6 & 16-Pin)",
+    "spec": "ESP32-S31, 3x Feasycom FSC-BT802 (CSR8670 BT 5.1 Audio), SX1262 LoRa, USV, Zwei-Kabel-Architektur (DTM-6 & 16-Pin)",
     "source": "JLCPCB / SMT",
     "unit": "Stk.",
     "cost_eur": [
@@ -2463,8 +2463,8 @@ const BOM_ASSEMBLIES = {
       "en": "Central Box Assembly (Main Box)"
     },
     "desc": {
-      "de": "Schraubenloses IP67 Dual-Rail Slide-In Monocoque unter der Sitzbank mit PCBA 01 (ESP32-S31), QCC3084, USV und SX1262 LoRa",
-      "en": "Screwless IP67 Dual-Rail Slide-In Monocoque under seat with PCBA 01 (ESP32-S31), QCC3084, UPS, and SX1262 LoRa"
+      "de": "Schraubenloses IP67 Dual-Rail Slide-In Monocoque unter der Sitzbank mit PCBA 01 (ESP32-S31), 3x Feasycom FSC-BT802, USV und SX1262 LoRa",
+      "en": "Screwless IP67 Dual-Rail Slide-In Monocoque under seat with PCBA 01 (ESP32-S31), 3x Feasycom FSC-BT802, UPS, and SX1262 LoRa"
     },
     "parts": [
       {

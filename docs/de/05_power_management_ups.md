@@ -149,7 +149,7 @@ Durch den Entfall des CarPlay/Android Auto Video-Streaming-Stacks (kein WLAN-Dir
 ```
 
 ### 4.1 Automatisches Thermomanagement & Überstromschutz
-* Der `SW3526` PD-Controller auf `PCBA 05` überwacht Strom, Spannung und Die-Temperatur kontinuierlich per I2C.
+* Der `SW3526` PD-Controller auf `PCBA 05` arbeitet vollständig autonom an `+12V_PROT` mit integrierter Hardware-Strombegrenzung und Übertemperaturschutz ($150\,^\circ\text{C}$ Junction Shutdown), ohne I2C-Bus-Abhängigkeit.
 * Bei Überhitzung im Handschuhfach oder Fehlausrichtung des Smartphones auf dem Qi-Puck drosselt der Controller den Ladestrom dynamisch (Thermal Throttling) oder schaltet bei thermischer Überlastung ($> 120\,^\circ\text{C}$) sicher ab.
 * Sobald KL15 abfällt (Zündung AUS), trennt die Power-Management-Engine die Ladeversorgung verzögert ab, um die Starterbatterie des Motorrads zu schonen.
 

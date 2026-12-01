@@ -1291,7 +1291,7 @@
         "de": "PCBA 01: Zentralbox Controller",
         "en": "PCBA 01: Central Box Controller"
       },
-      "spec": "ESP32-S31, 3x QCC3086 BT5.4 Transceiver, SX1262 LoRa, USV, Zwei-Kabel-Architektur (DTM-6 & 16-Pin)",
+      "spec": "ESP32-S31, 3x Feasycom FSC-BT802 (CSR8670 BT 5.1 Audio), SX1262 LoRa, USV, Zwei-Kabel-Architektur (DTM-6 & 16-Pin)",
       "source": "JLCPCB / SMT",
       "unit": "Stk.",
       "cost_eur": [

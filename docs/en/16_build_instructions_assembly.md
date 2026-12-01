@@ -81,7 +81,7 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
   * **(Historically archived) 1x PCBA 05B (Glovebox Hub):** 4-layer board ($50 \times 20\,\text{mm}$) (replaced in v10.5+ by 15W Qi puck and 30W USB-C PD fast-charge port).
   * **2x PCBA 05C (All-in-One Under-Perch Mirror Pod Board):** Identical 2-layer miniature boards ($18.25 \times 14.0\,\text{mm}$) for left and right mirror perches with micro-switch (Left: PTT; Right: Cam-Tag) and ultra-bright amber LED (BSD).
   * **1x PCBA 05D (Environmental Sensor Puck):** 4-layer board ($34 \times 34\,\text{mm}$) for SAM-M10Q GNSS, TMP117, OPT3001, and Bosch BMP390 altimeter (Knowles MEMS microphone `MK1` is positioned in the bottom of the Front Node).
-  * **1x PCBA 07 (Smart-Keyfob & LoRa Pager):** 4-layer board ($46 \times 26\,\text{mm}$) with nRF52840, SX1262 LoRa, BQ51050B Qi receiver, and DRV2605L haptic driver.
+  * **1x PCBA 07 (Smart-Keyfob & LoRa Pager):** 4-layer board ($38 \times 19\,\text{mm}$) with ESP32-C3FH4, SX1262 LoRa, BQ51050B Qi receiver, and CUI CPT-9019S piezo buzzer.
   * **1x PCBA 08 (Rear Radar Sub-MCU):** 4-layer 77 GHz radar controller ($68 \times 28\,\text{mm}$) with ESP32-C5-WROOM-1, TPS54302, and 36x strobe warning LEDs.
   * **Optional 1x PCBA 09 (OMM 2.4 GHz Transceiver) / 1x PCBA 10 (Midland PMR446 Bridge):** 4-layer radio expansion boards ($56 \times 32\,\text{mm}$).
 * [ ] **V4A Stainless Steel Hardware, Magnets & Actuators (100% Solder-Free & Screw-Free Lids):**

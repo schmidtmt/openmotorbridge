@@ -13,8 +13,8 @@
         "en": "Central Box Assembly (Main Box)"
       },
       "desc": {
-        "de": "Schraubenloses IP67 Dual-Rail Slide-In Monocoque unter der Sitzbank mit PCBA 01 (ESP32-S31), QCC3084, USV und SX1262 LoRa",
-        "en": "Screwless IP67 Dual-Rail Slide-In Monocoque under seat with PCBA 01 (ESP32-S31), QCC3084, UPS, and SX1262 LoRa"
+        "de": "Schraubenloses IP67 Dual-Rail Slide-In Monocoque unter der Sitzbank mit PCBA 01 (ESP32-S31), 3x Feasycom FSC-BT802, USV und SX1262 LoRa",
+        "en": "Screwless IP67 Dual-Rail Slide-In Monocoque under seat with PCBA 01 (ESP32-S31), 3x Feasycom FSC-BT802, UPS, and SX1262 LoRa"
       },
       "parts": [
         {

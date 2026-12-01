@@ -9,28 +9,31 @@ extern "C" {
 #endif
 
 // =============================================================================
-// OpenMotorBridge - Qualcomm QCC3086 Bluetooth 5.4 Audio Hub (Central Box)
+// OpenMotorBridge - Feasycom FSC-BT802 (CSR8670) Bluetooth 5.1 Audio Hub (Central Box)
 // =============================================================================
-// Manages dedicated hardware Qualcomm QCC3086 Bluetooth 5.4 Audio SoCs on PCBA 01:
+// Manages 3x dedicated Feasycom FSC-BT802 (Qualcomm CSR8670) Bluetooth 5.1 Audio Modules on PCBA 01:
 //   - U9:  Smartphone Link (A2DP Sink, HFP 1.8 voice return < 20 ms, AVRCP 1.6)
-//   - U13: Rider Helmet (A2DP Source, aptX Adaptive, HFP 1.8 voice mic)
-//   - U14: Pillion Helmet (A2DP Source, aptX / LC3, HFP 1.8 voice mic)
-// Dual-A2DP, LE Audio Auracast broadcast, HFP 1.8 Wideband Speech telephony offload,
-// and direct synchronous I2S DMA links to ESP32-S3 DSP.
+//   - U13: Rider Helmet (A2DP Source, aptX/AAC/SBC, HFP 1.8 voice mic)
+//   - U14: Pillion Helmet (A2DP Source, aptX/AAC/SBC, HFP 1.8 voice mic)
+// Direct synchronous I2S DMA links to ESP32-S31 DSP.
 
 #include "main_box_config.h"
 #include "usb_backbone_types.h"
 
-#define QCC3086_UART_NUM        QCC3086_UART_PORT
-#define QCC3086_PIN_TX          PIN_MAIN_BT_UART_TX  // U2 Pad 11 -> U9 Pin 9  (GPIO 7)
-#define QCC3086_PIN_RX          PIN_MAIN_BT_UART_RX  // U2 Pad 10 -> U9 Pin 10 (GPIO 6)
-#define QCC3086_PIN_EN          PIN_MAIN_BT_EN       // U2 Pad 9  -> U9 Pin 11 (GPIO 1)
+#define BT802_PHONE_UART_NUM    QCC3086_UART_PORT
+#define BT802_PHONE_PIN_TX      PIN_MAIN_BT_UART_TX  // U2 Pad 11 -> U9 Pin 17 (GPIO 7)
+#define BT802_PHONE_PIN_RX      PIN_MAIN_BT_UART_RX  // U2 Pad 10 -> U9 Pin 18 (GPIO 6)
+#define BT802_PHONE_PIN_EN      PIN_MAIN_BT_EN       // U2 Pad 9  -> U9 Pin 3  (GPIO 1)
 
 // Backward compatibility defines
-#define QCC3084_UART_NUM        QCC3086_UART_NUM
-#define QCC3084_PIN_TX          QCC3086_PIN_TX
-#define QCC3084_PIN_RX          QCC3086_PIN_RX
-#define QCC3084_PIN_EN          QCC3086_PIN_EN
+#define QCC3086_UART_NUM        BT802_PHONE_UART_NUM
+#define QCC3086_PIN_TX          BT802_PHONE_PIN_TX
+#define QCC3086_PIN_RX          BT802_PHONE_PIN_RX
+#define QCC3086_PIN_EN          BT802_PHONE_PIN_EN
+#define QCC3084_UART_NUM        BT802_PHONE_UART_NUM
+#define QCC3084_PIN_TX          BT802_PHONE_PIN_TX
+#define QCC3084_PIN_RX          BT802_PHONE_PIN_RX
+#define QCC3084_PIN_EN          BT802_PHONE_PIN_EN
 
 typedef enum {
     BT_ROLE_RIDER = 1,   // Primary Rider Helmet (Stream 1 / HFP Telephony)

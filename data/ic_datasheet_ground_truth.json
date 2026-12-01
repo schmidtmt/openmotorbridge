@@ -1,0 +1,530 @@
+{
+  "_meta": {
+    "description": "Independent Manufacturer Datasheet Ground Truth for all non-host ICs in OpenMotorBridge. NEVER derived from KiCad PCBs - strictly authored from official manufacturer datasheets.",
+    "version": "1.0.0",
+    "check_types": {
+      "POWER_IN": "Must connect to a power/supply net (not empty, not GND)",
+      "POWER_OUT": "Must connect to a power/output net (not empty, not GND)",
+      "GND": "Must connect to a GND/VSS/AGND/DGND net",
+      "GND_OR_NC": "Must be GND or unconnected (must not connect to VCC/power)",
+      "OPEN_REQUIRED": "Must remain unconnected/open (e.g. internal regulator output or unused push-pull output)",
+      "RF": "Must connect to an RF/antenna/matching net (not empty, not GND, not VCC)",
+      "NOT_GND": "Must not be shorted to GND",
+      "NOT_VCC": "Must not be shorted to VCC/power",
+      "NOT_GND_NOT_VCC": "Active signal/node pin; must be connected and neither GND nor VCC",
+      "SIGNAL": "Must match at least one expected keyword (case-insensitive) in net name, or be flagged if shorted to wrong rail"
+    }
+  },
+  "ics": {
+    "LM5164-Q1": {
+      "manufacturer": "Texas Instruments",
+      "package": "SOIC-8-EP (DDA-8 PowerPAD)",
+      "datasheet": "TI LM5164-Q1 (SNVSBF8) - 1=GND, 2=VIN, 3=EN/UVLO, 4=RON, 5=FB, 6=PGOOD, 7=BST, 8=SW, EP=GND",
+      "match_patterns": ["LM5164"],
+      "expected_pads": 9,
+      "pin_rules": {
+        "1": {"name": "GND", "check": "GND"},
+        "2": {"name": "VIN", "check": "POWER_IN"},
+        "3": {"name": "EN/UVLO", "check": "NOT_GND"},
+        "5": {"name": "FB", "check": "NOT_GND_NOT_VCC"},
+        "7": {"name": "BST", "check": "NOT_GND_NOT_VCC"},
+        "8": {"name": "SW", "check": "NOT_GND_NOT_VCC"},
+        "9": {"name": "EP (Thermal Pad)", "check": "GND_OR_NC"}
+      }
+    },
+    "LM66100": {
+      "manufacturer": "Texas Instruments",
+      "package": "SC-70-6 (DCK-6, max 5.5V)",
+      "datasheet": "TI LM66100 (SNVSBC9) - 5.5V 1.5A Low-IQ Ideal Diode",
+      "match_patterns": ["LM66100"],
+      "expected_pads": 6,
+      "pin_rules": {
+        "1": {"name": "VIN", "check": "POWER_IN"},
+        "2": {"name": "GND", "check": "GND"},
+        "3": {"name": "CE", "check": "CONNECTED"},
+        "6": {"name": "VOUT", "check": "POWER_OUT"}
+      }
+    },
+    "BQ24075": {
+      "manufacturer": "Texas Instruments",
+      "package": "VQFN-16-EP (RGT-16, 3x3mm)",
+      "datasheet": "TI BQ24075 (SLUS810) - 1.5A USB-Friendly Li-Ion Charger & Power-Path",
+      "match_patterns": ["BQ24075"],
+      "expected_pads": 17,
+      "pin_rules": {
+        "1": {"name": "TS (NTC)", "check": "NOT_VCC"},
+        "2": {"name": "BAT", "check": "POWER_OUT"},
+        "3": {"name": "BAT", "check": "POWER_OUT"},
+        "8": {"name": "VSS (GND)", "check": "GND"},
+        "10": {"name": "OUT (System Load)", "check": "POWER_OUT"},
+        "11": {"name": "OUT (System Load)", "check": "POWER_OUT"},
+        "12": {"name": "ILIM", "check": "NOT_VCC"},
+        "13": {"name": "IN (Supply)", "check": "POWER_IN"},
+        "15": {"name": "SYSOFF", "check": "NOT_VCC"},
+        "16": {"name": "ISET", "check": "NOT_VCC"},
+        "17": {"name": "EP (Thermal Pad)", "check": "GND"}
+      }
+    },
+    "TPS4H160-Q1": {
+      "manufacturer": "Texas Instruments",
+      "package": "HTSSOP-28-EP (PWP-28)",
+      "datasheet": "TI TPS4H160-Q1 (SLVSD83) - 40V Quad Smart High-Side Switch",
+      "match_patterns": ["TPS4H160"],
+      "expected_pads": 29,
+      "pin_rules": {
+        "1": {"name": "GND", "check": "GND"},
+        "3": {"name": "IN1", "check": "NOT_GND"},
+        "4": {"name": "IN2", "check": "NOT_GND"},
+        "5": {"name": "IN3", "check": "NOT_GND"},
+        "6": {"name": "IN4", "check": "NOT_GND"},
+        "12": {"name": "GND", "check": "GND"},
+        "15": {"name": "OUT4", "check": "POWER_OUT"},
+        "16": {"name": "OUT4", "check": "POWER_OUT"},
+        "17": {"name": "OUT3", "check": "POWER_OUT"},
+        "18": {"name": "OUT3", "check": "POWER_OUT"},
+        "20": {"name": "VS (Battery Supply)", "check": "POWER_IN"},
+        "21": {"name": "VS (Battery Supply)", "check": "POWER_IN"},
+        "22": {"name": "VS (Battery Supply)", "check": "POWER_IN"},
+        "23": {"name": "VS (Battery Supply)", "check": "POWER_IN"},
+        "25": {"name": "OUT2", "check": "POWER_OUT"},
+        "26": {"name": "OUT2", "check": "POWER_OUT"},
+        "27": {"name": "OUT1", "check": "POWER_OUT"},
+        "28": {"name": "OUT1", "check": "POWER_OUT"},
+        "29": {"name": "EP (Thermal Pad)", "check": "GND_OR_NC"}
+      }
+    },
+    "TPS1H100-Q1": {
+      "manufacturer": "Texas Instruments",
+      "package": "HTSSOP-14-EP (PWP-14)",
+      "datasheet": "TI TPS1H100-Q1 (SLVSCQ4) - 40V Single Smart High-Side Switch",
+      "match_patterns": ["TPS1H100"],
+      "expected_pads": 15,
+      "pin_rules": {
+        "2": {"name": "GND", "check": "GND"},
+        "3": {"name": "IN", "check": "NOT_GND"},
+        "5": {"name": "OUT", "check": "POWER_OUT"},
+        "6": {"name": "OUT", "check": "POWER_OUT"},
+        "7": {"name": "OUT", "check": "POWER_OUT"},
+        "8": {"name": "VS (Supply)", "check": "POWER_IN"},
+        "9": {"name": "VS (Supply)", "check": "POWER_IN"},
+        "10": {"name": "VS (Supply)", "check": "POWER_IN"},
+        "15": {"name": "EP (Thermal Pad)", "check": "GND_OR_NC"}
+      }
+    },
+    "TPS54302": {
+      "manufacturer": "Texas Instruments",
+      "package": "SOT-23-6 (DDC-6)",
+      "datasheet": "TI TPS54302 (SLVSDF3) - 28V 3A Synchronous Buck Converter",
+      "match_patterns": ["TPS54302"],
+      "expected_pads": 6,
+      "pin_rules": {
+        "1": {"name": "GND", "check": "GND"},
+        "2": {"name": "SW", "check": "NOT_GND_NOT_VCC"},
+        "3": {"name": "VIN", "check": "POWER_IN"},
+        "4": {"name": "FB", "check": "NOT_GND_NOT_VCC"},
+        "5": {"name": "EN", "check": "NOT_GND"},
+        "6": {"name": "CB (Bootstrap)", "check": "NOT_GND_NOT_VCC"}
+      }
+    },
+    "TPS7A05": {
+      "manufacturer": "Texas Instruments",
+      "package": "SOT-23-5 (DBV-5)",
+      "datasheet": "TI TPS7A05 (SBVS254) DBV-5 - Pin 1=IN, Pin 2=GND, Pin 3=EN, Pin 4=NC, Pin 5=OUT",
+      "match_patterns": ["TPS7A05"],
+      "expected_pads": 5,
+      "pin_rules": {
+        "1": {"name": "IN (Input Supply)", "check": "SIGNAL", "keywords": ["5V", "VBUS", "VIN", "BAT", "SYS", "OUT", "12V"]},
+        "2": {"name": "GND", "check": "GND"},
+        "3": {"name": "EN", "check": "NOT_GND"},
+        "5": {"name": "OUT (3.3V Output)", "check": "SIGNAL", "keywords": ["3V3", "3.3V", "VDD", "VOUT"]}
+      }
+    },
+    "TPS7A02": {
+      "manufacturer": "Texas Instruments",
+      "package": "SOT-23-5 (DBV-5)",
+      "datasheet": "TI TPS7A02 (SBVS354) DBV-5 - Pin 1=IN, Pin 2=GND, Pin 3=EN, Pin 4=NC, Pin 5=OUT",
+      "match_patterns": ["TPS7A02"],
+      "expected_pads": 5,
+      "pin_rules": {
+        "1": {"name": "IN (Input Supply)", "check": "SIGNAL", "keywords": ["5V", "VBUS", "VIN", "BAT", "SYS", "OUT"]},
+        "2": {"name": "GND", "check": "GND"},
+        "3": {"name": "EN", "check": "NOT_GND"},
+        "5": {"name": "OUT (3.3V Output)", "check": "SIGNAL", "keywords": ["3V3", "3.3V", "VDD", "VOUT"]}
+      }
+    },
+    "TLV75533P": {
+      "manufacturer": "Texas Instruments",
+      "package": "SOT-23-5 (DBV-5)",
+      "datasheet": "TI TLV755P (SBVS320) - Pin 1=IN, Pin 2=GND, Pin 3=EN, Pin 4=NC, Pin 5=OUT",
+      "match_patterns": ["TLV755"],
+      "expected_pads": 5,
+      "pin_rules": {
+        "1": {"name": "IN (Input Supply)", "check": "SIGNAL", "keywords": ["5V", "VBUS", "VIN", "BAT", "SYS", "12V"]},
+        "2": {"name": "GND", "check": "GND"},
+        "3": {"name": "EN", "check": "NOT_GND"},
+        "5": {"name": "OUT (3.3V Output)", "check": "SIGNAL", "keywords": ["3V3", "3.3V", "VDD", "VOUT"]}
+      }
+    },
+    "ME6211C33M5G": {
+      "manufacturer": "Microne",
+      "package": "SOT-23-5 (M5G = 5-pin!)",
+      "datasheet": "Microne ME6211 Series - M5G Package is SOT-23-5: 1=VIN, 2=VSS, 3=CE, 4=NC, 5=VOUT",
+      "match_patterns": ["ME6211C33M5G"],
+      "expected_pads": 5,
+      "pin_rules": {
+        "1": {"name": "VIN", "check": "POWER_IN"},
+        "2": {"name": "VSS (GND)", "check": "GND"},
+        "3": {"name": "CE (Enable)", "check": "NOT_GND"},
+        "5": {"name": "VOUT (3.3V)", "check": "SIGNAL", "keywords": ["3V3", "3.3V", "VDD", "VOUT"]}
+      }
+    },
+    "SW3526": {
+      "manufacturer": "iSmartWare",
+      "package": "QFN-24-EP (4x4mm)",
+      "datasheet": "iSmartWare SW3526 Datasheet - QFN-24: 1=CSP, 2-6=SW, 7=BST, 8=SDA, 9=SCK, 10=VDRV, 11=VDD(NC), 12=PSET, 13-16=VIN, 18=CC1, 19=CC2, 23=GATE, 24=CSN, 25=EP(GND)",
+      "match_patterns": ["SW3526"],
+      "expected_pads": 25,
+      "pin_rules": {
+        "2": {"name": "SW", "check": "NOT_GND_NOT_VCC"},
+        "7": {"name": "BST", "check": "NOT_GND_NOT_VCC"},
+        "10": {"name": "VDRV (1uF to GND)", "check": "NOT_GND_NOT_VCC"},
+        "11": {"name": "VDD (MUST FLOAT)", "check": "OPEN_REQUIRED"},
+        "12": {"name": "PSET (Power Resistor)", "check": "NOT_GND_NOT_VCC"},
+        "13": {"name": "VIN", "check": "POWER_IN"},
+        "14": {"name": "VIN", "check": "POWER_IN"},
+        "15": {"name": "VIN", "check": "POWER_IN"},
+        "16": {"name": "VIN", "check": "POWER_IN"},
+        "18": {"name": "CC1", "check": "SIGNAL", "keywords": ["CC1"]},
+        "19": {"name": "CC2", "check": "SIGNAL", "keywords": ["CC2"]},
+        "25": {"name": "EP (GND)", "check": "GND"}
+      }
+    },
+    "SW3516": {
+      "manufacturer": "iSmartWare",
+      "package": "QFN-28-EP (4x4mm)",
+      "datasheet": "iSmartWare SW3516/SW3516H Datasheet - QFN-28: 1=CC2, 2=CC1, 13=DGND, 18=SW, 19=VIN, 20=SDA, 21=SCK, 26=GND, 29=EP(GND)",
+      "match_patterns": ["SW3516"],
+      "expected_pads": 29,
+      "pin_rules": {
+        "1": {"name": "CC2", "check": "SIGNAL", "keywords": ["CC2", "CC"]},
+        "2": {"name": "CC1", "check": "SIGNAL", "keywords": ["CC1", "CC"]},
+        "13": {"name": "DGND", "check": "GND"},
+        "18": {"name": "SW", "check": "NOT_GND_NOT_VCC"},
+        "19": {"name": "VIN", "check": "POWER_IN"},
+        "26": {"name": "GND", "check": "GND"},
+        "29": {"name": "EP (GND)", "check": "GND"}
+      }
+    },
+    "BQ51050B": {
+      "manufacturer": "Texas Instruments",
+      "package": "VQFN-20-EP (RHL-20, 3.5x4.5mm)",
+      "datasheet": "TI BQ51050B (SLUSB42) - Qi Wireless Power Receiver & Direct Li-Ion Charger",
+      "match_patterns": ["BQ51050"],
+      "expected_pads": 21,
+      "pin_rules": {
+        "1": {"name": "PGND", "check": "GND"},
+        "2": {"name": "AC1", "check": "NOT_GND_NOT_VCC"},
+        "4": {"name": "BAT", "check": "POWER_OUT"},
+        "8": {"name": "AD-EN (Push-Pull Out, must float if unused)", "check": "OPEN_REQUIRED"},
+        "9": {"name": "AD", "check": "GND_OR_NC"},
+        "11": {"name": "GND", "check": "GND"},
+        "18": {"name": "RECT", "check": "NOT_GND_NOT_VCC"},
+        "19": {"name": "AC2", "check": "NOT_GND_NOT_VCC"},
+        "20": {"name": "PGND", "check": "GND"},
+        "21": {"name": "EP (Thermal Pad)", "check": "GND"}
+      }
+    },
+    "USBLC6-2SC6": {
+      "manufacturer": "STMicroelectronics",
+      "package": "SOT-23-6L",
+      "datasheet": "ST USBLC6-2SC6 - 1/6=I/O1, 2=GND, 3/4=I/O2, 5=VBUS",
+      "match_patterns": ["USBLC6"],
+      "expected_pads": 6,
+      "pin_rules": {
+        "1": {"name": "I/O1", "check": "NOT_GND_NOT_VCC"},
+        "2": {"name": "GND", "check": "GND"},
+        "3": {"name": "I/O2", "check": "NOT_GND_NOT_VCC"},
+        "5": {"name": "VBUS", "check": "POWER_IN"}
+      }
+    },
+    "USB2517I": {
+      "manufacturer": "Microchip",
+      "package": "QFN-64-EP (9x9mm)",
+      "datasheet": "Microchip USB2517/USB2517I (DS00001598) - 7-Port USB 2.0 Hub",
+      "match_patterns": ["USB2517"],
+      "expected_pads": 65,
+      "pin_rules": {
+        "1": {"name": "USBDM_DN1", "check": "SIGNAL", "keywords": ["DM", "D-", "USB", "BUS"]},
+        "2": {"name": "USBDP_DN1", "check": "SIGNAL", "keywords": ["DP", "D+", "USB", "BUS"]},
+        "3": {"name": "USBDM_DN2", "check": "SIGNAL", "keywords": ["DM", "D-", "USB", "BUS"]},
+        "4": {"name": "USBDP_DN2", "check": "SIGNAL", "keywords": ["DP", "D+", "USB", "BUS"]},
+        "26": {"name": "RESET_N", "check": "NOT_GND"},
+        "58": {"name": "USBDM_UP", "check": "SIGNAL", "keywords": ["DM", "D-", "UP", "ESP_USB"]},
+        "59": {"name": "USBDP_UP", "check": "SIGNAL", "keywords": ["DP", "D+", "UP", "ESP_USB"]},
+        "60": {"name": "XTAL2", "check": "NOT_GND_NOT_VCC"},
+        "61": {"name": "XTAL1/CLKIN", "check": "NOT_GND_NOT_VCC"},
+        "EP": {"name": "EP (VSS/GND)", "check": "GND"}
+      }
+    },
+    "TCAN334G": {
+      "manufacturer": "Texas Instruments",
+      "package": "SOIC-8 (D-8)",
+      "datasheet": "TI TCAN334G (SLLSEQ7) - 3.3V CAN-FD Transceiver",
+      "match_patterns": ["TCAN334"],
+      "expected_pads": 8,
+      "pin_rules": {
+        "1": {"name": "TXD", "check": "SIGNAL", "keywords": ["CAN_TX", "TXD", "TX"]},
+        "2": {"name": "GND", "check": "GND"},
+        "3": {"name": "VCC (3.3V)", "check": "POWER_IN"},
+        "4": {"name": "RXD", "check": "SIGNAL", "keywords": ["CAN_RX", "RXD", "RX"]},
+        "6": {"name": "CANL", "check": "SIGNAL", "keywords": ["CAN_L", "CANL"]},
+        "7": {"name": "CANH", "check": "SIGNAL", "keywords": ["CAN_H", "CANH"]}
+      }
+    },
+    "FSC-BT802": {
+      "manufacturer": "Feasycom",
+      "package": "36-Pin LGA / Castellated (9.7x11.5mm)",
+      "datasheet": "Feasycom FSC-BT802 Datasheet V1.4 (Table 3-1)",
+      "match_patterns": ["FSC-BT802"],
+      "expected_pads": 36,
+      "pin_rules": {
+        "1": {"name": "1.8V_OUT (Regulator Out)", "check": "OPEN_REQUIRED"},
+        "2": {"name": "VDD_IO", "check": "POWER_IN"},
+        "3": {"name": "VREGENABLE", "check": "NOT_GND"},
+        "6": {"name": "USB_DP", "check": "NOT_VCC"},
+        "7": {"name": "USB_DM", "check": "NOT_VCC"},
+        "8": {"name": "GND", "check": "GND"},
+        "9": {"name": "VBAT_IN", "check": "POWER_IN"},
+        "14": {"name": "GND", "check": "GND"},
+        "17": {"name": "UART_RX", "check": "SIGNAL", "keywords": ["UART", "TX", "RX"]},
+        "18": {"name": "UART_TX", "check": "SIGNAL", "keywords": ["UART", "TX", "RX"]},
+        "19": {"name": "SPI/I2S_SEL", "check": "NOT_RF"},
+        "20": {"name": "PCM_IN (I2S_DOUT)", "check": "SIGNAL", "keywords": ["I2S", "PCM", "DOUT", "DIN"]},
+        "21": {"name": "PCM_OUT (I2S_DIN)", "check": "SIGNAL", "keywords": ["I2S", "PCM", "DIN", "DOUT"]},
+        "22": {"name": "PCM_SYNC (I2S_WS)", "check": "SIGNAL", "keywords": ["I2S", "WS", "LRCK", "SYNC"]},
+        "23": {"name": "PCM_CLK (I2S_BCLK)", "check": "SIGNAL", "keywords": ["I2S", "BCLK", "CLK"]},
+        "26": {"name": "ANT (50 Ohm RF)", "check": "RF"}
+      }
+    },
+    "SX1262": {
+      "manufacturer": "Semtech",
+      "package": "QFN-24-EP (4x4mm)",
+      "datasheet": "Semtech SX1261/SX1262 Datasheet Rev 2.1 (Section 2.2)",
+      "match_patterns": ["SX1262"],
+      "expected_pads": 25,
+      "pin_rules": {
+        "1": {"name": "VDD_IN", "check": "POWER_IN"},
+        "2": {"name": "GND", "check": "GND"},
+        "15": {"name": "NRESET", "check": "SIGNAL", "keywords": ["RST", "RESET"]},
+        "16": {"name": "MISO", "check": "SIGNAL", "keywords": ["MISO", "SPI"]},
+        "17": {"name": "MOSI", "check": "SIGNAL", "keywords": ["MOSI", "SPI"]},
+        "18": {"name": "SCK", "check": "SIGNAL", "keywords": ["SCK", "CLK", "SPI"]},
+        "19": {"name": "NSS", "check": "SIGNAL", "keywords": ["NSS", "CS"]},
+        "23": {"name": "RFO (TX PA Out)", "check": "RF"},
+        "25": {"name": "EP (GND)", "check": "GND"}
+      }
+    },
+    "ES8388": {
+      "manufacturer": "Everest Semiconductor",
+      "package": "QFN-28-EP (4x4mm)",
+      "datasheet": "Everest Semi ES8388 Datasheet Rev 9.0 (Section 4)",
+      "match_patterns": ["ES8388"],
+      "expected_pads": 29,
+      "pin_rules": {
+        "1": {"name": "MCLK", "check": "SIGNAL", "keywords": ["MCLK", "CLK"]},
+        "2": {"name": "DVDD", "check": "POWER_IN"},
+        "3": {"name": "PVDD", "check": "POWER_IN"},
+        "4": {"name": "DGND", "check": "GND"},
+        "5": {"name": "SCLK (I2S BCLK)", "check": "SIGNAL", "keywords": ["BCLK", "SCLK", "I2S"]},
+        "6": {"name": "DSDIN (DAC Data In)", "check": "SIGNAL", "keywords": ["DOUT", "DIN", "I2S", "SDIN"]},
+        "7": {"name": "LRCK (I2S WS)", "check": "SIGNAL", "keywords": ["WS", "LRCK", "I2S"]},
+        "8": {"name": "ASDOUT (ADC Data Out)", "check": "SIGNAL", "keywords": ["DIN", "DOUT", "I2S", "SDOUT"]},
+        "27": {"name": "CDATA (I2C SDA)", "check": "SIGNAL", "keywords": ["SDA", "I2C"]},
+        "28": {"name": "CCLK (I2C SCL)", "check": "SIGNAL", "keywords": ["SCL", "I2C"]},
+        "29": {"name": "EP (GND)", "check": "GND"}
+      }
+    },
+    "TS5A23157": {
+      "manufacturer": "Texas Instruments",
+      "package": "MSOP-10 / VSSOP-10 (DGS-10)",
+      "datasheet": "TI TS5A23157 (SCDS165) - Dual SPDT Analog Switch",
+      "match_patterns": ["TS5A23157"],
+      "expected_pads": 10,
+      "pin_rules": {
+        "1": {"name": "IN2", "check": "CONNECTED"},
+        "3": {"name": "GND", "check": "GND"},
+        "5": {"name": "IN1", "check": "CONNECTED"},
+        "8": {"name": "V+", "check": "POWER_IN"}
+      }
+    },
+    "CH554E": {
+      "manufacturer": "WCH (Nanjing Qinheng)",
+      "package": "MSOP-10",
+      "datasheet": "WCH CH554 Datasheet - MSOP-10: 6=UDP, 7=UDM, 8=GND, 9=VCC, 10=V33",
+      "match_patterns": ["CH554E"],
+      "expected_pads": 10,
+      "pin_rules": {
+        "6": {"name": "P3.6 / UDP (USB D+)", "check": "SIGNAL", "keywords": ["DP", "D+", "USB"]},
+        "7": {"name": "P3.7 / UDM (USB D-)", "check": "SIGNAL", "keywords": ["DM", "D-", "USB"]},
+        "8": {"name": "GND / VSS", "check": "GND"},
+        "9": {"name": "VCC / VDD", "check": "POWER_IN"}
+      }
+    },
+    "PE4312": {
+      "manufacturer": "pSemi (Peregrine)",
+      "package": "QFN-20-EP (4x4mm)",
+      "datasheet": "pSemi PE4312 (DOC-80929) - 2=RF1, 3=SI/DATA, 4=CLK, 5=LE, 6=VDD, 9=VDD, 10/11=GND, 13=P/S, 14=RF2, 21=EP(GND)",
+      "match_patterns": ["PE4312"],
+      "expected_pads": 21,
+      "pin_rules": {
+        "2": {"name": "RF1", "check": "RF"},
+        "3": {"name": "SI (DATA)", "check": "SIGNAL", "keywords": ["DATA", "MOSI", "SI", "DSA"]},
+        "4": {"name": "CLK", "check": "SIGNAL", "keywords": ["CLK", "SCK", "DSA"]},
+        "5": {"name": "LE", "check": "SIGNAL", "keywords": ["LE", "CS", "DSA"]},
+        "6": {"name": "VDD", "check": "POWER_IN"},
+        "9": {"name": "VDD", "check": "POWER_IN"},
+        "10": {"name": "GND", "check": "GND"},
+        "11": {"name": "GND", "check": "GND"},
+        "14": {"name": "RF2", "check": "RF"},
+        "21": {"name": "EP (GND)", "check": "GND"}
+      }
+    },
+    "SA818-DMR": {
+      "manufacturer": "NiceRF",
+      "package": "18-Pin SMD Module (38x16mm)",
+      "datasheet": "NiceRF SA818 / SA818S Datasheet - 3=AF_OUT, 5=PTT, 6=PD, 7=H/L, 8=VBAT, 9/10=GND, 12=ANT, 16=RXD, 17=TXD, 18=MIC_IN",
+      "match_patterns": ["SA818"],
+      "expected_pads": 18,
+      "pin_rules": {
+        "5": {"name": "PTT", "check": "SIGNAL", "keywords": ["PTT"]},
+        "6": {"name": "PD (Power Down)", "check": "NOT_GND"},
+        "8": {"name": "VBAT", "check": "POWER_IN"},
+        "9": {"name": "GND", "check": "GND"},
+        "10": {"name": "GND", "check": "GND"},
+        "12": {"name": "ANT", "check": "RF"},
+        "16": {"name": "RXD", "check": "SIGNAL", "keywords": ["TX", "RX", "UART"]},
+        "17": {"name": "TXD", "check": "SIGNAL", "keywords": ["TX", "RX", "UART"]},
+        "18": {"name": "MIC_IN", "check": "SIGNAL", "keywords": ["MIC", "AUDIO", "AF"]}
+      }
+    },
+    "ESP32-PICO-V3-02": {
+      "manufacturer": "Espressif Systems",
+      "package": "QFN-48-EP (7x7mm)",
+      "datasheet": "Espressif ESP32-PICO-V3-02 Datasheet - 1=VDDA, 2=LNA_IN, 3/4=VDD3P3, 9=CHIP_PU, 49=EP(GND)",
+      "match_patterns": ["ESP32-PICO-V3-02"],
+      "expected_pads": 49,
+      "pin_rules": {
+        "1": {"name": "VDDA", "check": "POWER_IN"},
+        "2": {"name": "LNA_IN (RF 2.4G)", "check": "RF"},
+        "3": {"name": "VDD3P3", "check": "POWER_IN"},
+        "4": {"name": "VDD3P3", "check": "POWER_IN"},
+        "9": {"name": "CHIP_PU (EN)", "check": "NOT_GND"},
+        "49": {"name": "EP (GND)", "check": "GND"}
+      }
+    },
+    "ESP32-E22": {
+      "manufacturer": "Espressif Systems",
+      "package": "Espressif Wi-Fi 6E 2x2 MIMO RCP (41 GPIOs / Module, NOT 3x3mm QFN-16!)",
+      "datasheet": "Espressif ESP32-E22 exists as a Wi-Fi 6E / BT 5.4 RCP (PCIe 2.1 / SDIO 3.0), but PCB uses a placeholder 3x3mm QFN-16 (17-pad) footprint with invented sequential pins",
+      "match_patterns": ["ESP32-E22"],
+      "expected_pads": 41,
+      "unverified_module": true,
+      "pin_rules": {}
+    },
+    "BMI270": {
+      "manufacturer": "Bosch Sensortec",
+      "package": "LGA-14 (2.5x3.0mm)",
+      "datasheet": "Bosch BMI270 Datasheet (BST-BMI270-DS000) - 5=VDDIO, 6=GNDIO, 7=GND, 8=VDD, 12=CSB, 13=SCX(SCL), 14=SDX(SDA)",
+      "match_patterns": ["BMI270"],
+      "expected_pads": 14,
+      "pin_rules": {
+        "5": {"name": "VDDIO", "check": "POWER_IN"},
+        "6": {"name": "GNDIO", "check": "GND"},
+        "7": {"name": "GND", "check": "GND"},
+        "8": {"name": "VDD", "check": "POWER_IN"},
+        "12": {"name": "CSB (VDDIO for I2C)", "check": "NOT_GND"},
+        "13": {"name": "SCX (I2C SCL)", "check": "SIGNAL", "keywords": ["SCL", "SCK", "I2C"]},
+        "14": {"name": "SDX (I2C SDA)", "check": "SIGNAL", "keywords": ["SDA", "MOSI", "I2C"]}
+      }
+    },
+    "SPH0645LM4H": {
+      "manufacturer": "Knowles",
+      "package": "LGA-6 (Bottom Port, 3.50x2.65mm)",
+      "datasheet": "Knowles SPH0645LM4H-B Datasheet Rev B - 1=WS, 2=SEL, 3=GND, 4=BCLK, 5=VDD, 6=DATA",
+      "match_patterns": ["SPH0645"],
+      "expected_pads": 6,
+      "pin_rules": {
+        "1": {"name": "WS (LRCL)", "check": "SIGNAL", "keywords": ["WS", "LRCK", "LRCL"]},
+        "3": {"name": "GND", "check": "GND"},
+        "4": {"name": "BCLK", "check": "SIGNAL", "keywords": ["BCLK", "CLK"]},
+        "5": {"name": "VDD", "check": "POWER_IN"},
+        "6": {"name": "DATA (DOUT)", "check": "SIGNAL", "keywords": ["DATA", "DOUT", "DIN", "SD"]}
+      }
+    },
+    "SAM-M10Q": {
+      "manufacturer": "u-blox",
+      "package": "20-Pin LGA Module (15.5x15.5mm)",
+      "datasheet": "u-blox SAM-M10Q Data Sheet (UBX-22013293) - 1,4,5,6,10,11,15,16,20=GND, 2=V_IO, 7=TIMEPULSE, 9=SDA, 12=SCL, 13=TXD, 14=RXD, 17=VCC, 18=RESET_N",
+      "match_patterns": ["SAM-M10Q", "SAM-M8Q"],
+      "expected_pads": 20,
+      "pin_rules": {
+        "1": {"name": "GND", "check": "GND"},
+        "2": {"name": "V_IO", "check": "POWER_IN"},
+        "4": {"name": "GND", "check": "GND"},
+        "5": {"name": "GND", "check": "GND"},
+        "6": {"name": "GND", "check": "GND"},
+        "10": {"name": "GND", "check": "GND"},
+        "11": {"name": "GND", "check": "GND"},
+        "13": {"name": "TXD", "check": "SIGNAL", "keywords": ["TX", "RX", "GNSS"]},
+        "14": {"name": "RXD", "check": "SIGNAL", "keywords": ["TX", "RX", "GNSS"]},
+        "15": {"name": "GND", "check": "GND"},
+        "16": {"name": "GND", "check": "GND"},
+        "17": {"name": "VCC", "check": "POWER_IN"},
+        "20": {"name": "GND", "check": "GND"}
+      }
+    },
+    "TMP117": {
+      "manufacturer": "Texas Instruments",
+      "package": "WSON-6-EP (DRV-6, 2x2mm)",
+      "datasheet": "TI TMP117 (SNOSDA1) - 1=SCL, 2=GND, 3=ALERT, 4=ADD0, 5=V+, 6=SDA, 7=EP(GND/Float)",
+      "match_patterns": ["TMP117"],
+      "expected_pads": 7,
+      "pin_rules": {
+        "1": {"name": "SCL", "check": "SIGNAL", "keywords": ["SCL", "I2C"]},
+        "2": {"name": "GND", "check": "GND"},
+        "5": {"name": "V+ (VDD)", "check": "POWER_IN"},
+        "6": {"name": "SDA", "check": "SIGNAL", "keywords": ["SDA", "I2C"]}
+      }
+    },
+    "OPT3001": {
+      "manufacturer": "Texas Instruments",
+      "package": "WSON-6-EP (DNP-6, 2x2mm)",
+      "datasheet": "TI OPT3001 (SBOS681) - 1=VDD, 2=ADDR, 3=GND, 4=SDA, 5=INT, 6=SCL, 7=EP(GND/Float)",
+      "match_patterns": ["OPT3001"],
+      "expected_pads": 7,
+      "pin_rules": {
+        "1": {"name": "VDD", "check": "POWER_IN"},
+        "3": {"name": "GND", "check": "GND"},
+        "4": {"name": "SDA", "check": "SIGNAL", "keywords": ["SDA", "I2C"]},
+        "6": {"name": "SCL", "check": "SIGNAL", "keywords": ["SCL", "I2C"]}
+      }
+    },
+    "BMP390": {
+      "manufacturer": "Bosch Sensortec",
+      "package": "LGA-10 (2x2mm)",
+      "datasheet": "Bosch BMP390 Datasheet (BST-BMP390-DS002) - 1=VDDIO, 2=SCK(SCL), 3=VSS, 4=SDI(SDA), 6=CSB, 8=VSS, 9=VSS, 10=VDD",
+      "match_patterns": ["BMP390"],
+      "expected_pads": 10,
+      "pin_rules": {
+        "1": {"name": "VDDIO", "check": "POWER_IN"},
+        "2": {"name": "SCK (I2C SCL)", "check": "SIGNAL", "keywords": ["SCL", "SCK", "I2C"]},
+        "3": {"name": "VSS (GND)", "check": "GND"},
+        "4": {"name": "SDI (I2C SDA)", "check": "SIGNAL", "keywords": ["SDA", "MOSI", "I2C"]},
+        "6": {"name": "CSB (VDDIO for I2C)", "check": "NOT_GND"},
+        "8": {"name": "VSS (GND)", "check": "GND"},
+        "9": {"name": "VSS (GND)", "check": "GND"},
+        "10": {"name": "VDD", "check": "POWER_IN"}
+      }
+    }
+  }
+}

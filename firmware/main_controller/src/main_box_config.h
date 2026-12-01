@@ -49,26 +49,27 @@
 #define I2C_ADDR_BMI270_IMU             0x68         // U5 Bosch BMI270 6-Axis IMU + Hardware Step/Shock Interrupt
 
 // -----------------------------------------------------------------------------
-// 5. Master TDM / I2S Audio Bus (Shared by U3 ES8388 & Triple Qualcomm QCC3086)
+// 5. Master I2S Audio Bus (Shared by 3x Feasycom FSC-BT802 Modules: U9, U13, U14)
 // -----------------------------------------------------------------------------
-#define PIN_MAIN_I2S_MCLK               GPIO_NUM_35  // U2 Pad 12 (GPIO 35) -> U3 Pin 1 / QCC3086 Pin 1 (I2S_MCLK)
-#define PIN_MAIN_I2S_BCLK               GPIO_NUM_44  // U2 Pad 30 (GPIO 44) -> U3 Pin 2 / QCC3086 Pin 2 (I2S_BCLK)
-#define PIN_MAIN_I2S_WS                 GPIO_NUM_46  // U2 Pad 32 (GPIO 46) -> U3 Pin 3 / QCC3086 Pin 3 (I2S_WS)
-#define PIN_MAIN_I2S_DOUT               GPIO_NUM_20  // U2 Pad 15 (GPIO 20) -> U3 Pin 4 / QCC3086 Pin 4 (I2S_DOUT)
-#define PIN_MAIN_I2S_DIN                GPIO_NUM_21  // U2 Pad 16 (GPIO 21) -> U3 Pin 5 / QCC3086 Pin 5 (I2S_DIN)
+#define PIN_MAIN_I2S_MCLK               GPIO_NUM_35  // U2 Pad 12 (GPIO 35) -> Reserve MCLK
+#define PIN_MAIN_I2S_BCLK               GPIO_NUM_44  // U2 Pad 30 (GPIO 44) -> U9/U13/U14 Pin 23 (PCM_CLK / I2S_BCLK)
+#define PIN_MAIN_I2S_WS                 GPIO_NUM_46  // U2 Pad 32 (GPIO 46) -> U9/U13/U14 Pin 22 (PCM_SYNC / I2S_WS)
+#define PIN_MAIN_I2S_DOUT               GPIO_NUM_20  // U2 Pad 15 (GPIO 20) -> U9/U13/U14 Pin 20 (PCM_IN / I2S_DOUT)
+#define PIN_MAIN_I2S_DIN                GPIO_NUM_21  // U2 Pad 16 (GPIO 21) -> U9 Pin 21 (PCM_OUT / I2S_DIN)
 
 // -----------------------------------------------------------------------------
-// 6. Qualcomm QCC3086 Bluetooth 5.4 Triple-SoC Hub (PCBA 01)
-// - U9: Smartphone Link (A2DP Sink, HFP 1.8 voice return < 20ms, AVRCP 1.6)
-// - U13: Rider Helmet Link (A2DP Source, aptX Adaptive, HFP 1.8 voice mic)
-// - U14: Pillion Helmet Link (A2DP Source, aptX / LC3, HFP 1.8 voice mic)
-// RF Output: Taoglas BT Helmaudio Lid dipole via dedicated coaxial connection.
+// 6. Feasycom FSC-BT802 (CSR8670) Bluetooth 5.1 Triple-Module Hub (PCBA 01)
+// - U9:  Smartphone Link (A2DP Sink, HFP 1.8 voice return < 20ms, AVRCP 1.6)
+// - U13: Rider Helmet Link (A2DP Source, aptX/AAC/SBC, HFP 1.8 voice mic)
+// - U14: Pillion Helmet Link (A2DP Source, aptX/AAC/SBC, HFP 1.8 voice mic)
+// RF Output: ANT2 (U9), ANT4 (U13), ANT5 (U14) on 50-Ohm RF ports (Pin 26).
 // -----------------------------------------------------------------------------
-#define QCC3086_UART_PORT               UART_NUM_1
-#define QCC3084_UART_PORT               QCC3086_UART_PORT
-#define PIN_MAIN_BT_EN                  GPIO_NUM_1   // U2 Pad 9  (GPIO 1)  -> QCC3086 Pin 11 (BT_EN)
-#define PIN_MAIN_BT_UART_RX             GPIO_NUM_6   // U2 Pad 10 (GPIO 6)  -> QCC3086 Pin 10 (BT_UART_RX)
-#define PIN_MAIN_BT_UART_TX             GPIO_NUM_7   // U2 Pad 11 (GPIO 7)  -> QCC3086 Pin 9  (BT_UART_TX)
+#define BT802_PHONE_UART_PORT           UART_NUM_1
+#define QCC3086_UART_PORT               BT802_PHONE_UART_PORT
+#define QCC3084_UART_PORT               BT802_PHONE_UART_PORT
+#define PIN_MAIN_BT_EN                  GPIO_NUM_1   // U2 Pad 9  (GPIO 1)  -> U9 Pin 3  (VREGENABLE / BT_EN)
+#define PIN_MAIN_BT_UART_RX             GPIO_NUM_6   // U2 Pad 10 (GPIO 6)  -> U9 Pin 18 (UART_TX -> MCU RX)
+#define PIN_MAIN_BT_UART_TX             GPIO_NUM_7   // U2 Pad 11 (GPIO 7)  -> U9 Pin 17 (UART_RX <- MCU TX)
 
 // -----------------------------------------------------------------------------
 // 7. Onboard Semtech SX1262IMLTRT 868 MHz LoRa Transceiver (U10, +22 dBm)
@@ -110,20 +111,22 @@
 #define PIN_MAIN_SD_DAT0                GPIO_NUM_58  // U2 Pad 37 (GPIO 58) -> J2 Pin 7 (SD_DAT0)
 
 // -----------------------------------------------------------------------------
-// 10. Triple-QCC3086 Bluetooth Audio Engine (U9 Phone Link, U13 Helm 1, U14 Helm 2)
-// Independent QCC3086 transceivers for phone audio and dual helmet intercom/music links.
+// 10. Triple Feasycom FSC-BT802 Bluetooth Audio Engine (U9 Phone, U13 Helm 1, U14 Helm 2)
+// Independent FSC-BT802 (CSR8670) modules for phone audio and dual helmet intercom/music links.
 // -----------------------------------------------------------------------------
-#define QCC_HELM1_UART_PORT             UART_NUM_2
-#define PIN_MAIN_HELM1_EN               GPIO_NUM_0   // U2 Pad 8  (GPIO 0)  -> U13 Pin 11 (HELM1_EN)
-#define PIN_MAIN_HELM1_UART_TX          GPIO_NUM_33  // U2 Pad 13 (GPIO 33) -> U13 Pin 10 (HELM1_UART_RX)
-#define PIN_MAIN_HELM1_UART_RX          GPIO_NUM_34  // U2 Pad 14 (GPIO 34) -> U13 Pin 9  (HELM1_UART_TX)
-#define PIN_MAIN_HELM1_I2S_DIN          GPIO_NUM_47  // U2 Pad 33 (GPIO 47) -> U13 Pin 6  (HELM1_I2S_DOUT Mic Return)
+#define BT802_HELM1_UART_PORT           UART_NUM_2
+#define QCC_HELM1_UART_PORT             BT802_HELM1_UART_PORT
+#define PIN_MAIN_HELM1_EN               GPIO_NUM_0   // U2 Pad 8  (GPIO 0)  -> U13 Pin 3  (VREGENABLE / HELM1_EN)
+#define PIN_MAIN_HELM1_UART_TX          GPIO_NUM_33  // U2 Pad 13 (GPIO 33) -> U13 Pin 17 (UART_RX <- MCU TX)
+#define PIN_MAIN_HELM1_UART_RX          GPIO_NUM_34  // U2 Pad 14 (GPIO 34) -> U13 Pin 18 (UART_TX -> MCU RX)
+#define PIN_MAIN_HELM1_I2S_DIN          GPIO_NUM_47  // U2 Pad 33 (GPIO 47) -> U13 Pin 21 (PCM_OUT Mic Return)
 
-#define QCC_HELM2_UART_PORT             UART_NUM_0
-#define PIN_MAIN_HELM2_EN               GPIO_NUM_43  // U2 Pad 29 (GPIO 43) -> U14 Pin 11 (HELM2_EN)
-#define PIN_MAIN_HELM2_I2S_DIN          GPIO_NUM_54  // U2 Pad 34 (GPIO 54) -> U14 Pin 6  (HELM2_I2S_DOUT Mic Return)
-#define PIN_MAIN_HELM2_UART_TX          GPIO_NUM_56  // U2 Pad 38 (GPIO 56) -> U14 Pin 10 (HELM2_UART_RX)
-#define PIN_MAIN_HELM2_UART_RX          GPIO_NUM_57  // U2 Pad 39 (GPIO 57) -> U14 Pin 9  (HELM2_UART_TX)
+#define BT802_HELM2_UART_PORT           UART_NUM_0
+#define QCC_HELM2_UART_PORT             BT802_HELM2_UART_PORT
+#define PIN_MAIN_HELM2_EN               GPIO_NUM_43  // U2 Pad 29 (GPIO 43) -> U14 Pin 3  (VREGENABLE / HELM2_EN)
+#define PIN_MAIN_HELM2_I2S_DIN          GPIO_NUM_54  // U2 Pad 34 (GPIO 54) -> U14 Pin 21 (PCM_OUT Mic Return)
+#define PIN_MAIN_HELM2_UART_TX          GPIO_NUM_56  // U2 Pad 38 (GPIO 56) -> U14 Pin 17 (UART_RX <- MCU TX)
+#define PIN_MAIN_HELM2_UART_RX          GPIO_NUM_57  // U2 Pad 39 (GPIO 57) -> U14 Pin 18 (UART_TX -> MCU RX)
 
 // Backwards compatibility aliases
 #define PIN_MAIN_A2DP_UART_TX           PIN_MAIN_HELM1_UART_TX

@@ -42,7 +42,7 @@ public:
     bool has_fault() const;
     uint32_t get_cafe_remaining_sec() const;
     
-    // I2C Measurements (SW3526 Controller)
+    // Status Queries (SW3526 runs autonomously on +12V_PROT without I2C bus)
     uint16_t get_vbus_mv() const { return m_vbus_mv; }
     uint16_t get_current_ma() const { return m_current_ma; }
     uint16_t get_power_mw() const { return (uint32_t)m_vbus_mv * m_current_ma / 1000; }
@@ -70,9 +70,6 @@ private:
     uint64_t m_reset_start_us;
     uint64_t m_cafe_timer_start_us;
     uint64_t m_pause_until_us;
-    uint64_t m_last_i2c_poll_us;
-
-    void poll_sw3526_i2c();
 };
 
 // Backward Compatibility Aliases for OttocastPowerManager

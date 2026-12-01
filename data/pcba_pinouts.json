@@ -105,19 +105,6 @@
           "PCBA_05B"
         ]
       },
-      "QCC3086": {
-        "manufacturer": "Qualcomm Technologies, Inc.",
-        "datasheet_title": "Qualcomm QCC3086 Bluetooth 5.4 Audio SoC Device Specification",
-        "datasheet_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
-        "pin_description_url": "https://www.qualcomm.com/products/technology/audio/qcc30xx-series/qcc3086",
-        "table_ref": "Pin Definitions & Audio Interface Routing",
-        "package": "15-Pad LGA Module (7.2 x 9.2 mm)",
-        "core": "Tri-Core 32-Bit Audio App Processor @ 240 MHz, 240 MHz Kalimba Audio DSP, Bluetooth 5.4 LE Audio, aptX Adaptive, Low-Latency Voice Backchannel",
-        "used_in_boards": [
-          "PCBA_01",
-          "PCBA_08"
-        ]
-      },
       "SX1262": {
         "manufacturer": "Semtech Corporation",
         "datasheet_title": "SX1261/2 Long Range Low Power LoRa Transceiver Datasheet",
@@ -339,8 +326,8 @@
           "net": "HELM1_EN",
           "fw_define": "PIN_MAIN_HELM1_EN",
           "signal_type": "GPIO / Control",
-          "target": "U13.11",
-          "description": "Qualcomm QCC3086 Helm 1 Hardware Enable (Active High)"
+          "target": "U13.3",
+          "description": "Feasycom FSC-BT802 Helm 1 Hardware Enable (VREGENABLE, Active High)"
         },
         {
           "pad": "9",
@@ -348,8 +335,8 @@
           "net": "BT_EN",
           "fw_define": "PIN_MAIN_BT_EN",
           "signal_type": "Digital Out",
-          "target": "U9.11",
-          "description": "Qualcomm QCC3086 Enable / Reset Control (Smartphone-Link)"
+          "target": "U9.3",
+          "description": "Feasycom FSC-BT802 Enable / Reset Control (Smartphone-Link)"
         },
         {
           "pad": "10",
@@ -357,8 +344,8 @@
           "net": "BT_UART_RX",
           "fw_define": "PIN_MAIN_BT_UART_RX",
           "signal_type": "UART1_RX",
-          "target": "U9.10",
-          "description": "Qualcomm QCC3086 Host Control Protocol RX"
+          "target": "U9.18",
+          "description": "Feasycom FSC-BT802 AT-Command / Control UART RX"
         },
         {
           "pad": "11",
@@ -366,8 +353,8 @@
           "net": "BT_UART_TX",
           "fw_define": "PIN_MAIN_BT_UART_TX",
           "signal_type": "UART1_TX",
-          "target": "U9.9",
-          "description": "Qualcomm QCC3086 Host Control Protocol TX"
+          "target": "U9.17",
+          "description": "Feasycom FSC-BT802 AT-Command / Control UART TX"
         },
         {
           "pad": "12",
@@ -375,8 +362,8 @@
           "net": "I2S_MCLK",
           "fw_define": "PIN_MAIN_I2S_MCLK",
           "signal_type": "I2S_MCLK",
-          "target": "U3.1 / U9.3",
-          "description": "Audio Master Clock (ES8388 Codec & QCC3086)"
+          "target": "Reserve (ESP32-S31 MCLK)",
+          "description": "Audio Master Clock (optional / Reserve)"
         },
         {
           "pad": "13",
@@ -384,8 +371,8 @@
           "net": "HELM1_UART_TX",
           "fw_define": "PIN_MAIN_HELM1_UART_TX",
           "signal_type": "UART2_TX",
-          "target": "U13.10",
-          "description": "Qualcomm QCC3086 Helm 1 UART TX (AT / HCI)"
+          "target": "U13.17",
+          "description": "Feasycom FSC-BT802 Helm 1 UART TX (AT Commands)"
         },
         {
           "pad": "14",
@@ -393,8 +380,8 @@
           "net": "HELM1_UART_RX",
           "fw_define": "PIN_MAIN_HELM1_UART_RX",
           "signal_type": "UART2_RX",
-          "target": "U13.9",
-          "description": "Qualcomm QCC3086 Helm 1 UART RX (AT / HCI)"
+          "target": "U13.18",
+          "description": "Feasycom FSC-BT802 Helm 1 UART RX (AT Responses)"
         },
         {
           "pad": "15",
@@ -402,8 +389,8 @@
           "net": "I2S_DOUT",
           "fw_define": "PIN_MAIN_I2S_DOUT",
           "signal_type": "I2S_DOUT",
-          "target": "U3.4 / U9.6",
-          "description": "Digital Audio Serial Data Out (TDM Master)"
+          "target": "U9.20 / U13.20 / U14.20",
+          "description": "Digital Audio Serial Data Out (I2S Master -> FSC-BT802 PCM_IN)"
         },
         {
           "pad": "16",
@@ -411,8 +398,8 @@
           "net": "I2S_DIN",
           "fw_define": "PIN_MAIN_I2S_DIN",
           "signal_type": "I2S_DIN",
-          "target": "U3.5 / U9.7",
-          "description": "Digital Audio Serial Data In (TDM Master)"
+          "target": "U9.21",
+          "description": "Digital Audio Serial Data In (U9 Smartphone FSC-BT802 PCM_OUT)"
         },
         {
           "pad": "17",
@@ -519,8 +506,8 @@
           "net": "HELM2_EN",
           "fw_define": "PIN_MAIN_HELM2_EN",
           "signal_type": "GPIO / Control",
-          "target": "U14.11",
-          "description": "Qualcomm QCC3086 Helm 2 Hardware Enable (Active High)"
+          "target": "U14.3",
+          "description": "Feasycom FSC-BT802 Helm 2 Hardware Enable (VREGENABLE, Active High)"
         },
         {
           "pad": "30",
@@ -528,7 +515,7 @@
           "net": "I2S_BCLK",
           "fw_define": "PIN_MAIN_I2S_BCLK",
           "signal_type": "I2S_BCLK",
-          "target": "U3.2 / U9.4 / U13.4 / U14.4",
+          "target": "U9.23 / U13.23 / U14.23",
           "description": "Digital Audio Bit Clock 3.072 MHz"
         },
         {
@@ -546,7 +533,7 @@
           "net": "I2S_WS",
           "fw_define": "PIN_MAIN_I2S_WS",
           "signal_type": "I2S_WS",
-          "target": "U3.3 / U9.5 / U13.5 / U14.5",
+          "target": "U9.22 / U13.22 / U14.22",
           "description": "Digital Audio Word Select / Frame Sync 48 kHz"
         },
         {
@@ -555,8 +542,8 @@
           "net": "HELM1_I2S_DIN",
           "fw_define": "PIN_MAIN_HELM1_I2S_DIN",
           "signal_type": "I2S_DIN",
-          "target": "U13.6",
-          "description": "Qualcomm QCC3086 Helm 1 Mikrofon-R\u00fcckkanal (aptX Voice / HFP)"
+          "target": "U13.21",
+          "description": "Feasycom FSC-BT802 Helm 1 Mikrofon-R\u00fcckkanal (HFP Wideband Speech)"
         },
         {
           "pad": "34",
@@ -564,8 +551,8 @@
           "net": "HELM2_I2S_DIN",
           "fw_define": "PIN_MAIN_HELM2_I2S_DIN",
           "signal_type": "I2S_DIN",
-          "target": "U14.6",
-          "description": "Qualcomm QCC3086 Helm 2 Mikrofon-R\u00fcckkanal (aptX Voice / HFP)"
+          "target": "U14.21",
+          "description": "Feasycom FSC-BT802 Helm 2 Mikrofon-R\u00fcckkanal (HFP Wideband Speech)"
         },
         {
           "pad": "35",
@@ -600,8 +587,8 @@
           "net": "HELM2_UART_TX",
           "fw_define": "PIN_MAIN_HELM2_UART_TX",
           "signal_type": "UART0_TX",
-          "target": "U14.10",
-          "description": "Qualcomm QCC3086 Helm 2 UART TX (AT / HCI)"
+          "target": "U14.17",
+          "description": "Feasycom FSC-BT802 Helm 2 UART TX (AT Commands)"
         },
         {
           "pad": "39",
@@ -609,8 +596,8 @@
           "net": "HELM2_UART_RX",
           "fw_define": "PIN_MAIN_HELM2_UART_RX",
           "signal_type": "UART0_RX",
-          "target": "U14.9",
-          "description": "Qualcomm QCC3086 Helm 2 UART RX (AT / HCI)"
+          "target": "U14.18",
+          "description": "Feasycom FSC-BT802 Helm 2 UART RX (AT Responses)"
         },
         {
           "pad": "54",
@@ -760,16 +747,16 @@
               "pin_name": "USBDN_DM5",
               "net": "BT_USB_DM",
               "type": "USB D-",
-              "target": "U9.13 (QCC3086)",
-              "spec": "Port 5 Downstream USB D- an Qualcomm BT Audio SoC"
+              "target": "U9.7 (FSC-BT802)",
+              "spec": "Port 5 Downstream USB D- an Feasycom FSC-BT802 (CSR8670)"
             },
             {
               "pad": "57",
               "pin_name": "USBDN_DP5",
               "net": "BT_USB_DP",
               "type": "USB D+",
-              "target": "U9.14 (QCC3086)",
-              "spec": "Port 5 Downstream USB D+ an Qualcomm BT Audio SoC"
+              "target": "U9.6 (FSC-BT802)",
+              "spec": "Port 5 Downstream USB D+ an Feasycom FSC-BT802 (CSR8670)"
             },
             {
               "pad": "60",
@@ -2823,7 +2810,7 @@
           "fw_define": "PIN_I2S_DOUT",
           "signal_type": "I2S_DOUT",
           "target": "U3.4 / J4",
-          "description": "I2S Serial Data Out (DAC Data an ES8388 & OMM via TMUX1574)"
+          "description": "I2S Serial Data Out (DAC Data an ES8388 Codec & FSC-BT802)"
         },
         {
           "pad": "22",
@@ -2853,7 +2840,7 @@
           "fw_define": "PIN_I2S_DIN",
           "signal_type": "I2S_DIN",
           "target": "U3.5 / J4",
-          "description": "I2S Serial Data In (ADC Data vom ES8388 & OMM via TMUX1574)"
+          "description": "I2S Serial Data In (ADC Data vom ES8388 Codec)"
         },
         {
           "pad": "25",

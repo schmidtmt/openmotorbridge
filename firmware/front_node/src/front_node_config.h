@@ -53,15 +53,14 @@
 // --- 1. U1 (ESP32-S31-WROOM-1U) Exact KiCad Pad & GPIO Assignments on PCBA 05 ---
 #define PIN_BOOT_BUTTON         GPIO_NUM_0   // Boot / Service Mode Sense
 
-// U5 (Southchip SW3526) 30W USB-PD & 15W Qi-Puck Fast Charger at J4 (Glovebox)
-// SW3526 runs autonomously on +12V_PROT (no direct GPIO EN/FAULT pins on U1)
+// U5 (Ismartware SW3526) 30W USB-PD & 15W Qi-Puck Fast Charger at J4 (Glovebox)
+// SW3526 runs autonomously on +12V_PROT (no GPIO EN/FAULT or I2C bus on U1)
 #define PIN_FAST_CHARGE_EN      GPIO_NUM_NC  // Autonomous hardware regulator
 #define PIN_FAST_CHARGE_FAULT_N GPIO_NUM_NC  // Autonomous hardware regulator
 #define PIN_CP2AA_PWR_EN        PIN_FAST_CHARGE_EN
 #define PIN_CP2AA_FAULT_N       PIN_FAST_CHARGE_FAULT_N
 #define PIN_OTTOCAST_PWR_EN     PIN_FAST_CHARGE_EN
 #define PIN_OTTOCAST_FAULT_N    PIN_FAST_CHARGE_FAULT_N
-#define SW3526_I2C_ADDR         0x3C         // SW3526 Fast Charge Controller I2C Address
 
 // MK1 (Knowles SPH0645LM4H-B) & J_SENSOR_EXT (6-Pin: 1=3V3, 2=GND, 3=SDA, 4=SCL, 5=MIC_DATA, 6=MIC_WS)
 #define PIN_MIC_I2S_WS          GPIO_NUM_4   // U1 GPIO4  -> MK1 Pin 2 & J_SENSOR_EXT Pin 6 (MIC_I2S_WS)
