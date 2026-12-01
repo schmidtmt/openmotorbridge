@@ -5070,20 +5070,20 @@
         "J1": {
           "ref": "J1",
           "name": "USB-C IP67 Service- & Ladeport",
-          "type": "USB-C 12-Pin IP67 Wasserdicht SMD (TYPE-C-31-M-12)",
+          "type": "USB-C 16-Pin SMD/Hybrid (HRO TYPE-C-31-M-12)",
           "mating": "Standard USB-C Kabel",
           "pins": [
             {
               "pin": "A1",
-              "net": "PGND",
+              "net": "GND",
               "type": "Power Return",
-              "spec": "Power Ground"
+              "spec": "Power Ground (unified GND plane)"
             },
             {
               "pin": "A4",
               "net": "VBUS_5V",
               "type": "Power In (+5V)",
-              "spec": "5V USB Ladespannung f\u00fcr BQ24075"
+              "spec": "5V USB Ladespannung für BQ24075"
             },
             {
               "pin": "A6",
@@ -5111,9 +5111,9 @@
             },
             {
               "pin": "B12",
-              "net": "PGND",
+              "net": "GND",
               "type": "Power Return",
-              "spec": "Power Ground"
+              "spec": "Power Ground (unified GND plane)"
             }
           ]
         },
@@ -5137,9 +5137,9 @@
             },
             {
               "pin": "3",
-              "net": "AGND_SPK",
+              "net": "GND",
               "type": "Power Return",
-              "spec": "Lautsprechermasse"
+              "spec": "Lautsprechermasse (unified GND plane)"
             },
             {
               "pin": "4",
@@ -5149,9 +5149,9 @@
             },
             {
               "pin": "5",
-              "net": "AGND_MIC",
+              "net": "GND",
               "type": "Power Return",
-              "spec": "Mikrofonmasse"
+              "spec": "Mikrofonmasse (unified GND plane)"
             },
             {
               "pin": "6",
@@ -5505,20 +5505,20 @@
         "J1": {
           "ref": "J1",
           "name": "USB-C IP67 Service- & Ladeport",
-          "type": "USB-C 12-Pin IP67 Wasserdicht SMD (TYPE-C-31-M-12)",
+          "type": "USB-C 16-Pin SMD/Hybrid (HRO TYPE-C-31-M-12)",
           "mating": "Standard USB-C Kabel",
           "pins": [
             {
               "pin": "A1",
-              "net": "PGND",
+              "net": "GND",
               "type": "Power Return",
-              "spec": "Power Ground"
+              "spec": "Power Ground (unified GND plane)"
             },
             {
               "pin": "A4",
               "net": "VBUS_5V",
               "type": "Power In (+5V)",
-              "spec": "5V USB Ladespannung f\u00fcr BQ24075"
+              "spec": "5V USB Ladespannung für BQ24075"
             },
             {
               "pin": "A6",
@@ -5546,9 +5546,9 @@
             },
             {
               "pin": "B12",
-              "net": "PGND",
+              "net": "GND",
               "type": "Power Return",
-              "spec": "Power Ground"
+              "spec": "Power Ground (unified GND plane)"
             }
           ]
         },
@@ -5572,9 +5572,9 @@
             },
             {
               "pin": "3",
-              "net": "AGND_SPK",
+              "net": "GND",
               "type": "Power Return",
-              "spec": "Lautsprechermasse"
+              "spec": "Lautsprechermasse (unified GND plane)"
             },
             {
               "pin": "4",
@@ -5584,9 +5584,9 @@
             },
             {
               "pin": "5",
-              "net": "AGND_MIC",
+              "net": "GND",
               "type": "Power Return",
-              "spec": "Mikrofonmasse"
+              "spec": "Mikrofonmasse (unified GND plane)"
             },
             {
               "pin": "6",
