@@ -38,10 +38,13 @@
       "datasheet": "TI LM66100 (SNVSBC9) - 5.5V 1.5A Low-IQ Ideal Diode",
       "match_patterns": ["LM66100"],
       "expected_pads": 6,
+      "required_footprint_keywords": ["SC-70", "SOT-363", "DCK"],
+      "distinct_pin_pairs": [["1", "6"]],
       "pin_rules": {
         "1": {"name": "VIN", "check": "POWER_IN"},
         "2": {"name": "GND", "check": "GND"},
         "3": {"name": "CE", "check": "CONNECTED"},
+        "5": {"name": "ST (Status Out)", "check": "NOT_GND"},
         "6": {"name": "VOUT", "check": "POWER_OUT"}
       }
     },
@@ -387,6 +390,28 @@
         "11": {"name": "GND", "check": "GND"},
         "14": {"name": "RF2", "check": "RF"},
         "21": {"name": "EP (GND)", "check": "GND"}
+      }
+    },
+    "DMR818S": {
+      "manufacturer": "NiceRF",
+      "package": "20-Pin SMD Castellated Module (39.5x24.0mm)",
+      "datasheet": "NiceRF DMR818S Datasheet (DMR Tier II + Analog FM) - 1=MIC_IN, 2=UART_TX, 3=UART_RX, 7=ANT, 8-10/19-20=GND, 11=VCC, 13=CS, 14=PTT, 15=+3.3V_OUT, 16=LINE_OUT, 17=T/R, 18=SPKEN",
+      "match_patterns": ["DMR818"],
+      "expected_pads": 20,
+      "pin_rules": {
+        "1": {"name": "MIC_IN", "check": "SIGNAL", "keywords": ["MIC", "AUDIO", "AF", "OUT"]},
+        "2": {"name": "UART_TX", "check": "SIGNAL", "keywords": ["TX", "RX", "UART"]},
+        "3": {"name": "UART_RX", "check": "SIGNAL", "keywords": ["TX", "RX", "UART"]},
+        "7": {"name": "ANT", "check": "RF"},
+        "8": {"name": "GND", "check": "GND"},
+        "9": {"name": "GND", "check": "GND"},
+        "10": {"name": "GND", "check": "GND"},
+        "11": {"name": "VCC (3.3-4.5V)", "check": "POWER_IN"},
+        "13": {"name": "CS (Enable, High=Active)", "check": "NOT_GND"},
+        "14": {"name": "PTT (Low=TX)", "check": "SIGNAL", "keywords": ["PTT"]},
+        "16": {"name": "LINE_OUT", "check": "SIGNAL", "keywords": ["AF", "AUDIO", "LINE", "IN"]},
+        "19": {"name": "GND", "check": "GND"},
+        "20": {"name": "GND", "check": "GND"}
       }
     },
     "SA818-DMR": {

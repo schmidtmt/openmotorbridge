@@ -784,10 +784,113 @@ def audit_board(board_id, cfg):
                         print(f"       ❌ SIGNAL MISMATCH: {sc_ref}.{pin_no} ({matched_key} {r_name}) expected one of {kws}, got '{act_net}'!")
                         ic_errs += 1
 
+            # Optional required footprint keywords (e.g. SC-70 vs SOT-23-6)
+            req_fp_kws = matched_gt.get("required_footprint_keywords", [])
+            if req_fp_kws and not any(k.upper() in fp_id.upper() for k in req_fp_kws):
+                print(f"       ❌ PACKAGE MISMATCH: {sc_ref} ({matched_key}) footprint '{fp_id}' does not match datasheet package '{matched_gt.get('package')}' (expected one of {req_fp_kws})!")
+                ic_errs += 1
+
+            # Optional distinct pin pairs (e.g. VIN != VOUT on ideal diode)
+            for p_a, p_b in matched_gt.get("distinct_pin_pairs", []):
+                net_a = pad_map.get(str(p_a), "")
+                net_b = pad_map.get(str(p_b), "")
+                if net_a and net_b and net_a == net_b:
+                    print(f"       ❌ BYPASSED / SHORTED IC: {sc_ref}.{p_a} and {sc_ref}.{p_b} ({matched_key}) share identical net '{net_a}'!")
+                    ic_errs += 1
+
             if ic_errs == 0:
                 print(f"    ✅ {sc_ref} ({matched_key}): {unique_pad_count} pads & all {len(matched_gt.get('pin_rules', {}))} datasheet rules PASSED.")
             else:
                 errors += ic_errs
+
+    # 8b. Discretes, WS2812B LEDs, USB-C Receptacles, Reverse-Polarity MOSFETs & 2-Pin Polarity Audit
+    print(f"\n[8b] Discretes, WS2812B LEDs, USB-C & 2-Pin Polarity Audit:")
+    disc_errs = 0
+    ws2020_bad_refs = []
+    ws2020_sample_err = ""
+    ws5050_bad_refs = []
+    ws5050_sample_err = ""
+
+    for fp in sorted(board.GetFootprints(), key=lambda x: x.GetReference()):
+        ref = fp.GetReference()
+        val = fp.GetValue()
+        fpid = fp.GetFPIDAsString()
+        uval = f"{val} {fpid}".upper()
+        pad_map = {}
+        for p in fp.Pads():
+            pnum = str(p.GetNumber()).strip()
+            if pnum and (pnum not in pad_map or (not pad_map[pnum] and p.GetNetname())):
+                pad_map[pnum] = p.GetNetname()
+
+        # 1. WS2812B-2020 (Official KiCad / Worldsemi: 1=DOUT, 2=VSS/GND, 3=DIN, 4=VDD)
+        if "WS2812B-2020" in uval or ("WS2812" in uval and "2020" in uval):
+            n1, n2, n3, n4 = pad_map.get("1", ""), pad_map.get("2", ""), pad_map.get("3", ""), pad_map.get("4", "")
+            ok = _is_gnd(n2) and _is_supply_rail(n4) and (not _is_gnd(n3) and not _is_supply_rail(n3) and not _is_nc(n3))
+            if not ok:
+                ws2020_bad_refs.append(ref)
+                if not ws2020_sample_err:
+                    ws2020_sample_err = f"{ref}: got 1='{n1}', 2='{n2}', 3='{n3}', 4='{n4}' (datasheet WS2812B-2020: 1=DOUT, 2=GND, 3=DIN, 4=VDD!)"
+        elif "WS2812" in uval and "5050" in uval:
+            n1, n2, n3, n4 = pad_map.get("1", ""), pad_map.get("2", ""), pad_map.get("3", ""), pad_map.get("4", "")
+            ok = _is_supply_rail(n1) and _is_gnd(n3) and (not _is_gnd(n4) and not _is_supply_rail(n4) and not _is_nc(n4))
+            if not ok:
+                ws5050_bad_refs.append(ref)
+                if not ws5050_sample_err:
+                    ws5050_sample_err = f"{ref}: got 1='{n1}', 2='{n2}', 3='{n3}', 4='{n4}' (datasheet WS2812B-5050: 1=VDD, 2=DOUT, 3=GND, 4=DIN!)"
+
+        # 2. USB-C Receptacle Audit (CC1=A5, CC2=B5 must exist & NOT be shorted to GND)
+        if "TYPE-C" in uval or "USB_C_RECEPTACLE" in uval:
+            if "A5" not in pad_map or "B5" not in pad_map:
+                print(f"    ❌ USB-C FOOTPRINT ERROR on {ref} ({val}): missing reversible CC pins A5/B5 (has A5={'A5' in pad_map}, B5={'B5' in pad_map})!")
+                disc_errs += 1
+            else:
+                if _is_gnd(pad_map.get("A5", "")) or _is_gnd(pad_map.get("B5", "")):
+                    print(f"    ❌ USB-C CC SHORT TO GND on {ref} ({val}): A5='{pad_map.get('A5')}', B5='{pad_map.get('B5')}' — MUST use 5.1k Rd pulldowns, NOT direct GND!")
+                    disc_errs += 1
+            if "CC" in pad_map.get("A8", "").upper():
+                print(f"    ❌ USB-C PINOUT ERROR on {ref} ({val}): Pin A8 (SBU1) is wired to '{pad_map.get('A8')}' instead of B5!")
+                disc_errs += 1
+
+        # 3. P-Channel Reverse-Polarity MOSFET Audit (AO3401A: 1=G, 2=S, 3=D -> Drain=VIN, Source=PROT)
+        if "AO3401" in uval and ref.startswith("Q"):
+            s_net = pad_map.get("2", "").upper()
+            d_net = pad_map.get("3", "").upper()
+            if "VIN" in s_net and "PROT" in d_net:
+                print(f"    ❌ REVERSED P-MOSFET PROTECTION on {ref} ({val}): Source(2)='{pad_map.get('2')}' & Drain(3)='{pad_map.get('3')}' — Drain MUST face VIN input and Source MUST face protected output so body diode blocks reverse polarity!")
+                disc_errs += 1
+
+        # 4. 2-Pin Passives (R, C, L) Short / Floating Check
+        if ref.startswith(("R", "C", "L")) and len(pad_map) == 2:
+            pvals = list(pad_map.values())
+            if pvals[0] == pvals[1]:
+                print(f"    ❌ SHORTED PASSIVE: {ref} ({val}) has both pins on identical net '{pvals[0]}'!")
+                disc_errs += 1
+            elif _is_nc(pvals[0]) or _is_nc(pvals[1]):
+                print(f"    ❌ FLOATING PASSIVE: {ref} ({val}) has unconnected pin ({pad_map})!")
+                disc_errs += 1
+
+        # 5. 2-Pin Diodes: Flyback Polarity (KiCad Pin 1=K, Pin 2=A) & TVS Package Match
+        if ref.startswith("D") and len(pad_map) == 2:
+            n1 = pad_map.get("1", "")
+            n2 = pad_map.get("2", "")
+            if "1N4148" in uval and ("ACT_" in n1.upper() and _is_supply_rail(n2)):
+                print(f"    ❌ REVERSED FLYBACK DIODE on {ref} ({val}): Pin 1 (Cathode)='{n1}', Pin 2 (Anode)='{n2}' — Cathode MUST connect to +VCC and Anode to MOSFET drain/ACT!")
+                disc_errs += 1
+            if "SMCJ" in val.upper() and "D_SMB" in fpid.upper():
+                print(f"    ❌ TVS PACKAGE MISMATCH on {ref} ({val}): SMCJ diode requires D_SMC footprint, got '{fpid}' (or change value to SMBJ)!")
+                disc_errs += 1
+
+    if ws2020_bad_refs:
+        print(f"    ❌ WS2812B-2020 PINOUT ERROR on {len(ws2020_bad_refs)} LED(s) ({ws2020_bad_refs[0]}..{ws2020_bad_refs[-1]}): {ws2020_sample_err}")
+        disc_errs += len(ws2020_bad_refs)
+    if ws5050_bad_refs:
+        print(f"    ❌ WS2812B-5050 PINOUT ERROR on {len(ws5050_bad_refs)} LED(s): {ws5050_sample_err}")
+        disc_errs += len(ws5050_bad_refs)
+
+    if disc_errs == 0:
+        print(f"    ✅ All discretes, WS2812B LEDs, USB-C receptacles & 2-pin polarities PASSED.")
+    else:
+        errors += disc_errs
 
     # 9. Connectors Net Parity Audit
     connectors = b_ssot.get("connectors", {}) if b_ssot else {}
