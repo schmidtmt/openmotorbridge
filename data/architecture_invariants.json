@@ -1,0 +1,198 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "title": "OpenMotorBridge v10.0 Architectural Ground-Truth Invariants (SSOT)",
+    "last_updated": "2026-12-02",
+    "purpose": "Machine-readable ground-truth rules enforced by tools/audit_repo_consistency.py across docs/de/, docs/en/, data/, firmware/, webapp_pwa/, and apps/ to detect hardware, protocol, policy, pinout, and DE/EN contradictions."
+  },
+  "historical_line_allow_regex": "(?i)(ersetzt|entfall|entfernt|abgelöst|legacy|deprecated|historisch|replaced|eliminated|retired|removed|superseded|formerly|alt:|vorher|migration|abwärtskompat|backwards compatibility|v9\\.|v8\\.|v7\\.|esp-idf v5)",
+  "contradiction_rules": [
+    {
+      "id": "CON-HW-QCC3086",
+      "severity": "P1",
+      "category": "Hardware Identity",
+      "canonical": "Feasycom FSC-BT802 (CSR8670, Bluetooth 5.1, aptX/AAC/SBC, HFP 1.8)",
+      "pattern": "\\bQCC308[0-9]\\b",
+      "scopes": ["docs/de", "docs/en", "data", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Stale Qualcomm QCC3086 reference conflicts with SSOT Feasycom FSC-BT802 (CSR8670)."
+    },
+    {
+      "id": "CON-HW-BT54-LC3",
+      "severity": "P1",
+      "category": "Hardware Identity",
+      "canonical": "FSC-BT802 is Bluetooth 5.1 (no BT 5.4 / LE Audio LC3 on audio modules)",
+      "pattern": "\\b(?:BT|Bluetooth)\\s*5\\.4\\b",
+      "scopes": ["docs/de", "docs/en", "data", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json", "data/pcba_pinouts.json"],
+      "message": "Bluetooth 5.4 claimed where FSC-BT802 audio modules only support Bluetooth 5.1."
+    },
+    {
+      "id": "CON-HW-ESP32-E22-WIFI6E",
+      "severity": "P1",
+      "category": "Hardware Identity",
+      "canonical": "ESP32-C5-WROOM-1U (U9, Dual-Band 2.4/5 GHz Wi-Fi 6 — NO 6 GHz / Wi-Fi 6E)",
+      "pattern": "\\b(?:ESP32-E22|NODE_FRONT_E22|BUS_WIFI_6E_UPLINK|BUS_FRONT_SDIO_E22|COMM_63_WIFI6E|Wi-?Fi\\s*6E|5/6\\s*GHz)\\b",
+      "scopes": ["docs/de", "docs/en", "data", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Stale ESP32-E22 / Wi-Fi 6E (6 GHz) reference conflicts with SSOT ESP32-C5 (2.4/5 GHz Wi-Fi 6)."
+    },
+    {
+      "id": "CON-HW-ESP32-S3-TYPO",
+      "severity": "P2",
+      "category": "Hardware Identity",
+      "canonical": "ESP32-S31-WROOM-1U on PCBA 01 & PCBA 05",
+      "pattern": "\\b(?:ESP32-S3(?![0-9])|ESP32-S31[0-9]|esp32p4)\\b",
+      "scopes": ["docs/de", "docs/en", "webapp_pwa", "apps/omb_companion"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Stale ESP32-S3 / typo ESP32-S31x / phantom esp32p4 conflicts with SSOT ESP32-S31."
+    },
+    {
+      "id": "CON-HW-NRF52840",
+      "severity": "P1",
+      "category": "Hardware Identity",
+      "canonical": "PCBA 07 Smart-Keyfob uses ESP32-C3FH4 (no Nordic nRF52840 / SWD)",
+      "pattern": "\\b(?:nRF52\\w*|Nordic\\s+(?:BLE|Open\\s+DFU|nRF))\\b",
+      "scopes": ["docs/de", "docs/en", "data", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Stale Nordic nRF52840 reference conflicts with SSOT ESP32-C3FH4 on PCBA 07."
+    },
+    {
+      "id": "CON-HW-LEGACY-PCBA05-C3-NCM",
+      "severity": "P1",
+      "category": "Hardware Identity",
+      "canonical": "PCBA 05 uses U2 FSC-BT802 + 2.4 GHz SoftAP (no ESP32-C3 Chip 2, TS3USB221, MFi-iPod, or CDC-NCM)",
+      "pattern": "\\b(?:CDC-?NCM|TS3USB221|front_node_c3|MFi-iPod)\\b|Infotainment-Client\\s*\\(C3\\)",
+      "scopes": ["docs/de", "docs/en", "data"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json", "data/feature_traceability_matrix.json"],
+      "message": "Deprecated PCBA 05 ESP32-C3 / TS3USB221 / CDC-NCM / MFi-iPod architecture still listed as active."
+    },
+    {
+      "id": "CON-HW-UWB-ACTIVE",
+      "severity": "P1",
+      "category": "Hardware Identity",
+      "canonical": "4-Wire USB 2.0 Backbone (USB2517I) — UWB/DW3000/DW3110 retired",
+      "pattern": "\\bDW3(?:000|110)\\b|6[.,]5[- ]GHz[- ]UWB",
+      "scopes": ["docs/de", "docs/en", "webapp_pwa"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Retired DW3000/DW3110 UWB hardware still listed as active."
+    },
+    {
+      "id": "CON-HW-PCM2912A-TS5A3159-SA818DMR",
+      "severity": "P1",
+      "category": "Hardware Identity",
+      "canonical": "PCBA 03 uses ES8388+CH554E+TS5A23157; PCBA 10 uses NiceRF DMR818S-U",
+      "pattern": "\\b(?:PCM2912A|TS5A3159|SA818-DMR)\\b",
+      "scopes": ["docs/de", "docs/en", "data"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Obsolete IC part number (PCM2912A / TS5A3159 / SA818-DMR) conflicts with current BOM/KiCad SSOT."
+    },
+    {
+      "id": "CON-LORA-AES256",
+      "severity": "P1",
+      "category": "LoRa SSOT",
+      "canonical": "LoRa v2 uses AES-128-GCM across CH2/CH3/CH4 (data/lora_rf_plan.json)",
+      "pattern": "\\b(?:AES-?256|256-?Bit\\s+AES)\\b",
+      "scopes": ["docs/de", "docs/en", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "AES-256 conflicts with LoRa SSOT AES-128-GCM (16-byte K_group)."
+    },
+    {
+      "id": "CON-LORA-LEGACY-FREQ",
+      "severity": "P1",
+      "category": "LoRa SSOT",
+      "canonical": "4-Channel SSOT: CH1=868.200, CH2=868.450, CH3=868.000, CH4=869.525 MHz",
+      "pattern": "\\b868\\.(?:3(?:00)?|5(?:00)?)\\s*MHz\\b",
+      "scopes": ["docs/de", "docs/en", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Legacy LoRa frequency (868.3 / 868.5 MHz) conflicts with 4-Channel LoRa SSOT."
+    },
+    {
+      "id": "CON-LORA-ETSI-22DBM-868",
+      "severity": "P0",
+      "category": "ETSI / BAKOM Compliance",
+      "canonical": "+22 dBm is EU/CH-legal ONLY on CH4 (869.525 MHz h1.6); 868.0-868.6 MHz h1.4 is capped at +14 dBm",
+      "pattern": "(?:\\+22\\s*dBm[^\\n]{0,40}868\\b|868\\s*MHz[^\\n]{0,40}\\+22\\s*dBm)",
+      "scopes": ["docs/de", "docs/en"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Claims +22 dBm on 868 MHz (illegal in ETSI h1.4; +22 dBm is only valid on CH4 869.525 MHz h1.6)."
+    },
+    {
+      "id": "CON-LORA-SW-CRC16",
+      "severity": "P1",
+      "category": "LoRa SSOT",
+      "canonical": "LoRa v2 uses SX1262 hardware 16-bit CRC (0 B software CRC in payload)",
+      "pattern": "LORA_PKT_ALARM\\s*\\(0x12\\)|uint16_t\\s+crc16;.*//.*LoRa",
+      "scopes": ["docs/de", "docs/en", "firmware"],
+      "allow_historical_line": false,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Legacy LoRa struct with 0x12 or software crc16 violates 0xAB LoRa v2 SSOT."
+    },
+    {
+      "id": "CON-PIN-TPS4H160-GPIO",
+      "severity": "P0",
+      "category": "Hardware Pinout",
+      "canonical": "PCBA 01 U12 TPS4H160-Q1 IN1..IN4 are hardwired to VCC_3V3 (no GPIO 13..16 control)",
+      "pattern": "TPS4H160-Q1[^\\n]{0,40}GPIO\\s*13",
+      "scopes": ["docs/de", "docs/en", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Claims MCU GPIO 13..16 control of TPS4H160-Q1 (U12), which is hardwired to VCC_3V3 on PCBA 01."
+    },
+    {
+      "id": "CON-PIN-BAT-SENSE-GPIO10",
+      "severity": "P1",
+      "category": "Hardware Pinout",
+      "canonical": "PCBA 01 BAT_SENSE is routed to GPIO 45 (Pad 31), not GPIO 10 / ADC1_CH9",
+      "pattern": "BAT_SENSE[^\\n]{0,30}(?:GPIO\\s*10|ADC1_CH9)|(?:GPIO\\s*10|ADC1_CH9)[^\\n]{0,30}BAT_SENSE",
+      "scopes": ["docs/de", "docs/en", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "BAT_SENSE mapped to GPIO 10/ADC1_CH9 contradicts PCBA 01 SSOT GPIO 45."
+    },
+    {
+      "id": "CON-PIN-SDIO-4BIT",
+      "severity": "P1",
+      "category": "Hardware Pinout",
+      "canonical": "PCBA 01 MicroSD J2 is wired as 1-Bit SDIO (CLK=55, CMD=59, DAT0=58); DAT1-3 not routed",
+      "pattern": "4-Bit\\s+SDIO\\s*@\\s*40\\s*MHz|4-Bit\\s+SDIO\\s+MicroSD",
+      "scopes": ["docs/de", "docs/en", "firmware"],
+      "allow_historical_line": true,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Claims 4-Bit SDIO MicroSD on PCBA 01, contradicting 1-Bit SDIO hardware routing."
+    },
+    {
+      "id": "CON-POLICY-TTS-INJECTION",
+      "severity": "P1",
+      "category": "Behavioral Policy",
+      "canonical": "Human-in-the-Loop Anti-TTS policy: discrete local chime/haptic/HUD only, no robotic TTS broadcast",
+      "pattern": "(?:Stufe\\s*2\\s*-\\s*Automatische\\s+Text-to-Speech|STUFE\\s*2:\\s*TTS|synthetisierte\\s+TTS-Ortsansage|PMR446\\s+Analog-TTS\\s+Broadcast)",
+      "scopes": ["docs/de", "docs/en", "firmware"],
+      "allow_historical_line": false,
+      "exclude_files": ["data/architecture_invariants.json"],
+      "message": "Pro-TTS announcement/broadcast directly contradicts Chapter 01/04/09 Anti-TTS Human-in-the-Loop policy."
+    },
+    {
+      "id": "CON-BUG-LIPO-USB-ONLY",
+      "severity": "P0",
+      "category": "Firmware Safety Bug",
+      "canonical": "1S LiPo voltage is 3.0-4.2 V; checking v_bat_volts < 6.0f permanently blocks Park Sentry Deep Sleep",
+      "pattern": "v_bat_volts\\s*<\\s*6\\.0f",
+      "scopes": ["firmware"],
+      "allow_historical_line": false,
+      "exclude_files": [],
+      "message": "1S LiPo v_bat_volts is ALWAYS < 6.0V — permanently forces benchtop_usb_only_mode=true and blocks Deep Sleep!"
+    }
+  ]
+}

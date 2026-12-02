@@ -33,6 +33,7 @@ SIMULATORS = [
     ("11. Multi-Bike Digital Twin (10 PCBs)", "tools/simulators/openmotorbridge_digital_twin.py", ["--port", "8766", "--fast", "--duration", "1050", "--headless"]),
     ("12. 4-Channel LoRa Protocol, ETSI & Virtual-SX1262-Ether", "tools/audit_lora_protocol.py"),
     ("13. Firmware Reality & Requirements Traceability Truth Gate", "tools/audit_firmware_reality.py"),
+    ("14. Repo-Wide Consistency, Contradiction & Wiring Gate", "tools/audit_repo_consistency.py"),
 ]
 
 def main():
