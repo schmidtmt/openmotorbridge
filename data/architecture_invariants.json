@@ -1,10 +1,26 @@
 {
   "_meta": {
-    "version": "1.0",
+    "version": "1.1",
     "title": "OpenMotorBridge v10.0 Architectural Ground-Truth Invariants (SSOT)",
     "last_updated": "2026-12-02",
     "purpose": "Machine-readable ground-truth rules enforced by tools/audit_repo_consistency.py across docs/de/, docs/en/, data/, firmware/, webapp_pwa/, and apps/ to detect hardware, protocol, policy, pinout, and DE/EN contradictions."
   },
+  "locked_decisions": {
+    "audio_codec_pcba01": "NO ES8388 analog codec on PCBA 01 (pure digital I2S to 3x FSC-BT802 U9/U13/U14).",
+    "sdio_pcba01": "High-speed 4-Bit SDIO on PCBA 01 J2 (requires KiCad PCB revision to route DAT1..DAT3 before hardware freeze).",
+    "power_winter_pcba01": "PCBA 01 requires MCU-controlled U12 TPS4H160-Q1 IN1..IN4 branch switching + KL30 starter battery ADC divider for winter storage monitoring (requires KiCad PCB revision before hardware freeze).",
+    "keyfob_deep_sleep_pcba07": "PCBA 07 Smart-Keyfob requires real Deep Sleep (< 20 uA) with hardware button wakeup (requires KiCad PCB pin swap of SW1/SW2 onto ESP32-C3 RTC GPIOs 0..5 before hardware freeze).",
+    "v2x_5g9_pcba08": "PCBA 08 ESP32-C5 retains passive 5.9 GHz ETSI ITS-G5 (802.11p) RX sniffing via Espressif PHY 11p APIs + promiscuous mode (RX-only, legal; TX forbidden).",
+    "anti_tts_policy": "Strict Anti-TTS Human-in-the-Loop policy everywhere (no synthesized TTS in mesh or PMR446; discrete local dual-tone chime + Keyfob haptic + HUD/PWA).",
+    "split_rescue_timeline": "After configurable Doubt-Timer (15-30 s), escalate directly to LoRa CH4 (869.525 MHz, +22 dBm) Split-Rescue Beacon (0x41) + discrete CH4 Codec2 PTT Voice Bursts (0x40); no 120 s PMR446 analog-TTS broadcast.",
+    "rundown_coffee_break_power": "3-tier power timing: 0-15 min (900 s) active rundown (fuel stops, 10-min action-cam hold, WebDAV sync) -> 15 min-72 h Deep Sleep + SX1262 CH3 Sentry with 60-min NVS/RTC coffee-break instant group resume (< 50 ms) -> >72 h winter hibernate with periodic KL30 CH3 health beacons."
+  },
+  "pending_pcb_revisions_before_freeze": [
+    "PCBA 01: Route J2 MicroSD DAT1, DAT2, DAT3 to 3 free U2 ESP32-S31 GPIOs for 4-Bit SDIO.",
+    "PCBA 01: Route U12 TPS4H160-Q1 IN1..IN4 from VCC_3V3 to 4 free U2 ESP32-S31 GPIOs for staggered boot & KL15-OFF branch cutoff.",
+    "PCBA 01: Add switched/high-Z KL30 starter-battery voltage divider to a free U2 ADC pin for winter storage monitoring.",
+    "PCBA 07: Swap SW1 (BTN_ARM) and SW2 (BTN_SOS) onto ESP32-C3 RTC-capable GPIOs 0..5 for true Deep-Sleep button wakeup."
+  ],
   "historical_line_allow_regex": "(?i)(ersetzt|entfall|entfernt|abgelöst|legacy|deprecated|historisch|replaced|eliminated|retired|removed|superseded|formerly|alt:|vorher|migration|abwärtskompat|backwards compatibility|v9\\.|v8\\.|v7\\.|esp-idf v5)",
   "contradiction_rules": [
     {
@@ -140,15 +156,15 @@
       "message": "Legacy LoRa struct with 0x12 or software crc16 violates 0xAB LoRa v2 SSOT."
     },
     {
-      "id": "CON-PIN-TPS4H160-GPIO",
-      "severity": "P0",
+      "id": "CON-HW-PCBA01-ES8388",
+      "severity": "P1",
       "category": "Hardware Pinout",
-      "canonical": "PCBA 01 U12 TPS4H160-Q1 IN1..IN4 are hardwired to VCC_3V3 (no GPIO 13..16 control)",
-      "pattern": "TPS4H160-Q1[^\\n]{0,40}GPIO\\s*13",
-      "scopes": ["docs/de", "docs/en", "firmware"],
+      "canonical": "PCBA 01 has NO ES8388 analog codec (pure digital I2S to 3x FSC-BT802 U9/U13/U14)",
+      "pattern": "I2C_ADDR_ES8388_CODEC|U3\\s+ES8388|ES8388\\s*\\(U3\\).*Zentralbox|Zentralbox.*ES8388",
+      "scopes": ["firmware/main_controller/src", "docs/de", "docs/en"],
       "allow_historical_line": true,
       "exclude_files": ["data/architecture_invariants.json"],
-      "message": "Claims MCU GPIO 13..16 control of TPS4H160-Q1 (U12), which is hardwired to VCC_3V3 on PCBA 01."
+      "message": "Stale ES8388 analog codec reference on PCBA 01 (no analog audio on Central Box; ES8388 is only on PCBA 03/09/10)."
     },
     {
       "id": "CON-PIN-BAT-SENSE-GPIO10",
@@ -160,17 +176,6 @@
       "allow_historical_line": true,
       "exclude_files": ["data/architecture_invariants.json"],
       "message": "BAT_SENSE mapped to GPIO 10/ADC1_CH9 contradicts PCBA 01 SSOT GPIO 45."
-    },
-    {
-      "id": "CON-PIN-SDIO-4BIT",
-      "severity": "P1",
-      "category": "Hardware Pinout",
-      "canonical": "PCBA 01 MicroSD J2 is wired as 1-Bit SDIO (CLK=55, CMD=59, DAT0=58); DAT1-3 not routed",
-      "pattern": "4-Bit\\s+SDIO\\s*@\\s*40\\s*MHz|4-Bit\\s+SDIO\\s+MicroSD",
-      "scopes": ["docs/de", "docs/en", "firmware"],
-      "allow_historical_line": true,
-      "exclude_files": ["data/architecture_invariants.json"],
-      "message": "Claims 4-Bit SDIO MicroSD on PCBA 01, contradicting 1-Bit SDIO hardware routing."
     },
     {
       "id": "CON-POLICY-TTS-INJECTION",
