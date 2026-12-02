@@ -76,9 +76,10 @@ esp_err_t sx1262_lora_revoke_fob(uint16_t key_id);
 esp_err_t sx1262_lora_set_group_session(uint16_t group_id, const uint8_t key_16b[16]);
 
 /**
- * @brief CH1 (868.200 MHz, Open) - Group Announce (no GPS) & Emergency eCall (0xFF)
+ * @brief CH1 (868.200 MHz, Open) - Group Announce (no GPS), X25519 ECDH Join & Emergency eCall (0xFF)
  */
 esp_err_t sx1262_lora_send_group_announce(const OmbGroupAnnouncePayload_t *announce);
+esp_err_t sx1262_lora_request_group_join(uint16_t target_group_id);
 esp_err_t sx1262_lora_send_emergency_ecall(uint8_t alert_subtype, double lat, double lon, uint16_t valid_ms);
 
 /**

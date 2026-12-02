@@ -257,7 +257,7 @@
         "Byte_Count"
       ],
       "purpose": "Frontnode liest HUD-Grafiken, Offline-Karten-Tiles oder Update-Blobs von der SD-Karte der Zentralbox",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_06_REMOTE_SD_READ_RESP",
@@ -275,7 +275,7 @@
         "Status"
       ],
       "purpose": "Liefert angeforderte SD-Karten-Datenblöcke von der Zentralbox an den Frontnode",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_07_MIRROR_BSD_TRIGGER",
@@ -1077,7 +1077,7 @@
         "Fuel_Stop_Hold (10-min grace period on KL15 OFF)"
       ],
       "purpose": "Drahtlose Steuerung von Helmkamera oder Lenker-Actioncam: Automatischer Aufnahmestart bei Fahrtbeginn (> 10 km/h), Shutter-Toggle per Lenkertaster und 10-Minuten-Nachlauf bei Tankstopps",
-      "fw_status": "missing"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_52_CAM_BLE_HILIGHT_TAG",
@@ -1093,7 +1093,7 @@
         "Timestamp_ms (Relative Videozeit)"
       ],
       "purpose": "Setzt Bookmark-Marker direkt in den laufenden Videostream der Actioncam bei Gefahrensituationen (Heckradar-Kollisionsgefahr, Notbremsung) oder manuellem Klick am Lenkertaster",
-      "fw_status": "missing"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_53_CAM_BLE_STATUS_FEEDBACK",
@@ -1111,7 +1111,7 @@
         "Error_State (SD Full, Overheating, None)"
       ],
       "purpose": "Uebermittelt den Aufnahmestatus und Batteriestand der Actioncam an die Zentralbox fuer HUD-Visualisierung und Systemueberwachung",
-      "fw_status": "missing"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_54_CAM_HUD_STATUS_FORWARD",
@@ -1354,7 +1354,7 @@
         "X25519 ephem_pubkey[32] + wrapped_group_key[16] + wrap_tag[4]"
       ],
       "purpose": "Offene Ankündigung privater Gruppenkanäle und 2-Step X25519 ECDH-Schlüsselaustausch ohne Preisgabe privater Positions-, Telemetrie- oder Sprachdaten",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_72_LORA_CH1_ECALL_ALERT",

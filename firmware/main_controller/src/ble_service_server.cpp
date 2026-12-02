@@ -23,6 +23,7 @@
 #include "nvs_flash.h"
 #include "nvs.h"
 #include "group_split_rescue_engine.h"
+#include "sx1262_lora_engine.h"
 
 static const char *TAG = "BLE_SERVER";
 
@@ -39,8 +40,32 @@ static const ble_uuid128_t gatt_svr_chr_telemetry_uuid =
 static const ble_uuid128_t gatt_svr_chr_control_uuid =
     BLE_UUID128_INIT(0x02, 0x00, 0xA0, 0x00, 0x12, 0x12, 0xEF, 0xDE, 0x15, 0x23, 0x78, 0x5F, 0xEF, 0x13, 0xD1, 0x23);
 
+// LoRa CH3 Home Key Provisioning Characteristic (18-Byte OmbHomeKeyProvision_t):
+// 23d113ef-5f78-2315-deef-121200a00003 (Backend-agnostic Proxy-Peering / QR / PWA write)
+static const ble_uuid128_t gatt_svr_chr_lora_provision_uuid =
+    BLE_UUID128_INIT(0x03, 0x00, 0xA0, 0x00, 0x12, 0x12, 0xEF, 0xDE, 0x15, 0x23, 0x78, 0x5F, 0xEF, 0x13, 0xD1, 0x23);
+
 static uint16_t telemetry_val_handle = 0;
 static uint16_t conn_handle_pwa = BLE_HS_CONN_HANDLE_NONE;
+
+static int gatt_svr_chr_access_lora_provision(uint16_t conn_handle, uint16_t attr_handle,
+                                              struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    (void)conn_handle; (void)attr_handle; (void)arg;
+    if (ctxt->op != BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        return BLE_ATT_ERR_REQ_NOT_SUPPORTED;
+    }
+    uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+    if (len != sizeof(OmbHomeKeyProvision_t)) {
+        ESP_LOGW(TAG, "LORA_HOME_KEY_PROVISION rejected: expected %u bytes, got %u",
+                 (unsigned)sizeof(OmbHomeKeyProvision_t), (unsigned)len);
+        return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+    }
+    OmbHomeKeyProvision_t prov = {};
+    os_mbuf_copydata(ctxt->om, 0, sizeof(prov), &prov);
+    esp_err_t err = sx1262_lora_provision_home_key(&prov);
+    memset(&prov, 0, sizeof(prov));
+    return (err == ESP_OK) ? 0 : BLE_ATT_ERR_UNLIKELY;
+}
 
 static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
                                    struct ble_gatt_access_ctxt *ctxt, void *arg) {
@@ -309,6 +334,11 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
             {
                 .uuid = &gatt_svr_chr_control_uuid.u,
                 .access_cb = gatt_svr_chr_access_omb,
+                .flags = BLE_GATT_CHR_F_WRITE,
+            },
+            {
+                .uuid = &gatt_svr_chr_lora_provision_uuid.u,
+                .access_cb = gatt_svr_chr_access_lora_provision,
                 .flags = BLE_GATT_CHR_F_WRITE,
             },
             { 0 }

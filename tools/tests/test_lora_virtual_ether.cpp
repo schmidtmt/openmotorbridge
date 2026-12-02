@@ -541,11 +541,99 @@ static void test_etsi_duty_cycle_buckets() {
     printf("  [PASS] Test 3: ETSI/BAKOM Subband Duty-Cycle isolation (h1.4 1%% blocked after %zu frames, h1.6 10%% still open)\n", sent);
 }
 
+// =============================================================================
+// Test 4: RFC 7748 X25519 Official Vector + Over-the-Air CH1 Zero-Touch Join -> CH2
+// =============================================================================
+static void test_ch1_x25519_zero_touch_group_join() {
+    // RFC 7748 Section 6.1 Official Test Vector (Alice & Bob)
+    const uint8_t alice_priv[32] = {
+        0x77,0x07,0x6d,0x0a,0x73,0x18,0xa5,0x7d,0x3c,0x16,0xc1,0x72,0x51,0xb2,0x66,0x45,
+        0xdf,0x4c,0x2f,0x87,0xeb,0xc0,0x99,0x2a,0xb1,0x77,0xfb,0xa5,0x1d,0xb9,0x2c,0x2a
+    };
+    const uint8_t alice_pub_exp[32] = {
+        0x85,0x20,0xf0,0x09,0x89,0x30,0xa7,0x54,0x74,0x8b,0x7d,0xdc,0xb4,0x3e,0xf7,0x5a,
+        0x0d,0xbf,0x3a,0x0d,0x26,0x38,0x1a,0xf4,0xeb,0xa4,0xa9,0x8e,0xaa,0x9b,0x4e,0x6a
+    };
+    const uint8_t bob_priv[32] = {
+        0x5d,0xab,0x08,0x7e,0x62,0x4a,0x8a,0x4b,0x79,0xe1,0x7f,0x8b,0x83,0x80,0x0e,0xe6,
+        0x6f,0x3b,0xb1,0x29,0x26,0x18,0xb6,0xfd,0x1c,0x2f,0x8b,0x27,0xff,0x88,0xe0,0xeb
+    };
+    const uint8_t shared_exp[32] = {
+        0x4a,0x5d,0x9d,0x5b,0xa4,0xce,0x2d,0xe1,0x72,0x8e,0x3b,0xf4,0x80,0x35,0x0f,0x25,
+        0xe0,0x7e,0x21,0xc9,0x47,0xd1,0x9e,0x33,0x76,0xf0,0x9b,0x3c,0x1e,0x16,0x17,0x42
+    };
+    uint8_t alice_pub[32] = {}, bob_pub[32] = {}, s1[32] = {}, s2[32] = {};
+    assert(omb_x25519_public_from_private(alice_priv, alice_pub));
+    assert(memcmp(alice_pub, alice_pub_exp, 32) == 0);
+    assert(omb_x25519_public_from_private(bob_priv, bob_pub));
+    assert(omb_x25519_shared_secret(alice_priv, bob_pub, s1));
+    assert(omb_x25519_shared_secret(bob_priv, alice_pub, s2));
+    assert(memcmp(s1, shared_exp, 32) == 0 && memcmp(s2, shared_exp, 32) == 0);
+
+    // End-to-End Over-the-Air CH1 X25519 Join -> Encrypted CH2 Radar (NO pre-shared K_group on Joiner!)
+    VirtualRfEther ether;
+    VirtualSx1262Chip chip_leader(&ether, "Leader");
+    VirtualSx1262Chip chip_joiner(&ether, "Joiner");
+    OmbSx1262Driver drv_leader(&chip_leader), drv_joiner(&chip_joiner);
+    assert(drv_leader.init(OMB_LORA_CH1_DISCOVERY));
+    assert(drv_joiner.init(OMB_LORA_CH1_DISCOVERY));
+
+    OmbLoraKeyStore ks_leader, ks_joiner;
+    const uint16_t grp_id = 0xCAFEu;
+    const uint8_t  k_group[16] = { 0x91,0x82,0x73,0x64,0x55,0x46,0x37,0x28,0x19,0x0A,0xBC,0xDE,0xF0,0x11,0x22,0x33 };
+    ks_leader.set_group_session_key(grp_id, k_group);
+    assert(!ks_joiner.has_group_session());
+
+    // Step 1: Joiner transmits JOIN_REQ (0x11, step=0) on CH1
+    assert(drv_leader.start_rx(OMB_LORA_CH1_DISCOVERY));
+    OmbEcdhHandshakePayload_t req = {};
+    assert(ks_joiner.build_ecdh_join_request(grp_id, &req));
+    uint8_t wire[255], rx[255]; size_t wlen = 0, rlen = 0; int8_t rssi = 0, snr = 0;
+    assert(ks_joiner.encode_frame(OMB_TARGET_OPEN_CH1, OMB_LORA_CH1_DISCOVERY, OMB_PKT_ECDH_HANDSHAKE,
+                                  0x05, reinterpret_cast<const uint8_t*>(&req), 36, wire, sizeof(wire), &wlen));
+    assert(wlen == 46);
+    assert(drv_joiner.transmit(OMB_LORA_CH1_DISCOVERY, wire, wlen));
+
+    // Step 2: Leader receives JOIN_REQ, wraps K_group via ECDH+HKDF+AES-GCM, transmits JOIN_ACK (step=1)
+    assert(drv_joiner.start_rx(OMB_LORA_CH1_DISCOVERY));
+    assert(drv_leader.poll_rx(rx, sizeof(rx), &rlen, &rssi, &snr));
+    OmbLoraDecodedFrame_t dec = {};
+    assert(ks_leader.decode_frame(OMB_LORA_CH1_DISCOVERY, OMB_ROLE_BIKE_PCBA01, rx, rlen, &dec) == OMB_DECODE_OK);
+    OmbEcdhHandshakePayload_t rx_req = {}, ack = {};
+    memcpy(&rx_req, dec.payload, 36);
+    assert(ks_leader.handle_ecdh_join_request(rx_req, dec.src_id, &ack));
+    assert(ks_leader.encode_frame(OMB_TARGET_OPEN_CH1, OMB_LORA_CH1_DISCOVERY, OMB_PKT_ECDH_HANDSHAKE,
+                                  0x04, reinterpret_cast<const uint8_t*>(&ack), sizeof(ack), wire, sizeof(wire), &wlen));
+    assert(wlen == 66);
+    assert(drv_leader.transmit(OMB_LORA_CH1_DISCOVERY, wire, wlen));
+
+    // Step 3: Joiner completes ECDH, unwraps K_group, switches to CH2 and decrypts Leader's Radar!
+    assert(drv_joiner.poll_rx(rx, sizeof(rx), &rlen, &rssi, &snr));
+    assert(ks_joiner.decode_frame(OMB_LORA_CH1_DISCOVERY, OMB_ROLE_BIKE_PCBA01, rx, rlen, &dec) == OMB_DECODE_OK);
+    OmbEcdhHandshakePayload_t rx_ack = {};
+    memcpy(&rx_ack, dec.payload, sizeof(rx_ack));
+    assert(ks_joiner.complete_ecdh_join_ack(rx_ack));
+    assert(ks_joiner.has_group_session() && ks_joiner.group_id() == grp_id);
+
+    // Proof: Leader sends encrypted CH2 Radar -> Joiner decrypts immediately!
+    assert(drv_joiner.start_rx(OMB_LORA_CH2_GROUP));
+    OmbGroupRadarPayload_t radar = { 473769000, 85417000, 412, 85, 90, 22, 0x03, 97 };
+    assert(ks_leader.encode_frame(OMB_TARGET_GROUP, OMB_LORA_CH2_GROUP, OMB_PKT_GROUP_RADAR,
+                                  0x04, reinterpret_cast<const uint8_t*>(&radar), sizeof(radar), wire, sizeof(wire), &wlen));
+    assert(drv_leader.transmit(OMB_LORA_CH2_GROUP, wire, wlen));
+    assert(drv_joiner.poll_rx(rx, sizeof(rx), &rlen, &rssi, &snr));
+    assert(ks_joiner.decode_frame(OMB_LORA_CH2_GROUP, OMB_ROLE_BIKE_PCBA01, rx, rlen, &dec) == OMB_DECODE_OK);
+    assert(dec.pkt_type == OMB_PKT_GROUP_RADAR && memcmp(dec.payload, &radar, sizeof(radar)) == 0);
+
+    printf("  [PASS] Test 4: RFC 7748 X25519 vector + Zero-Touch CH1 Group Join -> Encrypted CH2 Radar\n");
+}
+
 int main() {
     printf("=== OpenMotorBridge LoRa v2 Virtual-SX1262-Ether Verification ===\n");
     test_nist_aes128_gcm_and_hkdf();
     test_virtual_sx1262_ether_all_4_channels();
     test_etsi_duty_cycle_buckets();
+    test_ch1_x25519_zero_touch_group_join();
     printf("=== ALL LORA VIRTUAL-ETHER TESTS PASSED ===\n");
     return 0;
 }

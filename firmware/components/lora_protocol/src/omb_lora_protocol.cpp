@@ -15,7 +15,10 @@ OmbLoraKeyStore::OmbLoraKeyStore()
       m_group_last_rx_cnt(0),
       m_open_tx_cnt(0),
       m_tx_epoch(0),
+      m_ecdh_pending(false),
+      m_ecdh_target_group_id(0),
       m_revoked_count(0) {
+    memset(m_ecdh_ephem_priv, 0, sizeof(m_ecdh_ephem_priv));
     memset(m_home_key, 0, sizeof(m_home_key));
     memset(m_home_master, 0, sizeof(m_home_master));
     memset(m_peers, 0, sizeof(m_peers));
@@ -102,6 +105,85 @@ void OmbLoraKeyStore::clear_group_session_key() {
     memset(m_group_key, 0, sizeof(m_group_key));
     m_group_tx_cnt = 0;
     m_group_last_rx_cnt = 0;
+}
+
+bool OmbLoraKeyStore::build_ecdh_join_request(uint16_t target_group_id, OmbEcdhHandshakePayload_t* out_req) {
+    if (!out_req || target_group_id == 0) return false;
+    memset(out_req, 0, sizeof(*out_req));
+    uint8_t pub[32] = {};
+    if (!omb_x25519_keygen(m_ecdh_ephem_priv, pub)) return false;
+
+    m_ecdh_pending = true;
+    m_ecdh_target_group_id = target_group_id;
+    out_req->step          = 0u; // JOIN_REQ
+    out_req->target_src_id = 0xFFu;
+    out_req->group_id      = target_group_id;
+    memcpy(out_req->ephem_pubkey, pub, 32);
+    return true;
+}
+
+bool OmbLoraKeyStore::handle_ecdh_join_request(const OmbEcdhHandshakePayload_t& req, uint8_t joiner_src_id,
+                                               OmbEcdhHandshakePayload_t* out_ack) {
+    if (!out_ack || req.step != 0u || !m_has_group_key || req.group_id != m_group_id) return false;
+    memset(out_ack, 0, sizeof(*out_ack));
+
+    uint8_t l_priv[32] = {}, l_pub[32] = {}, shared[32] = {}, wrap_key[16] = {};
+    if (!omb_x25519_keygen(l_priv, l_pub)) return false;
+    bool ok = omb_x25519_shared_secret(l_priv, req.ephem_pubkey, shared);
+    memset(l_priv, 0, sizeof(l_priv));
+    if (!ok) return false;
+
+    ok = omb_hkdf_derive_ecdh_wrap_key(shared, m_group_id, wrap_key);
+    memset(shared, 0, sizeof(shared));
+    if (!ok) return false;
+
+    uint8_t iv[12];
+    omb_lora_build_gcm_iv(m_group_id, 0x11u, 0u, 1u, iv);
+    uint8_t aad[3] = {
+        static_cast<uint8_t>(m_group_id & 0xFFu),
+        static_cast<uint8_t>((m_group_id >> 8) & 0xFFu),
+        joiner_src_id
+    };
+    ok = omb_aes128_gcm_encrypt(wrap_key, iv, aad, sizeof(aad),
+                                m_group_key, 16,
+                                out_ack->wrapped_key, out_ack->wrap_tag, 4);
+    memset(wrap_key, 0, sizeof(wrap_key));
+    if (!ok) return false;
+
+    out_ack->step          = 1u; // JOIN_ACK
+    out_ack->target_src_id = joiner_src_id;
+    out_ack->group_id      = m_group_id;
+    memcpy(out_ack->ephem_pubkey, l_pub, 32);
+    return true;
+}
+
+bool OmbLoraKeyStore::complete_ecdh_join_ack(const OmbEcdhHandshakePayload_t& ack) {
+    if (!m_ecdh_pending || ack.step != 1u || ack.group_id != m_ecdh_target_group_id) return false;
+
+    uint8_t shared[32] = {}, wrap_key[16] = {}, unwrapped_group_key[16] = {};
+    bool ok = omb_x25519_shared_secret(m_ecdh_ephem_priv, ack.ephem_pubkey, shared);
+    if (ok) ok = omb_hkdf_derive_ecdh_wrap_key(shared, ack.group_id, wrap_key);
+    memset(shared, 0, sizeof(shared));
+    if (!ok) return false;
+
+    uint8_t iv[12];
+    omb_lora_build_gcm_iv(ack.group_id, 0x11u, 0u, 1u, iv);
+    uint8_t aad[3] = {
+        static_cast<uint8_t>(ack.group_id & 0xFFu),
+        static_cast<uint8_t>((ack.group_id >> 8) & 0xFFu),
+        ack.target_src_id
+    };
+    ok = omb_aes128_gcm_decrypt(wrap_key, iv, aad, sizeof(aad),
+                                ack.wrapped_key, 16,
+                                ack.wrap_tag, 4, unwrapped_group_key);
+    memset(wrap_key, 0, sizeof(wrap_key));
+    if (!ok) return false;
+
+    set_group_session_key(ack.group_id, unwrapped_group_key);
+    memset(unwrapped_group_key, 0, sizeof(unwrapped_group_key));
+    memset(m_ecdh_ephem_priv, 0, sizeof(m_ecdh_ephem_priv));
+    m_ecdh_pending = false;
+    return true;
 }
 
 bool OmbLoraKeyStore::is_pkt_allowed_on_channel(OmbLoraChannelId ch, OmbLoraPktType pkt_type, bool encrypted) {

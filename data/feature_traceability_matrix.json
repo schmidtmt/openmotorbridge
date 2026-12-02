@@ -52,7 +52,8 @@
       ],
       "required_symbols": [
         "usb_host_install",
-        "cdc_acm_host"
+        "usb_host_client_register",
+        "usb_host_transfer_submit"
       ],
       "forbidden_stub_patterns": [
         "m_peers\\[i\\]\\.online\\s*=\\s*true;"
@@ -61,9 +62,9 @@
         "COMM_05_REMOTE_SD_READ_REQ",
         "COMM_06_REMOTE_SD_READ_RESP"
       ],
-      "verification_test": "NONE",
-      "status": "partial",
-      "honest_notes": "PCBA 01 currently installs device-mode usb_serial_jtag and unconditionally marks m_peers[1..7].online = true instead of running ESP-IDF usb_host + cdc_acm_host enumeration over USB2517I (U8)."
+      "verification_test": "build_firmware.sh main_controller + map symbol check",
+      "status": "implemented_untested",
+      "honest_notes": "PCBA 01 installs native ESP-IDF usb_host (espressif/usb 1.6.1) Bulk IN/OUT router for USB2517I (U8) downstream nodes with dynamic 5 s RX peer liveness tracking; usb_host_install/usb_host_client_register/usb_host_transfer_submit verified linked in openmotorbridge_main.map."
     },
     {
       "id": "REQ-03-INTERCOM-BT-HUB-PCBA01",
@@ -165,20 +166,23 @@
       "title": "Zero-Touch CH1 Group Lifecycle X25519 Key-Agreement State Machine",
       "target_pcba": "PCBA 01",
       "firmware_files": [
+        "firmware/components/lora_protocol/src/omb_lora_crypto.cpp",
+        "firmware/components/lora_protocol/src/omb_lora_protocol.cpp",
         "firmware/main_controller/src/sx1262_lora_engine.cpp",
         "firmware/main_controller/src/group_split_rescue_engine.cpp"
       ],
       "required_symbols": [
         "psa_raw_key_agreement",
-        "OMB_PKT_ECDH_HANDSHAKE"
+        "OMB_PKT_ECDH_HANDSHAKE",
+        "omb_x25519_shared_secret"
       ],
       "forbidden_stub_patterns": [],
       "comm_ids": [
         "COMM_71_LORA_CH1_DISCOVERY_ECDH"
       ],
-      "verification_test": "NONE",
-      "status": "partial",
-      "honest_notes": "Packet format 0x10/0x11 and AEAD transport exist in lora_protocol, but automated 2-step X25519 psa_raw_key_agreement loop on CH1 is not yet wired."
+      "verification_test": "tools/audit_lora_protocol.py + tools/tests/test_lora_virtual_ether.cpp",
+      "status": "verified",
+      "honest_notes": "2-step X25519 ECDH group key exchange (0x11) implemented via PSA Crypto Montgomery-255 on ESP-IDF v6.1.1 + RFC 7748 host ladder, wired into sx1262_lora_engine.cpp CH1 auto-responder & joiner, linked in openmotorbridge_main.map, and verified end-to-end against RFC 7748 Section 6.1 vector + Virtual-SX1262-Ether join->CH2 radar test."
     },
     {
       "id": "REQ-08-OMM-2G4-TRANSCEIVER",
@@ -379,7 +383,7 @@
     {
       "id": "REQ-17-CENTRAL-BLE-GATT-TPMS",
       "doc_chapter": "09 / 10",
-      "title": "Central Box NimBLE GATT Server (PWA Dashboard) & BLE TPMS Tire Scanner",
+      "title": "Central Box NimBLE GATT Server (PWA Dashboard, 18-B LoRa Provisioning) & BLE TPMS Tire Scanner",
       "target_pcba": "PCBA 01",
       "firmware_files": [
         "firmware/main_controller/src/ble_service_server.cpp",
@@ -388,7 +392,9 @@
       "required_symbols": [
         "ble_gatts_count_cfg",
         "ble_gap_adv_start",
-        "ble_gap_disc"
+        "ble_gap_disc",
+        "gatt_svr_chr_lora_provision_uuid",
+        "sx1262_lora_provision_home_key"
       ],
       "forbidden_stub_patterns": [],
       "comm_ids": [
@@ -396,19 +402,21 @@
       ],
       "verification_test": "build_firmware.sh main_controller",
       "status": "implemented_untested",
-      "honest_notes": "Real NimBLE GATT server & TPMS scanner; needs 18-byte LORA_HOME_KEY_PROVISION characteristic wired to sx1262_lora_provision_home_key()."
+      "honest_notes": "Real NimBLE GATT server (including 18-byte LORA_HOME_KEY_PROVISION characteristic ...00a00003 wired to sx1262_lora_provision_home_key()) & BLE TPMS scanner, compiled and linked on ESP32-S31."
     },
     {
       "id": "REQ-18-ACTION-CAM-BLE-MASTER",
       "doc_chapter": "06",
-      "title": "Action-Cam BLE GATT Client (GoPro / Insta360 / DJI Shutter & HiLight)",
+      "title": "Action-Cam BLE GATT Client (GoPro / Insta360 / DJI Shutter, HiLight & Status Notify)",
       "target_pcba": "PCBA 01",
       "firmware_files": [
         "firmware/main_controller/src/action_cam_ble_manager.cpp"
       ],
       "required_symbols": [
         "ble_gattc_write_flat",
-        "ble_gap_connect"
+        "ble_gap_connect",
+        "ble_gattc_disc_svc_by_uuid",
+        "BLE_GAP_EVENT_NOTIFY_RX"
       ],
       "forbidden_stub_patterns": [],
       "comm_ids": [
@@ -416,9 +424,9 @@
         "COMM_52_CAM_BLE_HILIGHT_TAG",
         "COMM_53_CAM_BLE_STATUS_FEEDBACK"
       ],
-      "verification_test": "NONE",
-      "status": "stub",
-      "honest_notes": "NVS pairing persistence works, but scan/connect/toggle_rec/hilight_tag are ESP_LOGI-only stubs without NimBLE GATT client writes."
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Real NimBLE GATT client scanning/connecting/discovering GoPro (0xFEA6), Insta360 (0xBE80) & DJI (0xFFF0), issuing ble_gattc_write_flat shutter/HiLight commands, and subscribing to CCCD status notifications (recording/battery/remaining_min)."
     },
     {
       "id": "REQ-19-KEYFOB-BLE-GATT-PROVISIONING",

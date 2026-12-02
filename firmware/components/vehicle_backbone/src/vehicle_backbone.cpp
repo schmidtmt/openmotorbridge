@@ -10,7 +10,211 @@
 #define OMB_HAS_USB_SERIAL_JTAG 0
 #endif
 
+#if defined(OMB_ENABLE_USB_OTG_HOST) && OMB_ENABLE_USB_OTG_HOST
+#include "usb/usb_host.h"
+#define OMB_HAS_USB_OTG_HOST 1
+#else
+#define OMB_HAS_USB_OTG_HOST 0
+#endif
+
 static const char *TAG = "USB_BACKBONE";
+
+#if OMB_HAS_USB_OTG_HOST
+// =============================================================================
+// PCBA 01 Native ESP-IDF USB-OTG Host Bulk CDC/Serial-JTAG Router (via USB2517I)
+// Enumerates up to 4 downstream satellite nodes (Front, Pod 1, Pod 2, Radar)
+// =============================================================================
+namespace {
+constexpr size_t MAX_USB_HOST_DEVICES = 4;
+
+struct UsbHostPeerSlot {
+    bool                 active;
+    uint8_t              dev_addr;
+    usb_device_handle_t  dev_hdl;
+    uint8_t              iface_num;
+    uint8_t              ep_in_addr;
+    uint8_t              ep_out_addr;
+    uint16_t             ep_in_mps;
+    usb_transfer_t      *rx_xfer;
+};
+
+static usb_host_client_handle_t s_usb_client_hdl = nullptr;
+static UsbHostPeerSlot          s_host_slots[MAX_USB_HOST_DEVICES] = {};
+static UsbVehicleBackbone      *s_host_owner = nullptr;
+
+static void usb_host_rx_cb(usb_transfer_t *transfer) {
+    if (!transfer) return;
+    UsbHostPeerSlot *slot = static_cast<UsbHostPeerSlot *>(transfer->context);
+    if (transfer->status == USB_TRANSFER_STATUS_COMPLETED && transfer->actual_num_bytes > 0 && s_host_owner) {
+        s_host_owner->feed_rx_bytes(transfer->data_buffer, static_cast<size_t>(transfer->actual_num_bytes));
+    }
+    if (slot && slot->active && transfer->status != USB_TRANSFER_STATUS_NO_DEVICE &&
+        transfer->status != USB_TRANSFER_STATUS_CANCELED) {
+        usb_host_transfer_submit(transfer);
+    }
+}
+
+static void usb_host_tx_cb(usb_transfer_t *transfer) {
+    if (transfer) {
+        usb_host_transfer_free(transfer);
+    }
+}
+
+static void usb_host_open_and_claim_device(uint8_t dev_addr) {
+    int free_idx = -1;
+    for (size_t i = 0; i < MAX_USB_HOST_DEVICES; i++) {
+        if (!s_host_slots[i].active) { free_idx = (int)i; break; }
+    }
+    if (free_idx < 0 || !s_usb_client_hdl) return;
+
+    usb_device_handle_t dev_hdl = nullptr;
+    if (usb_host_device_open(s_usb_client_hdl, dev_addr, &dev_hdl) != ESP_OK || !dev_hdl) {
+        return;
+    }
+
+    const usb_config_desc_t *cfg_desc = nullptr;
+    if (usb_host_get_active_config_descriptor(dev_hdl, &cfg_desc) != ESP_OK || !cfg_desc) {
+        usb_host_device_close(s_usb_client_hdl, dev_hdl);
+        return;
+    }
+
+    // Scan interfaces for a Bulk IN + Bulk OUT pair (CDC-Data / USB-Serial-JTAG)
+    uint8_t found_iface = 0xFF, ep_in = 0, ep_out = 0;
+    uint16_t ep_in_mps = 64;
+    int offset = 0;
+    uint8_t cur_iface = 0xFF;
+    while (offset < cfg_desc->wTotalLength) {
+        const usb_standard_desc_t *desc = reinterpret_cast<const usb_standard_desc_t *>(
+            reinterpret_cast<const uint8_t *>(cfg_desc) + offset);
+        if (desc->bLength == 0) break;
+        if (desc->bDescriptorType == USB_B_DESCRIPTOR_TYPE_INTERFACE) {
+            const usb_intf_desc_t *intf = reinterpret_cast<const usb_intf_desc_t *>(desc);
+            cur_iface = intf->bInterfaceNumber;
+        } else if (desc->bDescriptorType == USB_B_DESCRIPTOR_TYPE_ENDPOINT && cur_iface != 0xFF) {
+            const usb_ep_desc_t *ep = reinterpret_cast<const usb_ep_desc_t *>(desc);
+            if ((ep->bmAttributes & USB_BM_ATTRIBUTES_XFERTYPE_MASK) == USB_BM_ATTRIBUTES_XFER_BULK) {
+                if (ep->bEndpointAddress & USB_B_ENDPOINT_ADDRESS_EP_DIR_MASK) {
+                    ep_in = ep->bEndpointAddress;
+                    ep_in_mps = ep->wMaxPacketSize;
+                    found_iface = cur_iface;
+                } else {
+                    ep_out = ep->bEndpointAddress;
+                }
+            }
+        }
+        offset += desc->bLength;
+        if (ep_in && ep_out) break;
+    }
+
+    if (!ep_in || !ep_out || found_iface == 0xFF) {
+        usb_host_device_close(s_usb_client_hdl, dev_hdl);
+        return;
+    }
+
+    if (usb_host_interface_claim(s_usb_client_hdl, dev_hdl, found_iface, 0) != ESP_OK) {
+        usb_host_device_close(s_usb_client_hdl, dev_hdl);
+        return;
+    }
+
+    usb_transfer_t *rx_xfer = nullptr;
+    if (usb_host_transfer_alloc(ep_in_mps, 0, &rx_xfer) != ESP_OK || !rx_xfer) {
+        usb_host_interface_release(s_usb_client_hdl, dev_hdl, found_iface);
+        usb_host_device_close(s_usb_client_hdl, dev_hdl);
+        return;
+    }
+
+    UsbHostPeerSlot &slot = s_host_slots[free_idx];
+    slot.active      = true;
+    slot.dev_addr    = dev_addr;
+    slot.dev_hdl     = dev_hdl;
+    slot.iface_num   = found_iface;
+    slot.ep_in_addr  = ep_in;
+    slot.ep_out_addr = ep_out;
+    slot.ep_in_mps   = ep_in_mps;
+    slot.rx_xfer     = rx_xfer;
+
+    rx_xfer->device_handle    = dev_hdl;
+    rx_xfer->bEndpointAddress = ep_in;
+    rx_xfer->callback         = usb_host_rx_cb;
+    rx_xfer->context          = &slot;
+    rx_xfer->num_bytes        = ep_in_mps;
+    usb_host_transfer_submit(rx_xfer);
+
+    ESP_LOGI(TAG, "USB-OTG Host attached satellite addr=%u (iface=%u, IN=0x%02X, OUT=0x%02X)",
+             dev_addr, found_iface, ep_in, ep_out);
+}
+
+static void usb_host_close_device(usb_device_handle_t dev_hdl) {
+    for (size_t i = 0; i < MAX_USB_HOST_DEVICES; i++) {
+        if (s_host_slots[i].active && s_host_slots[i].dev_hdl == dev_hdl) {
+            s_host_slots[i].active = false;
+            if (s_host_slots[i].rx_xfer) {
+                usb_host_transfer_free(s_host_slots[i].rx_xfer);
+                s_host_slots[i].rx_xfer = nullptr;
+            }
+            usb_host_interface_release(s_usb_client_hdl, dev_hdl, s_host_slots[i].iface_num);
+            usb_host_device_close(s_usb_client_hdl, dev_hdl);
+            ESP_LOGW(TAG, "USB-OTG Host detached satellite addr=%u", s_host_slots[i].dev_addr);
+        }
+    }
+}
+
+static void usb_host_client_event_cb(const usb_host_client_event_msg_t *event_msg, void *arg) {
+    (void)arg;
+    if (!event_msg) return;
+    if (event_msg->event == USB_HOST_CLIENT_EVENT_NEW_DEV) {
+        usb_host_open_and_claim_device(event_msg->new_dev.address);
+    } else if (event_msg->event == USB_HOST_CLIENT_EVENT_DEV_GONE) {
+        usb_host_close_device(event_msg->dev_gone.dev_hdl);
+    }
+}
+
+static void usb_host_daemon_task(void *arg) {
+    (void)arg;
+    while (true) {
+        uint32_t event_flags = 0;
+        usb_host_lib_handle_events(portMAX_DELAY, &event_flags);
+        if (event_flags & USB_HOST_LIB_EVENT_FLAGS_NO_CLIENTS) {
+            usb_host_device_free_all();
+        }
+    }
+}
+
+static void usb_host_client_task(void *arg) {
+    (void)arg;
+    while (true) {
+        if (s_usb_client_hdl) {
+            usb_host_client_handle_events(s_usb_client_hdl, portMAX_DELAY);
+        } else {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
+    }
+}
+
+static esp_err_t usb_host_broadcast_frame(const uint8_t *frame, size_t len) {
+    if (!frame || len == 0) return ESP_ERR_INVALID_ARG;
+    bool sent_any = false;
+    for (size_t i = 0; i < MAX_USB_HOST_DEVICES; i++) {
+        if (!s_host_slots[i].active || !s_host_slots[i].dev_hdl) continue;
+        usb_transfer_t *tx_xfer = nullptr;
+        if (usb_host_transfer_alloc(len, 0, &tx_xfer) == ESP_OK && tx_xfer) {
+            memcpy(tx_xfer->data_buffer, frame, len);
+            tx_xfer->device_handle    = s_host_slots[i].dev_hdl;
+            tx_xfer->bEndpointAddress = s_host_slots[i].ep_out_addr;
+            tx_xfer->callback         = usb_host_tx_cb;
+            tx_xfer->context          = nullptr;
+            tx_xfer->num_bytes        = len;
+            if (usb_host_transfer_submit(tx_xfer) == ESP_OK) {
+                sent_any = true;
+            } else {
+                usb_host_transfer_free(tx_xfer);
+            }
+        }
+    }
+    return sent_any ? ESP_OK : ESP_ERR_NOT_FOUND;
+}
+} // namespace
+#endif
 
 typedef struct {
     uint8_t buffer[USB_BACKBONE_MAX_FRAME_SIZE + 4];
@@ -30,6 +234,7 @@ UsbVehicleBackbone::UsbVehicleBackbone()
       m_rx_queue(nullptr),
       m_tx_mutex(nullptr),
       m_usb_jtag_ready(false),
+      m_usb_host_ready(false),
       m_rx_stream_len(0),
       m_rx_last_byte_ms(0),
       m_seq_counter(0),
@@ -131,8 +336,33 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
         m_tx_mutex = xSemaphoreCreateMutex();
     }
 
+#if OMB_HAS_USB_OTG_HOST
+    if (m_local_node_type == USB_NODE_CENTRAL_BOX && !m_usb_host_ready) {
+        s_host_owner = this;
+        usb_host_config_t host_cfg = {};
+        host_cfg.skip_phy_setup = false;
+        host_cfg.intr_flags = ESP_INTR_FLAG_LEVEL1;
+        esp_err_t hret = usb_host_install(&host_cfg);
+        if (hret == ESP_OK || hret == ESP_ERR_INVALID_STATE) {
+            usb_host_client_config_t client_cfg = {};
+            client_cfg.is_synchronous = false;
+            client_cfg.max_num_event_msg = 8;
+            client_cfg.async.client_event_callback = usb_host_client_event_cb;
+            client_cfg.async.callback_arg = this;
+            if (usb_host_client_register(&client_cfg, &s_usb_client_hdl) == ESP_OK) {
+                xTaskCreatePinnedToCore(usb_host_daemon_task, "UsbHostDaemon", 4096, nullptr, 20, nullptr, 0);
+                xTaskCreatePinnedToCore(usb_host_client_task, "UsbHostClient", 4096, nullptr, 19, nullptr, 0);
+                m_usb_host_ready = true;
+                ESP_LOGI(TAG, "Native ESP-IDF USB-OTG Host stack active (USB2517I Hub Downstream Router)");
+            }
+        } else {
+            ESP_LOGW(TAG, "usb_host_install returned %s", esp_err_to_name(hret));
+        }
+    }
+#endif
+
 #if OMB_HAS_USB_SERIAL_JTAG
-    if (!m_usb_jtag_ready) {
+    if (m_local_node_type != USB_NODE_CENTRAL_BOX && !m_usb_jtag_ready) {
         usb_serial_jtag_driver_config_t usj_cfg = {
             .tx_buffer_size = 1024,
             .rx_buffer_size = 1024,
@@ -140,7 +370,7 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
         esp_err_t usj_ret = usb_serial_jtag_driver_install(&usj_cfg);
         if (usj_ret == ESP_OK || usj_ret == ESP_ERR_INVALID_STATE) {
             m_usb_jtag_ready = true;
-            ESP_LOGI(TAG, "✓ Native USB-Serial-JTAG physical TX/RX transport active (1024B RX/TX rings)");
+            ESP_LOGI(TAG, "Native USB-Serial-JTAG physical TX/RX transport active (1024B RX/TX rings)");
         } else {
             ESP_LOGW(TAG, "USB-Serial-JTAG install returned %s; awaiting custom physical TX/RX handler",
                      esp_err_to_name(usj_ret));
@@ -148,17 +378,16 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
     }
 #endif
 
-    // In v10.0, all wired USB branches mounted on the vehicle hub are immediately online
-    // once TPS4H160-Q1 power sequencing brings up VBUS_FRONT, VBUS_POD1, VBUS_POD2, VBUS_RADAR.
-    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
+    // Honest peer state: peers start offline and become online only upon real USB/heartbeat RX
     for (int i = 1; i <= 7; i++) {
-        m_peers[i].online = true;
-        m_peers[i].last_seen_ms = now_ms;
+        m_peers[i].online = false;
+        m_peers[i].last_seen_ms = 0;
         m_peers[i].usb_port_id = i;
-        m_peers[i].vbus_mv = 5020;
+        m_peers[i].vbus_mv = 0;
     }
 
-    ESP_LOGI(TAG, "USB 2.0 Composite Endpoints (UAC2 48kHz Audio + HID <1ms + CDC Control + Bus-DFU 0x50) ready.");
+    ESP_LOGI(TAG, "USB 2.0 Backbone ready (mode=%s).",
+             (m_local_node_type == USB_NODE_CENTRAL_BOX) ? "OTG-HOST" : "CLIENT");
     return ESP_OK;
 }
 
@@ -166,6 +395,14 @@ bool UsbVehicleBackbone::is_physical_transport_ready() const {
     if (m_physical_tx_handler) {
         return true;
     }
+#if OMB_HAS_USB_OTG_HOST
+    if (m_usb_host_ready) {
+        for (size_t i = 0; i < MAX_USB_HOST_DEVICES; i++) {
+            if (s_host_slots[i].active) return true;
+        }
+        return false;
+    }
+#endif
 #if OMB_HAS_USB_SERIAL_JTAG
     return m_usb_jtag_ready && usb_serial_jtag_is_connected();
 #else
@@ -637,6 +874,11 @@ esp_err_t UsbVehicleBackbone::send_packet(UsbNodeType target, UsbBackbonePktType
     if (m_physical_tx_handler) {
         tx_ret = m_physical_tx_handler(frame, frame_len);
     }
+#if OMB_HAS_USB_OTG_HOST
+    else if (m_usb_host_ready) {
+        tx_ret = usb_host_broadcast_frame(frame, frame_len);
+    }
+#endif
 #if OMB_HAS_USB_SERIAL_JTAG
     else if (m_usb_jtag_ready && usb_serial_jtag_is_connected()) {
         int written = usb_serial_jtag_write_bytes(frame, frame_len, pdMS_TO_TICKS(5));
@@ -832,8 +1074,9 @@ esp_err_t UsbVehicleBackbone::send_pod_audio_routing(const UsbPodAudioRoutingCmd
 }
 
 bool UsbVehicleBackbone::is_peer_online(UsbNodeType node) const {
-    if (node >= 1 && node <= 7) {
-        return m_peers[node].online;
+    if (node >= 1 && node <= 7 && m_peers[node].online) {
+        uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
+        return (uint32_t)(now_ms - m_peers[node].last_seen_ms) < 5000u;
     }
     return false;
 }

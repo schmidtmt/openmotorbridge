@@ -123,6 +123,12 @@ public:
     bool has_group_session() const { return m_has_group_key; }
     uint16_t group_id() const { return m_group_id; }
 
+    // CH1 Zero-Touch 2-Step X25519 ECDH Group Key Exchange (0x11)
+    bool build_ecdh_join_request(uint16_t target_group_id, OmbEcdhHandshakePayload_t* out_req);
+    bool handle_ecdh_join_request(const OmbEcdhHandshakePayload_t& req, uint8_t joiner_src_id,
+                                  OmbEcdhHandshakePayload_t* out_ack);
+    bool complete_ecdh_join_ack(const OmbEcdhHandshakePayload_t& ack);
+
     // Persistence helpers for monotonic frame counters (NVS checkpoints)
     void set_tx_epoch(uint32_t epoch) { m_tx_epoch = epoch; }
     uint32_t home_tx_counter() const { return m_home_tx_cnt; }
@@ -182,6 +188,10 @@ private:
 
     uint32_t m_open_tx_cnt;
     uint32_t m_tx_epoch;
+
+    bool     m_ecdh_pending;
+    uint16_t m_ecdh_target_group_id;
+    uint8_t  m_ecdh_ephem_priv[32];
 
     uint16_t m_revoked_ids[MAX_REVOKED_KEYS];
     size_t   m_revoked_count;

@@ -214,6 +214,17 @@ esp_err_t sx1262_lora_send_group_announce(const OmbGroupAnnouncePayload_t *annou
                          reinterpret_cast<const uint8_t*>(announce), sizeof(*announce));
 }
 
+esp_err_t sx1262_lora_request_group_join(uint16_t target_group_id) {
+    OmbEcdhHandshakePayload_t req = {};
+    if (!s_keys.build_ecdh_join_request(target_group_id, &req)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    // Step 0 JOIN_REQ transmits first 36 B (step + target + group_id + ephem_pubkey[32])
+    return encode_and_tx(OMB_TARGET_OPEN_CH1, OMB_LORA_CH1_DISCOVERY,
+                         OMB_PKT_ECDH_HANDSHAKE,
+                         reinterpret_cast<const uint8_t*>(&req), 36);
+}
+
 esp_err_t sx1262_lora_send_emergency_ecall(uint8_t alert_subtype, double lat, double lon, uint16_t valid_ms) {
     uint8_t mac[6] = {};
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
@@ -387,6 +398,29 @@ void sx1262_lora_poll_rx(void) {
     if (st != OMB_DECODE_OK) {
         ESP_LOGW(TAG, "Dropped LoRa RX frame (status=%u, len=%u, RSSI=%d)",
                  (unsigned)st, (unsigned)raw_len, (int)rssi);
+        return;
+    }
+
+    if (frame.pkt_type == OMB_PKT_ECDH_HANDSHAKE && frame.payload_len >= 36) {
+        OmbEcdhHandshakePayload_t hs = {};
+        size_t copy_len = (frame.payload_len > sizeof(hs)) ? sizeof(hs) : frame.payload_len;
+        memcpy(&hs, frame.payload, copy_len);
+        if (hs.step == 0u) {
+            OmbEcdhHandshakePayload_t ack = {};
+            if (s_keys.handle_ecdh_join_request(hs, frame.src_id, &ack)) {
+                encode_and_tx(OMB_TARGET_OPEN_CH1, OMB_LORA_CH1_DISCOVERY,
+                              OMB_PKT_ECDH_HANDSHAKE,
+                              reinterpret_cast<const uint8_t*>(&ack), sizeof(ack));
+                ESP_LOGI(TAG, "CH1 X25519 JOIN_ACK sent to node 0x%02X for group 0x%04X",
+                         frame.src_id, (unsigned)ack.group_id);
+            }
+        } else if (hs.step == 1u && frame.payload_len >= sizeof(OmbEcdhHandshakePayload_t) &&
+                   hs.target_src_id == s_local_src_id) {
+            if (s_keys.complete_ecdh_join_ack(hs)) {
+                ESP_LOGI(TAG, "CH1 X25519 Group Join COMPLETE (group=0x%04X -> K_group installed!)",
+                         (unsigned)hs.group_id);
+            }
+        }
         return;
     }
 

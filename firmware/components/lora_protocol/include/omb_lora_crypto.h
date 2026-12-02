@@ -37,6 +37,18 @@ bool omb_hkdf_derive_home_device_key(const uint8_t home_master_32b[32],
                                      uint16_t key_id,
                                      uint8_t out_key_16b[16]);
 
+// RFC 7748 X25519 Ephemeral Keypair & ECDH Shared Secret (CH1 Zero-Touch Group Join)
+bool omb_x25519_public_from_private(const uint8_t priv_32b[32], uint8_t out_pub_32b[32]);
+bool omb_x25519_keygen(uint8_t out_priv_32b[32], uint8_t out_pub_32b[32]);
+bool omb_x25519_shared_secret(const uint8_t my_priv_32b[32],
+                              const uint8_t peer_pub_32b[32],
+                              uint8_t out_shared_32b[32]);
+
+// Derive 16-byte AES-128-GCM wrap key from X25519 shared secret + group_id
+bool omb_hkdf_derive_ecdh_wrap_key(const uint8_t shared_32b[32],
+                                   uint16_t group_id,
+                                   uint8_t out_wrap_key_16b[16]);
+
 #ifdef __cplusplus
 }
 #endif

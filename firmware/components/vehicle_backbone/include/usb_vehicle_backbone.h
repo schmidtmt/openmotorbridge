@@ -172,6 +172,7 @@ private:
     QueueHandle_t m_rx_queue;
     SemaphoreHandle_t m_tx_mutex;
     bool m_usb_jtag_ready;
+    bool m_usb_host_ready;
 
     // Streaming byte-level RX reassembly buffer (handles split/coalesced USB packets)
     uint8_t  m_rx_stream_buf[USB_BACKBONE_MAX_FRAME_SIZE * 2];

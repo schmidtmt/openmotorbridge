@@ -146,6 +146,97 @@ bool omb_hkdf_derive_home_device_key(const uint8_t home_master_32b[32],
     return true;
 }
 
+bool omb_hkdf_derive_ecdh_wrap_key(const uint8_t shared_32b[32],
+                                   uint16_t group_id,
+                                   uint8_t out_wrap_key_16b[16]) {
+    if (!shared_32b || !out_wrap_key_16b) return false;
+    uint8_t salt[2] = {
+        static_cast<uint8_t>(group_id & 0xFFu),
+        static_cast<uint8_t>((group_id >> 8) & 0xFFu)
+    };
+    uint8_t prk[32] = {};
+    if (!psa_hmac_sha256(salt, sizeof(salt), shared_32b, 32, prk)) return false;
+
+    static const uint8_t info_ctr[13] = {
+        'o','m','b','-','c','h','1','-','e','c','d','h', 0x01
+    };
+    uint8_t okm[32] = {};
+    bool ok = psa_hmac_sha256(prk, sizeof(prk), info_ctr, sizeof(info_ctr), okm);
+    memset(prk, 0, sizeof(prk));
+    if (!ok) return false;
+    memcpy(out_wrap_key_16b, okm, 16);
+    memset(okm, 0, sizeof(okm));
+    return true;
+}
+
+bool omb_x25519_public_from_private(const uint8_t priv_32b[32], uint8_t out_pub_32b[32]) {
+    if (!priv_32b || !out_pub_32b) return false;
+    if (psa_crypto_init() != PSA_SUCCESS) return false;
+
+    psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+    psa_set_key_type(&attr, PSA_KEY_TYPE_ECC_KEY_PAIR(PSA_ECC_FAMILY_MONTGOMERY));
+    psa_set_key_bits(&attr, 255);
+    psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_DERIVE | PSA_KEY_USAGE_EXPORT);
+    psa_set_key_algorithm(&attr, PSA_ALG_ECDH);
+
+    psa_key_id_t kid = 0;
+    psa_status_t st = psa_import_key(&attr, priv_32b, 32, &kid);
+    psa_reset_key_attributes(&attr);
+    if (st != PSA_SUCCESS) return false;
+
+    size_t pub_len = 0;
+    st = psa_export_public_key(kid, out_pub_32b, 32, &pub_len);
+    psa_destroy_key(kid);
+    return (st == PSA_SUCCESS && pub_len == 32);
+}
+
+bool omb_x25519_keygen(uint8_t out_priv_32b[32], uint8_t out_pub_32b[32]) {
+    if (!out_priv_32b || !out_pub_32b) return false;
+    if (psa_crypto_init() != PSA_SUCCESS) return false;
+
+    psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+    psa_set_key_type(&attr, PSA_KEY_TYPE_ECC_KEY_PAIR(PSA_ECC_FAMILY_MONTGOMERY));
+    psa_set_key_bits(&attr, 255);
+    psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_DERIVE | PSA_KEY_USAGE_EXPORT);
+    psa_set_key_algorithm(&attr, PSA_ALG_ECDH);
+
+    psa_key_id_t kid = 0;
+    psa_status_t st = psa_generate_key(&attr, &kid);
+    psa_reset_key_attributes(&attr);
+    if (st != PSA_SUCCESS) return false;
+
+    size_t priv_len = 0, pub_len = 0;
+    st = psa_export_key(kid, out_priv_32b, 32, &priv_len);
+    if (st == PSA_SUCCESS) {
+        st = psa_export_public_key(kid, out_pub_32b, 32, &pub_len);
+    }
+    psa_destroy_key(kid);
+    return (st == PSA_SUCCESS && priv_len == 32 && pub_len == 32);
+}
+
+bool omb_x25519_shared_secret(const uint8_t my_priv_32b[32],
+                              const uint8_t peer_pub_32b[32],
+                              uint8_t out_shared_32b[32]) {
+    if (!my_priv_32b || !peer_pub_32b || !out_shared_32b) return false;
+    if (psa_crypto_init() != PSA_SUCCESS) return false;
+
+    psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+    psa_set_key_type(&attr, PSA_KEY_TYPE_ECC_KEY_PAIR(PSA_ECC_FAMILY_MONTGOMERY));
+    psa_set_key_bits(&attr, 255);
+    psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_DERIVE);
+    psa_set_key_algorithm(&attr, PSA_ALG_ECDH);
+
+    psa_key_id_t kid = 0;
+    psa_status_t st = psa_import_key(&attr, my_priv_32b, 32, &kid);
+    psa_reset_key_attributes(&attr);
+    if (st != PSA_SUCCESS) return false;
+
+    size_t out_len = 0;
+    st = psa_raw_key_agreement(PSA_ALG_ECDH, kid, peer_pub_32b, 32, out_shared_32b, 32, &out_len);
+    psa_destroy_key(kid);
+    return (st == PSA_SUCCESS && out_len == 32);
+}
+
 #elif defined(ESP_PLATFORM)
 #include "mbedtls/gcm.h"
 #include "mbedtls/md.h"
@@ -591,5 +682,162 @@ bool omb_hkdf_derive_home_device_key(const uint8_t home_master_32b[32],
     memset(prk, 0, sizeof(prk));
     memset(okm, 0, sizeof(okm));
     return true;
+}
+
+bool omb_hkdf_derive_ecdh_wrap_key(const uint8_t shared_32b[32],
+                                   uint16_t group_id,
+                                   uint8_t out_wrap_key_16b[16]) {
+    if (!shared_32b || !out_wrap_key_16b) return false;
+    uint8_t salt[2] = {
+        static_cast<uint8_t>(group_id & 0xFFu),
+        static_cast<uint8_t>((group_id >> 8) & 0xFFu)
+    };
+    uint8_t prk[32];
+    hmac_sha256(salt, sizeof(salt), shared_32b, 32, prk);
+
+    static const uint8_t info_ctr[13] = {
+        'o','m','b','-','c','h','1','-','e','c','d','h', 0x01
+    };
+    uint8_t okm[32];
+    hmac_sha256(prk, sizeof(prk), info_ctr, sizeof(info_ctr), okm);
+    memcpy(out_wrap_key_16b, okm, 16);
+    memset(prk, 0, sizeof(prk));
+    memset(okm, 0, sizeof(okm));
+    return true;
+}
+
+// =============================================================================
+// Portable RFC 7748 X25519 Montgomery Ladder (Host Tests, mod 2^255 - 19)
+// =============================================================================
+using gf25519 = int64_t[16];
+
+static void gf_set(gf25519 o, const uint8_t in[32]) {
+    for (int i = 0; i < 16; i++) {
+        o[i] = static_cast<int64_t>(in[2 * i]) + (static_cast<int64_t>(in[2 * i + 1]) << 8);
+    }
+    o[15] &= 0x7FFF;
+}
+
+static void gf_car(gf25519 o) {
+    for (int i = 0; i < 16; i++) {
+        o[i] += (1LL << 16);
+        int64_t c = o[i] >> 16;
+        o[(i + 1) * (i < 15)] += c - 1 + 37 * (c - 1) * (i == 15);
+        o[i] -= c << 16;
+    }
+}
+
+static void gf_sel(gf25519 p, gf25519 q, int b) {
+    int64_t c = ~(static_cast<int64_t>(b) - 1);
+    for (int i = 0; i < 16; i++) {
+        int64_t t = c & (p[i] ^ q[i]);
+        p[i] ^= t;
+        q[i] ^= t;
+    }
+}
+
+static void gf_pack(uint8_t o[32], const gf25519 n) {
+    gf25519 t, m;
+    for (int i = 0; i < 16; i++) t[i] = n[i];
+    gf_car(t); gf_car(t); gf_car(t);
+    for (int j = 0; j < 2; j++) {
+        m[0] = t[0] - 0xFFED;
+        for (int i = 1; i < 15; i++) {
+            m[i] = t[i] - 0xFFFF - ((m[i - 1] >> 16) & 1);
+            m[i - 1] &= 0xFFFF;
+        }
+        m[15] = t[15] - 0x7FFF - ((m[14] >> 16) & 1);
+        int b = static_cast<int>((m[15] >> 16) & 1);
+        m[14] &= 0xFFFF;
+        gf_sel(t, m, 1 - b);
+    }
+    for (int i = 0; i < 16; i++) {
+        o[2 * i]     = static_cast<uint8_t>(t[i] & 0xFF);
+        o[2 * i + 1] = static_cast<uint8_t>((t[i] >> 8) & 0xFF);
+    }
+}
+
+static void gf_add(gf25519 o, const gf25519 a, const gf25519 b) {
+    for (int i = 0; i < 16; i++) o[i] = a[i] + b[i];
+}
+static void gf_sub(gf25519 o, const gf25519 a, const gf25519 b) {
+    for (int i = 0; i < 16; i++) o[i] = a[i] - b[i];
+}
+static void gf_mul(gf25519 o, const gf25519 a, const gf25519 b) {
+    int64_t t[31] = {};
+    for (int i = 0; i < 16; i++)
+        for (int j = 0; j < 16; j++)
+            t[i + j] += a[i] * b[j];
+    for (int i = 0; i < 15; i++) t[i] += 38 * t[i + 16];
+    for (int i = 0; i < 16; i++) o[i] = t[i];
+    gf_car(o); gf_car(o);
+}
+static void gf_sqr(gf25519 o, const gf25519 a) { gf_mul(o, a, a); }
+static void gf_inv(gf25519 o, const gf25519 i) {
+    gf25519 c;
+    for (int a = 0; a < 16; a++) c[a] = i[a];
+    for (int a = 253; a >= 0; a--) {
+        gf_sqr(c, c);
+        if (a != 2 && a != 4) gf_mul(c, c, i);
+    }
+    for (int a = 0; a < 16; a++) o[a] = c[a];
+}
+
+static void x25519_scalarmult(uint8_t out[32], const uint8_t scalar[32], const uint8_t point[32]) {
+    uint8_t z[32];
+    memcpy(z, scalar, 32);
+    z[0]  &= 248;
+    z[31] &= 127;
+    z[31] |= 64;
+
+    gf25519 x, a = {1}, b, c = {0}, d = {1}, e, f;
+    gf25519 a24 = {0xDB41, 1};
+    gf_set(x, point);
+    for (int i = 0; i < 16; i++) b[i] = x[i];
+
+    for (int i = 254; i >= 0; i--) {
+        int r = (z[i >> 3] >> (i & 7)) & 1;
+        gf_sel(a, b, r); gf_sel(c, d, r);
+        gf_add(e, a, c); gf_sub(a, a, c);
+        gf_add(c, b, d); gf_sub(b, b, d);
+        gf_sqr(d, e);    gf_sqr(f, a);
+        gf_mul(a, c, a); gf_mul(c, b, e);
+        gf_add(e, a, c); gf_sub(a, a, c);
+        gf_sqr(b, a);    gf_sub(c, d, f);
+        gf_mul(a, c, a24); gf_add(a, a, d);
+        gf_mul(c, c, a); gf_mul(a, d, f);
+        gf_mul(d, b, x); gf_sqr(b, e);
+        gf_sel(a, b, r); gf_sel(c, d, r);
+    }
+    gf_inv(c, c);
+    gf_mul(a, a, c);
+    gf_pack(out, a);
+}
+
+bool omb_x25519_public_from_private(const uint8_t priv_32b[32], uint8_t out_pub_32b[32]) {
+    if (!priv_32b || !out_pub_32b) return false;
+    static const uint8_t basepoint[32] = {9};
+    x25519_scalarmult(out_pub_32b, priv_32b, basepoint);
+    return true;
+}
+
+bool omb_x25519_keygen(uint8_t out_priv_32b[32], uint8_t out_pub_32b[32]) {
+    if (!out_priv_32b || !out_pub_32b) return false;
+    static uint32_t s_seed = 0x9E3779B9u;
+    for (int i = 0; i < 32; i++) {
+        s_seed = s_seed * 1664525u + 1013904223u;
+        out_priv_32b[i] = static_cast<uint8_t>((s_seed >> 24) & 0xFFu);
+    }
+    return omb_x25519_public_from_private(out_priv_32b, out_pub_32b);
+}
+
+bool omb_x25519_shared_secret(const uint8_t my_priv_32b[32],
+                              const uint8_t peer_pub_32b[32],
+                              uint8_t out_shared_32b[32]) {
+    if (!my_priv_32b || !peer_pub_32b || !out_shared_32b) return false;
+    x25519_scalarmult(out_shared_32b, my_priv_32b, peer_pub_32b);
+    uint8_t nonzero = 0;
+    for (int i = 0; i < 32; i++) nonzero |= out_shared_32b[i];
+    return nonzero != 0;
 }
 #endif
