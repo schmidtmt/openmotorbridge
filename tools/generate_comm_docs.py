@@ -113,6 +113,8 @@ def generate_doc(data, lang="de"):
             ("12. Zentralbox <-> Motorrad CAN-Bus (Einziger CAN-Knoten im Bike)", ["BUS_VEHICLE_CAN"]),
             ("13. Zentralbox / Frontnode <-> Action-Cam & Dashcam (BLE & Synchronisation)", ["BUS_BLE_ACTIONCAM"]),
             ("14. Zentralbox (U13 A2DP) <-> OEM-Adapter (Drahtloses Mesh-Music-Sharing)", ["BUS_A2DP_POD_MESH"]),
+            ("15. Frontnode 5 GHz Wi-Fi 6 Uplink, SDIO & 2.4 GHz Cockpit-Navi SoftAP", ["BUS_FRONT_SDIO_E22", "BUS_WIFI_6E_UPLINK", "BUS_WIFI_2G4_COCKPIT_AP"]),
+            ("16. 4-Kanal LoRa 868/869 MHz Backbone (Discovery, Konvoi, Smart Home/Keyfob & Voice-Fallback)", ["BUS_LORA_CH1_DISCOVERY", "BUS_LORA_CH2_GROUP", "BUS_LORA_CH3_HOME_FOB", "BUS_LORA_CH4_VOICE_SPLIT"]),
         ]
     else:
         sections = [
@@ -128,6 +130,8 @@ def generate_doc(data, lang="de"):
             ("12. Central Box <-> Motorcycle CAN Bus (Sole CAN Node on Motorcycle)", ["BUS_VEHICLE_CAN"]),
             ("13. Central Box / Front Node <-> Action Cam & Dashcam (BLE & Sync)", ["BUS_BLE_ACTIONCAM"]),
             ("14. Central Box (U13 A2DP) <-> OEM Adapter (Wireless Mesh Music Sharing)", ["BUS_A2DP_POD_MESH"]),
+            ("15. Front Node 5 GHz Wi-Fi 6 Uplink, SDIO & 2.4 GHz Cockpit Navi SoftAP", ["BUS_FRONT_SDIO_E22", "BUS_WIFI_6E_UPLINK", "BUS_WIFI_2G4_COCKPIT_AP"]),
+            ("16. 4-Channel LoRa 868/869 MHz Backbone (Discovery, Group Data, Smart Home/Keyfob & Voice Fallback)", ["BUS_LORA_CH1_DISCOVERY", "BUS_LORA_CH2_GROUP", "BUS_LORA_CH3_HOME_FOB", "BUS_LORA_CH4_VOICE_SPLIT"]),
         ]
 
     for title, bus_filters in sections:
@@ -159,14 +163,14 @@ def generate_doc(data, lang="de"):
     # Summary of gaps
     missing_channels = [c for c in channels if c.get("fw_status") in ["missing", "partial"]]
     if lang == "de":
-        lines.append("## 15. Konsolidierte Firmware-Lücken-Matrix & Entwicklungs-Roadmap")
+        lines.append("## 17. Konsolidierte Firmware-Lücken-Matrix & Entwicklungs-Roadmap")
         lines.append("")
         lines.append(f"Insgesamt wurden **{len(channels)} Kommunikationsbeziehungen** erfasst.")
         lines.append(f"Davon sind **{len(missing_channels)} Kanäle** noch offen oder nur teilweise implementiert:")
         lines.append("")
         lines.append("| Kanal-ID | Betroffene Knoten | Bus | Fehlende Funktionalität / Aufgabenstellung | Dringlichkeit |")
     else:
-        lines.append("## 15. Consolidated Firmware Gap Matrix & Development Roadmap")
+        lines.append("## 17. Consolidated Firmware Gap Matrix & Development Roadmap")
         lines.append("")
         lines.append(f"A total of **{len(channels)} communication channels** are documented.")
         lines.append(f"Of these, **{len(missing_channels)} channels** are currently open or partially implemented:")

@@ -14,11 +14,11 @@ To balance wide audio bandwidth with long-range offroad resilience, OpenMotorBri
 +-----------------------------------+------------------------------------+
 | LAYER 1: 2.4 GHz Proximity Mesh   | LAYER 2: 868 MHz LoRa Backbone     |
 +-----------------------------------+------------------------------------+
-| * Frequency: 2.402 - 2.480 GHz    | * Frequency: 868.0 - 868.6 MHz     |
-| * Full-Duplex Intercom & OMM Sled | * Modulation: LoRa CSS (BW 125/250)|
-| * Codec: Opus 24k / Intercom Mesh | * Codec: Codec2 1200 bps PTT Voice |
-| * Range: Up to 1.2 km line-of-sight| * Range: Up to 15.0 km non-LOS/Pass|
-| * Dedicated Pod 1 & 2 RF Flanks   | * Tactical 25-Byte GPS Radar Ping  |
+| * Frequency: 2.402 - 2.480 GHz    | * 4-Ch EU/CH: 868.000/200/450 & 869.525 MHz |
+| * Full-Duplex Intercom & OMM Sled | * Modulation: LoRa CSS (BW 125/250 kHz)     |
+| * Codec: Opus 24k / Intercom Mesh | * Codec: Codec2 1200 bps PTT (CH4 +22 dBm)  |
+| * Range: Up to 1.2 km line-of-sight| * Range: Up to 15.0 km non-LOS/Pass         |
+| * Dedicated Pod 1 & 2 RF Flanks   | * Unified 0xAB AES-128-GCM Packet Format    |
 +-----------------------------------+------------------------------------+
 ```
 
@@ -28,6 +28,21 @@ The system cleanly separates all frequency bands to completely prevent receiver 
 * **868 MHz LoRa (Central Box PCBA 01):** Integrated directly on the Central Box mainboard and powered by the UPS battery rail for 24/7 theft sentry and emergency group-split fallback. Uses an internal Taoglas FXP895 flex antenna in the enclosure lid.
 * **Multi-GNSS & Cockpit Sensors (Front Node PCBA 05):** u-blox SAM-M10Q (with integrated $15 \times 15\,\text{mm}$ patch antenna), TI TMP117 ($\pm 0.1^\circ\text{C}$ precision temp), and TI OPT3001 ambient light sensor mounted in the cold air scoop via Qwiic port `J12`.
 * **2.4 GHz:** Exclusively reserved for helmet audio links (Pod 1 Sena SPIDER X Slim, Pod 2 Cardo Packtalk Edge) and smartphone BLE. OMM 2.4 GHz operates as an optional swap cartridge in Pod 1 or Pod 2 (never co-located in the same enclosure with Sena/Cardo).
+
+### 1.2 4-Channel LoRa 868/869 MHz RF Plan & ETSI / BAKOM Compliance (SSOT v2)
+
+The Semtech SX1262 transceiver on the Central Box (`PCBA 01`, 32 MHz TCXO @ 1.8 V) and Smart-Keyfob (`PCBA 07`) operates across **four non-overlapping channels** governed by [`data/lora_rf_plan.json`](../../data/lora_rf_plan.json). All four channels use SX1262 **hardware 16-bit LoRa CRC (`CrcOn = 0x01`)**, Explicit Header, `SyncWord = 0x1424`, and **no** redundant software CRC inside the payload:
+
+| Channel | Frequency & Band | Subband (ERC 70-03) | Max TX / DC | SF / BW / CR | Preamble | Protection | Typ. Airtime |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **CH 1 (Discovery)** | **`868.200 MHz`**<br>`868.138–868.263` | `h1.4` (`868.0–868.6`) | `+14 dBm` / `1 %` | `SF7 / 125 kHz / CR 4/5` | 8 | **Open** *(Announce, X25519 ECDH, eCall `0xFF` only — NO telemetry/GPS/voice)* | `67–118 ms` |
+| **CH 2 (Group Data)** | **`868.450 MHz`**<br>`868.325–868.575` | `h1.4` (`868.0–868.6`) | `+14 dBm` / `1 %` | `SF8 / 250 kHz / CR 4/5` | 8 | **AES-128-GCM** *(Ephemeral `K_group`)* | `37–45 ms` |
+| **CH 3 (Home & Fob)** | **`868.000 MHz`**<br>`867.938–868.063` | `h1.3/h1.4` (`AT+TXCH=18`) | `+14 dBm` / `1 %` | `SF9 / 125 kHz / CR 4/7` | 12 | **AES-128-GCM** *(Per-Device HKDF / BLE-ECDH)* | `243–300 ms` |
+| **CH 4 (Voice & Split)** | **`869.525 MHz`**<br>`869.400–869.650` | **`h1.6 / g3`** (`869.40–869.65`) | **`+22 dBm` / `10 %`** | `SF7 / 250 kHz / CR 4/5` | 8 | **AES-128-GCM** *(Ephemeral `K_group`)* | `31 ms` *(Split)*<br>`185 ms/Frag` *(Voice)* |
+
+* **Per-Device Key Isolation (Zero Manual Hex-Key Entry):** The Waveshare USB-TO-LoRa-HF container (`AT+TXCH=18`, transparent UART↔LoRa modem) holds a single auto-generated 256-bit `HOME_MASTER_KEY` and derives each device key on-the-fly via `K_dev_home = HKDF-SHA256(HOME_MASTER_KEY, "omb-ch3-home", key_id_le)[0..15]`. Each device stores only its own derived key (`K_omb_home`, `K_fob_home`, `K_tag_home`), so a lost keyfob or tag reveals zero other device keys and is revoked via a single `key_id` blacklist entry.
+* **Direct Bike ↔ Keyfob Link (`K_omb_fob`):** Established automatically via one-time BLE X25519 ECDH pairing (up to 4 paired keyfobs per bike, individually revocable, 100 % independent of any Smart-Home system). The `dir` bit (`0` = Dev→Home / Fob→Bike, `1` = Bike→Fob reply/alarm) is authenticated in both AAD and the 12-byte GCM IV, preventing reflection attacks and bidirectional nonce collisions.
+* **Backend-Agnostic 18-Byte BLE-GATT Provisioning (`OmbHomeKeyProvision_t`):** `PCBA 01`, `PCBA 07`, and Wishmesh tags expose one minimal 18-byte BLE-GATT write (`key_id[2] || aes128_key[16]`, writable only in active pairing mode). A rider's smartphone app can act as a live **Proxy-Peering** bridge (fetching `(key_id, K_dev_home)` from the Raspi/Smart-Home server over Wi-Fi/cellular and writing it via BLE at the motorcycle), or any other backend can deliver the same 18 bytes via QR/WebUSB. Wishmesh tags enable BLE briefly for onboarding and disable BLE permanently afterward.
 
 ---
 
@@ -172,71 +187,43 @@ sequenceDiagram
 3. **LoRa Cross-Gateway Bridge:** When voice is spoken in either sub-group, the local leader compresses it to Codec2 (1200 bps) and beams it across the 868 MHz LoRa link to the remote leader for local re-injection.
 4. **Cluster Fusion (Re-Merge):** When the trailing group closes distance ($< 400\,\text{m}$), Leader 2 detects Leader 1, yields master role, and closes the LoRa bridge seamlessly.
 
-### 4.4 OpenMotorMesh Packet Formats & Binary Specification
+### 4.4 Unified LoRa v2 Packet Format (`magic = 0xAB`, All 4 Channels, Zero Software CRC)
 
-#### Compact 16-Byte Group Radar Packet (`TYPE_RADAR = 0x03`)
+All packets across CH 1–CH 4 share one packed little-endian **8-byte base header** (`OmbLoraHeader_t`). Software CRC fields are eliminated completely because SX1262 hardware 16-bit CRC (`CrcOn = 0x01`) protects every frame at the PHY layer, and CH 2/3/4 add a **4-byte AES-128-GCM authentication tag** over header AAD + ciphertext:
+
 ```cpp
-struct __attribute__((packed)) OmmRadarPacket_t {
-    uint8_t  packet_type;       // 0x03 = TYPE_RADAR
-    uint8_t  node_id_short;     // Lower 8-bit of DS2401 UID
-    int32_t  latitude_1e7;      // Latitude * 10,000,000
-    int32_t  longitude_1e7;     // Longitude * 10,000,000
-    int16_t  altitude_m;        // Altitude AMSL (-500 .. +8000 m)
-    uint8_t  speed_kmh;         // 0 .. 255 km/h
-    uint8_t  heading_div2;      // Heading / 2 (0..179 corresponds to 0..358 deg)
-    int8_t   lean_angle_deg;    // Lean angle (-60..+60 deg)
-    uint8_t  status_flags;      // Bit 0: 1-PPS Lock, Bit 1: KL15, Bit 2..7: Batt%
+struct __attribute__((packed)) OmbLoraHeader_t {
+    uint8_t  magic_ver;     // 0xAB = OMB LoRa v2 unified frame
+    uint8_t  chan_flags;    // Bit 7..6: channel_id (0=CH1, 1=CH2, 2=CH3, 3=CH4)
+                            // Bit 5:    dir (0=Dev->Home / Fob->Bike / Tx, 1=Bike->Fob / Reply)
+                            // Bit 4:    encrypted (1=AES-128-GCM + 4B tag; 0=open CH1 ONLY)
+                            // Bit 3..0: reserved (0)
+    uint16_t key_id;        // CH3: per-device/link key_id | CH2/4: group_id | CH1: 0/target
+    uint32_t frame_cnt;     // Monotonic 32-bit anti-replay counter (NVS checkpointed)
 };
+// Followed by: [ uint8_t pkt_type | uint8_t src_id | payload[M] ]
+// (Encrypted via AES-128-GCM + 4-byte auth_tag on CH2/CH3/CH4; plaintext on CH1 only!)
 ```
 
-#### Emergency & Siren Early Warning Packet (`TYPE_EMERGENCY = 0xFF`)
-```cpp
-struct __attribute__((packed)) OmmEmergencyAlert_t {
-    uint8_t  packet_type;       // 0xFF = TYPE_EMERGENCY
-    uint8_t  alert_subtype;     // 0x01: Siren warble, 0x02: Crash detection (eCall)
-    uint64_t sender_uid;        // 64-bit silicon UID of originating motorcycle
-    int32_t  event_lat_1e7;     // GPS coordinates of incident
-    int32_t  event_lon_1e7;
-    uint16_t alert_duration_ms; // Validity window (e.g. 10,000 ms)
-    uint8_t  crc8_checksum;     // CRC-8/AUTOSAR checksum
-};
-```
+#### Channel 1 Open Discovery, X25519 ECDH & Emergency eCall (`868.200 MHz`, `encrypted = 0`)
+* **`0x10` `PKT_GROUP_ANNOUNCE`** (18 B payload / 28 B wire, ~67 ms): `group_id (u16)`, `lifecycle_state (u8)`, `member_count (u8)`, `data_chan_idx (u8)`, `voice_chan_idx (u8)`, `heading_div2 (u8)`, `speed_bucket (u8)`, `leader_cap_flags (u8)`, `join_policy (u8)`, `group_nonce_hash (u64)` — *strictly no GPS or vehicle telemetry*.
+* **`0x11` `PKT_ECDH_HANDSHAKE`** (36–56 B payload / 46–66 B wire, ~90–118 ms): `step (u8: 0=JOIN_REQ, 1=JOIN_ACK)`, `target_src_id (u8)`, `group_id (u16)`, `ephem_pubkey[32]` (X25519), plus `wrapped_key[16]` + `wrap_tag[4]` on `step=1`.
+* **`0xFF` `PKT_EMERGENCY_ECALL`** (19 B payload / 29 B wire, ~67 ms): `alert_subtype (u8: 1=Siren, 2=Crash_eCall, 3=SOS)`, `sender_uid (u64)`, `lat_1e7 (i32)`, `lon_1e7 (i32)`, `valid_duration_ms (u16)` — *sole deliberate plaintext emergency exception on CH 1 (also sent encrypted on CH 4 & CH 3)*.
 
-#### Bike Alarm & Smart-Keyfob Security Token (`TYPE_BIKE_ALARM = 0xFE`)
-```cpp
-struct __attribute__((packed)) OmmBikeAlarmAlert_t {
-    uint8_t  packet_type;       // 0xFE = TYPE_BIKE_ALARM
-    uint8_t  alarm_source;      // 0x01: BCM Alarm, 0x02: IMU Shock, 0x03: Pod Tamper
-    uint32_t msg_seq;           // Monotonically increasing 32-bit counter
-    uint64_t bike_uid;          // 64-bit UID of protected motorcycle
-    int32_t  park_lat_1e7;      // Last known park coordinates
-    int32_t  park_lon_1e7;
-    uint8_t  battery_soc_pct;   // Internal UPS cell SoC (0..100 %)
-    uint8_t  flags;             // Bit 0: Buddy mesh forward active
-    uint8_t  auth_tag[4];       // 32-bit AES-128-GCM authentication tag
-    uint8_t  crc8_checksum;     // CRC-8/AUTOSAR checksum
-};
-```
+#### Channel 2 Private Group Data & Link-State FRW (`868.450 MHz`, `encrypted = 1`, `K_group`)
+* **`0x20` `PKT_GROUP_RADAR`** (15 B payload / 29 B wire, ~45 ms): `lat_1e7 (i32)`, `lon_1e7 (i32)`, `altitude_m (i16)`, `speed_kmh (u8)`, `heading_div2 (u8)`, `lean_angle_deg (i8)`, `status_flags (u8)`, `batt_soc_pct (u8)`.
+* **`0x21` `PKT_FRW_BRIDGE_LOCK`** (6 B payload / 20 B wire, ~37 ms): `source_net (u8)`, `target_net (u8)`, `bridge_state (u8)`, `dnt_flags (u8)`, `lock_seq (u16)`.
+* **`0x22` `PKT_GROUP_CONTROL`** (6 B payload / 20 B wire, ~37 ms): `ctrl_cmd (u8: PAUSED/RESUME/PRE_DISPERSE/SPLIT_ALERT/KEY_ROTATE)`, `target_node (u8)`, `param_u16 (u16)`, `distance_m (u16)`.
 
-#### Standby, Winter & Multi-Battery Health Packet (`TYPE_BATTERY_HEALTH = 0xFD`)
-Broadcast periodically (every 6 to 12 hours) via RTC timer during winter storage to HomeSphere base or public LoRaWAN gateways:
-```cpp
-struct __attribute__((packed)) OmmBatteryHealthPacket_t {
-    uint8_t  packet_type;       // 0xFD = TYPE_BATTERY_HEALTH
-    uint64_t bike_uid;          // 64-bit UID of motorcycle
-    uint16_t v_kl30_mv;         // Starter battery terminal voltage in mV (e.g. 12450 = 12.45 V)
-    uint16_t v_ups_mv;          // Central Box UPS LiPo voltage in mV (e.g. 3920 = 3.92 V)
-    uint8_t  soc_ups_pct;       // Central Box UPS SoC (0..100 %)
-    uint8_t  soc_fob_pct;       // Smart Keyfob SoC (0..100 %, 0xFF = unreachable)
-    int8_t   temp_celsius;      // Ambient temperature (-40 .. +85 °C via TMP117 / NTC)
-    uint8_t  alert_flags;       // Bit 0: Starter Battery Low (<= 11.9V / 13.0V)
-                                // Bit 1: Starter Battery Critical (<= 11.6V / 12.8V)
-                                // Bit 2: UPS LiPo Low (<= 3.6V)
-                                // Bit 3: Keyfob LiPo Low (<= 15%)
-                                // Bit 4: Winter hibernation active
-    uint8_t  crc8_checksum;     // CRC-8/AUTOSAR checksum
-};
-```
+#### Channel 3 Private Smart Home, Smart-Keyfob & Bike-Sentry (`868.000 MHz`, `encrypted = 1`, `K_dev_home` / `K_omb_fob`)
+* **`0x30` `PKT_TRACKER_BEACON`** (14 B payload / 28 B wire, ~300 ms → `TARGET_HOME`): `lat_1e5 (i32)`, `lon_1e5 (i32)`, `speed_kmh (u8)`, `batt_mv (u16)`, `device_class (u8: TAG/BIKE/FOB)`, `state_flags (u8: GNSS/Moving/Parked/LowBatt/KL15)`, `temp_c_offset40 (u8)`.
+* **`0x31` `PKT_KEYFOB_CMD`** (6 B payload / 20 B wire, ~243 ms → `K_omb_fob`, `dir=0` Fob→Bike / `dir=1` Reply): `cmd (u8: ARM/DISARM/ALARM_ACK/FIND_BIKE/STATUS_REQ/ACK_REPLY)`, `armed_state (u8)`, `ref_frame_cnt_lo (u16)`, `bike_soc_pct (u8)`, `fob_soc_pct (u8)`.
+* **`0x32` `PKT_BIKE_ALARM`** (14 B payload / 28 B wire, ~300 ms → `TARGET_FOB` + `TARGET_HOME`): `alarm_source (u8: BCM/IMU_MOVE/CASSETTE/BATT_CUT)`, `severity (u8)`, `lat_1e5 (i32)`, `lon_1e5 (i32)`, `v_kl30_mv (u16)`, `ups_soc_pct (u8)`, `flags (u8)`.
+* **`0x33` `PKT_BATTERY_HEALTH`** (10 B payload / 24 B wire, ~271 ms → `TARGET_HOME`): `v_kl30_mv (u16)`, `v_ups_mv (u16)`, `soc_ups_pct (u8)`, `soc_fob_pct (u8)`, `temp_celsius (i8)`, `alert_flags (u8)`, `sleep_interval_min (u16)`.
+
+#### Channel 4 Private Voice Fallback & Split Rescue (`869.525 MHz`, `+22 dBm`, `10 %` DC, `encrypted = 1`, `K_group`)
+* **`0x40` `PKT_VOICE_BURST`** (4 B subheader + 1..225 B audio → max 243 B wire < 255 B SX1262 FIFO, ~185 ms/fragment): `codec_id (u8)`, `talk_burst_id (u8)`, `frag_idx (u8)`, `frag_total (u8)` + `codec_data[1..225]`.
+* **`0x41` `PKT_SPLIT_RESCUE_BEACON`** (16 B payload / 30 B wire, ~31 ms): `lat_1e7 (i32)`, `lon_1e7 (i32)`, `speed_kmh (u8)`, `heading_div2 (u8)`, `v_kl30_mv (u16)`, `split_reason (u8)`, `batt_soc_pct (u8)`, `split_age_s (u16)`.
 
 ---
 
@@ -248,17 +235,17 @@ OpenMotorBridge solves the critical problem of convoy separations during alpine 
 1. **Heartbeat Link Supervision:**
    * The Central Box continuously monitors the connection health of the active intercom mesh (Pod 1 Sena, Pod 2 Cardo, or OMM).
    * If the RF link to any group member drops for **$> 5.0\,\text{s}$** (e.g. falling behind a mountain pass ridge or engine breakdown), OMB instantly executes Tier 1:
-2. **Tier 1 - Tactical 25-Byte GPS Compact Ping (LoRa 868 MHz):**
-   * Transmits a highly compressed emergency telemetry packet with 25 bytes payload (airtime only **$\approx 15\,\text{ms}$**, 100% compliant with ETSI 1% duty-cycle caps).
-   * Contents: Node ID, precision GNSS coordinates (SAM-M10Q), speed, heading, battery status, and vehicle stop flag.
+2. **Tier 1 - Encrypted Split Rescue Beacon (`0x41` on CH 4, `869.525 MHz`, `+22 dBm`, `10 %` DC):**
+   * Transmits an AES-128-GCM encrypted 30-byte wire frame (`airtime ≈ 31 ms`, 100% legal inside EU/CH `h1.6` subband).
+   * Contents: Node ID, precision GNSS coordinates (SAM-M10Q), speed, heading, starter battery voltage, split reason, and vehicle stop flag.
 3. **Tier 2 - Acoustic Text-to-Speech (TTS) In-Helmet Announcement:**
    * The Central Box of the remaining convoy members synthesizes a clear voice alert directly into the headsets of the road captain and group:
      > *"🚨 Alert: Lukas 1.4 km behind, vehicle stopped."*
    * Zero-Distraction: The lead rider does not need to pull over or divert attention to an LCD screen.
-4. **Tier 3 - Tactical PTT Voice Burst via Codec2 (1200 bps):**
-   * If the separated rider requires immediate assistance, pressing the handlebar PTT keys a voice burst:
-   * OpenMotorBridge compresses a **3-second voice message** using the ultra-low-bitrate **Codec2 (1200 bps)** speech codec into just **450 bytes**.
-   * Transmission over LoRa 868 MHz takes only **$\approx 120\,\text{ms}$ airtime** -- legally compliant, highly resilient, penetrating $1\dots 15\,\text{km}$ through mountainous terrain.
+4. **Tier 3 - Discrete PTT Voice Burst via Codec2 (1200 bps) (`0x40` on CH 4, `869.525 MHz`, `+22 dBm`):**
+   * If the separated rider requires immediate assistance, pressing the handlebar PTT keys a discrete voice burst (never a continuous stream).
+   * OpenMotorBridge compresses a **3-second voice message** using **Codec2 (1200 bps)** into **450 bytes**, split cleanly into **2 SX1262-FIFO-compliant fragments** (≤ 225 B audio / 243 B wire each, `< 255 B` FIFO cap).
+   * Transmission over CH 4 takes **$\approx 185\,\text{ms}$ per fragment ($\approx 370\,\text{ms}$ total)** — legally compliant inside the `10 %` (`360 s/h`) subband (> 950 bursts/hour), penetrating $1\dots 15\,\text{km}$ through mountainous terrain.
 
 ### 5.2 OMM 2.4 GHz as an Optional Pod Inlay / Module (Pod 1 / Pod 2)
 * For pure OpenMotorMesh group rides or support vehicle convoys (Mode B), riders can insert the **OMM 2.4 GHz Module** (PCBA 09 UCS Module or PCBA 03 with ESP32-C6) into Pod 1 or Pod 2.

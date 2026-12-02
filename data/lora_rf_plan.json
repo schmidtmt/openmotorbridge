@@ -1,0 +1,405 @@
+{
+  "_meta": {
+    "version": "2.0",
+    "title": "OpenMotorBridge 4-Channel LoRa 868/869 MHz RF & Unified AEAD Protocol Plan (SSOT)",
+    "doc_id": "OMB-LORA-SSOT-2026-V2",
+    "status": "Verbindliche Systemvorgabe (Architectural Ground Truth)",
+    "last_updated": "2026-12-02",
+    "regulatory_domain": "EU / CH (ETSI EN 300 220 / CEPT ERC Rec 70-03 Annex 1 / BAKOM)",
+    "transceiver_ic": "Semtech SX1262IMLTRT (32 MHz TCXO @ 1.8 V, max FIFO 255 B)",
+    "smart_home_gateway": "Waveshare USB-TO-LoRa-HF (Integer MHz AT+TXCH=18 -> 868.000 MHz, transparent UART<->LoRa bridge; AES-128-GCM & HKDF on container host)"
+  },
+  "phy_common": {
+    "hardware_crc16_enabled": true,
+    "software_crc_in_payload": false,
+    "explicit_header": true,
+    "invert_iq": false,
+    "sync_word_private": "0x1424",
+    "max_sx1262_fifo_bytes": 255,
+    "tcxo_voltage_v": 1.8,
+    "calibrate_image_eu868": [
+      "0xD7",
+      "0xDB"
+    ]
+  },
+  "channels": [
+    {
+      "channel_id": 0,
+      "label": "CH1",
+      "name": "Open Discovery, ECDH & Emergency eCall",
+      "freq_hz": 868200000,
+      "freq_mhz": 868.200,
+      "sx1262_rf_freq_reg": "0x36433333",
+      "occupied_band_mhz": [868.1375, 868.2625],
+      "etsi_subband": "h1.4 (868.000-868.600 MHz)",
+      "max_erp_dbm": 14,
+      "tx_power_dbm": 14,
+      "duty_cycle_pct": 1.0,
+      "sf": 7,
+      "bw_khz": 125,
+      "sx1262_bw_code": "0x04",
+      "cr": "4/5",
+      "sx1262_cr_code": "0x01",
+      "preamble_symbols": 8,
+      "ldro": false,
+      "encrypted_required": false,
+      "open_plaintext_allowed": true,
+      "waveshare_compatible": false,
+      "privacy_policy": "STRICTLY NO telemetry, NO private GPS, NO radar, NO voice. Only group announcement (without GPS), X25519 ECDH key exchange, and explicit emergency eCall/siren exception (0xFF).",
+      "allowed_pkt_types": ["0x10", "0x11", "0xFF"]
+    },
+    {
+      "channel_id": 1,
+      "label": "CH2",
+      "name": "Private Group Data & Link-State FRW",
+      "freq_hz": 868450000,
+      "freq_mhz": 868.450,
+      "sx1262_rf_freq_reg": "0x36473333",
+      "occupied_band_mhz": [868.3250, 868.5750],
+      "etsi_subband": "h1.4 (868.000-868.600 MHz)",
+      "max_erp_dbm": 14,
+      "tx_power_dbm": 14,
+      "duty_cycle_pct": 1.0,
+      "sf": 8,
+      "bw_khz": 250,
+      "sx1262_bw_code": "0x05",
+      "cr": "4/5",
+      "sx1262_cr_code": "0x01",
+      "preamble_symbols": 8,
+      "ldro": false,
+      "encrypted_required": true,
+      "open_plaintext_allowed": false,
+      "waveshare_compatible": false,
+      "key_scope": "Ephemeral Group Session Key (K_group negotiated via CH1 X25519 ECDH)",
+      "allowed_pkt_types": ["0x20", "0x21", "0x22"]
+    },
+    {
+      "channel_id": 2,
+      "label": "CH3",
+      "name": "Private Smart Home, Smart-Keyfob & Bike-Sentry",
+      "freq_hz": 868000000,
+      "freq_mhz": 868.000,
+      "sx1262_rf_freq_reg": "0x36400000",
+      "occupied_band_mhz": [867.9375, 868.0625],
+      "etsi_subband": "h1.3/h1.4 boundary (863-868 & 868.0-868.6 MHz, both 14 dBm / 1%)",
+      "max_erp_dbm": 14,
+      "tx_power_dbm": 14,
+      "duty_cycle_pct": 1.0,
+      "sf": 9,
+      "bw_khz": 125,
+      "sx1262_bw_code": "0x04",
+      "cr": "4/7",
+      "sx1262_cr_code": "0x03",
+      "preamble_symbols": 12,
+      "ldro": false,
+      "encrypted_required": true,
+      "open_plaintext_allowed": false,
+      "waveshare_compatible": true,
+      "waveshare_at_channel": 18,
+      "link_budget_db": 145,
+      "min_moving_beacon_interval_s": 30,
+      "parked_heartbeat_interval_min": 15,
+      "key_scope": "Per-Device HKDF Key (K_dev_home = HKDF-SHA256(HOME_MASTER_KEY, key_id)) for Dev->Home; Pairwise BLE-ECDH Key (K_omb_fob) for Bike<->Keyfob",
+      "allowed_pkt_types": ["0x30", "0x31", "0x32", "0x33"]
+    },
+    {
+      "channel_id": 3,
+      "label": "CH4",
+      "name": "Private Voice Fallback & Long-Range Split Rescue",
+      "freq_hz": 869525000,
+      "freq_mhz": 869.525,
+      "sx1262_rf_freq_reg": "0x36586666",
+      "occupied_band_mhz": [869.4000, 869.6500],
+      "etsi_subband": "h1.6 / g3 (869.400-869.650 MHz, single wideband channel permitted)",
+      "max_erp_dbm": 27,
+      "tx_power_dbm": 22,
+      "duty_cycle_pct": 10.0,
+      "sf": 7,
+      "bw_khz": 250,
+      "sx1262_bw_code": "0x05",
+      "cr": "4/5",
+      "sx1262_cr_code": "0x01",
+      "preamble_symbols": 8,
+      "ldro": false,
+      "encrypted_required": true,
+      "open_plaintext_allowed": false,
+      "waveshare_compatible": false,
+      "link_budget_db": 142,
+      "key_scope": "Ephemeral Group Session Key (K_group negotiated via CH1 X25519 ECDH)",
+      "allowed_pkt_types": ["0x40", "0x41", "0xFF"]
+    }
+  ],
+  "envelope": {
+    "magic_ver_hex": "0xAB",
+    "endianness": "little",
+    "header_bytes": 8,
+    "inner_prefix_bytes": 2,
+    "auth_tag_bytes": 4,
+    "software_crc_bytes": 0,
+    "cipher": "AES-128-GCM (32-bit truncated tag)",
+    "gcm_iv_bytes": 12,
+    "gcm_iv_layout": [
+      "key_id_le (2 B)",
+      "chan_flags (1 B, includes channel_id + dir bit)",
+      "reserved_zero (1 B)",
+      "epoch_or_zero_le (4 B)",
+      "frame_cnt_le (4 B)"
+    ],
+    "header_fields": [
+      { "offset": 0, "size": 1, "name": "magic_ver", "description": "0xAB = OMB LoRa v2 unified frame" },
+      { "offset": 1, "size": 1, "name": "chan_flags", "description": "Bit 7..6: channel_id (0..3) | Bit 5: dir (0=Dev->Home/Fob->Bike/Tx, 1=Bike->Fob/Reply) | Bit 4: encrypted (1=AES-128-GCM+4B tag, 0=open CH1 only) | Bit 3..0: reserved (0)" },
+      { "offset": 2, "size": 2, "name": "key_id", "description": "CH3: random 16-bit per-device or bike-fob link key_id; CH2/CH4: ephemeral 16-bit group_id; CH1 open: 0x0000 or target short ID" },
+      { "offset": 4, "size": 4, "name": "frame_cnt", "description": "Monotonic 32-bit anti-replay counter (persisted via NVS checkpoints against GCM nonce reuse)" }
+    ],
+    "inner_fields": [
+      { "offset": 0, "size": 1, "name": "pkt_type", "description": "Unified packet type ID (encrypted inside ciphertext when encrypted==1)" },
+      { "offset": 1, "size": 1, "name": "src_id", "description": "Logical sender short ID (encrypted inside ciphertext when encrypted==1)" }
+    ]
+  },
+  "key_management": {
+    "home_container_model": "Single auto-generated HOME_MASTER_KEY (256-bit) stays exclusively inside the Waveshare/Home-Assistant container. Device keys are derived on-the-fly via K_dev_home = HKDF-SHA256(HOME_MASTER_KEY, info='omb-ch3-home', salt=key_id_le)[0..15]. Container stores only a revocation set of blocked key_ids.",
+    "device_storage": "Each device stores ONLY its own derived 128-bit K_dev_home (never HOME_MASTER_KEY). Compromise/loss of one keyfob or Wishmesh tag reveals zero other device keys.",
+    "bike_fob_direct_link": "PCBA 01 and PCBA 07 establish a dedicated pairwise 128-bit K_omb_fob + random key_id via one-time BLE X25519 ECDH pairing (zero manual hex entry, completely independent of Smart Home). Supports up to 4 paired keyfobs per bike with individual revocation.",
+    "home_key_provisioning": {
+      "transport": "Backend-agnostic 18-byte BLE-GATT characteristic (LORA_HOME_KEY_PROVISION, writable only in active pairing/config mode) + optional WebUSB in OMB PWA",
+      "struct_name": "OmbHomeKeyProvision_t",
+      "struct_bytes": 18,
+      "fields": [
+        "key_id (u16, random 16-bit ID assigned by Smart-Home server)",
+        "aes128_key[16] (derived 128-bit K_dev_home; HOME_MASTER_KEY never leaves server)"
+      ],
+      "onboarding_flows": [
+        "Smartphone Proxy-Peering: Custom Smart-Home app fetches (key_id, K_dev_home) from Raspi/server over Wi-Fi/cellular and writes the 18 bytes via BLE-GATT directly to PCBA 01 / PCBA 07 / Wishmesh tag while standing next to the bike.",
+        "QR / Web-API / WebUSB: Any other Smart-Home backend (Home Assistant, Node-RED, CLI) delivers the same 18-byte payload via QR or OMB PWA to the identical BLE-GATT characteristic.",
+        "Wishmesh Tags: Enable BLE provisioning briefly on first boot / button press, store (key_id, K_tag_home) in flash, and disable BLE permanently afterward for ultra-low power."
+      ]
+    },
+    "direction_reflection_protection": "dir=0 for Dev->Home and Fob->Bike; dir=1 for Bike->Fob replies/alarms. dir is bound into both AAD and the 12-byte GCM IV, preventing reflection attacks and bidirectional nonce collisions.",
+    "tx_routing": [
+      { "sender": "PCBA_07_KEYFOB", "action": "ARM / DISARM / ALARM_ACK / FIND_BIKE", "target": "TARGET_BIKE", "key_slot": "K_omb_fob", "dir": 0 },
+      { "sender": "PCBA_07_KEYFOB", "action": "Periodic Status / Low-Batt Dying Gasp / SOS", "target": "TARGET_HOME", "key_slot": "K_fob_home", "dir": 0 },
+      { "sender": "PCBA_01_BIKE", "action": "Periodic Tracker Beacon / Winter Battery Health", "target": "TARGET_HOME", "key_slot": "K_omb_home", "dir": 0 },
+      { "sender": "PCBA_01_BIKE", "action": "ARM / DISARM / Command ACK", "target": "TARGET_FOB_i", "key_slot": "K_omb_fob[i]", "dir": 1 },
+      { "sender": "PCBA_01_BIKE", "action": "Theft / Motion / Cassette Alarm", "target": "TARGET_FOB_i + TARGET_HOME", "key_slot": "K_omb_fob[i] (dir=1) AND K_omb_home (dir=0)", "dir": "1 and 0" },
+      { "sender": "PCBA_01_BIKE", "action": "Group Radar / FRW Lock (CH2) & Voice / Split Rescue (CH4)", "target": "TARGET_GROUP", "key_slot": "K_group", "dir": 0 },
+      { "sender": "WISHMESH_TAG", "action": "Periodic Status / Low-Batt", "target": "TARGET_HOME", "key_slot": "K_tag_home", "dir": 0 }
+    ]
+  },
+  "packet_types": [
+    {
+      "pkt_type_hex": "0x10",
+      "name": "PKT_GROUP_ANNOUNCE",
+      "channel": "CH1",
+      "encrypted": false,
+      "payload_bytes": 18,
+      "wire_bytes": 28,
+      "approx_airtime_ms": 67,
+      "fields": [
+        "group_id (u16)",
+        "lifecycle_state (u8)",
+        "member_count (u8)",
+        "data_chan_idx (u8)",
+        "voice_chan_idx (u8)",
+        "heading_div2 (u8)",
+        "speed_bucket (u8)",
+        "leader_cap_flags (u8)",
+        "join_policy (u8)",
+        "group_nonce_hash (u64)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x11",
+      "name": "PKT_ECDH_HANDSHAKE",
+      "channel": "CH1",
+      "encrypted": false,
+      "payload_bytes_min": 36,
+      "payload_bytes_max": 56,
+      "wire_bytes_min": 46,
+      "wire_bytes_max": 66,
+      "approx_airtime_ms": 118,
+      "fields": [
+        "step (u8: 0=JOIN_REQ, 1=JOIN_ACK)",
+        "target_src_id (u8)",
+        "group_id (u16)",
+        "ephem_pubkey[32] (X25519)",
+        "wrapped_group_key[16] (step=1 only)",
+        "wrap_tag[4] (step=1 only)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0xFF",
+      "name": "PKT_EMERGENCY_ECALL",
+      "channel": "CH1",
+      "also_allowed_channels": ["CH4"],
+      "encrypted": false,
+      "payload_bytes": 19,
+      "wire_bytes": 29,
+      "approx_airtime_ms": 67,
+      "fields": [
+        "alert_subtype (u8: 1=Siren, 2=Crash_eCall, 3=SOS)",
+        "sender_uid (u64)",
+        "lat_1e7 (i32)",
+        "lon_1e7 (i32)",
+        "valid_duration_ms (u16)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x20",
+      "name": "PKT_GROUP_RADAR",
+      "channel": "CH2",
+      "encrypted": true,
+      "payload_bytes": 15,
+      "wire_bytes": 29,
+      "approx_airtime_ms": 45,
+      "fields": [
+        "lat_1e7 (i32)",
+        "lon_1e7 (i32)",
+        "altitude_m (i16)",
+        "speed_kmh (u8)",
+        "heading_div2 (u8)",
+        "lean_angle_deg (i8)",
+        "status_flags (u8)",
+        "batt_soc_pct (u8)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x21",
+      "name": "PKT_FRW_BRIDGE_LOCK",
+      "channel": "CH2",
+      "encrypted": true,
+      "payload_bytes": 6,
+      "wire_bytes": 20,
+      "approx_airtime_ms": 37,
+      "fields": [
+        "source_net (u8)",
+        "target_net (u8)",
+        "bridge_state (u8: 0=RELEASE, 1=ACQUIRE, 2=HOLD)",
+        "dnt_flags (u8)",
+        "lock_seq (u16)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x22",
+      "name": "PKT_GROUP_CONTROL",
+      "channel": "CH2",
+      "encrypted": true,
+      "payload_bytes": 6,
+      "wire_bytes": 20,
+      "approx_airtime_ms": 37,
+      "fields": [
+        "ctrl_cmd (u8: 1=PAUSED, 2=RESUME, 3=PRE_DISPERSE, 4=SPLIT_ALERT, 5=KEY_ROTATE)",
+        "target_node (u8)",
+        "param_u16 (u16)",
+        "distance_m (u16)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x30",
+      "name": "PKT_TRACKER_BEACON",
+      "channel": "CH3",
+      "encrypted": true,
+      "payload_bytes": 14,
+      "wire_bytes": 28,
+      "approx_airtime_ms": 300,
+      "fields": [
+        "lat_1e5 (i32)",
+        "lon_1e5 (i32)",
+        "speed_kmh (u8)",
+        "batt_mv (u16)",
+        "device_class (u8: 0=WISHMESH_TAG, 1=OMB_BIKE, 2=SMART_KEYFOB)",
+        "state_flags (u8: GNSS/Moving/Parked/LowBatt/KL15)",
+        "temp_c_offset40 (u8)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x31",
+      "name": "PKT_KEYFOB_CMD",
+      "channel": "CH3",
+      "encrypted": true,
+      "payload_bytes": 6,
+      "wire_bytes": 20,
+      "approx_airtime_ms": 243,
+      "fields": [
+        "cmd (u8: 0x01=ARM, 0x02=DISARM, 0x03=ALARM_ACK, 0x04=FIND_BIKE, 0x05=STATUS_REQ, 0x80=ACK_REPLY)",
+        "armed_state (u8: 0=DISARMED, 1=ARMED, 2=ALARM_ACTIVE)",
+        "ref_frame_cnt_lo (u16)",
+        "bike_soc_pct (u8)",
+        "fob_soc_pct (u8)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x32",
+      "name": "PKT_BIKE_ALARM",
+      "channel": "CH3",
+      "encrypted": true,
+      "payload_bytes": 14,
+      "wire_bytes": 28,
+      "approx_airtime_ms": 300,
+      "fields": [
+        "alarm_source (u8: 1=BCM, 2=IMU_MOVE, 3=CASSETTE_THEFT, 4=BATT_CUT)",
+        "severity (u8: 1=WARN, 2=CRITICAL)",
+        "lat_1e5 (i32)",
+        "lon_1e5 (i32)",
+        "v_kl30_mv (u16)",
+        "ups_soc_pct (u8)",
+        "flags (u8)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x33",
+      "name": "PKT_BATTERY_HEALTH",
+      "channel": "CH3",
+      "encrypted": true,
+      "payload_bytes": 10,
+      "wire_bytes": 24,
+      "approx_airtime_ms": 271,
+      "fields": [
+        "v_kl30_mv (u16)",
+        "v_ups_mv (u16)",
+        "soc_ups_pct (u8)",
+        "soc_fob_pct (u8)",
+        "temp_celsius (i8)",
+        "alert_flags (u8)",
+        "sleep_interval_min (u16)"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x40",
+      "name": "PKT_VOICE_BURST",
+      "channel": "CH4",
+      "encrypted": true,
+      "payload_bytes_min": 5,
+      "payload_bytes_max": 229,
+      "wire_bytes_min": 19,
+      "wire_bytes_max": 243,
+      "approx_airtime_ms": 185,
+      "notes": "Discrete Codec2 1200 bps PTT burst (3 s = 450 B) split into 2 fragments <= 225 B audio (243 B wire < 255 B SX1262 FIFO max, ~370 ms total airtime).",
+      "fields": [
+        "codec_id (u8: 1=Codec2_1200, 2=Codec2_700C, 3=Opus_6k)",
+        "talk_burst_id (u8)",
+        "frag_idx (u8)",
+        "frag_total (u8)",
+        "codec_data[1..225]"
+      ]
+    },
+    {
+      "pkt_type_hex": "0x41",
+      "name": "PKT_SPLIT_RESCUE_BEACON",
+      "channel": "CH4",
+      "encrypted": true,
+      "payload_bytes": 16,
+      "wire_bytes": 30,
+      "approx_airtime_ms": 31,
+      "fields": [
+        "lat_1e7 (i32)",
+        "lon_1e7 (i32)",
+        "speed_kmh (u8)",
+        "heading_div2 (u8)",
+        "v_kl30_mv (u16)",
+        "split_reason (u8: 0=DOUBT_EXPIRED, 1=MANUAL_PTT, 2=STALLED, 3=CRASH_FOLLOWUP)",
+        "batt_soc_pct (u8)",
+        "split_age_s (u16)"
+      ]
+    }
+  ]
+}

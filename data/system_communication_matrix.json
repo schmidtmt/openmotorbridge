@@ -4,7 +4,7 @@
     "title": "OpenMotorBridge System Communication Matrix (SSOT)",
     "doc_id": "OMB-COMM-SSOT-2026-V10",
     "status": "Verbindliche Systemvorgabe (Architectural Ground Truth)",
-    "last_updated": "2026-11-19",
+    "last_updated": "2026-12-02",
     "description": "Lückenlose Definition sämtlicher logischer und physischer Kommunikationsbeziehungen zwischen allen Knoten, Controllern, Peripheriegeräten, OEM-Adaptern, Helmen und dem Smartphone im OpenMotorBridge Gesamtsystem."
   },
   "nodes": {
@@ -133,6 +133,18 @@
       "name": "Externe Cloud- & Backend-Dienste",
       "controller": "u-blox AssistNow Server / Nextcloud WebDAV",
       "role": "Bereitstellung von GNSS-Ephemeriden (AssistNow Online) und Cloud-Speicher für GPX-Touren, Telemetrie und Diagnose-Dumps"
+    },
+    "NODE_SMART_KEYFOB": {
+      "id": "PCBA 07",
+      "name": "Smart-Keyfob & Bi-Directional Pager",
+      "controller": "nRF52840 + Semtech SX1262 (32 MHz TCXO)",
+      "role": "Taschen-Pager für Arm/Disarm-Taster, Bike-Sentry Diebstahl-Alarme (Vibration/OLED) und Low-Batt Dying Gasp auf LoRa CH 3"
+    },
+    "NODE_SMARTHOME_GATEWAY": {
+      "id": "Home Assistant / Waveshare",
+      "name": "Smart-Home LoRa Gateway Container",
+      "controller": "Waveshare USB-TO-LoRa-HF (AT+TXCH=18, 868.000 MHz) + Host-Container (HKDF + AES-128-GCM)",
+      "role": "Empfängt verschlüsselte Kanal-3-Pakete von Bikes, Keyfobs und Wishmesh-Tags; leitet Per-Device-Keys per HKDF aus einem einzigen HOME_MASTER_KEY ab"
     }
   },
   "buses": {
@@ -157,7 +169,11 @@
     "BUS_POWER_GLOVEBOX_J4": "6-Pin JST-GH Handschuhfach-Versorgung (J4): 30W USB-PD (SW3526 U5) + 5V/3A Dauerstrom (TPS54302 U3) für Qi-Lader und Zubehör",
     "BUS_FRONT_SDIO_E22": "4-Bit SDIO Inter-Chip Bus auf PCBA 05 (ESP32-S31 U1 <-> ESP32-C5-WROOM-1U U9): SDIO_CLK, SDIO_CMD, SDIO_D0-D3, C5_IRQ, C5_EN für transparenten 5 GHz IP-Netzwerk-Uplink (ESP-Hosted)",
     "BUS_WIFI_6E_UPLINK": "Drahtlose 5 GHz Wi-Fi 6 (802.11ax 1T1R) Funkverbindung (ESP32-C5-WROOM-1U U9 -> Top-Side U.FL ANT1 <-> Smartphone-Hotspot / Heim-WLAN): störungsfreier Internet-Uplink für Live-Traffic, A-GPS und Telemetrie-Sync",
-    "BUS_WIFI_2G4_COCKPIT_AP": "Drahtlose 2.4 GHz Wi-Fi (802.11b/g/n) Low-Power SoftAP Funkverbindung (+2 dBm gedrosselt via Onboard-U.FL am ESP32-S31-WROOM-1U U1 <-> Cockpit-Navis): Lokales Bord-WLAN (OMB-Vehicle-2.4G) für BMW Navigator / Garmin Zūmo"
+    "BUS_WIFI_2G4_COCKPIT_AP": "Drahtlose 2.4 GHz Wi-Fi (802.11b/g/n) Low-Power SoftAP Funkverbindung (+2 dBm gedrosselt via Onboard-U.FL am ESP32-S31-WROOM-1U U1 <-> Cockpit-Navis): Lokales Bord-WLAN (OMB-Vehicle-2.4G) für BMW Navigator / Garmin Zūmo",
+    "BUS_LORA_CH1_DISCOVERY": "LoRa 868.200 MHz (h1.4, SF7 / BW 125 kHz / CR 4/5, +14 dBm, 1 % DC, SX1262 HW-CRC16): Offener Rendezvous-Kanal strikt NUR für Gruppen-Announce (ohne GPS), X25519 ECDH-Handshake & offene eCall-Ausnahme (0xFF)",
+    "BUS_LORA_CH2_GROUP": "LoRa 868.450 MHz (h1.4, SF8 / BW 250 kHz / CR 4/5, +14 dBm, 1 % DC, AES-128-GCM K_group): Privater Konvoi-Datenkanal für Relativ-Radar, Link-State FRW-Lock & Lifecycle-Control",
+    "BUS_LORA_CH3_HOME_FOB": "LoRa 868.000 MHz (h1.3/h1.4, AT+TXCH=18 Waveshare-kompatibel, SF9 / BW 125 kHz / CR 4/7, +14 dBm, 1 % DC, AES-128-GCM Per-Device HKDF / BLE-ECDH): Privater Smart-Home-, Keyfob- & Bike-Sentry-Kanal",
+    "BUS_LORA_CH4_VOICE_SPLIT": "LoRa 869.525 MHz (h1.6/g3, SF7 / BW 250 kHz / CR 4/5, +22 dBm, 10 % DC, AES-128-GCM K_group): Privater High-Power-Kanal für diskrete Codec2 PTT-Sprachbursts (2x<=243 B) & Split-Rescue (1-15 km)"
   },
   "channels": [
     {
@@ -1324,6 +1340,126 @@
       ],
       "purpose": "Zentralbox verteilt den vom Front-Node (SAM-M10Q) empfangenen atomaren GNSS UTC-Zeitfix über den 4-Draht USB-Backbone an alle Satellitenknoten (Pods PCBA 03, Radar PCBA 08). Synchronisiert lokale Hardware-RTCs per settimeofday() für exakte GPX-Logs, ETSI C-ITS V2X Zeitstempel und sonnenstandsabhängiges Dimmen.",
       "fw_status": "implemented"
+    },
+    {
+      "id": "COMM_71_LORA_CH1_DISCOVERY_ECDH",
+      "source": "NODE_CENTRAL_BOX",
+      "target": "NODE_EXT_MESH_GROUP",
+      "bus": "BUS_LORA_CH1_DISCOVERY",
+      "protocol": "OMB LoRa v2 Open Discovery (0xAB, enc=0, HW-CRC16)",
+      "pkt_type": "PKT_GROUP_ANNOUNCE (0x10) / PKT_ECDH_HANDSHAKE (0x11)",
+      "rate": "Bei Sammelpunkt / Flyby / Join (< 1 % DC)",
+      "payload": [
+        "group_id, lifecycle_state, data/voice_chan_idx (KEIN GPS!)",
+        "X25519 ephem_pubkey[32] + wrapped_group_key[16] + wrap_tag[4]"
+      ],
+      "purpose": "Offene Ankündigung privater Gruppenkanäle und 2-Step X25519 ECDH-Schlüsselaustausch ohne Preisgabe privater Positions-, Telemetrie- oder Sprachdaten",
+      "fw_status": "missing"
+    },
+    {
+      "id": "COMM_72_LORA_CH1_ECALL_ALERT",
+      "source": "NODE_CENTRAL_BOX",
+      "target": "NODE_EXT_MESH_GROUP",
+      "bus": "BUS_LORA_CH1_DISCOVERY",
+      "protocol": "OMB LoRa v2 Emergency Exception (0xAB, enc=0, HW-CRC16)",
+      "pkt_type": "PKT_EMERGENCY_ECALL (0xFF)",
+      "rate": "Nur im akuten Crash-/Sirenen-Notfall",
+      "payload": [
+        "alert_subtype (Siren / Crash eCall / SOS)",
+        "sender_uid, lat_1e7, lon_1e7, valid_duration_ms"
+      ],
+      "purpose": "Einzige bewusste unverschlüsselte Notfall-Ausnahme auf CH 1 (zusätzlich verschlüsselt über CH 4 & CH 3), damit auch fremde OMB-Fahrer im Umkreis gewarnt werden",
+      "fw_status": "missing"
+    },
+    {
+      "id": "COMM_73_LORA_CH2_GROUP_RADAR_FRW",
+      "source": "NODE_CENTRAL_BOX",
+      "target": "NODE_EXT_MESH_GROUP",
+      "bus": "BUS_LORA_CH2_GROUP",
+      "protocol": "OMB LoRa v2 AEAD (0xAB, AES-128-GCM K_group)",
+      "pkt_type": "PKT_GROUP_RADAR (0x20) / PKT_FRW_BRIDGE_LOCK (0x21) / PKT_GROUP_CONTROL (0x22)",
+      "rate": "Adaptive Konvoi-Rate & Event-FRW (ETSI <= 1 % DC)",
+      "payload": [
+        "WGS84_1e7, Alt, Speed, Heading, Lean, Batt_SoC",
+        "FRW_Bridge_Lock (Source/Target Net, DNT, Seq)",
+        "Group_Control (PAUSED, DISPERSE, SPLIT_ALERT)"
+      ],
+      "purpose": "Verschlüsselter Konvoi-Datenaustausch für Relativ-Radar, schleifenfreie First-Receiver-Wins Audio-Arbitrierung und Gruppen-Lifecycle-Steuerung",
+      "fw_status": "missing"
+    },
+    {
+      "id": "COMM_74_LORA_CH3_BIKE_TO_HOME",
+      "source": "NODE_CENTRAL_BOX",
+      "target": "NODE_SMARTHOME_GATEWAY",
+      "bus": "BUS_LORA_CH3_HOME_FOB",
+      "protocol": "OMB LoRa v2 AEAD (0xAB, AES-128-GCM K_omb_home, dir=0)",
+      "pkt_type": "PKT_TRACKER_BEACON (0x30) / PKT_BIKE_ALARM (0x32) / PKT_BATTERY_HEALTH (0x33)",
+      "rate": "Bewegt >= 30 s / Geparkt 15-60 min + Sofort-Alarm (<= 1 % DC)",
+      "payload": [
+        "lat_1e5, lon_1e5, speed_kmh, batt_mv, state_flags, temp",
+        "alarm_source, severity, v_kl30_mv, ups_soc_pct"
+      ],
+      "purpose": "Periodische Bewegungs-/Park-Meldungen, Winterlager-Health und Diebstahl-Alarmkopie an Waveshare-Container (HKDF-Key aus HOME_MASTER_KEY + key_id)",
+      "fw_status": "partial"
+    },
+    {
+      "id": "COMM_75_LORA_CH3_FOB_TO_BIKE",
+      "source": "NODE_SMART_KEYFOB",
+      "target": "NODE_CENTRAL_BOX",
+      "bus": "BUS_LORA_CH3_HOME_FOB",
+      "protocol": "OMB LoRa v2 AEAD (0xAB, AES-128-GCM K_omb_fob, dir=0)",
+      "pkt_type": "PKT_KEYFOB_CMD (0x31)",
+      "rate": "Event-basiert (Taster 1/2 auf PCBA 07)",
+      "payload": [
+        "cmd (ARM, DISARM, ALARM_ACK, FIND_BIKE, STATUS_REQ)",
+        "fob_soc_pct, frame_cnt (Anti-Replay)"
+      ],
+      "purpose": "Verschlüsselte Fernbedienung der Zentralbox per Smart-Keyfob (paarweiser BLE-ECDH-Key mit individueller 1-Klick-Revocation)",
+      "fw_status": "partial"
+    },
+    {
+      "id": "COMM_76_LORA_CH3_BIKE_TO_FOB",
+      "source": "NODE_CENTRAL_BOX",
+      "target": "NODE_SMART_KEYFOB",
+      "bus": "BUS_LORA_CH3_HOME_FOB",
+      "protocol": "OMB LoRa v2 AEAD (0xAB, AES-128-GCM K_omb_fob, dir=1)",
+      "pkt_type": "PKT_KEYFOB_CMD ACK (0x31) / PKT_BIKE_ALARM (0x32)",
+      "rate": "Event-basiert (Quittung & Diebstahl-Alarm)",
+      "payload": [
+        "armed_state, ref_frame_cnt_lo, bike_soc_pct",
+        "alarm_source, severity, park_lat/lon, v_kl30_mv"
+      ],
+      "purpose": "Direkte Alarm-Benachrichtigung (Vibration/OLED) und Arm/Disarm-Quittung von Zentralbox an gekoppelten Smart-Keyfob mit dir=1 Reflection-Schutz",
+      "fw_status": "partial"
+    },
+    {
+      "id": "COMM_77_LORA_CH3_FOB_TO_HOME",
+      "source": "NODE_SMART_KEYFOB",
+      "target": "NODE_SMARTHOME_GATEWAY",
+      "bus": "BUS_LORA_CH3_HOME_FOB",
+      "protocol": "OMB LoRa v2 AEAD (0xAB, AES-128-GCM K_fob_home, dir=0)",
+      "pkt_type": "PKT_TRACKER_BEACON (0x30)",
+      "rate": "Periodisch + Sofort-Event bei Low-Batt Dying Gasp / SOS",
+      "payload": [
+        "batt_mv, device_class=SMART_KEYFOB, state_flags (LowBatt/Moving)"
+      ],
+      "purpose": "Isolierter Keyfob-Status & Low-Battery Dying Gasp an Smart Home (eigener HKDF-Key getrennt vom Bike-Key)",
+      "fw_status": "partial"
+    },
+    {
+      "id": "COMM_78_LORA_CH4_VOICE_SPLIT",
+      "source": "NODE_CENTRAL_BOX",
+      "target": "NODE_EXT_MESH_GROUP",
+      "bus": "BUS_LORA_CH4_VOICE_SPLIT",
+      "protocol": "OMB LoRa v2 AEAD (0xAB, AES-128-GCM K_group, +22 dBm / 10 % DC)",
+      "pkt_type": "PKT_VOICE_BURST (0x40) / PKT_SPLIT_RESCUE_BEACON (0x41)",
+      "rate": "Nur bei Kolonnenabriss (diskrete PTT-Bursts, kein Dauerstream)",
+      "payload": [
+        "codec_id, talk_burst_id, frag_idx/total + codec_data[<=225 B]",
+        "lat_1e7, lon_1e7, speed_kmh, v_kl30_mv, split_reason, split_age_s"
+      ],
+      "purpose": "Legaler EU/CH High-Power-Fallback (h1.6 869.525 MHz, 1-15 km) für diskrete Codec2 PTT-Durchsagen (2x<=243 B SX1262-Fragmente) und Split-Rescue-Ortung",
+      "fw_status": "missing"
     }
   ]
 }
