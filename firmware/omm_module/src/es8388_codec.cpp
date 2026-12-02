@@ -68,19 +68,25 @@ esp_err_t es8388_codec_init(void) {
     // Master / Slave mode: ES8388 operates as I2S Slave to ESP32-C6 Master
     es8388_write_reg(0x08, 0x00); // Slave mode
 
-    // ADC setup: MIC1P differential/single-ended, +18 dB gain for motorcycle helmets
-    es8388_write_reg(0x09, 0x88); // ADC PGA gain +24 dB
-    es8388_write_reg(0x0A, 0x00); // Select MIC1 input channel
+    // ADC setup on PCBA 09/10 (ES8388 Rev 9.0):
+    //   LIN1 (Pin 24) = VOICE_IN (Helmet Mic)
+    //   RIN2 (Pin 21) = SA818_AF_OUT (DMR818S Pin 16 LINE_OUT)
+    es8388_write_reg(0x09, 0x84); // L-PGA +24 dB (Helmet Mic), R-PGA +12 dB (DMR818S Line-Out)
+    es8388_write_reg(0x0A, 0x10); // ADCCONTROL2: Left = LIN1, Right = RIN2
     es8388_write_reg(0x0C, 0x0C); // ADC I2S 16-bit format
 
-    // DAC setup: Stereo LOUT1 / ROUT1 headphone out
+    // DAC setup on PCBA 09/10:
+    //   LOUT1 (Pin 12) / ROUT1 (Pin 11) = Helmet Speakers
+    //   ROUT2 (Pin 14)                  = SA818_MIC_IN (DMR818S Pin 1 MIC_IN)
     es8388_write_reg(0x17, 0x18); // DAC I2S 16-bit format
     es8388_write_reg(0x18, 0x02); // DAC unmute, 0 dB
-    es8388_write_reg(0x1A, 0x00); // LOUT1 volume (0 dB)
-    es8388_write_reg(0x1B, 0x00); // ROUT1 volume (0 dB)
-    es8388_write_reg(0x27, 0xB8); // LOUT1 / ROUT1 mixer enable
-    es8388_write_reg(0x2E, 0x1E); // LOUT1 drive level (+3 dB)
-    es8388_write_reg(0x2F, 0x1E); // ROUT1 drive level (+3 dB)
+    es8388_write_reg(0x1A, 0x00); // LDAC volume (0 dB)
+    es8388_write_reg(0x1B, 0x00); // RDAC volume (0 dB)
+    es8388_write_reg(0x27, 0xB8); // Left Mixer enable (LD2LO -> LOUT1)
+    es8388_write_reg(0x2A, 0xB8); // Right Mixer enable (RD2RO -> ROUT1 & ROUT2)
+    es8388_write_reg(0x2E, 0x1E); // LOUT1 drive level (0 dB, Helmet L)
+    es8388_write_reg(0x2F, 0x1E); // ROUT1 drive level (0 dB, Helmet R)
+    es8388_write_reg(0x31, 0x18); // ROUT2 drive level (-9 dB, DMR818S MIC_IN)
 
     // 3. I2S Standard Stereo Duplex Bus Configuration
     ESP_LOGI(TAG, "Configuring I2S Standard Master Duplex Stream (48 kHz, 16-Bit Stereo)...");

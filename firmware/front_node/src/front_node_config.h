@@ -33,18 +33,15 @@
 // OpenMotorBridge v10.0 - Universal Front-Node (PCBA 05) Ground-Truth Pinout
 // Extracted 1:1 from hardware/kicad_front_node/openmotorbridge_front_node.kicad_pcb
 // Core Architecture:
-//   - U1: ESP32-S31-WROOM-1U (Dual-Core 320 MHz RISC-V with AI SIMD, 480 Mbps HS USB 2.0, internal 2.4GHz disabled)
-//   - U9: ESP32-E22-WROOM-2X2 (Wi-Fi 6E 5/6 GHz 2x2 MIMO via 4-Bit SDIO 3.0)
-//   - U2: Microchip USB2514Bi-AEZG 4-Port High-Speed USB 2.0 Hub:
-//         * Upstream: J1 4-Wire USB Backbone to Central Box PCBA 01 (USB2517I Port 2)
-//         * Port 1 (DN1): U3 SW3526 30W USB-PD Fast Charger (J_PD_PHONE)
-//         * Port 2 (DN2): J_DONGLE (Ottocast / CarPlay via U4 TPS2051B)
-//         * Port 3 (DN3): J4 Glovebox Hub PCBA 05B
-//         * Port 4 (DN4): U1 ESP32-S31 Native High-Speed USB 2.0 PHY (Pad 13/14)
-//   - J_SENSOR_EXT: External Sensor-Puck (SAM-M10Q GNSS + TMP117 + OPT3001 + Knowles Mic)
+//   - U1: ESP32-S31-WROOM-1U (Dual-Core 320 MHz RISC-V, 480 Mbps HS USB 2.0, 2.4 GHz SoftAP via onboard U.FL)
+//   - U9: ESP32-C5-WROOM-1U-N8R8T2 on B.Cu (5 GHz Wi-Fi 6 1T1R via 4-Bit SDIO / ESP-Hosted & top-side ANT1 U.FL)
+//   - U2: Feasycom FSC-BT802 (CSR8670 BT 5.1 Audio Gateway to Cockpit Navi / SkylineOS via ANT3 ceramic antenna)
+//   - U5: Ismartware SW3526 QFN-24 Autonomous 30W USB-PD Buck Controller (J4 Glovebox output)
+//   - U3: TI TPS54302 5V/3A Buck + U7 TLV75533P 3.3V LDO + Q3 AO3401A Reverse Polarity + D4 SMBJ36CA TVS
+//   - J1: Direct 4-Wire USB 2.0 Backbone to Central Box PCBA 01 (U8 USB2517I Port 1)
+//   - J_SENSOR_EXT (J6): External Sensor-Puck PCBA 05D (SAM-M10Q GNSS + TMP117 + OPT3001 + BMP390)
 //   - J_DISP_L / J_DISP_R: Dual Cockpit Speaker-Corner OLED Displays (I2C 0x3C / 0x3D)
-//   - NO local flash port (J7 removed; flashed via Central USB-Bus DFU 0x50 on J1!)
-//   - NO 2.4 GHz radio on PCBA 05 (Action-Cam BLE migrated to Central Box PCBA 01!)
+//   - NO local flash port (flashed via Central USB-Bus DFU 0x50 on J1!)
 // =============================================================================
 
 #define FRONT_NODE_HW_REV_MAJOR         10
@@ -126,17 +123,25 @@
 #define PIN_USB_HS_DM           GPIO_NUM_19  // U1 Pad 54 -> J1 Pin 4 (USB_HS_DM)
 #define PIN_USB_HS_DP           GPIO_NUM_20  // U1 Pad 55 -> J1 Pin 3 (USB_HS_DP)
 
-// U9 (ESP32-E22-WROOM-2X2) 4-Bit SDIO 3.0 Wi-Fi 6E (5 GHz / 6 GHz) Co-Processor Interface
-#define PIN_E22_SDIO_CLK        GPIO_NUM_44  // U1 Pad 30 (GPIO44) -> U9 Pin 10 (SDIO_CLK)
-#define PIN_E22_SDIO_CMD        GPIO_NUM_45  // U1 Pad 31 (GPIO45) -> U9 Pin 11 (SDIO_CMD)
-#define PIN_E22_SDIO_D0         GPIO_NUM_46  // U1 Pad 32 (GPIO46) -> U9 Pin 12 (SDIO_D0)
-#define PIN_E22_SDIO_D1         GPIO_NUM_47  // U1 Pad 33 (GPIO47) -> U9 Pin 13 (SDIO_D1)
-#define PIN_E22_SDIO_D2         GPIO_NUM_54  // U1 Pad 34 (GPIO54) -> U9 Pin 14 (SDIO_D2)
-#define PIN_E22_SDIO_D3         GPIO_NUM_55  // U1 Pad 35 (GPIO55) -> U9 Pin 15 (SDIO_D3)
-#define PIN_C5_IRQ              GPIO_NUM_58  // U1 Pad 37 (GPIO58) -> U9 Pin 21 (C5_IRQ / IO23)
-#define PIN_C5_EN               GPIO_NUM_59  // U1 Pad 36 (GPIO59) -> U9 Pin 3 (C5_EN)
-#define PIN_E22_IRQ             PIN_C5_IRQ   // Legacy alias
-#define PIN_E22_EN              PIN_C5_EN    // Legacy alias
+// U9 (ESP32-C5-WROOM-1U-N8R8T2 on B.Cu) 4-Bit SDIO 5 GHz Wi-Fi 6 (ESP-Hosted) Co-Processor Interface
+#define PIN_C5_SDIO_CLK         GPIO_NUM_44  // U1 Pad 30 (GPIO44) -> U9 Pin 11 (IO10 / SDIO_CLK)
+#define PIN_C5_SDIO_CMD         GPIO_NUM_45  // U1 Pad 31 (GPIO45) -> U9 Pin 12 (IO9  / SDIO_CMD)
+#define PIN_C5_SDIO_D0          GPIO_NUM_46  // U1 Pad 32 (GPIO46) -> U9 Pin 10 (IO8  / SDIO_DATA0)
+#define PIN_C5_SDIO_D1          GPIO_NUM_47  // U1 Pad 33 (GPIO47) -> U9 Pin 9  (IO7  / SDIO_DATA1)
+#define PIN_C5_SDIO_D2          GPIO_NUM_54  // U1 Pad 34 (GPIO54) -> U9 Pin 14 (IO14 / SDIO_DATA2)
+#define PIN_C5_SDIO_D3          GPIO_NUM_55  // U1 Pad 35 (GPIO55) -> U9 Pin 13 (IO13 / SDIO_DATA3)
+#define PIN_C5_IRQ              GPIO_NUM_58  // U1 Pad 37 (GPIO58) -> U9 Pin 21 (IO23 / C5_IRQ)
+#define PIN_C5_EN               GPIO_NUM_59  // U1 Pad 36 (GPIO59) -> U9 Pin 3  (EN / C5_EN + R4/C29 RC)
+
+// Legacy aliases preserved for SSOT audit & backwards compatibility
+#define PIN_E22_SDIO_CLK        PIN_C5_SDIO_CLK
+#define PIN_E22_SDIO_CMD        PIN_C5_SDIO_CMD
+#define PIN_E22_SDIO_D0         PIN_C5_SDIO_D0
+#define PIN_E22_SDIO_D1         PIN_C5_SDIO_D1
+#define PIN_E22_SDIO_D2         PIN_C5_SDIO_D2
+#define PIN_E22_SDIO_D3         PIN_C5_SDIO_D3
+#define PIN_E22_IRQ             PIN_C5_IRQ
+#define PIN_E22_EN              PIN_C5_EN
 
 // --- 2. Cockpit Wi-Fi SoftAP (ESP32-S31 2.4 GHz Low-Power Bord-WLAN für Navis) ---
 #define COCKPIT_WIFI_AP_SSID        "OMB-Vehicle-2.4G"

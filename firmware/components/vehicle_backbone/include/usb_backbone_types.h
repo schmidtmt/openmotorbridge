@@ -12,8 +12,8 @@ extern "C" {
 
 // =============================================================================
 // OpenMotorBridge v10.0 - Unified 4-Wire USB 2.0 Automotive Backbone Protocol
-// Physical Layer: Microchip USB2517I-JZX 7-Port Hub (PCBA 01) & USB2514Bi (PCBA 05)
-// Transport: 4-Wire Shielded Automotive Bus (+5V VBUS, GND, USB_D+, USB_D-)
+// Physical Layer: Microchip USB2517I-JZX 7-Port Hub (PCBA 01 U8)
+// Transport: 4-Wire Shielded Automotive Bus (+12V_BUS / VBUS, GND, USB_D+, USB_D-)
 // Endpoints: USB Audio Class 2.0 (UAC2), USB HID (< 1 ms PTT), USB CDC/Vendor & DFU
 // =============================================================================
 
@@ -26,12 +26,12 @@ extern "C" {
 // -----------------------------------------------------------------------------
 typedef enum : uint8_t {
     USB_HUB_PORT_UPSTREAM_USBC = 0, // J3 External Service & DFU Port (Single-Cable Flash for Entire Vehicle)
-    USB_HUB_PORT_1_CENTRAL_MCU = 1, // U2 ESP32-S31-WROOM-1U (Pad 13/14: GPIO 19/20)
-    USB_HUB_PORT_2_FRONT_NODE  = 2, // J6 Pin 3/4 -> Branch 1: Front-Node PCBA 05 (via U2 USB2514Bi)
-    USB_HUB_PORT_3_POD_BAY1    = 3, // J6 Pin 7/8 -> Branch 2: Satellite Pod 1 PCBA 03 ( + U4 TS5A3159 OMM Mux)
-    USB_HUB_PORT_4_POD_BAY2    = 4, // J6 Pin 11/12 -> Branch 3: Satellite Pod 2 PCBA 03 ( + U4 TS5A3159 OMM Mux)
+    USB_HUB_PORT_1_CENTRAL_MCU = 1, // U2 ESP32-S31-WROOM-1U (Pad 54/55: GPIO 19/20)
+    USB_HUB_PORT_2_FRONT_NODE  = 2, // J6 Pin 3/4 -> Branch 1: Front-Node PCBA 05 (ESP32-S31 + ESP32-C5)
+    USB_HUB_PORT_3_POD_BAY1    = 3, // J6 Pin 7/8 -> Branch 2: Satellite Pod 1 PCBA 03 (+ U4 TS5A23157 OMM Mux)
+    USB_HUB_PORT_4_POD_BAY2    = 4, // J6 Pin 11/12 -> Branch 3: Satellite Pod 2 PCBA 03 (+ U4 TS5A23157 OMM Mux)
     USB_HUB_PORT_5_REAR_RADAR  = 5, // J6 Pin 15/16 -> Branch 4: Rear Radar & V2X PCBA 08 (ESP32-C5)
-    USB_HUB_PORT_6_QCC3086_BT  = 6, // U9 Qualcomm QCC3086 BT 5.4 Audio SoC (Pin 13/14)
+    USB_HUB_PORT_6_QCC3086_BT  = 6, // U9 Feasycom FSC-BT802 (CSR8670 BT 5.1 Audio SoC)
     USB_HUB_PORT_7_RESERVE     = 7  // J7 Internal Reserve USB Header
 } UsbHubPortId;
 
@@ -43,7 +43,7 @@ typedef enum : uint8_t {
 typedef enum : uint8_t {
     USB_NODE_UNKNOWN        = 0x00,
     USB_NODE_CENTRAL_BOX    = 0x01,  // Coordinator / Master (ESP32-S31-WROOM-1U, PCBA 01)
-    USB_NODE_FRONT_NODE     = 0x02,  // Cockpit Hub & Sensorik (ESP32-S31 + ESP32-E22, PCBA 05)
+    USB_NODE_FRONT_NODE     = 0x02,  // Cockpit Hub & Sensorik (ESP32-S31 + ESP32-C5, PCBA 05)
     USB_NODE_POD_BAY1       = 0x03,  // Monocoque-Pod 1 Links (ESP32-C6-MINI-1, PCBA 03)
     USB_NODE_POD_BAY2       = 0x04,  // Monocoque-Pod 2 Rechts (ESP32-C6-MINI-1, PCBA 03)
     USB_NODE_REAR_RADAR     = 0x05,  // Heck-Radar 2.0 & 5.9 GHz V2X (ESP32-C5-WROOM-1U, PCBA 08)

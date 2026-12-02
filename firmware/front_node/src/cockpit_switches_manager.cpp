@@ -15,12 +15,12 @@ CockpitSwitchesManager::CockpitSwitchesManager()
       m_aux_strobe_state(false) {}
 
 esp_err_t CockpitSwitchesManager::init(void) {
-    ESP_LOGI(TAG, "Initializing v10.0 Cockpit Hardware Switches (Q1 DMN63D8 BSD, Q2 TPS1H100 Aux, U9 E22_EN)...");
+    ESP_LOGI(TAG, "Initializing v10.0 Cockpit Hardware Switches (Q1 DMN63D8 BSD, Q2 TPS1H100 Aux, U9 C5_EN)...");
 
     uint64_t out_mask = (1ULL << PIN_BSD_LED_LEFT) |
                         (1ULL << PIN_BSD_LED_RIGHT) |
                         (1ULL << PIN_AUX_LIGHT_EN) |
-                        (1ULL << PIN_E22_EN);
+                        (1ULL << PIN_C5_EN);
 
     gpio_config_t out_conf = {
         .pin_bit_mask = out_mask,
@@ -38,9 +38,9 @@ esp_err_t CockpitSwitchesManager::init(void) {
     gpio_set_level(PIN_BSD_LED_LEFT, 0);
     gpio_set_level(PIN_BSD_LED_RIGHT, 0);
     gpio_set_level(PIN_AUX_LIGHT_EN, 0);
-    gpio_set_level(PIN_E22_EN, 1); // Enable U9 ESP32-E22 Wi-Fi 6E Co-Processor
+    gpio_set_level(PIN_C5_EN, 1); // Enable U9 ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 Co-Processor
 
-    ESP_LOGI(TAG, "✓ Cockpit Hardware Switches & ESP32-E22 4-Bit SDIO 3.0 Power initialized.");
+    ESP_LOGI(TAG, "✓ Cockpit Hardware Switches & ESP32-C5 4-Bit SDIO Power initialized.");
     return ESP_OK;
 }
 
@@ -80,8 +80,8 @@ void CockpitSwitchesManager::set_aux_light_mode(AuxLightMode mode) {
 
 void CockpitSwitchesManager::set_e22_wifi6e_enable(bool enable) {
     m_e22_enabled = enable;
-    gpio_set_level(PIN_E22_EN, enable ? 1 : 0);
-    ESP_LOGI(TAG, "U9 ESP32-E22 Wi-Fi 6E Co-Processor (Pad 40 E22_EN): %s", enable ? "ENABLED" : "SLEEP");
+    gpio_set_level(PIN_C5_EN, enable ? 1 : 0);
+    ESP_LOGI(TAG, "U9 ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 Co-Processor (Pad 36 C5_EN): %s", enable ? "ENABLED" : "SLEEP");
 }
 
 void CockpitSwitchesManager::update(uint32_t delta_ms) {

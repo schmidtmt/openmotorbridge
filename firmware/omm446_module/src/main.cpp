@@ -122,6 +122,9 @@ static void supervision_task(void *pvParameters) {
     Sa818DmrDriver &radio = Sa818DmrDriver::getInstance();
 
     while (1) {
+        // 0. Handle deferred SPKEN voice-active interrupt safely in task context
+        radio.pollSquelchState();
+
         // 1. Tasten abfragen
         Omm446KeyEvent_t evt = keypad_poll_events();
         switch (evt) {
@@ -140,7 +143,8 @@ static void supervision_task(void *pvParameters) {
                 break;
 
             case KEY_EVENT_PTT_LONG:
-                ESP_LOGI(TAG, "Power button long press -> entering deep sleep");
+                ESP_LOGI(TAG, "Power button long press -> sleeping DMR818S & entering deep sleep");
+                radio.setSleep(true);
                 indicator_set_mode(LED_MODE_OFF);
                 vTaskDelay(pdMS_TO_TICKS(300));
                 power_enter_deep_sleep();

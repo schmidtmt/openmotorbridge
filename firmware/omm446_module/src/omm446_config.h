@@ -70,16 +70,20 @@
 #define OMM446_PIN_USB_DP         OMM_PIN_USB_DP
 
 // ---------------------------------------------------------------------------
-// 6. NiceRF SA818-DMR Transceiver Control Interface
+// 6. NiceRF DMR818S-U Transceiver Control Interface (Binary 0x68 @ 57600 Bd)
 // ---------------------------------------------------------------------------
-#define OMM446_PIN_SA818_TXD      OMM_PIN_SA818_TXD
-#define OMM446_PIN_SA818_RXD      OMM_PIN_SA818_RXD
+#define OMM446_PIN_SA818_TXD      OMM_PIN_SA818_TXD  // -> DMR818S Pin 3 (UART-RX)
+#define OMM446_PIN_SA818_RXD      OMM_PIN_SA818_RXD  // <- DMR818S Pin 2 (UART-TX)
 #define OMM446_UART_PORT          UART_NUM_1
-#define OMM446_UART_BAUDRATE      9600
+#define OMM446_UART_BAUDRATE      57600              // Official NiceRF DMR818S-U UART baudrate
 
-#define OMM446_PIN_SA818_PTT      OMM_PIN_SA818_PTT
-#define OMM446_PIN_SA818_SQL      OMM_PIN_SA818_SQL
-#define OMM446_PIN_SA818_PWR_HL   OMM_PIN_SA818_PWR_HL
+#define OMM446_PIN_SA818_PTT      OMM_PIN_SA818_PTT    // -> DMR818S Pin 14 (PTT, Active-LOW = TX)
+#define OMM446_PIN_SA818_SQL      OMM_PIN_SA818_SQL    // <- DMR818S Pin 18 (SPKEN, Active-HIGH = Voice Active)
+#define OMM446_PIN_SA818_PWR_HL   OMM_PIN_SA818_PWR_HL // -> DMR818S Pin 13 (CS: HIGH = Active, LOW = Sleep; RF power via CMD 0x17)
+
+// Pre-configured DMR818S EEPROM channel bank slots (Note 3 of FCC manual)
+#define OMM446_DMR818_ANALOG_SLOT   1
+#define OMM446_DMR818_DIGITAL_SLOT  2
 
 // ---------------------------------------------------------------------------
 // 7. I2S Audio Bus (Everest Semi ES8388 Stereo Codec)

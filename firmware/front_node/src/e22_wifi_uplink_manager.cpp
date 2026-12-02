@@ -8,7 +8,7 @@
 #include <string.h>
 #include <stdio.h>
 
-static const char *TAG = "E22_WIFI_UPLINK";
+static const char *TAG = "C5_WIFI_UPLINK";
 
 E22WifiUplinkManager& E22WifiUplinkManager::instance() {
     static E22WifiUplinkManager s_instance;
@@ -48,7 +48,7 @@ E22WifiUplinkManager::E22WifiUplinkManager()
     memset(m_primary_dns, 0, sizeof(m_primary_dns));
     memset(m_secondary_dns, 0, sizeof(m_secondary_dns));
 
-    // Default primary: Smartphone Hotspot (5/6 GHz Wi-Fi 6E)
+    // Default primary: Smartphone Hotspot (5 GHz Wi-Fi 6)
     strncpy(m_phone_ssid, "OMB-Phone-Hotspot", sizeof(m_phone_ssid) - 1);
     strncpy(m_phone_pass, "openmotor2026", sizeof(m_phone_pass) - 1);
 
@@ -60,11 +60,11 @@ E22WifiUplinkManager::E22WifiUplinkManager()
 }
 
 bool E22WifiUplinkManager::init() {
-    ESP_LOGI(TAG, "Initializing U9 ESP32-E22 Wi-Fi 6E Multi-Network Uplink Manager...");
+    ESP_LOGI(TAG, "Initializing U9 ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 Uplink Manager (4-Bit SDIO / ESP-Hosted)...");
 
-    // 1. Configure Hardware GPIOs: EN (Pad 36, GPIO59) & IRQ (Pad 37, GPIO58)
+    // 1. Configure Hardware GPIOs: C5_EN (Pad 36, GPIO59 -> U9.3) & C5_IRQ (Pad 37, GPIO58 <- U9.21 IO23)
     gpio_config_t en_conf = {
-        .pin_bit_mask = (1ULL << PIN_E22_EN),
+        .pin_bit_mask = (1ULL << PIN_C5_EN),
         .mode = GPIO_MODE_OUTPUT,
         .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
@@ -73,7 +73,7 @@ bool E22WifiUplinkManager::init() {
     gpio_config(&en_conf);
 
     gpio_config_t irq_conf = {
-        .pin_bit_mask = (1ULL << PIN_E22_IRQ),
+        .pin_bit_mask = (1ULL << PIN_C5_IRQ),
         .mode = GPIO_MODE_INPUT,
         .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_ENABLE,
@@ -81,13 +81,13 @@ bool E22WifiUplinkManager::init() {
     };
     gpio_config(&irq_conf);
 
-    // 2. Configure 4-Bit SDIO 3.0 GPIO Pins
-    uint64_t sdio_pins = (1ULL << PIN_E22_SDIO_CLK) |
-                         (1ULL << PIN_E22_SDIO_CMD) |
-                         (1ULL << PIN_E22_SDIO_D0)  |
-                         (1ULL << PIN_E22_SDIO_D1)  |
-                         (1ULL << PIN_E22_SDIO_D2)  |
-                         (1ULL << PIN_E22_SDIO_D3);
+    // 2. Configure 4-Bit SDIO GPIO Pins (U1 Pad 30..35 -> U9.11/12/10/9/14/13)
+    uint64_t sdio_pins = (1ULL << PIN_C5_SDIO_CLK) |
+                         (1ULL << PIN_C5_SDIO_CMD) |
+                         (1ULL << PIN_C5_SDIO_D0)  |
+                         (1ULL << PIN_C5_SDIO_D1)  |
+                         (1ULL << PIN_C5_SDIO_D2)  |
+                         (1ULL << PIN_C5_SDIO_D3);
     gpio_config_t sdio_conf = {
         .pin_bit_mask = sdio_pins,
         .mode = GPIO_MODE_INPUT_OUTPUT,
@@ -97,12 +97,12 @@ bool E22WifiUplinkManager::init() {
     };
     gpio_config(&sdio_conf);
 
-    // 3. Power-on reset sequence for U9 ESP32-E22
+    // 3. Power-on reset sequence for U9 ESP32-C5-WROOM-1U (respects R4 10k / C29 1uF RC delay)
     trigger_hardware_reset();
 
-    // 4. Create Station netif for E22 Uplink if not already present
+    // 4. Create Station netif for ESP32-C5 5 GHz Uplink if not already present
     esp_netif_inherent_config_t base_cfg = ESP_NETIF_INHERENT_DEFAULT_WIFI_STA();
-    base_cfg.if_desc = "e22_sta";
+    base_cfg.if_desc = "c5_5g_sta";
     base_cfg.route_prio = 100; // Primary default gateway interface for external traffic
     esp_netif_config_t cfg = {
         .base = &base_cfg,
@@ -114,15 +114,15 @@ bool E22WifiUplinkManager::init() {
         ESP_LOGW(TAG, "Standard sta netif creation deferred; using primary uplink slot.");
     }
 
-    ESP_LOGI(TAG, "✓ U9 ESP32-E22 SDIO 3.0 Hardware ready (Primary: '%s', Fallback: '%s')",
+    ESP_LOGI(TAG, "✓ U9 ESP32-C5-WROOM-1U 4-Bit SDIO Hardware ready (ANT1 5 GHz, Primary: '%s', Fallback: '%s')",
              m_phone_ssid, m_home_ssid);
 
     return true;
 }
 
 void E22WifiUplinkManager::trigger_hardware_reset() {
-    ESP_LOGI(TAG, "Triggering hardware reset for U9 ESP32-E22...");
-    gpio_set_level(PIN_E22_EN, 0); // Power OFF / Reset active
+    ESP_LOGI(TAG, "Triggering hardware reset for U9 ESP32-C5-WROOM-1U (PIN_C5_EN=%d)...", PIN_C5_EN);
+    gpio_set_level(PIN_C5_EN, 0); // Power OFF / Reset active
     m_state = E22_STATE_POWERING_ON;
     m_state_timer_ms = 0;
 }
@@ -130,10 +130,10 @@ void E22WifiUplinkManager::trigger_hardware_reset() {
 void E22WifiUplinkManager::set_power(bool enable) {
     m_power_enabled = enable;
     if (!enable) {
-        gpio_set_level(PIN_E22_EN, 0);
+        gpio_set_level(PIN_C5_EN, 0);
         m_state = E22_STATE_DISABLED;
         notify_state_change(E22_STATE_DISABLED);
-        ESP_LOGI(TAG, "U9 ESP32-E22 powered OFF (Sleep mode)");
+        ESP_LOGI(TAG, "U9 ESP32-C5-WROOM-1U powered OFF (Sleep mode)");
     } else {
         trigger_hardware_reset();
     }
@@ -416,9 +416,10 @@ void E22WifiUplinkManager::advance_state_machine(uint32_t delta_ms) {
 
         case E22_STATE_POWERING_ON:
             if (m_state_timer_ms >= 50) {
-                gpio_set_level(PIN_E22_EN, 1);
+                gpio_set_level(PIN_C5_EN, 1);
             }
-            if (m_state_timer_ms >= 200) {
+            if (m_state_timer_ms >= 250) {
+                // Allow ESP32-C5 ROM/ESP-Hosted SDIO Slave boot (R4/C29 RC + ROM init)
                 m_state = E22_STATE_SDIO_INITIALIZED;
                 m_state_timer_ms = 0;
             }
@@ -505,7 +506,7 @@ void E22WifiUplinkManager::advance_state_machine(uint32_t delta_ms) {
                     m_connected_duration_s = 0;
 
                     m_state = E22_STATE_CONNECTED_GOT_IP;
-                    ESP_LOGI(TAG, "✓ U9 ESP32-E22 CONNECTED to Home/Garage Wi-Fi '%s' (IP: %s, GW: %s)",
+                    ESP_LOGI(TAG, "✓ U9 ESP32-C5-WROOM-1U CONNECTED to Home/Garage Wi-Fi '%s' (IP: %s, GW: %s)",
                              m_active_ssid, m_ip_addr, m_gateway_addr);
 
                     notify_state_change(E22_STATE_CONNECTED_GOT_IP);

@@ -12,11 +12,12 @@ extern "C" {
 #endif
 
 // =============================================================================
-// OpenMotorBridge - Front Node ESP32-E22 Wi-Fi 6E Multi-Network Uplink Manager
+// OpenMotorBridge - Front Node ESP32-C5 5 GHz Wi-Fi 6 Multi-Network Uplink Manager
 // =============================================================================
-// Controls secondary Wi-Fi 6E (5/6 GHz) co-processor (U9 ESP32-E22) over 4-bit
-// SDIO 3.0 interface. Manages station (STA) connectivity with fallback cascade:
-// Primary: Smartphone Hotspot (Wi-Fi 6E 5/6 GHz)
+// Controls secondary 5 GHz Wi-Fi 6 (802.11ax 1T1R) co-processor
+// (U9 ESP32-C5-WROOM-1U-N8R8T2 on B.Cu, top-side ANT1 U.FL) over 4-bit SDIO
+// (ESP-Hosted). Manages station (STA) connectivity with fallback cascade:
+// Primary: Smartphone Hotspot (5 GHz Wi-Fi 6)
 // Fallback: Home / Garage Wi-Fi (when cellular unavailable or in garage)
 
 typedef enum {
@@ -196,4 +197,6 @@ private:
     esp_netif_t* m_netif;
     E22UplinkStateCallback m_state_callback;
 };
+
+using C5WifiUplinkManager = E22WifiUplinkManager;
 #endif

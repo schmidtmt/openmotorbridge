@@ -21,21 +21,31 @@ static uint8_t s_current_volume = 80; // 80% default volume
 static bool s_sa818_present = false;
 static bool s_pod_docked_mode = false;
 
-// Probe U3 (NiceRF SA818-DMR on Pad 16..20 / GPIO 14..18) at boot
+// Probe U3 (NiceRF DMR818S-U on GPIO 14/15 @ 57600 Bd Binary 0x68) at boot
 static bool probe_sa818_446mhz_module(void) {
     gpio_config_t io_conf = {
         .pin_bit_mask = (1ULL << OMM_PIN_SA818_PTT) | (1ULL << OMM_PIN_SA818_PWR_HL),
         .mode = GPIO_MODE_OUTPUT,
-        .pull_up_en = GPIO_PULLUP_ENABLE,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type = GPIO_INTR_DISABLE,
     };
     gpio_config(&io_conf);
-    gpio_set_level(OMM_PIN_SA818_PTT, 1);    // Idle RX
-    gpio_set_level(OMM_PIN_SA818_PWR_HL, 0); // 0.2W Helmet SAR-Safe default
+    gpio_set_level(OMM_PIN_SA818_PTT, 1);    // Idle RX (Active-LOW = TX)
+    gpio_set_level(OMM_PIN_SA818_PWR_HL, 1); // DMR818S Pin 13 CS HIGH = Active working mode
+
+    // Configure SPKEN (Pin 18) input with pull-down (HIGH = Voice Active)
+    gpio_config_t sql_conf = {
+        .pin_bit_mask = (1ULL << OMM_PIN_SA818_SQL),
+        .mode = GPIO_MODE_INPUT,
+        .pull_up_en = GPIO_PULLUP_DISABLE,
+        .pull_down_en = GPIO_PULLDOWN_ENABLE,
+        .intr_type = GPIO_INTR_DISABLE,
+    };
+    gpio_config(&sql_conf);
 
     uart_config_t uart_cfg = {
-        .baud_rate = 9600,
+        .baud_rate = 57600,
         .data_bits = UART_DATA_8_BITS,
         .parity    = UART_PARITY_DISABLE,
         .stop_bits = UART_STOP_BITS_1,
@@ -46,15 +56,23 @@ static bool probe_sa818_446mhz_module(void) {
     uart_set_pin(UART_NUM_1, OMM_PIN_SA818_TXD, OMM_PIN_SA818_RXD, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
     if (uart_driver_install(UART_NUM_1, 512, 0, 0, NULL, 0) != ESP_OK) return false;
 
-    const char *cmd = "AT+DMOCONNECT\r\n";
-    uart_write_bytes(UART_NUM_1, cmd, strlen(cmd));
-    char resp[32] = {0};
-    int len = uart_read_bytes(UART_NUM_1, (uint8_t*)resp, sizeof(resp) - 1, pdMS_TO_TICKS(150));
-    if (len > 0 && strstr(resp, "+DMOCONNECT:0") != nullptr) {
-        ESP_LOGI(TAG, "✓ U3 NiceRF SA818-DMR detected on GPIO 14/15 -> Full Tri-Band Mode (2.4G + BT + 446MHz PMR/DMR)");
-        return true;
+    // Official NiceRF DMR818S CMD 0x25 (Read Firmware Version), CKSUM=0x0000 bypass
+    const uint8_t probe_cmd[9] = { 0x68, 0x25, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x10 };
+    uint8_t resp[48] = {0};
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        vTaskDelay(pdMS_TO_TICKS(attempt == 0 ? 400 : 400));
+        uart_flush_input(UART_NUM_1);
+        uart_write_bytes(UART_NUM_1, probe_cmd, sizeof(probe_cmd));
+        int len = uart_read_bytes(UART_NUM_1, resp, sizeof(resp), pdMS_TO_TICKS(250));
+        if (len >= 9 && resp[0] == 0x68 && resp[1] == 0x25 && resp[3] == 0x00) {
+            ESP_LOGI(TAG, "✓ U3 NiceRF DMR818S-U detected @ 57600 Bd -> Full Tri-Band Mode (2.4G + BT + 446MHz PMR/DMR)");
+            return true;
+        }
     }
-    ESP_LOGI(TAG, "U3 SA818-DMR not populated (PCBA 09 variant) -> Dual-Engine Mode (2.4G Mesh + BT Bridge)");
+
+    // Not populated (PCBA 09 DNP variant): drive CS LOW to avoid floating leakage
+    gpio_set_level(OMM_PIN_SA818_PWR_HL, 0);
+    ESP_LOGI(TAG, "U3 NiceRF DMR818S not populated (PCBA 09 DNP variant) -> Dual-Engine Mode (2.4G Mesh + BT Bridge)");
     return false;
 }
 
@@ -71,7 +89,7 @@ static void on_mesh_audio_received(const int16_t *audio_data, size_t samples, ui
         static uint16_t s_up_seq = 0;
         up_pkt.frame_seq = ++s_up_seq;
         up_pkt.status_flags = USB_AUDIO_UP_FLAG_STREAM_ACTIVE | USB_AUDIO_UP_FLAG_OMM_DIGITAL | USB_AUDIO_UP_FLAG_MESH_VOICE;
-        if (s_sa818_present && gpio_get_level(OMM_PIN_SA818_SQL) == 0) {
+        if (s_sa818_present && gpio_get_level(OMM_PIN_SA818_SQL) == 1) {
             up_pkt.status_flags |= USB_AUDIO_UP_FLAG_FUNK_CARRIER;
         }
         if (omm_transceiver_is_ptt()) {

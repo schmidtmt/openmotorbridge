@@ -7,6 +7,7 @@
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "usb_backbone_types.h"
 
@@ -14,10 +15,10 @@
 // OpenMotorBridge v10.0 - Unified 4-Wire USB 2.0 Automotive Backbone Engine
 // Physical Hub Star Topology:
 //   - PCBA 01 Central Box: Microchip USB2517I-JZX 7-Port High-Speed Hub (U8)
-//   - PCBA 05 Front-Node:  Microchip USB2514Bi-AEZG 4-Port Hub (U2)
-//   - PCBA 03 Pod 1 & 2:   TI TS5A3159DBVR SPDT USB Mux (U4) via OMM_DETECT (Pad 16)
+//   - PCBA 05 Front-Node:  ESP32-S31-WROOM-1U (U1) Direct USB 2.0 PHY (Pad 54/55)
+//   - PCBA 03 Pod 1 & 2:   TI TS5A23157 Dual SPDT USB Mux (U4) + WCH CH554E Host (U7)
 //   - PCBA 08 Rear Radar:  ESP32-C5-WROOM-1U (U1) Native USB 2.0 (Pad 16/17)
-//   - PCBA 09/10 OMM:      ESP32-C6-MINI-1U (U1) Native USB 2.0 (Pad 14/15)
+//   - PCBA 09/10 OMM:      ESP32-C6-MINI-1U (U1) Native USB 2.0 (Pad 17/18)
 // =============================================================================
 
 typedef struct {
@@ -79,10 +80,16 @@ public:
     esp_err_t send_pod_audio_routing(const UsbPodAudioRoutingCmdPkt &cmd);
 
     /**
-     * @brief Custom physical transport sender callback (z.B. USB CDC, USB-Serial-JTAG, Host-Pipe)
+     * @brief Custom physical transport sender & RX poller callbacks
+     *        (e.g. USB Host Hub CDC-ACM router on PCBA 01, or CH554E UART bridge on PCBA 03).
+     *        When unset on ESP32 targets with native USB-Serial-JTAG, the built-in
+     *        ESP-IDF usb_serial_jtag physical TX/RX transport is used automatically.
      */
     typedef std::function<esp_err_t(const uint8_t *frame, size_t len)> PhysicalTxHandler;
+    typedef std::function<int(uint8_t *buf, size_t max_len, uint32_t timeout_ms)> PhysicalRxPoller;
     void set_physical_tx_handler(PhysicalTxHandler handler) { m_physical_tx_handler = handler; }
+    void set_physical_rx_poller(PhysicalRxPoller poller) { m_physical_rx_poller = poller; }
+    bool is_physical_transport_ready() const;
 
     /**
      * @brief Universelles Senden eines beliebigen USB-Backbone-Pakets
@@ -93,9 +100,16 @@ public:
     }
 
     /**
-     * @brief Einspeisen eines empfangenen Roh-Frames (für Loopback-Test oder USB-CDC/HID IRQ)
+     * @brief Einspeisen eines kompletten Roh-Frames (für Loopback-Test oder USB-CDC/HID IRQ)
      */
     void inject_rx_frame(const uint8_t *data, size_t len);
+
+    /**
+     * @brief Einspeisen eines beliebigen Byte-Stroms (USB CDC / USB-Serial-JTAG / UART):
+     *        rekonstruiert Frames per Magic-Sync (0x55), Längenprüfung & CRC16-CCITT.
+     */
+    void feed_rx_bytes(const uint8_t *bytes, size_t len);
+    void flush_stale_rx_if_timed_out(uint32_t timeout_ms = 50);
 
     // -------------------------------------------------------------------------
     // Registrierung von Ereignis-Callbacks
@@ -141,6 +155,7 @@ public:
     uint32_t get_tx_count() const { return m_tx_count; }
     uint32_t get_rx_count() const { return m_rx_count; }
     uint32_t get_crc_errors() const { return m_crc_errors; }
+    uint32_t get_rx_resync_count() const { return m_rx_resyncs; }
     uint32_t get_gating_rejections() const { return m_gating_rejections; }
 
 private:
@@ -155,11 +170,20 @@ private:
     usb_backbone_hw_config_t m_hw_cfg;
     TaskHandle_t m_task_handle;
     QueueHandle_t m_rx_queue;
+    SemaphoreHandle_t m_tx_mutex;
+    bool m_usb_jtag_ready;
+
+    // Streaming byte-level RX reassembly buffer (handles split/coalesced USB packets)
+    uint8_t  m_rx_stream_buf[USB_BACKBONE_MAX_FRAME_SIZE * 2];
+    size_t   m_rx_stream_len;
+    uint32_t m_rx_last_byte_ms;
+    void parse_rx_stream_buffer();
 
     uint16_t m_seq_counter;
     uint32_t m_tx_count;
     uint32_t m_rx_count;
     uint32_t m_crc_errors;
+    uint32_t m_rx_resyncs;
     uint32_t m_gating_rejections;
 
     // Built-in Satellite OTA / Bus-DFU receiver state
@@ -204,6 +228,7 @@ private:
     std::function<void(const UsbPodAudioRoutingCmdPkt&, UsbNodeType source)> m_pod_audio_routing_cb;
     std::function<void(UsbBackbonePktType type, const uint8_t *payload, size_t len, UsbNodeType source)> m_generic_cb;
     PhysicalTxHandler m_physical_tx_handler;
+    PhysicalRxPoller  m_physical_rx_poller;
 };
 
 using UwbVehicleBackbone = UsbVehicleBackbone;

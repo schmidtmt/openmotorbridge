@@ -26,7 +26,9 @@ public:
     AuxLightMode get_aux_light_mode(void) const { return m_aux_light_mode; }
     bool is_aux_light_on(void) const { return m_aux_light_mode != AUX_LIGHT_OFF; }
 
-    // --- 3. ESP32-E22 Wi-Fi 6E Co-Processor Hardware Enable (U9 Pin 3) ---
+    // --- 3. ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 Co-Processor Hardware Enable (U9 Pin 3 C5_EN) ---
+    void set_c5_wifi5g_enable(bool enable) { set_e22_wifi6e_enable(enable); }
+    bool is_c5_wifi5g_enabled(void) const { return m_e22_enabled; }
     void set_e22_wifi6e_enable(bool enable);
     bool is_e22_wifi6e_enabled(void) const { return m_e22_enabled; }
 

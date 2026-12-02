@@ -3,6 +3,12 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "driver/gpio.h"
+#if defined(CONFIG_SOC_USB_SERIAL_JTAG_SUPPORTED) && CONFIG_SOC_USB_SERIAL_JTAG_SUPPORTED
+#include "driver/usb_serial_jtag.h"
+#define OMB_HAS_USB_SERIAL_JTAG 1
+#else
+#define OMB_HAS_USB_SERIAL_JTAG 0
+#endif
 
 static const char *TAG = "USB_BACKBONE";
 
@@ -22,15 +28,21 @@ UsbVehicleBackbone::UsbVehicleBackbone()
       m_hw_cfg{},
       m_task_handle(nullptr),
       m_rx_queue(nullptr),
+      m_tx_mutex(nullptr),
+      m_usb_jtag_ready(false),
+      m_rx_stream_len(0),
+      m_rx_last_byte_ms(0),
       m_seq_counter(0),
       m_tx_count(0),
       m_rx_count(0),
       m_crc_errors(0),
+      m_rx_resyncs(0),
       m_gating_rejections(0),
       m_dfu_expected_bytes(0),
       m_dfu_written_bytes(0),
       m_dfu_session_active(false) {
     memset(m_peers, 0, sizeof(m_peers));
+    memset(m_rx_stream_buf, 0, sizeof(m_rx_stream_buf));
 }
 
 UsbVehicleBackbone::~UsbVehicleBackbone() {
@@ -40,6 +52,9 @@ UsbVehicleBackbone::~UsbVehicleBackbone() {
     if (m_rx_queue) {
         vQueueDelete(m_rx_queue);
     }
+    if (m_tx_mutex) {
+        vSemaphoreDelete(m_tx_mutex);
+    }
 }
 
 esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbone_hw_config_t *hw_cfg) {
@@ -48,10 +63,10 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
     if (hw_cfg) {
         m_hw_cfg = *hw_cfg;
     } else {
-        // Ground-Truth v10.0 KiCad Pinout & USB2517I-JZX / USB2514Bi Hub Port Topology
+        // Ground-Truth v10.0 KiCad Pinout & USB2517I-JZX Hub Port Topology
         switch (m_local_node_type) {
             case USB_NODE_CENTRAL_BOX:
-                // PCBA 01: U2 ESP32-S31-WROOM-1U (Pad 13/14: GPIO 19/20 -> U8 USB2517I-JZX Port 1)
+                // PCBA 01: U2 ESP32-S31-WROOM-1U (Pad 54/55: GPIO 19/20 -> U8 USB2517I-JZX Upstream)
                 m_hw_cfg.pin_usb_dm    = 19;
                 m_hw_cfg.pin_usb_dp    = 20;
                 m_hw_cfg.hub_port_id   = USB_HUB_PORT_1_CENTRAL_MCU;
@@ -59,15 +74,15 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
                 break;
 
             case USB_NODE_FRONT_NODE:
-                // PCBA 05: U1 ESP32-S31-WROOM-1U (Pad 13/14: USB_HS_DM/DP -> U2 USB2514Bi Port 4, Upstream to J6 Branch 1)
-                m_hw_cfg.pin_usb_dm    = 24; // Native High-Speed USB 2.0 PHY Pad 13
-                m_hw_cfg.pin_usb_dp    = 25; // Native High-Speed USB 2.0 PHY Pad 14
+                // PCBA 05: U1 ESP32-S31-WROOM-1U (Pad 54/55: GPIO 19/20 -> J1 Direct 4-Wire Backbone to USB2517I Port 1)
+                m_hw_cfg.pin_usb_dm    = 19;
+                m_hw_cfg.pin_usb_dp    = 20;
                 m_hw_cfg.hub_port_id   = USB_HUB_PORT_2_FRONT_NODE;
                 m_hw_cfg.high_speed_phy = true;
                 break;
 
             case USB_NODE_POD_BAY1:
-                // PCBA 03 (Pod 1): U1 ESP32-C6-MINI-1 (Pad 14/15: GPIO 12/13 -> J_BUS + U4 TS5A3159 SPDT Mux)
+                // PCBA 03 (Pod 1): U1 ESP32-C6-MINI-1U (Pad 17/18: GPIO 12/13 -> J_BUS + U4 TS5A23157 Mux)
                 m_hw_cfg.pin_usb_dm    = 12;
                 m_hw_cfg.pin_usb_dp    = 13;
                 m_hw_cfg.hub_port_id   = USB_HUB_PORT_3_POD_BAY1;
@@ -75,7 +90,7 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
                 break;
 
             case USB_NODE_POD_BAY2:
-                // PCBA 03 (Pod 2): U1 ESP32-C6-MINI-1 (Pad 14/15: GPIO 12/13 -> J_BUS + U4 TS5A3159 SPDT Mux)
+                // PCBA 03 (Pod 2): U1 ESP32-C6-MINI-1U (Pad 17/18: GPIO 12/13 -> J_BUS + U4 TS5A23157 Mux)
                 m_hw_cfg.pin_usb_dm    = 12;
                 m_hw_cfg.pin_usb_dp    = 13;
                 m_hw_cfg.hub_port_id   = USB_HUB_PORT_4_POD_BAY2;
@@ -93,7 +108,7 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
             case USB_NODE_OMM_MODULE_1:
             case USB_NODE_OMM_MODULE_2:
             default:
-                // PCBA 09/10 (Unified OMM Tri-Band): U1 ESP32-C6-MINI-1U (Pad 14/15: GPIO 12/13 -> J1 USB-C)
+                // PCBA 09/10 (Unified OMM Tri-Band): U1 ESP32-C6-MINI-1U (Pad 17/18: GPIO 12/13 -> J1 USB-C)
                 m_hw_cfg.pin_usb_dm    = 12;
                 m_hw_cfg.pin_usb_dp    = 13;
                 m_hw_cfg.hub_port_id   = USB_HUB_PORT_3_POD_BAY1;
@@ -112,6 +127,26 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
     if (!m_rx_queue) {
         m_rx_queue = xQueueCreate(24, sizeof(QueuedUsbRxFrame));
     }
+    if (!m_tx_mutex) {
+        m_tx_mutex = xSemaphoreCreateMutex();
+    }
+
+#if OMB_HAS_USB_SERIAL_JTAG
+    if (!m_usb_jtag_ready) {
+        usb_serial_jtag_driver_config_t usj_cfg = {
+            .tx_buffer_size = 1024,
+            .rx_buffer_size = 1024,
+        };
+        esp_err_t usj_ret = usb_serial_jtag_driver_install(&usj_cfg);
+        if (usj_ret == ESP_OK || usj_ret == ESP_ERR_INVALID_STATE) {
+            m_usb_jtag_ready = true;
+            ESP_LOGI(TAG, "✓ Native USB-Serial-JTAG physical TX/RX transport active (1024B RX/TX rings)");
+        } else {
+            ESP_LOGW(TAG, "USB-Serial-JTAG install returned %s; awaiting custom physical TX/RX handler",
+                     esp_err_to_name(usj_ret));
+        }
+    }
+#endif
 
     // In v10.0, all wired USB branches mounted on the vehicle hub are immediately online
     // once TPS4H160-Q1 power sequencing brings up VBUS_FRONT, VBUS_POD1, VBUS_POD2, VBUS_RADAR.
@@ -125,6 +160,17 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
 
     ESP_LOGI(TAG, "USB 2.0 Composite Endpoints (UAC2 48kHz Audio + HID <1ms + CDC Control + Bus-DFU 0x50) ready.");
     return ESP_OK;
+}
+
+bool UsbVehicleBackbone::is_physical_transport_ready() const {
+    if (m_physical_tx_handler) {
+        return true;
+    }
+#if OMB_HAS_USB_SERIAL_JTAG
+    return m_usb_jtag_ready && usb_serial_jtag_is_connected();
+#else
+    return false;
+#endif
 }
 
 esp_err_t UsbVehicleBackbone::start_task(UBaseType_t priority, BaseType_t core_id) {
@@ -142,15 +188,136 @@ void UsbVehicleBackbone::inject_rx_frame(const uint8_t *data, size_t len) {
     }
 }
 
+void UsbVehicleBackbone::parse_rx_stream_buffer() {
+    while (m_rx_stream_len > 0) {
+        // 1. Hunt for USB_BACKBONE_MAGIC (0x55)
+        if (m_rx_stream_buf[0] != USB_BACKBONE_MAGIC) {
+            const uint8_t *sync = (const uint8_t *)memchr(m_rx_stream_buf, USB_BACKBONE_MAGIC, m_rx_stream_len);
+            if (!sync) {
+                m_rx_resyncs += (uint32_t)m_rx_stream_len;
+                m_rx_stream_len = 0;
+                break;
+            }
+            size_t skip = (size_t)(sync - m_rx_stream_buf);
+            m_rx_resyncs += (uint32_t)skip;
+            memmove(m_rx_stream_buf, sync, m_rx_stream_len - skip);
+            m_rx_stream_len -= skip;
+        }
+
+        // 2. Wait until full header is present
+        if (m_rx_stream_len < sizeof(UsbBackboneHeader)) {
+            break;
+        }
+
+        const UsbBackboneHeader *hdr = (const UsbBackboneHeader *)m_rx_stream_buf;
+        bool valid_src = (hdr->source_node >= USB_NODE_CENTRAL_BOX && hdr->source_node <= USB_NODE_OMM_MODULE_2);
+        bool valid_dst = (hdr->target_node == USB_NODE_BROADCAST) ||
+                         (hdr->target_node >= USB_NODE_CENTRAL_BOX && hdr->target_node <= USB_NODE_OMM_MODULE_2);
+        if (hdr->pkt_type == 0 || !valid_src || !valid_dst || hdr->payload_len > USB_BACKBONE_MAX_PAYLOAD) {
+            // False 0x55 sync byte -> advance 1 byte and continue scanning
+            memmove(m_rx_stream_buf, m_rx_stream_buf + 1, m_rx_stream_len - 1);
+            m_rx_stream_len--;
+            m_rx_resyncs++;
+            continue;
+        }
+
+        // 3. Wait until complete frame (header + payload + CRC16) is buffered
+        size_t total_len = sizeof(UsbBackboneHeader) + hdr->payload_len + 2;
+        if (m_rx_stream_len < total_len) {
+            break;
+        }
+
+        // 4. Verify CRC16-CCITT before consuming entire frame (recovers cleanly from false 0x55 in noise)
+        uint16_t rx_crc = (uint16_t)m_rx_stream_buf[sizeof(UsbBackboneHeader) + hdr->payload_len] |
+                          ((uint16_t)m_rx_stream_buf[sizeof(UsbBackboneHeader) + hdr->payload_len + 1] << 8);
+        uint16_t calc_crc = usb_calculate_crc16(m_rx_stream_buf, sizeof(UsbBackboneHeader) + hdr->payload_len);
+        if (rx_crc != calc_crc) {
+            m_crc_errors++;
+            m_rx_resyncs++;
+            memmove(m_rx_stream_buf, m_rx_stream_buf + 1, m_rx_stream_len - 1);
+            m_rx_stream_len--;
+            continue;
+        }
+
+        // 5. Valid frame -> dispatch and advance stream buffer
+        process_received_frame(m_rx_stream_buf, total_len);
+        if (m_rx_stream_len > total_len) {
+            memmove(m_rx_stream_buf, m_rx_stream_buf + total_len, m_rx_stream_len - total_len);
+        }
+        m_rx_stream_len -= total_len;
+    }
+}
+
+void UsbVehicleBackbone::feed_rx_bytes(const uint8_t *bytes, size_t len) {
+    if (!bytes || len == 0) {
+        return;
+    }
+    m_rx_last_byte_ms = (uint32_t)(esp_timer_get_time() / 1000);
+
+    size_t offset = 0;
+    while (offset < len) {
+        // Copy as many bytes as fit into the reassembly buffer
+        size_t space = sizeof(m_rx_stream_buf) - m_rx_stream_len;
+        if (space == 0) {
+            // Buffer full without valid frame -> drop oldest byte and resync
+            memmove(m_rx_stream_buf, m_rx_stream_buf + 1, sizeof(m_rx_stream_buf) - 1);
+            m_rx_stream_len = sizeof(m_rx_stream_buf) - 1;
+            m_rx_resyncs++;
+            space = 1;
+        }
+        size_t to_copy = (len - offset < space) ? (len - offset) : space;
+        memcpy(m_rx_stream_buf + m_rx_stream_len, bytes + offset, to_copy);
+        m_rx_stream_len += to_copy;
+        offset += to_copy;
+
+        parse_rx_stream_buffer();
+    }
+}
+
+void UsbVehicleBackbone::flush_stale_rx_if_timed_out(uint32_t timeout_ms) {
+    if (m_rx_stream_len == 0) {
+        return;
+    }
+    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
+    if ((uint32_t)(now_ms - m_rx_last_byte_ms) >= timeout_ms) {
+        // False 0x55 sync byte stalled waiting for impossible payload -> shift by 1 and re-parse buffered data
+        memmove(m_rx_stream_buf, m_rx_stream_buf + 1, m_rx_stream_len - 1);
+        m_rx_stream_len--;
+        m_rx_resyncs++;
+        parse_rx_stream_buffer();
+    }
+}
+
 void UsbVehicleBackbone::backbone_task_worker(void *pvParameters) {
     UsbVehicleBackbone *self = (UsbVehicleBackbone *)pvParameters;
     ESP_LOGI(TAG, "USB 2.0 Backbone Worker Task running (Core %d, Priority %d)...",
              xPortGetCoreID(), (int)uxTaskPriorityGet(NULL));
 
     QueuedUsbRxFrame frame;
+    uint8_t raw_rx[64];
+
     while (true) {
-        if (xQueueReceive(self->m_rx_queue, &frame, pdMS_TO_TICKS(25)) == pdTRUE) {
+        // 1. Poll physical USB/UART RX stream (custom poller or native USB-Serial-JTAG)
+        int got = 0;
+        if (self->m_physical_rx_poller) {
+            got = self->m_physical_rx_poller(raw_rx, sizeof(raw_rx), 5);
+        }
+#if OMB_HAS_USB_SERIAL_JTAG
+        else if (self->m_usb_jtag_ready && usb_serial_jtag_is_connected()) {
+            got = usb_serial_jtag_read_bytes(raw_rx, sizeof(raw_rx), pdMS_TO_TICKS(5));
+        }
+#endif
+        if (got > 0) {
+            self->feed_rx_bytes(raw_rx, (size_t)got);
+        } else {
+            self->flush_stale_rx_if_timed_out(50);
+        }
+
+        // 2. Drain any directly injected frames (loopback tests / ISR callbacks)
+        TickType_t wait_ticks = (got > 0) ? 0 : pdMS_TO_TICKS(5);
+        while (xQueueReceive(self->m_rx_queue, &frame, wait_ticks) == pdTRUE) {
             self->process_received_frame(frame.buffer, frame.len);
+            wait_ticks = 0;
         }
     }
 }
@@ -459,12 +626,28 @@ esp_err_t UsbVehicleBackbone::send_packet(UsbNodeType target, UsbBackbonePktType
     frame[sizeof(UsbBackboneHeader) + len]     = (uint8_t)(crc & 0xFF);
     frame[sizeof(UsbBackboneHeader) + len + 1] = (uint8_t)((crc >> 8) & 0xFF);
 
+    size_t frame_len = sizeof(UsbBackboneHeader) + len + 2;
     m_tx_count++;
 
-    if (m_physical_tx_handler) {
-        return m_physical_tx_handler(frame, sizeof(UsbBackboneHeader) + len + 2);
+    esp_err_t tx_ret = ESP_OK;
+    if (m_tx_mutex) {
+        xSemaphoreTake(m_tx_mutex, pdMS_TO_TICKS(10));
     }
-    return ESP_OK;
+
+    if (m_physical_tx_handler) {
+        tx_ret = m_physical_tx_handler(frame, frame_len);
+    }
+#if OMB_HAS_USB_SERIAL_JTAG
+    else if (m_usb_jtag_ready && usb_serial_jtag_is_connected()) {
+        int written = usb_serial_jtag_write_bytes(frame, frame_len, pdMS_TO_TICKS(5));
+        tx_ret = (written == (int)frame_len) ? ESP_OK : ESP_ERR_TIMEOUT;
+    }
+#endif
+
+    if (m_tx_mutex) {
+        xSemaphoreGive(m_tx_mutex);
+    }
+    return tx_ret;
 }
 
 esp_err_t UsbVehicleBackbone::send_bsd_trigger(bool left_active, uint8_t left_lvl, bool right_active, uint8_t right_lvl) {

@@ -6,7 +6,7 @@
 // =============================================================================
 // OpenMotorBridge - PCBA 09 / PCBA 10 v10.0 Unified OMM Tri-Band Intercom
 // KiCad Source: hardware/kicad_omm_intercom & hardware/kicad_omm446_intercom
-// Target: U1 ESP32-C6-MINI-1U + U3 SA818-DMR + U6 ESP32-PICO-V3-02 + U2 ES8388
+// Target: U1 ESP32-C6-MINI-1U + U3 NiceRF DMR818S (DNP on PCBA 09) + U6 ESP32-PICO-V3-02 + U4 ES8388
 // =============================================================================
 #define OMM_HW_REV_MAJOR        10
 #define OMM_HW_REV_MINOR        0
@@ -51,12 +51,12 @@
 #define OMM_PIN_USB_DN          GPIO_NUM_12  // U1 Pad 17 (IO12) -> J1 USB_DN (via D2 USBLC6-2SC6)
 #define OMM_PIN_USB_DP          GPIO_NUM_13  // U1 Pad 18 (IO13) -> J1 USB_DP (via D2 USBLC6-2SC6)
 
-// 7. NiceRF SA818-DMR 446 MHz PMR/DMR Transceiver (U3, Pad 19, 20, 22, 23, 24)
-#define OMM_PIN_SA818_TXD       GPIO_NUM_14  // U1 Pad 19 (IO14) -> U3 SA818 RXD (AT Commands @ 9600 Bd)
-#define OMM_PIN_SA818_RXD       GPIO_NUM_15  // U1 Pad 20 (IO15) <- U3 SA818 TXD (Status/Telemetry)
-#define OMM_PIN_SA818_PTT       GPIO_NUM_8   // U1 Pad 22 (IO8)  -> U3 SA818 PTT (Low = TX, High = RX)
-#define OMM_PIN_SA818_SQL       GPIO_NUM_9   // U1 Pad 23 (IO9)  <- U3 SA818 SQL (Low = Carrier detected)
-#define OMM_PIN_SA818_PWR_HL    GPIO_NUM_18  // U1 Pad 24 (IO18) -> U3 SA818 H/L (0 = 0.2W Helmet, 1 = 0.5W Bike Pod)
+// 7. NiceRF DMR818S-U 446 MHz PMR/DMR Transceiver (U3, Binary 0x68 @ 57600 Bd; DNP on PCBA 09)
+#define OMM_PIN_SA818_TXD       GPIO_NUM_14  // U1 Pad 19 (IO14) -> U3.3 DMR818S UART-RX (57600 Bd Binary 0x68)
+#define OMM_PIN_SA818_RXD       GPIO_NUM_15  // U1 Pad 20 (IO15) <- U3.2 DMR818S UART-TX (57600 Bd Binary 0x68)
+#define OMM_PIN_SA818_PTT       GPIO_NUM_8   // U1 Pad 22 (IO8)  -> U3.14 DMR818S PTT (Low = TX, High = RX)
+#define OMM_PIN_SA818_SQL       GPIO_NUM_9   // U1 Pad 23 (IO9)  <- U3.18 DMR818S SPKEN (High = Voice Active)
+#define OMM_PIN_SA818_PWR_HL    GPIO_NUM_18  // U1 Pad 24 (IO18) -> U3.13 DMR818S CS (High = Active, Low = Sleep; Power via CMD 0x17)
 
 // 8. 2.4 GHz Mesh RF Parameters (U1 ESP32-C6 U.FL -> SMA_24G)
 #define OMM_MESH_DEFAULT_CHAN   1            // 2412 MHz (Channel 1)
