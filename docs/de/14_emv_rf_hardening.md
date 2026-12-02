@@ -40,7 +40,7 @@ Um Interferenzen zwischen den nunmehr 8 simultan aktiven Funksystemen der OpenMo
 
 | Funksystem / Band | Frequenzbereich | Sendeleistung / EIRP | Einbauort & Antennentyp | Koexistenz- & Entkopplungsmaßnahme |
 | :--- | :--- | :---: | :--- | :--- |
-| **446 MHz PMR (SA818-DMR / OMM 446)** | 446.0 - 446.2 MHz | +23 dBm (200 mW Helm) / +27 dBm (500 mW Bike) | Pod 1/2 (`PCBA 10`) / Helm UCS | Schmalband ($12{,}5\,\text{kHz}$); $> 400\,\text{MHz}$ Abstand zu LoRa; Tiefpassfilter |
+| **446 MHz PMR (DMR818S / OMM 446)** | 446.0 - 446.2 MHz | +27 dBm (0,5 W Low / PMR446) / +33 dBm (2 W High via CMD 0x17) | Pod 1/2 (`PCBA 10`) / Helm UCS | Schmalband ($12{,}5\,\text{kHz}$); $> 400\,\text{MHz}$ Abstand zu LoRa; Tiefpassfilter |
 | **868 MHz LoRa (SX1262)** | 863.0 - 870.0 MHz | +14 dBm (25 mW) | Zentralbox / Taoglas FXP895 Flex | Harmonischen-Tiefpass ($f_{\text{cut}} = 1{,}0\,\text{GHz}$); 24/7 USV-Dauerbetrieb |
 | **1.575 GHz GNSS (SAM-M10Q)** | 1559 - 1610 MHz | Nur Empfang (-167 dBm) | Front-Knoten (`PCBA 05`) / 15x15 Keramik-Patch | SAW-Vorfilter im LNA; räumlich maximal entfernt von 868M/2.4G |
 | **2.4 GHz ISM (Sena/Cardo/OMM/BLE)** | 2402 - 2480 MHz | +10 bis +20 dBm | Pod 1 (Links), Pod 2 (Rechts), Cockpit | $> 35\,\text{dB}$ Freiraumdämpfung über Fahrzeugrahmen; AFH & TDMA |
@@ -60,7 +60,7 @@ Zur Gewährleistung maximaler Link-Budgets und reproduzierbarer EMV-Konformität
 | **Front-Knoten (`PCBA 05`)** | u-blox SAM-M10Q GNSS | 1.575 / 1.602 GHz | Keramik-Patchantenne | Onboard Moduloberseite mit freier Sicht zum Himmel |
 | **Front-Knoten (`PCBA 05`)** | ESP32-S3 BLE/WiFi | 2.4 / 5 GHz | COTS Stummel / Sharknose | U.FL Buchse am WROOM-1U Modul |
 | **OMM 2.4G UCS (`PCBA 09`)** | ESP32-C6 TDMA Mesh | 2.4 GHz ISM | Taoglas FXP73 Flex-Dipol | Abgesetzte Helmschalen-Antenne, U.FL Buchse (+3 dBi) |
-| **OMM 446 UCS (`PCBA 10`)** | NiceRF SA818-DMR | 446 MHz PMR | Abgestimmte Wendel-Helix | Vergossen im Deckellabyrinth ($32\,\text{mm}$), opt. U.FL Bike-Pigtail |
+| **OMM 446 UCS (`PCBA 10`)** | NiceRF DMR818S | 446 MHz PMR / DMR | Abgestimmte Wendel-Helix | Externe SMA-Buchse über `J3` U.FL ($48\,\text{mm}$ Stummelantenne / Bike-Pigtail) |
 | **Heck-Radar (`PCBA 08`)** | ESP32-C5 V2X / ITS-G5 | 5.9 GHz (C-V2X) | Taoglas FXP524 Flex | U.FL Buchse `U.FL_5G9_V2X` (2.4G am Heck strikt deaktiviert) |
 | **Heck-Radar (`PCBA 08`)** | Wheeltec MR20 Radar | 77 GHz mmWave | On-Chip Patch-Array (AoP)| Radom-Linse im Zentrum von PCBA 08 (keine HF-Koaxleitung) |
 

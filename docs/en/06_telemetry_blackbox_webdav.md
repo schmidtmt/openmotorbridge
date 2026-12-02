@@ -36,7 +36,7 @@ GNSS multipath reflections (e.g. $40\,\text{m}$ lateral position spikes caused b
 
 After multi-day storage or when starting inside an underground garage/carport, a standalone GNSS receiver typically requires $28\dots 60+\,\text{seconds}$ to decode broadcast ephemeris at $50\,\text{bit/s}$ from weak satellite signals (Time-To-First-Fix / TTFF).
 
-OpenMotorBridge eliminates this cold-start delay using the intelligent **ESP32-E22 Wi-Fi 6E Uplink Manager** on the Front Node (`PCBA 05`), combined with regional filtering and resilient state machine logic:
+OpenMotorBridge eliminates this cold-start delay using the intelligent **ESP32-C5 5 GHz Wi-Fi 6 Uplink Manager** on the Front Node (`PCBA 05`), combined with regional filtering and resilient state machine logic:
 
 #### 2.3.1 Underground Parking & Dead-Zone Probing (Non-Blocking Exponential Backoff)
 * **Zero Busy-Wait / No Blocking `while(true)` Loop:** When starting in an underground parking garage with no Home Wi-Fi and no mobile reception, the E22 Uplink Manager enters `E22_STATE_OFFLINE_PROBING`.
@@ -249,7 +249,7 @@ MOTORCYCLE ENTERS GARAGE / PARKING POSITION (IGNITION OFF / KL15 = LOW)
 +---------------------------------------------------------------------------------------------------+
 | 1. Central Box (PCBA 01) finalizes GPX track on MicroSD (sdio_track_finalize())                   |
 | 2. Central Box triggers Front Node (PCBA 05) via 4-wire USB backbone (USB_PKT_WIFI_UPLOAD_TRIGGER)|
-| 3. Front Node (ESP32-E22 Wi-Fi 6E) runs network reachability cascade:                             |
+| 3. Front Node (ESP32-C5 5 GHz Wi-Fi 6) runs network reachability cascade:                        |
 |    a) Phone Hotspot (5/6 GHz) reachable & internet verified?                                      |
 |    b) Fallback: Configured Home / Garage Wi-Fi reachable?                                         |
 |    c) Neither (deep underground garage / dead zone) -> reports CLOUD_UPLINK_OFFLINE to Central Box|
@@ -266,7 +266,7 @@ MOTORCYCLE ENTERS GARAGE / PARKING POSITION (IGNITION OFF / KL15 = LOW)
 ```
 
 * **Architectural Principle: Front Node as the Sole Web/HTTP Client (TCU):**
-  To protect Central Box's (`PCBA 01`) `ESP32-S31` and its real-time I2S/TDM audio DSP pipeline (48 kHz / 24-bit across 3x Qualcomm QCC3086) from network and TLS jitter, and to prevent redundant IP stacks across nodes, the Central Box executes **zero Wi-Fi STA and zero HTTP/TLS clients**. All external IP communication is handled exclusively by Front Node (`PCBA 05`) via its dedicated Wi-Fi 6E co-processor (`U9 ESP32-E22`, 5/6 GHz) over the 4-bit SDIO 3.0 bus:
+  To protect Central Box's (`PCBA 01`) `ESP32-S31` and its real-time I2S/TDM audio DSP pipeline (48 kHz / 24-bit across 3x Feasycom FSC-BT802) from network and TLS jitter, and to prevent redundant IP stacks across nodes, the Central Box executes **zero Wi-Fi STA and zero HTTP/TLS clients**. All external IP communication is handled exclusively by Front Node (`PCBA 05`) via its dedicated 5 GHz Wi-Fi 6 co-processor (`U9 ESP32-C5-WROOM-1U-N8R8T2`, 1T1R via `ANT1`) over the 4-bit SDIO (`ESP-Hosted`) bus:
   - **Central Box:** Manages the FAT32 filesystem on MicroSD (`/sdcard/tracks/`) via [`gpx_sync_manager.cpp`](../../firmware/main_controller/src/gpx_sync_manager.cpp) and coordinates the sequential transfer over the wired 4-wire USB backbone.
   - **Front Node:** Operates as the vehicle's Telematics Control Unit (TCU) via [`webdav_cloud_uploader.cpp`](../../firmware/front_node/src/webdav_cloud_uploader.cpp) and [`e22_wifi_uplink_manager.cpp`](../../firmware/front_node/src/e22_wifi_uplink_manager.cpp), receiving chunks and streaming them via HTTPS `PUT` (TLS 1.3 / Basic Auth) to the destination server.
 

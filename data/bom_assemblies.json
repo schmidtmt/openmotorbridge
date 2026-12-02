@@ -91,8 +91,8 @@
         "en": "Universal Front Node Assembly"
       },
       "desc": {
-        "de": "Schraubenloses Cockpit-Monocoque (PCBA 05, 2x2 MIMO Wi-Fi 6E & 30W USB-PD) inkl. Snap-On Umwelt- & GNSS-Sensor-Puck (PCBA 05D)",
-        "en": "Screwless cockpit monocoque (PCBA 05, 2x2 MIMO Wi-Fi 6E & 30W USB-PD) incl. snap-on environmental & GNSS sensor puck (PCBA 05D)"
+        "de": "Schraubenloses Cockpit-Monocoque (PCBA 05, ESP32-C5 5 GHz Wi-Fi 6 & 30W USB-PD) inkl. Snap-On Umwelt- & GNSS-Sensor-Puck (PCBA 05D)",
+        "en": "Screwless cockpit monocoque (PCBA 05, ESP32-C5 5 GHz Wi-Fi 6 & 30W USB-PD) incl. snap-on environmental & GNSS sensor puck (PCBA 05D)"
       },
       "parts": [
         {

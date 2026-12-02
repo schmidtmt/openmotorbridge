@@ -1331,7 +1331,7 @@ const BOM_PARTS = {
       "de": "PCBA 05: Universal Front-Knoten",
       "en": "PCBA 05: Universal Front Node"
     },
-    "spec": "82x50mm 4-Layer, ESP32-S31-WROOM-1U, Feasycom FSC-BT802 (CSR8670 BT 5.1 Audio), Johanson 2450AT18A100, TPS54302, SW3526 30W USB-PD, SPH0645LM4H MEMS",
+    "spec": "82x50mm 4-Layer, ESP32-S31-WROOM-1U (2.4 GHz Onboard-U.FL), ESP32-C5-WROOM-1U-N8R8T2 (5 GHz Wi-Fi 6 via ANT1 U.FL), Feasycom FSC-BT802 (ANT3), TPS54302, SW3526 QFN-24 30W USB-PD, SMBJ36CA, SPH0645LM4H MEMS",
     "source": "JLCPCB / SMT",
     "unit": "Stk.",
     "cost_eur": [
@@ -1339,8 +1339,8 @@ const BOM_PARTS = {
       13.2
     ],
     "desc": {
-      "de": "Cockpit-Hauptknoten für 30W USB-PD, Bluetooth 5.1 Dual-Mode Audio-Gateway (FSC-BT802), Knowles MEMS Wind-Tracking & BSD-Spiegelansteuerung",
-      "en": "Cockpit main node for 30W USB-PD, Bluetooth 5.1 dual-mode audio gateway (FSC-BT802), Knowles MEMS wind tracking & BSD mirror drive"
+      "de": "Cockpit-Hauptknoten für 30W USB-PD (SW3526), 5 GHz Wi-Fi 6 Uplink (ESP32-C5-WROOM-1U), Bluetooth 5.1 Navi/SkylineOS Audio-Gateway (FSC-BT802), Knowles MEMS Wind-Tracking & BSD-Spiegelansteuerung",
+      "en": "Cockpit main node for 30W USB-PD (SW3526), 5 GHz Wi-Fi 6 uplink (ESP32-C5-WROOM-1U), Bluetooth 5.1 Navi/SkylineOS audio gateway (FSC-BT802), Knowles MEMS wind tracking & BSD mirror drive"
     },
     "id_kicad": "kicad_front_node",
     "pkg_qty": 5,
@@ -1457,7 +1457,7 @@ const BOM_PARTS = {
       "de": "PCBA 09/10: OMM Universal Tri-Band UCS Intercom (2.4G / BT / 446M)",
       "en": "PCBA 09/10: OMM Universal Tri-Band UCS Intercom (2.4G / BT / 446M)"
     },
-    "spec": "60.0x30.0 mm 4-Layer, ESP32-C6 (2.4G Mesh) + ESP32-PICO-V3-02 (BT Bridge) + SA818-DMR (446M PMR/DMR), ES8388 Codec, BQ24075, BAT1 unter USB-C",
+    "spec": "60.0x30.0 mm 4-Layer Shared PCB, ESP32-C6 (2.4G Mesh) + ESP32-PICO-V3-02 (BT Bridge, F.Cu) + NiceRF DMR818S (446M PMR/DMR, 0.5W/2W, DNP auf PCBA 09), ES8388 Codec, BQ24075, ME6211C33M5G, BAT1 unter USB-C",
     "source": "JLCPCB / SMT",
     "unit": "Stk.",
     "cost_eur": [
@@ -1465,8 +1465,8 @@ const BOM_PARTS = {
       16.5
     ],
     "desc": {
-      "de": "Universelle OpenMotorMesh Tri-Band Platine (OMM 2.4 GHz Mesh, BT-Bridge, 446 MHz Analog PMR446 & Digital DMR Tier I – 100 % Software-Umschaltung & Kombi-Modi)",
-      "en": "Universal OpenMotorMesh Tri-Band PCB (OMM 2.4 GHz Mesh, BT Bridge, 446 MHz Analog PMR446 & Digital DMR Tier I – 100% software mode switching & combo modes)"
+      "de": "Universelle OpenMotorMesh Tri-Band Platine (Shared PCB: PCBA 09 ohne U3/J3 für 2.4 GHz Mesh & BT-Bridge; PCBA 10 mit NiceRF DMR818S für 446 MHz Analog PMR446 & Digital DMR Tier I/II)",
+      "en": "Universal OpenMotorMesh Tri-Band PCB (Shared PCB: PCBA 09 with U3/J3 DNP for 2.4 GHz Mesh & BT Bridge; PCBA 10 populated with NiceRF DMR818S for 446 MHz Analog PMR446 & Digital DMR Tier I/II)"
     },
     "id_kicad": "kicad_omm446_intercom",
     "pkg_qty": 5,
@@ -1806,8 +1806,8 @@ const BOM_PARTS = {
       3.03
     ],
     "desc": {
-      "de": "Interne 2.4/5 GHz FPC Klebeantenne im Gehäusedeckel der Zentralbox (PCBA 01) und des Front-Knotens (2x2 MIMO auf PCBA 05)",
-      "en": "Internal 2.4/5 GHz FPC adhesive antenna in Central Box lid (PCBA 01) and Front Node lid (2x2 MIMO on PCBA 05)"
+      "de": "Interne 2.4/5 GHz FPC Klebeantenne im Gehäusedeckel der Zentralbox (PCBA 01) und des Front-Knotens (PCBA 05: 1× 2.4 GHz an U1 Onboard-U.FL + 1× 5 GHz an ANT1 U.FL für ESP32-C5)",
+      "en": "Internal 2.4/5 GHz FPC adhesive antenna in Central Box lid (PCBA 01) and Front Node lid (PCBA 05: 1× 2.4 GHz on U1 onboard U.FL + 1× 5 GHz on ANT1 U.FL for ESP32-C5)"
     },
     "pkg_qty": 1,
     "pkg_name": "Taoglas COTS Antenne (Mouser)"
@@ -2541,8 +2541,8 @@ const BOM_ASSEMBLIES = {
       "en": "Universal Front Node Assembly"
     },
     "desc": {
-      "de": "Schraubenloses Cockpit-Monocoque (PCBA 05, 2x2 MIMO Wi-Fi 6E & 30W USB-PD) inkl. Snap-On Umwelt- & GNSS-Sensor-Puck (PCBA 05D)",
-      "en": "Screwless cockpit monocoque (PCBA 05, 2x2 MIMO Wi-Fi 6E & 30W USB-PD) incl. snap-on environmental & GNSS sensor puck (PCBA 05D)"
+      "de": "Schraubenloses Cockpit-Monocoque (PCBA 05, ESP32-C5 5 GHz Wi-Fi 6 & 30W USB-PD) inkl. Snap-On Umwelt- & GNSS-Sensor-Puck (PCBA 05D)",
+      "en": "Screwless cockpit monocoque (PCBA 05, ESP32-C5 5 GHz Wi-Fi 6 & 30W USB-PD) incl. snap-on environmental & GNSS sensor puck (PCBA 05D)"
     },
     "parts": [
       {

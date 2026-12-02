@@ -34,7 +34,7 @@ GNSS-Messausreißer (z. B. $40\,\text{m}$-Positionssprünge durch Signalreflexio
 
 Nach mehrtägiger Standzeit oder beim Start in einer Tiefgarage/einem Carport benötigt ein autarker GNSS-Empfänger ohne Hilfsdaten typischerweise $28\dots 60+\,\text{Sekunden}$, um die Broadcast-Ephemeriden mit nur $50\,\text{Bit/s}$ aus den schwachen Satellitensignalen zu dekodieren (Time-To-First-Fix / TTFF).
 
-OpenMotorBridge löst diesen Kaltstart-Flaschenhals über den intelligenten **ESP32-E22 Wi-Fi 6E Uplink Manager** auf dem Front-Knoten (`PCBA 05`), kombiniert mit regionaler Filterung und robuster Tiefgaragen-Zustandslogik:
+OpenMotorBridge löst diesen Kaltstart-Flaschenhals über den intelligenten **ESP32-C5 5 GHz Wi-Fi 6 Uplink Manager** auf dem Front-Knoten (`PCBA 05`), kombiniert mit regionaler Filterung und robuster Tiefgaragen-Zustandslogik:
 
 #### 2.3.1 Start-Szenarien & Tiefgaragen-Funkloch (Nicht-blockierendes Exponential-Backoff)
 * **Kein Busy-Wait / Kein blockierendes `while(true)`:** Startet das Motorrad in einer echten Tiefgarage ohne Heim-WLAN und ohne Mobilfunknetz, fällt der E22 Uplink Manager in den Zustand `E22_STATE_OFFLINE_PROBING`.
@@ -274,7 +274,7 @@ MOTORRAD ROLLT IN DIE GARAGE / PARKPOSITION (ZÜNDUNG AUS / KL15 = LOW)
 +---------------------------------------------------------------------------------------------------+
 | 1. Zentralbox (PCBA 01) finalisiert GPX-Track auf MicroSD (sdio_track_finalize())                |
 | 2. Zentralbox triggert Front-Node (PCBA 05) via 4-Draht USB-Backbone (USB_PKT_WIFI_UPLOAD_TRIGGER)|
-| 3. Front-Node (ESP32-E22 Wi-Fi 6E) führt Uplink-Prüfkaskade durch:                                |
+| 3. Front-Node (ESP32-C5 5 GHz Wi-Fi 6) führt Uplink-Prüfkaskade durch:                           |
 |    a) Phone-Hotspot (5/6 GHz) erreichbar & Internet vorhanden?                                    |
 |    b) Fallback: Bekanntes Heim-/Garagen-WLAN erreichbar?                                          |
 |    c) Weder noch (Tiefgarage / Funkloch) -> Status CLOUD_UPLINK_OFFLINE (0x00) an Zentralbox     |
@@ -291,7 +291,7 @@ MOTORRAD ROLLT IN DIE GARAGE / PARKPOSITION (ZÜNDUNG AUS / KL15 = LOW)
 ```
 
 * **Architekturprinzip: Front Node als alleiniger Web-/HTTP-Client (TCU):**
-  Um den `ESP32-S31` der Zentralbox (`PCBA 01`) und dessen echtzeitkritische I2S/TDM-Audio-DSP-Pipeline (48 kHz / 24-Bit über 3x Qualcomm QCC3086) vollständig vor Netzwerk- und TLS-Jitter zu schützen und redundante IP-Stacks zu vermeiden, führt die Zentralbox **keinerlei WLAN-STA- oder HTTP-Clients** aus. Die gesamte IP-Kommunikation nach außen wird vom Front-Node (`PCBA 05`) über den dedizierten Wi-Fi 6E Co-Prozessor (`U9 ESP32-E22`, 5/6 GHz) über den 4-Bit SDIO 3.0 Bus abgewickelt:
+  Um den `ESP32-S31` der Zentralbox (`PCBA 01`) und dessen echtzeitkritische I2S/TDM-Audio-DSP-Pipeline (48 kHz / 24-Bit über 3x Feasycom FSC-BT802) vollständig vor Netzwerk- und TLS-Jitter zu schützen und redundante IP-Stacks zu vermeiden, führt die Zentralbox **keinerlei WLAN-STA- oder HTTP-Clients** aus. Die gesamte IP-Kommunikation nach außen wird vom Front-Node (`PCBA 05`) über den dedizierten 5 GHz Wi-Fi 6 Co-Prozessor (`U9 ESP32-C5-WROOM-1U-N8R8T2`, 1T1R über `ANT1`) via 4-Bit SDIO (`ESP-Hosted`) abgewickelt:
   - **Zentralbox:** Verwaltet das FAT32-Dateisystem auf der MicroSD (`/sdcard/tracks/`) über [`gpx_sync_manager.cpp`](../../firmware/main_controller/src/gpx_sync_manager.cpp) und koordiniert den sequenziellen Transfer über den kabelgebundenen 4-Draht USB-Backbone.
   - **Front Node:** Fungiert über [`webdav_cloud_uploader.cpp`](../../firmware/front_node/src/webdav_cloud_uploader.cpp) und [`e22_wifi_uplink_manager.cpp`](../../firmware/front_node/src/e22_wifi_uplink_manager.cpp) als Telematics Control Unit (TCU), empfängt die Chunks und streamt sie per HTTPS `PUT` (TLS 1.3 / Basic Auth) auf den Zielserver.
 

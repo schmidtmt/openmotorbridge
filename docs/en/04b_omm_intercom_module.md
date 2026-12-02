@@ -4,7 +4,7 @@ This document serves as the binding architectural specification for the unified,
 
 1. **Engine 1 – OMM 2.4 GHz HD-Mesh (`U1`, `ESP32-C6-MINI-1U`):** High-Definition ad-hoc mesh over 2.4 GHz Wi-Fi 6 / 802.15.4 TDMA with 6LoWPAN/IPv6 multicast and Opus audio for up to 32 riders (via the internal FPC antenna on the `U1` U.FL port).
 2. **Engine 2 – Bluetooth Classic BR/EDR & BLE Co-Processor (`U6`, `ESP32-PICO-V3-02`):** Native dual-core co-processor for Bluetooth Classic HFP 1.7 mSBC (Universal Intercom, Cardo DMC-Bridge, Sena Mesh-Bridge), A2DP stereo audio, and BLE 5.x (via the dedicated ceramic chip antenna `ANT1`).
-3. **Engine 3 – 446 MHz Analog PMR446 & Digital DMR Tier I (`U3`, `NiceRF SA818-DMR`):** Universal two-way radio transceiver ($0.2\,\text{W}$ Helmet / $0.5\,\text{W}$ Bike) for 100% interoperability with analog handheld radios (Midland G7/G9 Pro) and digital DMR handhelds (Midland D-10) via the dedicated `J_RF` U.FL port to the external SMA jack.
+3. **Engine 3 – 446 MHz Analog PMR446 & Digital DMR Tier I/II (`U3`, `NiceRF DMR818S`):** Universal two-way radio transceiver ($0.5\,\text{W}$ Low / $2.0\,\text{W}$ High via binary CMD `0x17`, $3.3\text{–}5.0\,\text{V}$ directly on `SYS_PWR`) for 100% interoperability with analog handheld radios (Midland G7/G9 Pro) and digital DMR handhelds (Midland D-10) via U.FL jack `J3` to the external SMA bulkhead.
 
 Switching between single modes (**OMM 2.4 GHz Mesh**, **BT-Mesh / Universal Bridge**, **446 MHz Analog PMR446**, **446 MHz Digital DMR Tier I**) as well as simultaneous **Multi-Radio Combo Modes** is performed **100% in software** (via helmet buttons, PWA app, or Central Box). The module uses the standardized **ECE 22.06 UCS form factor** ($68.0 \times 36.0 \times 16.0\,\text{mm}$) with an integrated **1000 mAh LiPo battery (`Type 603040 / 602840`, $3.7\,\text{Wh}$)** delivering **13–18 hours** of standalone helmet runtime, and fits both inside the **ECE 22.06 helmet slot** and form-fit docked inside **Pod 1 or Pod 2 (`PCBA 03`)**.
 
@@ -36,18 +36,18 @@ To prevent architectural confusion between motorcycle carrier mechatronics and t
 
 ### 1.1 Comparison of Assembly Variants & 100% Software-Defined Radio Modes
 
-Because `PCBA 09` and `PCBA 10` share the exact same 4-layer PCB layout, **`PCBA 10` (`Universal OMM Tri-Band UCS`) is the universal single-board platform** uniting all radio standards in hardware (`PCBA 09` represents the same board with optional 2.4 GHz-only population where `U3`/`J_RF` are DNP):
+Because `PCBA 09` and `PCBA 10` share the exact same 4-layer PCB layout, **`PCBA 10` (`Universal OMM Tri-Band UCS`) is the universal single-board platform** uniting all radio standards in hardware (`PCBA 09` represents the same board with optional 2.4 GHz-only population where `U3`/`J3` are DNP):
 
-| Specification | Universal Tri-Band OMM UCS (`PCBA 10 / 09` Full Assembly) | Optional 2.4G-Only Assembly (`PCBA 09` DNP `U3`) |
+| Specification | Universal Tri-Band OMM UCS (`PCBA 10` Full Assembly) | Optional 2.4G-Only Assembly (`PCBA 09` DNP `U3`/`J3`) |
 | :--- | :--- | :--- |
 | **Architecture** | **Tri-Band / Triple-Engine ("OMB Universal")** | **Dual-Engine ("OMB Lite 2.4G")** |
 | **Engine 1 (2.4 GHz Mesh)** | **Espressif ESP32-C6-MINI-1U (`U1`)**: Wi-Fi 6 / 802.15.4 TDMA Mesh | **Espressif ESP32-C6-MINI-1U (`U1`)**: Wi-Fi 6 / 802.15.4 TDMA Mesh |
-| **Engine 2 (BT Classic & BLE)** | **ESP32-PICO-V3-02 (`U6`)**: BT Classic BR/EDR (HFP 1.7, A2DP, Bridge) + BLE | **ESP32-PICO-V3-02 (`U6`)**: BT Classic BR/EDR (HFP 1.7, A2DP, Bridge) + BLE |
-| **Engine 3 (446 MHz UHF)** | **NiceRF SA818-DMR (`U3`)**: Analog PMR446 FM + Digital DMR Tier I | Unpopulated (DNP `U3` / `J_RF`), identical bare PCB |
-| **Mode Switching** | **100% Software-Defined** (OMM 2.4G, BT-Mesh/Bridge, PMR446, DMR Tier I & Combo Modes) | **100% Software-Defined** (OMM 2.4G, BT-Mesh/Bridge & Combo Mode) |
+| **Engine 2 (BT Classic & BLE)** | **ESP32-PICO-V3-02 (`U6`, `F.Cu`)**: BT Classic BR/EDR (HFP 1.7, A2DP, Bridge) + BLE | **ESP32-PICO-V3-02 (`U6`, `F.Cu`)**: BT Classic BR/EDR (HFP 1.7, A2DP, Bridge) + BLE |
+| **Engine 3 (446 MHz UHF)** | **NiceRF DMR818S (`U3`)**: Analog PMR446 FM + Digital DMR Tier I/II | Unpopulated (DNP `U3` / `J3`), identical bare PCB |
+| **Mode Switching** | **100% Software-Defined** (OMM 2.4G, BT-Mesh/Bridge, PMR446, DMR Tier I/II & Combo Modes) | **100% Software-Defined** (OMM 2.4G, BT-Mesh/Bridge & Combo Mode) |
 | **Simultaneous Combo Mode** | **Tri-Band Conference & Cross-Band Relay** (2.4G Mesh $\leftrightarrow$ BT $\leftrightarrow$ 446 MHz) | **Dual-Band Conference** (2.4G Mesh $\leftrightarrow$ BT-Bridge) |
-| **RF Power Output** | $+20\,\text{dBm}$ (2.4G) + **$0.2\,\text{W}$ (Helmet) / $0.5\,\text{W}$ (Bike, 446 MHz)** | $+20\,\text{dBm}$ ($100\,\text{mW}$ EIRP 2.4 GHz) |
-| **Antenna System** | 1) Internal 2.4G FPC on `U1` U.FL, 2) `ANT1` Ceramic (BT), 3) `J_RF` U.FL $\to$ SMA (446 MHz) | 1) 2.4G on `U1` U.FL, 2) `ANT1` Ceramic (BT) |
+| **RF Power Output** | $+20\,\text{dBm}$ (2.4G) + **$0.5\,\text{W}$ (Low / PMR446) / $2.0\,\text{W}$ (High, CMD `0x17`)** | $+20\,\text{dBm}$ ($100\,\text{mW}$ EIRP 2.4 GHz) |
+| **Antenna System** | 1) Internal 2.4G FPC on `U1` U.FL, 2) `ANT1` Ceramic (BT), 3) `J3` U.FL $\to$ SMA (446 MHz) | 1) 2.4G on `U1` U.FL, 2) `ANT1` Ceramic (BT) |
 | **Battery & Runtime** | **1000 mAh LiPo (`Type 603040 / 602840`, $40 \times 28 \times 6.0\,\text{mm}$, $3.7\,\text{Wh}$): 13–18 h** | **1000 mAh LiPo (`Type 603040 / 602840`, $40 \times 28 \times 6.0\,\text{mm}$, $3.7\,\text{Wh}$): 16–18 h** |
 | **Connector Geometry (`B.Cu`)** | **`BAT1` under `J1` USB-C** (`Local X=3.45, Y=15.05`), **`J_HELMET` right** (`Local X=57.05, Y=14.70`) | **`BAT1` under `J1` USB-C** (`Local X=3.45, Y=15.05`), **`J_HELMET` right** (`Local X=57.05, Y=14.70`) |
 | **Enclosure (ECE 22.06 UCS)** | **$68.0 \times 36.0 \times 16.0\,\text{mm}$** (`UCS_H_BOT = 10.5 mm`, `UCS_H_TOP = 5.5 mm`) | **$68.0 \times 36.0 \times 16.0\,\text{mm}$** (`UCS_H_BOT = 10.5 mm`, `UCS_H_TOP = 5.5 mm`) |
@@ -56,9 +56,9 @@ Because `PCBA 09` and `PCBA 10` share the exact same 4-layer PCB layout, **`PCBA
 
 Because all three RF frontends use independent antennas and interface concurrently with the `ES8388` (`U4`) stereo audio codec and `ESP32-C6` (`U1`) host MCU, the active operating mode is selected 100% in software:
 
-* **Single Mode 1 – OMM 2.4 GHz HD-Mesh:** Full-duplex Opus wideband mesh ($24\,\text{kHz}$, $< 18\,\text{ms}$) via `U1`, while `U3` (`SA818-DMR`) is kept in hardware power-down ($I_q < 1\,\mu\text{A}$, ~16–18 h runtime on 1000 mAh).
+* **Single Mode 1 – OMM 2.4 GHz HD-Mesh:** Full-duplex Opus wideband mesh ($24\,\text{kHz}$, $< 18\,\text{ms}$) via `U1`, while `U3` (`DMR818S`) is held in hardware sleep via pin `CS` (`SA818_PWR_HL = LOW`, ~16–18 h runtime on 1000 mAh).
 * **Single Mode 2 – BT-Mesh / Universal Intercom Bridge:** Direct pairing with Cardo DMC-Bridge, Sena Mesh-Bridge, or Universal HFP headsets via `U6` (`ESP32-PICO-V3-02`) plus smartphone A2DP/BLE.
-* **Single Mode 3 – 446 MHz Analog PMR446:** 16 channels + 38 CTCSS / 83 DCS subtones via `U3` (`SA818-DMR`), interoperable with any analog walkie-talkie (Midland G7/G9 Pro).
+* **Single Mode 3 – 446 MHz Analog PMR446:** 16 channels + 38 CTCSS / 83 DCS subtones via `U3` (`DMR818S`), interoperable with any analog walkie-talkie (Midland G7/G9 Pro).
 * **Single Mode 4 – 446 MHz Digital DMR Tier I:** Crystal-clear noise-free digital radio (4FSK TDMA, AMBE+2, Color Code 1–16) via `U3`, interoperable with Midland D-10 & Retevis RT3S.
 * **Combo Mode A (`OMM 2.4 GHz + BT-Bridge`):** Simultaneous full-duplex voice in the OMM 2.4 GHz mesh and across the Bluetooth bridge to Cardo/Sena riders.
 * **Combo Mode B (`OMM 2.4 GHz + 446 MHz Cross-Band Relay`):** Keeps the 2.4 GHz full-duplex mesh active while monitoring channels 1–16 on 446 MHz (Analog PMR446 or DMR Tier I). When squelch (`SA818_SQL`) opens, the 446 MHz transmission is mixed live into the 2.4 GHz mesh; pressing PTT transmits back on 446 MHz.
@@ -83,7 +83,7 @@ The mechanical enclosure of the Universal OMM module fulfills the international 
 |       |   |   |<----- 48.0 mm Unobstructed Center Bay ->|    |         |  |             |
 |       |   v   |       (X_local = 6.0 .. 54.0 mm)        |    v         |  | 36.0 mm     |
 |   (=) | [BAT1]|   +-----------------------------------+ | [J_HELMET]   |  |             |
-|   USB |  2-Pin|   | SA818-DMR (3.2 mm) +              | |   6-Pin      |  |             |
+|   USB |  2-Pin|   | NiceRF DMR818S (3.5 mm) +         | |   6-Pin      |  |             |
 |   -C  | JST-SH|   | 1000 mAh LiPo 603040 (40x28x6 mm) | |  JST-SH      |  v             |
 |       +----------------------------------------------------------------+                |
 |         X=3.45                                              X=57.05                     |
@@ -92,7 +92,7 @@ The mechanical enclosure of the Universal OMM module fulfills the international 
 |       +----------------------------------------------------------------+                |
 |       | 1. TOP SHELL (5.5 mm, PA12 MJF, Seal Groove & 4x DIN 934 M2 Nut Pockets)        |
 |       | ~~~~~~~~~~~~~~~~~ Shore 40A Silicone Gasket Bead (IP67) ~~~~~~~~                |
-|       | 2. PCBA 09/10 (1.0 mm) + SA818-DMR (3.2 mm) + 1000 mAh LiPo (6.0 mm, 3.7 Wh)    |
+|       | 2. PCBA 09/10 (1.0 mm) + DMR818S (3.5 mm) + 1000 mAh LiPo (6.0 mm, 3.7 Wh)      |
 |       | 3. BOTTOM SHELL (10.5 mm, PA12 MJF, 0.0 mm Protrusion & ECE 22.06 Claws)        |
 |       +----------------------------------------------------------------+                |
 +-----------------------------------------------------------------------------------------+
@@ -102,8 +102,8 @@ The mechanical enclosure of the Universal OMM module fulfills the international 
 To ensure that the **1000 mAh LiPo pouch cell (`Type 603040 / 602840`, $40 \times 28 \times 6.0\,\text{mm}$)** never covers or obstructs either connector on the bottom of the PCB (`B.Cu`), both SMD headers are positioned at the opposite outer flanks outside the $48.0\,\text{mm}$ central bay:
 * **`BAT1` (2-Pin JST-SH Battery Header on `B.Cu`):** Placed at **`KiCad (73.45, 100.05)` (`Local X = 3.45 mm, Y = 15.05 mm`, `rot = -90°`)** directly underneath the SMD USB-C receptacle `J1` (`F.Cu`), right next to the `U2` (`BQ24075`) charger IC.
 * **`J_HELMET` (6-Pin JST-SH Helmet Audio/PTT Header on `B.Cu`):** Placed symmetrically opposite at the right board edge at **`KiCad (127.05, 99.70)` (`Local X = 57.05 mm, Y = 14.70 mm`, `rot = +90°`)**.
-* **Unobstructed Central Bay (`Local X = 6.0 .. 54.0 mm`):** Between `BAT1` (ending at $X = 5.6\,\text{mm}$) and `J_HELMET` (starting at $X = 54.2\,\text{mm}$), a full **$48.0 \times 30.0\,\text{mm}$** central bay houses the `SA818-DMR` ($38 \times 16 \times 3.2\,\text{mm}$) and the `1000 mAh LiPo` cell ($40 \times 28 \times 6.0\,\text{mm}$), leaving both `BAT1` and `J_HELMET` 100% uncovered and freely accessible.
-* **Vertical Stack-Up ($16.0\,\text{mm}$ Total Enclosure):** With `UCS_H_BOT = 10.5 mm` ($9.4\,\text{mm}$ internal clearance below `B.Cu` plus $1.1\,\text{mm}$ floor wall), the stacked `SA818-DMR` ($3.2\,\text{mm}$) + `1000 mAh LiPo` ($6.0\,\text{mm}$) = $9.2\,\text{mm}$ fit completely flush inside the bottom shell with $0.0\,\text{mm}$ bottom protrusion!
+* **Unobstructed Central Bay (`Local X = 6.0 .. 54.0 mm`):** Between `BAT1` (ending at $X = 5.6\,\text{mm}$) and `J_HELMET` (starting at $X = 54.2\,\text{mm}$), a full **$48.0 \times 30.0\,\text{mm}$** central bay houses the `NiceRF DMR818S` ($39.5 \times 24.0 \times 3.5\,\text{mm}$) and the `1000 mAh LiPo` cell ($40 \times 28 \times 6.0\,\text{mm}$), leaving both `BAT1` and `J_HELMET` 100% uncovered and freely accessible.
+* **Vertical Stack-Up ($16.0\,\text{mm}$ Total Enclosure):** With `UCS_H_BOT = 10.5 mm` ($9.5\,\text{mm}$ internal clearance below `B.Cu`), the stacked `NiceRF DMR818S` ($3.5\,\text{mm}$) + `1000 mAh LiPo` ($6.0\,\text{mm}$) = $9.5\,\text{mm}$ fit completely flush inside the bottom shell with $0.0\,\text{mm}$ bottom protrusion!
 
 ### 2.1 Fastener Integrity: Form-Fitting DIN 934 Nut Pockets
 > [!IMPORTANT]
@@ -295,30 +295,30 @@ The **OMM 446 MHz Intercom Module (`PCBA 10`)** eliminates the dilemma of bulky 
 *Figure 4.2a: PCBA 10 Top 3D (Current Routing & Placement) -- ESP32-C6 Host MCU (U1), ES8388 Audio Codec (U4), BQ24075 PMIC (U2), ME6211 3.3V LDO (U5), IP67 USB-C (J1), and 4-Button Inline Array.*
 
 ![PCBA 10 OMM 446 PMR446 Intercom Module Bottom 3D](../images/pcba/pcba10_omm446_intercom_bottom_3d.png)
-*Figure 4.2b: PCBA 10 Bottom 3D (NiceRF SA818 & Dual-Engine) -- NiceRF SA818-DMR Transceiver (U3), ESP32-PICO-V3-02 Bluetooth Co-Processor (U6), and Johanson 2450AT Chip Antenna (ANT1).*
+*Figure 4.2b: PCBA 10 Bottom 3D (NiceRF DMR818S) -- NiceRF DMR818S 20-Pin SMD Transceiver (`U3`, $39.5 \times 24.0\,\text{mm}$), `BAT1` under `J1`, and `J_HELMET` at the right edge (`U6` and `ANT1` sit on `F.Cu`).*
 
 ### 4.1 PCB Specifications & Stackup (`PCBA 10 / 09`)
 * **PCB Identifier:** `openmotorbridge_omm446_ucs` / `openmotorbridge_omm_ucs` (**`PCBA 10 / PCBA 09` Universal Tri-Band UCS**).
 * **Dimensions:** $60.0 \times 30.0 \times 1.0\,\text{mm}$ ($R = 2.5\,\text{mm}$ corner radius) -- unified single-board layout across all modes.
 * **Stackup:** 4-Layer FR4 TG150 ($1.0\,\text{mm}$ core thickness):
-  - Top Layer (`F.Cu`, $35\,\mu\text{m}$ Cu): ESP32-C6 Host MCU (`U1`), ES8388 Stereo Audio Codec (`U4`), TI BQ24075 PMIC (`U2`), ME6211C33 LDO (`U5`), 4x Tactical Switches (`SW1`--`SW4`), IP67 USB-C (`J1`), WS2812B RGB (`D1`), U.FL coaxial receptacle (`J_RF` at `110.2, 113.5`).
-  - Inner Layer 1 ($17.5\,\mu\text{m}$ Cu): Solid ground shield plane (`AGND` & `GND` shielding beneath the SA818 transceiver).
-  - Inner Layer 2 ($17.5\,\mu\text{m}$ Cu): Low-impedance power planes ($3.3\,\text{V}$ system, $4.4\,\text{V}$ PA supply).
-  - Bottom Layer (`B.Cu`, $35\,\mu\text{m}$ Cu): **2-Pin JST-SH LiPo Header (`BAT1` directly underneath USB-C `J1` at `KiCad 73.45, 100.05` / `Local 3.45, 15.05`, `rot = -90°`)**, NiceRF SA818-DMR module (`U3` in central bay `Local X = 6.0 .. 54.0 mm`), ESP32-PICO-V3-02 Bluetooth Co-Processor (`U6`), Johanson 2450AT Chip Antenna (`ANT1`), **6-Pin Helmet Audio & PTT Header (`J_HELMET` at right edge `KiCad 127.05, 99.70` / `Local 57.05, 14.70`, `rot = +90°`)**.
+  - Top Layer (`F.Cu`, $35\,\mu\text{m}$ Cu): ESP32-C6 Host MCU (`U1`), ESP32-PICO-V3-02 Bluetooth Co-Processor (`U6` directly beside `ANT1`), Johanson 2450AT Chip Antenna (`ANT1`), ES8388 Stereo Audio Codec (`U4`), TI BQ24075 PMIC (`U2`), ME6211C33M5G LDO (`U5`), 4x Tactical Switches (`SW1`--`SW4`), IP67 USB-C (`J1` incl. `R1`/`R2` 5.1 kΩ), WS2812B-2020 RGB (`D1`), U.FL coaxial receptacle (`J3` at `115.5, 86.5`, DNP on `PCBA 09`).
+  - Inner Layer 1 ($17.5\,\mu\text{m}$ Cu): Solid ground shield plane (`GND` shielding beneath the DMR818S transceiver).
+  - Inner Layer 2 ($17.5\,\mu\text{m}$ Cu): Low-impedance power planes (`VCC_3V3` system, `SYS_PWR` 3.3–5.0V PA supply).
+  - Bottom Layer (`B.Cu`, $35\,\mu\text{m}$ Cu): **2-Pin JST-SH LiPo Header (`BAT1` directly underneath USB-C `J1` at `KiCad 73.45, 100.05` / `Local 3.45, 15.05`, `rot = -90°`)**, NiceRF DMR818S module (`U3` in central bay `Local X = 6.0 .. 54.0 mm`, DNP on `PCBA 09`), **6-Pin Helmet Audio & PTT Header (`J_HELMET` at right edge `KiCad 127.05, 99.70` / `Local 57.05, 14.70`, `rot = +90°`)**.
 * **Surface Finish:** ENIG (Electroless Nickel Immersion Gold).
 
 ---
 
-## 5. NiceRF SA818-DMR Transceiver & Dual-Mode Radio
+## 5. NiceRF DMR818S Transceiver & Dual-Mode Radio
 
-The RF core of `PCBA 10` is the **NiceRF SA818-DMR SMD module** ($38 \times 16 \times 3.2\,\text{mm}$):
+The RF core of `PCBA 10` is the **NiceRF DMR818S-U 20-pin SMD module** ($39.5 \times 24.0 \times 3.5\,\text{mm}$, $4.50\,\text{mm}$ pin pitch, $3.3\text{–}5.0\,\text{V}$ directly on `SYS_PWR`):
 
 ```mermaid
 flowchart TD
-    subgraph SA818["NiceRF SA818-DMR Transceiver Module (U3)"]
-        BB["CMX7141 Baseband Processor\n* C-BUS Interface\n* DMR Tier I Protocol Engine\n* CTCSS / DCS Encoder/Decoder"]
-        PA["RF Power Amplifier\n* 0.2W Low-Power Mode (Pin HL=0)\n* 0.5W High-Power Mode (Pin HL=1)"]
-        SW["TX/RX PIN Diode Switch"]
+    subgraph DMR818S["NiceRF DMR818S Transceiver Module (U3)"]
+        BB["DMR Baseband & DSP\n* 57600 Bd Binary Protocol (0x68)\n* DMR Tier I/II + AMBE+2 Vocoder\n* CTCSS / CDCSS Encoder/Decoder"]
+        PA["RF Power Amplifier (3.3-5.0V)\n* 0.5W Low-Power (CMD 0x17=0)\n* 2.0W High-Power (CMD 0x17=1)"]
+        SW["TX/RX Switch & CS Sleep (Pin 13)"]
         BPF["446 MHz Bandpass Filter"]
         BB <--> PA
         PA --> SW
@@ -326,16 +326,16 @@ flowchart TD
     end
 
     subgraph Host["Host MCU & Audio (U1 & U4)"]
-        C6["Espressif ESP32-C6\n* AT Commands via UART @ 9600 Bd\n* PTT Control (GPIO 16)\n* Squelch Interrupt (GPIO 17)\n* Power Select (GPIO 18)"]
-        CODEC["Everest Semi ES8388 Codec\n* DAC Audio -> SA818 MIC_IN\n* SA818 AUDIO_OUT -> ADC Audio"]
+        C6["Espressif ESP32-C6\n* Binary Protocol via UART @ 57600 Bd\n* PTT Control (GPIO 8 -> U3.14)\n* SPKEN Voice Detect (GPIO 9 <- U3.18)\n* CS Sleep/Active (GPIO 18 -> U3.13)"]
+        CODEC["Everest Semi ES8388 Codec\n* ROUT2 (Pin 14) -> DMR818S MIC_IN (U3.1)\n* DMR818S LINE_OUT (U3.16) -> RIN2 (Pin 21)"]
     end
 
-    C6 <-->|UART TXD/RXD| BB
+    C6 <-->|UART 57600 Bd| BB
     C6 -->|PTT_LOW| BB
-    BB -->|SQL_STAT| C6
-    C6 -->|PWR_HL| PA
+    BB -->|SPKEN| C6
+    C6 -->|CS_WAKE| SW
     CODEC <-->|Analog Audio Lines| BB
-    BPF <-->|50 Ohm RF| ANT["Helix Antenna (Lid)\nor U.FL Bike Coax"]
+    BPF <-->|50 Ohm RF via J3| ANT["48mm 446MHz Stubby Antenna\nor U.FL Bike Coax"]
 ```
 
 ### 5.1 The Two Operating Modes: Analog PMR446 vs. Digital DMR Tier I
@@ -363,13 +363,13 @@ flowchart TD
 
 ## 6. RF Power Output, Antennas & SAR Safety
 
-### 6.1 Dual-Power Output Switching (0.2 W vs. 0.5 W ERP)
-The SA818-DMR module provides a dedicated power-select pin `HL` (`SA818_PWR_HL`, controlled via ESP32-C6 `GPIO 18`):
+### 6.1 Dual-Power Output Switching (0.5 W vs. 2.0 W via CMD `0x17`)
+The **NiceRF DMR818S** module controls Sleep/Active via pin 13 `CS` (`SA818_PWR_HL`, ESP32-C6 `GPIO 18`: `HIGH` = Active, `LOW` = Sleep) and selects RF output power via **UART binary command `0x17`**:
 
-| Operating Mode | Control Pin `SA818_PWR_HL` | ERP Power Output | Range (Line-of-Sight) | Scope & Regulatory Compliance |
+| Operating Mode | UART CMD `0x17` | ERP Power Output | Range (Line-of-Sight) | Scope & Regulatory Compliance |
 | :--- | :--- | :--- | :--- | :--- |
-| **Helmet Mode (Standalone)** | **`LOW` (0 V)** | **$0.2\,\text{W}$ ($200\,\text{mW}$)** | **$1.5\dots 2.5\,\text{km}$** | **SAR-Safe:** Minimal head absorption; protects **1000 mAh battery (13–18 h runtime)**. |
-| **Bike Mode (Cartridge in Pod)**| **`HIGH` ($3.3\,\text{V}$)** | **$0.5\,\text{W}$ ($500\,\text{mW}$)** | **$3.0\dots 6.0\,\text{km}$** | **Maximum Legal PMR446 Power:** Powered via 5V bike DC rail; maximum range across open country. |
+| **Helmet / PMR446 Mode** | **`0x00` (Low)** | **$0.5\,\text{W}$ ($500\,\text{mW}$)** | **$2.0\dots 4.0\,\text{km}$** | **Legal PMR446 Limit & SAR-Safe:** Protects **1000 mAh battery (13–18 h runtime)**. |
+| **Pod / Export Mode** | **`0x01` (High)** | **$2.0\,\text{W}$ ($2000\,\text{mW}$)** | **$4.0\dots 8.0\,\text{km}$** | **Maximum Module Output (Export/Off-Road):** Powered via 5V bike DC rail inside pod. |
 
 ### 6.2 Unified Antenna Architecture: Symmetrical Twin-SMA Ports ($Y=12.5\,\text{mm}$ & $Y=23.5\,\text{mm}$) for Helmet & Pod Cartridge
 
@@ -378,7 +378,7 @@ The unified **Universal Tri-Band OMM Module (`PCBA 09/10`)** features a **100% s
 1. **Helmet Standalone Mode (Permanently Mounted Twin Stubby Antennas – ECE 22.06 Default):**
    - **Symmetrical Twin-SMA Bulkheads in the Parting Line ($Z = 10.5\,\text{mm}$):** Between the two rear M2 corner screws ($Y_1 = 7.0\,\text{mm}$, $Y_2 = 29.0\,\text{mm}$) on the $+X$ short flank of the UCS enclosure, **two waterproof IP67 SMA bulkhead jacks** exit with an $11.0\,\text{mm}$ center-to-center spacing:
      - **Port 1 (`SMA_24G` at $Y = 12.5\,\text{mm}$):** Directly connected to the U.FL port of `ESP32-C6-MINI-1U` (`U1`, $Y_{\text{mod}} = 8.4\,\text{mm}$) – fitted with the **$38\,\text{mm}$ 2.4 GHz stubby antenna**.
-     - **Port 2 (`SMA_446` at $Y = 23.5\,\text{mm}$):** Directly connected to the `J_RF` U.FL jack of `NiceRF SA818-DMR` ($Y_{\text{mod}} = 31.5\,\text{mm}$) – fitted with the **$48\,\text{mm}$ 446 MHz helical stubby antenna**.
+     - **Port 2 (`SMA_446` at $Y = 23.5\,\text{mm}$):** Directly connected to the `J3` U.FL jack next to `U3.7` of `NiceRF DMR818S` – fitted with the **$48\,\text{mm}$ 446 MHz helical stubby antenna**.
    - **Full Clearance Above the UCS Helmet Slot Rim ($Z = 10.5\,\text{mm}$):** Because the ECE 22.06 UCS helmet recess and `omm_ucs_helmet_cradle.scad` only enclose the lower $4.5\dots 5.2\,\text{mm}$ of the bottom shell while the parting line sits at **$Z = 10.5\,\text{mm}$**, both stubby antennas ($\varnothing 7.0\,\text{mm}$, bottom edge at $Z = 7.0\,\text{mm}$) clear the slot rim by **$1.8\,\text{mm}$ vertically** and project freely behind the curved helmet shell ($R \approx 135\,\text{mm}$). Both stubbies remain permanently attached in daily use—no antenna swapping required before a ride!
    - **100% Service-Safe Disassembly (Zero Lid Cables):** Both SMA bulkhead barrels sit captured in the bottom shell (`omm_ucs_bottom_shell`) and are clamped from above by the top shell. Removing the 4x M2 screws lifts the lid completely free of any coax cables during battery servicing.
    - **Bluetooth / BLE Local Link:** The secondary 2.4 GHz RF SoC (`ESP32-PICO-V3-02`, `U6`) uses its onboard ceramic chip antenna (`ANT1`) for short-range connectivity ($1\dots 3\,\text{m}$) to smartphones or guest bridges.
@@ -419,33 +419,35 @@ To eliminate buffeting wind noise, snag hazards, and charger ground-loop hum whi
 
 | Pad / Pin | Signal Name | Direction | Periphery / Function | Electrical Parameters |
 | :---: | :--- | :---: | :--- | :--- |
-| **`GPIO 2`** | `BTN_PTT` | Input | SW1: Push-To-Talk / MFB (Active-Low) | Internal pullup $45\,\text{k}\Omega$, boot pin |
-| **`GPIO 3`** | `BTN_MODE` | Input | SW2: Mode Toggle (Analog FM <-> DMR) | Internal pullup $45\,\text{k}\Omega$ |
-| **`GPIO 4`** | `BTN_CH_UP` | Input | SW3: Channel Up (CH 1–16) | Internal pullup $45\,\text{k}\Omega$ |
-| **`GPIO 5`** | `BTN_CH_DOWN` | Input | SW4: Channel Down (CH 16–1) | Internal pullup $45\,\text{k}\Omega$ |
-| **`GPIO 6`** | `WS2812_DATA` | Output | D1: WS2812B RGB Status LED | $800\,\text{kHz}$ NZR protocol, 3.3V logic |
-| **`GPIO 7`** | `CHG_STAT` | Input | BQ24075 /STAT Charge Indication | Open-drain, pullup to 3.3V |
-| **`GPIO 8`** | `I2C_SDA` | I/O | ES8388 Audio Codec I2C Control SDA | $4.7\,\text{k}\Omega$ pullup to 3.3V |
-| **`GPIO 9`** | `I2C_SCL` | Output | ES8388 Audio Codec I2C Control SCL | $4.7\,\text{k}\Omega$ pullup to 3.3V ($400\,\text{kHz}$) |
+| **`GPIO 0`** | `WS2812_DATA` | Output | D1: WS2812B-2020 RGB Status LED | $800\,\text{kHz}$ NZR protocol, 3.3V logic |
+| **`GPIO 1`** | `CHG_STAT` | Input | U2 (BQ24075) /CHG Charge Indication | Open-drain, pullup to 3.3V |
+| **`GPIO 2`** | `BTN_1` | Input | SW1: Push-To-Talk / Power (Active-Low) | Internal pullup $45\,\text{k}\Omega$ |
+| **`GPIO 3`** | `BTN_2` | Input | SW2: Mesh / Tri-Band Mode Toggle | Internal pullup $45\,\text{k}\Omega$ |
+| **`GPIO 4`** | `BTN_3` | Input | SW3: Volume / Channel Up | Internal pullup $45\,\text{k}\Omega$ |
+| **`GPIO 5`** | `BTN_4` | Input | SW4: Volume / Channel Down | Internal pullup $45\,\text{k}\Omega$ |
+| **`GPIO 6`** | `I2C_SCL` | Output | ES8388 (`U4.28`) I2C Control SCL | $4.7\,\text{k}\Omega$ pullup to 3.3V ($400\,\text{kHz}$) |
+| **`GPIO 7`** | `I2C_SDA` | I/O | ES8388 (`U4.27`) I2C Control SDA | $4.7\,\text{k}\Omega$ pullup to 3.3V |
+| **`GPIO 8`** | `SA818_PTT` | Output | DMR818S (`U3.14`) PTT Transmit Enable | **Low = TX Transmitting**, High = RX Idle |
+| **`GPIO 9`** | `SA818_SQL` | Input | DMR818S (`U3.18`) SPKEN Voice Detect | **High = Audio/RX Active**, Low = Muted |
 | **`GPIO 12`** | `USB_DN` | I/O | USB-C D- Line | Native USB 2.0 Full-Speed PHY (DFU Flashing) |
 | **`GPIO 13`** | `USB_DP` | I/O | USB-C D+ Line | Native USB 2.0 Full-Speed PHY (DFU Flashing) |
-| **`GPIO 14`** | `SA818_TXD` | Output | UART TX -> SA818 RXD (AT Commands) | $9600\,\text{Bd}$, 8N1, 3.3V CMOS |
-| **`GPIO 15`** | `SA818_RXD` | Input | UART RX <- SA818 TXD (Telemetry/Status)| $9600\,\text{Bd}$, 8N1, 3.3V CMOS |
-| **`GPIO 16`** | `SA818_PTT` | Output | SA818 Transmit Enable | **Low = TX Transmitting**, High = RX Idle |
-| **`GPIO 17`** | `SA818_SQL` | Input | SA818 Carrier Squelch Status | **Low = Carrier Detected (Receiving)** |
-| **`GPIO 18`** | `SA818_PWR_HL`| Output | SA818 RF Power Mode Select | **Low = 0.2W (Helmet)**, High = 0.5W (Bike) |
-| **`GPIO 19`** | `I2S_MCLK` | Output | ES8388 Master Clock | $12.288\,\text{MHz}$ ($256 \times f_s$) |
-| **`GPIO 20`** | `I2S_BCLK` | Output | ES8388 Bit Clock | $1.536\,\text{MHz}$ ($32 \times f_s$) |
-| **`GPIO 21`** | `I2S_WS` | Output | ES8388 Frame Sync | $48.0\,\text{kHz}$ audio frame rate |
-| **`GPIO 22`** | `I2S_DOUT` | Output | ES8388 DAC Out (Spoken Audio Stream) | I2S Standard Format |
-| **`GPIO 23`** | `I2S_DIN` | Input | ES8388 ADC In (Microphone Capture) | I2S Standard Format |
+| **`GPIO 14`** | `SA818_TXD` | Output | UART TX -> DMR818S (`U3.3` UART-RX) | $57600\,\text{Bd}$, 8N1, Binary Protocol `0x68` |
+| **`GPIO 15`** | `SA818_RXD` | Input | UART RX <- DMR818S (`U3.2` UART-TX) | $57600\,\text{Bd}$, 8N1, Binary Protocol `0x68` |
+| **`GPIO 16`** | `BT_UART_TX` | Output | UART TX -> U6 (`ESP32-PICO-V3-02`) | High-Speed Bridge UART |
+| **`GPIO 17`** | `BT_UART_RX` | Input | UART RX <- U6 (`ESP32-PICO-V3-02`) | High-Speed Bridge UART |
+| **`GPIO 18`** | `SA818_PWR_HL`| Output | DMR818S (`U3.13` CS) Sleep/Active | **High = Active**, Low = Sleep (Power via CMD `0x17`) |
+| **`GPIO 19`** | `I2S_MCLK` | Output | ES8388 (`U4.1`) Master Clock | $12.288\,\text{MHz}$ ($256 \times f_s$) |
+| **`GPIO 20`** | `I2S_BCLK` | Output | ES8388 (`U4.5`) Bit Clock | $3.072\,\text{MHz}$ |
+| **`GPIO 21`** | `I2S_WS` | Output | ES8388 (`U4.7`) Frame Sync | $48.0\,\text{kHz}$ audio frame rate |
+| **`GPIO 22`** | `I2S_DOUT` | Output | ES8388 (`U4.6`) DAC Out | I2S Standard Format |
+| **`GPIO 23`** | `I2S_DIN` | Input | ES8388 (`U4.8`) ADC In | I2S Standard Format |
 
 ---
 
 ## 8. Audio Frontend, PTT Keying & 8-Pin Kelvin Grounding
 
 ### 8.1 Common-Impedance Coupling Prevention & Dual-Mode Audio Switching
-During $0.5\,\text{W}$ transmissions, the SA818 RF power amplifier draws pulses of up to **$600\,\text{mA}$**.
+During $0.5\,\text{W}$ to $2.0\,\text{W}$ transmissions, the **NiceRF DMR818S** RF power amplifier draws pulses of up to **$600\text{–}900\,\text{mA}$** from `SYS_PWR`.
 * Sharing power ground with audio return would induce an $I \times R$ drop of $48\,\text{mV}$ across the microphone line ($5\dots 15\,\text{mV}$ signal), causing unbearable buzzing and motorboating noise.
 * **Solution: 8-Pin Kelvin Grounding & Dual-Mode Switching on Header `J_AUDIO_PWR` (`J4` on `PCBA 03`):**
   - `Pin 1: GND` dumps power transients directly back to the LM5164 DC-DC converter.
@@ -541,7 +543,7 @@ flowchart TB
 
     subgraph Central["Central Box (PCBA 01) DSP Routing Matrix"]
         DSP["ESP32-S31 AI RISC-V DSP\n* 5 Compressed Audio Slots\n* Private Cabin Whisper (-12 dB)\n* Spatial Panning (70/30 L/R)\n* Raised-Cosine Ducking (-18 dB)\n* First-Receiver-Wins Arbitration"]
-        QCC["3x Qualcomm QCC3086 BT 5.4 SoCs\n* U9: Smartphone A2DP Sink / HFP 1.8\n* U13: Rider Audio & Mic Uplink\n* U14: Pillion Audio & Mic Uplink"]
+        QCC["3x Feasycom FSC-BT802 (CSR8670) BT 5.1 SoCs\n* U9: Smartphone A2DP Sink / HFP 1.8\n* U13: Rider Audio & Mic Uplink\n* U14: Pillion Audio & Mic Uplink"]
         DSP <--> QCC
     end
 

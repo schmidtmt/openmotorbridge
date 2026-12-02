@@ -25,8 +25,8 @@ OpenMotorBridge v10.0 replaces the legacy experimental UWB wireless backbone wit
 |       | (Saddlebag Pod 1 & 2 Tub Floor| (36x42 mm M2.5| (ENIG)  | 4-Wire Bus, SW3516   |
 |       | In-Bag 30W USB-PD Charge Port | 2-Sided SMT   |         | 30W PD, J_AUDIO_PWR  |
 +-------+-------------------------------+---------------+---------+----------------------+
-| **PCBA 05**| **Universal Front Node**      | 82 x 50 mm    | 4 Layer | ESP32-S31-WROOM-1U, ESP32-E22,|
-|       | (Cockpit Riser Hub, GNSS/Sens)| (4x M2.5)     | (ENIG)  | Wi-Fi 6E MIMO, Hub,  |
+| **PCBA 05**| **Universal Front Node**      | 82 x 50 mm    | 4 Layer | ESP32-S31-WROOM-1U, ESP32-C5, |
+|       | (Cockpit Riser Hub, GNSS/Sens)| (4x M2.5)     | (ENIG)  | 5 GHz Wi-Fi 6, BT802,|
 |       | 4-Wire Bus (Zero Tank Lift!)  |               |         | 60W Power, Knowles   |
 +-------+-------------------------------+---------------+---------+----------------------+
 | **PCBA 05B**| **Glovebox Hub (Archived)**   | 50 x 20 mm    | 2 Layer | *Historically archived* (rep-|
@@ -49,13 +49,13 @@ OpenMotorBridge v10.0 replaces the legacy experimental UWB wireless backbone wit
 |       | (Wheeltec 77GHz & V2X Patch)  | (Wing M3)     | (ENIG)  | Wheeltec MR20 (AoP), |
 |       | 12V & Bus Hardwire Link       |               |         | 36x WS2812B, JST-GH  |
 +-------+-------------------------------+---------------+---------+----------------------+
-| **PCBA 09**| **OMM 2.4 GHz UCS Intercom**  | 60 x 30 mm    | 2 Layer | ESP32-C6 RISC-V,     |
-|       | (ECE 22.06 Standalone & Pod)  | (UCS M2)      | (ENIG)  | TI BQ24075, ES8388,  |
-|       | Native Digital USB Audio UAC  |               |         | 600mAh LiPo, FXP73   |
+| **PCBA 09**| **OMM 2.4 GHz UCS Intercom**  | 60 x 30 mm    | 4 Layer | ESP32-C6 + PICO-V3-02,|
+|       | (ECE 22.06 Standalone & Pod)  | (UCS M2)      | (ENIG)  | Shared PCB (U3 DNP), |
+|       | Native Digital USB Audio UAC  |               |         | BQ24075, ES8388, 1Ah |
 +-------+-------------------------------+---------------+---------+----------------------+
-| **PCBA 10**| **OMM 446 MHz UCS Intercom**  | 60 x 30 mm    | 4 Layer | NiceRF SA818-DMR,    |
-|       | (DMR Tier I & Analog PMR446)  | (UCS M2)      | (ENIG)  | ESP32-C6, BQ24075,   |
-|       | Dual-Mode PMR/DMR via USB-Audio| (UCS M2)     | (ENIG)  | ES8388, Helical Ant. |
+| **PCBA 10**| **OMM 446 MHz UCS Intercom**  | 60 x 30 mm    | 4 Layer | NiceRF DMR818S (2W), |
+|       | (DMR Tier I/II & PMR446 FM)   | (UCS M2)      | (ENIG)  | ESP32-C6, PICO-V3-02,|
+|       | Dual-Mode PMR/DMR via USB-Audio| (UCS M2)     | (ENIG)  | BQ24075, ES8388, J3  |
 +-------+-------------------------------+---------------+---------+----------------------+
 ```
 
@@ -345,23 +345,25 @@ Provides 4-Bit High-Speed SDIO connection to the ESP32-S31 for uninterrupted tel
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 2 | `RESET_N` | `HUB_RESET_N` | **Control In** | U2 (ESP32-S31) | Active-Low Hardware Reset via GPIO |
-| 8 | `USBDN_DM7` | `USBC_DM` | **USB D-** | J3 (USB-C Service) | Port 7 Downstream USB D- |
-| 9 | `USBDN_DP7` | `USBC_DP` | **USB D+** | J3 (USB-C Service) | Port 7 Downstream USB D+ |
-| 16 | `USBUP_DM` | `ESP_USB_DM` | **USB D-** | U2.54 (ESP32-S31) | Upstream Port USB High-Speed D- |
-| 17 | `USBUP_DP` | `ESP_USB_DP` | **USB D+** | U2.55 (ESP32-S31) | Upstream Port USB High-Speed D+ |
-| 24 | `USBDN_DM1` | `BUS1_DM` | **USB D-** | J6.3 (Strang 1 Front) | Port 1 Downstream USB D- |
-| 25 | `USBDN_DP1` | `BUS1_DP` | **USB D+** | J6.4 (Strang 1 Front) | Port 1 Downstream USB D+ |
-| 32 | `USBDN_DM2` | `BUS2_DM` | **USB D-** | J6.7 (Strang 2 Pod L) | Port 2 Downstream USB D- |
-| 33 | `USBDN_DP2` | `BUS2_DP` | **USB D+** | J6.8 (Strang 2 Pod L) | Port 2 Downstream USB D+ |
-| 40 | `USBDN_DM3` | `BUS3_DM` | **USB D-** | J6.11 (Strang 3 Pod R) | Port 3 Downstream USB D- |
-| 41 | `USBDN_DP3` | `BUS3_DP` | **USB D+** | J6.12 (Strang 3 Pod R) | Port 3 Downstream USB D+ |
-| 48 | `USBDN_DM4` | `BUS4_DM` | **USB D-** | J6.15 (Strang 4 Radar) | Port 4 Downstream USB D- |
-| 49 | `USBDN_DP4` | `BUS4_DP` | **USB D+** | J6.16 (Strang 4 Radar) | Port 4 Downstream USB D+ |
-| 56 | `USBDN_DM5` | `BT_USB_DM` | **USB D-** | U9.7 (FSC-BT802) | Port 5 Downstream USB D- an Feasycom FSC-BT802 (CSR8670) |
-| 57 | `USBDN_DP5` | `BT_USB_DP` | **USB D+** | U9.6 (FSC-BT802) | Port 5 Downstream USB D+ an Feasycom FSC-BT802 (CSR8670) |
-| 60 | `USBDN_DM6` | `RES_USB_DM` | **USB D-** | J7.3 (Reserve) | Port 6 Downstream USB D- |
-| 61 | `USBDN_DP6` | `RES_USB_DP` | **USB D+** | J7.4 (Reserve) | Port 6 Downstream USB D+ |
+| 1 | `USBDN_DM7` | `USBC_DM` | **USB D-** | J3 (USB-C Service) | Port 7 Downstream USB D- |
+| 2 | `USBDN_DP7` | `USBC_DP` | **USB D+** | J3 (USB-C Service) | Port 7 Downstream USB D+ |
+| 3 | `USBDN_DM4` | `BUS4_DM` | **USB D-** | J6.15 (Strang 4 Radar) | Port 4 Downstream USB D- |
+| 4 | `USBDN_DP4` | `BUS4_DP` | **USB D+** | J6.16 (Strang 4 Radar) | Port 4 Downstream USB D+ |
+| 6 | `USBDN_DM3` | `BUS3_DM` | **USB D-** | J6.11 (Strang 3 Pod R) | Port 3 Downstream USB D- |
+| 7 | `USBDN_DP3` | `BUS3_DP` | **USB D+** | J6.12 (Strang 3 Pod R) | Port 3 Downstream USB D+ |
+| 8 | `USBDN_DM2` | `BUS2_DM` | **USB D-** | J6.7 (Strang 2 Pod L) | Port 2 Downstream USB D- |
+| 9 | `USBDN_DP2` | `BUS2_DP` | **USB D+** | J6.8 (Strang 2 Pod L) | Port 2 Downstream USB D+ |
+| 11 | `USBDN_DM1` | `BUS1_DM` | **USB D-** | J6.3 (Strang 1 Front) | Port 1 Downstream USB D- |
+| 12 | `USBDN_DP1` | `BUS1_DP` | **USB D+** | J6.4 (Strang 1 Front) | Port 1 Downstream USB D+ |
+| 43 | `RESET_N` | `HUB_RESET_N` | **Control In** | U2 (ESP32-S31) | Active-Low Hardware Reset via GPIO |
+| 53 | `USBDN_DM5` | `BT_USB_DM` | **USB D-** | U9.7 (FSC-BT802) | Port 5 Downstream USB D- an Feasycom FSC-BT802 (CSR8670) |
+| 54 | `USBDN_DP5` | `BT_USB_DP` | **USB D+** | U9.6 (FSC-BT802) | Port 5 Downstream USB D+ an Feasycom FSC-BT802 (CSR8670) |
+| 55 | `USBDN_DM6` | `RES_USB_DM` | **USB D-** | J7.3 (Reserve) | Port 6 Downstream USB D- |
+| 56 | `USBDN_DP6` | `RES_USB_DP` | **USB D+** | J7.4 (Reserve) | Port 6 Downstream USB D+ |
+| 58 | `USBUP_DM` | `ESP_USB_DM` | **USB D-** | U2.54 (ESP32-S31) | Upstream Port USB High-Speed D- |
+| 59 | `USBUP_DP` | `ESP_USB_DP` | **USB D+** | U2.55 (ESP32-S31) | Upstream Port USB High-Speed D+ |
+| 61 | `XTALIN` | `XTALIN_24M` | **Clock In** | Y2 (24 MHz CMOS Osc) | 24.000 MHz External Clock Input |
+| 63 | `RBIAS` | `HUB_RBIAS` | **Analog Bias** | R21 (12.0 kOhm 1%) | USB PHY Reference Resistor to GND |
 
 #### Sub-Chip `U9`: Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Phone Link Transceiver) (36-Pad SMD LGA / Castellated Module (9.7x11.5 mm))
 > **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Phone Link Transceiver)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 3-1: Pin Descriptions (36 Pins V1.4)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
@@ -689,7 +691,7 @@ In OpenMotorBridge v10.0, wireless communication is strictly partitioned by **RF
    * **Deterministic Event Parsing:** All control and sensor events (OEM adapter PTT signals from both pods, BMW WonderWheel / handlebar buttons, action cam triggers, smart keyfob proximity, and tire pressure TPMS) feed directly via BLE into the `ESP32-S31` state machine, eliminating USB bus forwarding latencies.
    * **Wi-Fi Inactive in Ride Mode:** The internal 2.4 GHz Wi-Fi transceiver of the `ESP32-S31` remains disabled during ride mode, completely eliminating co-channel interference with the adjacent Qualcomm `QCC3086` audio SoCs.
 2. **Front Node (PCBA 05 v10) as Cockpit Wi-Fi & Infotainment Specialist:**
-   * **Strict Frequency Separation (5 GHz / 6 GHz):** The Front Node hosts the cockpit Wi-Fi network on 5 GHz (or 6 GHz Wi-Fi 6E). Because this frequency is physically isolated from the 2.4 GHz Central Box band, helmet Bluetooth audio and cockpit Wi-Fi coexist with zero packet collisions.
+   * **Strict Frequency Separation (5 GHz):** The Front Node runs its smartphone/cloud uplink on 5 GHz Wi-Fi 6 (`ESP32-C5-WROOM-1U`). Because this frequency is physically isolated from the 2.4 GHz Central Box band, helmet Bluetooth audio and cockpit Wi-Fi coexist with zero packet collisions.
    * **Line-of-Sight to Smartphone:** Short distance to the docked smartphone enables fast ride and telemetry downloads, plus direct bike navigation audio capture via the FSC-BT802 transceiver.
    * **Zero BLE Contention:** The Front Node does not manage any BLE connections.
 3. **Radar Node (PCBA 08 v10) with 5.9 GHz C-ITS / V2X (ESP32-C5):**
@@ -848,15 +850,15 @@ In OpenMotorBridge v10.0, the legacy cartridge bay system is completely supersed
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
 | 1 | `MCLK` | `I2S_MCLK` | **Clock In** | U1.15 (ESP32-C6) | I2S Master Clock (12.288 MHz) |
-| 2 | `BCLK` | `I2S_BCLK` | **Clock In** | U1.16 (ESP32-C6) | I2S Bit Clock (3.072 MHz) |
-| 3 | `LRCK` | `I2S_WS` | **Sync In** | U1.19 (ESP32-C6) | I2S Word Select / Frame Sync (48 kHz) |
-| 4 | `DSOUT` | `I2S_DIN` | **Audio Out** | U1.24 (ESP32-C6) | Digitalisiertes Mikrofon-Signal an MCU |
-| 5 | `DSIN` | `I2S_DOUT` | **Audio In** | U1.20 (ESP32-C6) | Downlink Audio vom DSP zum DAC |
-| 8 | `LIN1` | `AUDIO_IN_L` | **Analog In** | U4.2 (via J4.4) | Analoger Audio-Eingang Links vom OEM-Intercom |
-| 9 | `RIN1` | `AUDIO_IN_R` | **Analog In** | U4.4 (via J4.5) | Analoger Audio-Eingang Rechts vom OEM-Intercom |
-| 12 | `LOUT1` | `VOICE_OUT` | **Analog Out** | J4.7 | Analoger Mikrofon-Pegel Ausgang an OEM-Headset Mic-In |
-| 20 | `SCL` | `I2C_SCL` | **I2C SCL** | U1.13 (ESP32-C6) | I2C Taktleitung zur Codec-Registerprogrammierung |
-| 21 | `SDA` | `I2C_SDA` | **I2C SDA** | U1.23 (ESP32-C6) | I2C Datenleitung zur Codec-Registerprogrammierung |
+| 5 | `SCLK` | `I2S_BCLK` | **Clock In** | U1.16 (ESP32-C6) | I2S Bit Clock (3.072 MHz) |
+| 6 | `DSDIN` | `I2S_DOUT` | **Audio In** | U1.20 (ESP32-C6) | Downlink Audio vom DSP zum DAC |
+| 7 | `LRCK` | `I2S_WS` | **Sync In** | U1.19 (ESP32-C6) | I2S Word Select / Frame Sync (48 kHz) |
+| 8 | `ASDOUT` | `I2S_DIN` | **Audio Out** | U1.24 (ESP32-C6) | Digitalisiertes Mikrofon-Signal an MCU |
+| 11 | `ROUT1` | `VOICE_OUT` | **Analog Out** | J4.7 | Analoger Mikrofon-Pegel Ausgang an OEM-Headset Mic-In |
+| 23 | `RIN1` | `AUDIO_IN_R` | **Analog In** | U4.4 (via J4.5) | Analoger Audio-Eingang Rechts vom OEM-Intercom |
+| 24 | `LIN1` | `AUDIO_IN_L` | **Analog In** | U4.2 (via J4.4) | Analoger Audio-Eingang Links vom OEM-Intercom |
+| 27 | `CDATA` | `I2C_SDA` | **I2C SDA** | U1.23 (ESP32-C6) | I2C Datenleitung zur Codec-Registerprogrammierung |
+| 28 | `CCLK` | `I2C_SCL` | **I2C SCL** | U1.13 (ESP32-C6) | I2C Taktleitung zur Codec-Registerprogrammierung |
 
 #### Sub-Chip `U8`: Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670) (36-Pad SMD LGA / Castellated Module (9.7x11.5 mm))
 > **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 3-1: Pin Descriptions (36 Pins V1.4)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
@@ -900,7 +902,7 @@ In OpenMotorBridge v10.0, the legacy cartridge bay system is completely supersed
 | 35 | `GND` | `GND` | **Power Return** | Ground | GND |
 | 36 | `GND` | `GND` | **Power Return** | Ground | GND |
 
-#### Sub-Chip `U9`: pSemi PE4312 6-Bit 50 Ohm Digital Step Attenuator (0 to 31.5 dB) (20-Lead 3x3 mm QFN-20-1EP)
+#### Sub-Chip `U9`: pSemi PE4312 6-Bit 50 Ohm Digital Step Attenuator (0 to 31.5 dB) (20-Lead 4x4 mm QFN-20-1EP)
 > **Manufacturer Datasheet:** [pSemi PE4312 6-Bit 50 Ohm Digital Step Attenuator (0 to 31.5 dB)](https://www.psemi.com/pdf/datasheets/pe4312ds.pdf) | **Pin Definitions:** [Table 4: Pin Descriptions (20 Pins + Exposed Pad)](https://www.psemi.com/pdf/datasheets/pe4312ds.pdf#page=4)  
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
@@ -942,16 +944,16 @@ In OpenMotorBridge v10.0, the legacy cartridge bay system is completely supersed
 | 9 | `ACT4_GATE` | GPIO 4 | `PIN_ACT4_MESH` | Q4 Gate (AO3400A) | **Digital Out** – Mechatronik Aktuator 4 Gate (Mesh Taste) |
 | 10 | `ACT1_GATE` | GPIO 5 | `PIN_ACT1_PLUS` | Q1 Gate (AO3400A) | **Digital Out** – Mechatronik Aktuator 1 Gate (Plus / Vol+ Taste, Active High via Q1 AO3400A) |
 | 12 | `OMM_DETECT` | GPIO 0 | `PIN_OMM_DETECT` | J4.6 / U4.1, U4.5 / R9 Pull-Up | **Digital In** – OMM Kabelerkennung (HIGH = Sena/Cardo via Codec, LOW = OMM via CH554E USB-Host) |
-| 13 | `I2C_SCL` | GPIO 1 | `PIN_CODEC_I2C_SCL` | U3.27 / SW3516 | **I2C_SCL** – I2C Taktleitung (SCL) für ES8388 Audio-Codec & SW3516 30W Ladecontroller |
+| 13 | `I2C_SCL` | GPIO 1 | `PIN_CODEC_I2C_SCL` | U3.28 / U2 (SW3516) | **I2C_SCL** – I2C Taktleitung (SCL) für ES8388 Audio-Codec & SW3516 30W Ladecontroller |
 | 15 | `I2S_MCLK` | GPIO 6 | `PIN_I2S_MCLK` | U3.1 | **I2S_MCLK** – I2S Master-Clock (12.288 MHz an ES8388 Audio-Codec) |
-| 16 | `I2S_BCLK` | GPIO 7 | `PIN_I2S_BCLK` | U3.2 / J4 | **I2S_BCLK** – I2S Bit-Clock (3.072 MHz) |
+| 16 | `I2S_BCLK` | GPIO 7 | `PIN_I2S_BCLK` | U3.5 / J4 | **I2S_BCLK** – I2S Bit-Clock (3.072 MHz) |
 | 17 | `USB_DM` | GPIO 12 | `PIN_POD_USB_DM` | J1.4 | **USB_D-** – Backbone USB 2.0 D- (J_BUS Pin 4) |
 | 18 | `USB_DP` | GPIO 13 | `PIN_POD_USB_DP` | J1.3 | **USB_D+** – Backbone USB 2.0 D+ (J_BUS Pin 3) |
-| 19 | `I2S_WS` | GPIO 14 | `PIN_I2S_WS` | U3.3 / J4 | **I2S_WS** – I2S Word Select / Frame Sync (48 kHz LRCLK an ES8388 & J4) |
-| 20 | `I2S_DOUT` | GPIO 15 | `PIN_I2S_DOUT` | U3.4 / J4 | **I2S_DOUT** – I2S Serial Data Out (DAC Data an ES8388 Codec & FSC-BT802) |
+| 19 | `I2S_WS` | GPIO 14 | `PIN_I2S_WS` | U3.7 / J4 | **I2S_WS** – I2S Word Select / Frame Sync (48 kHz LRCLK an ES8388 & J4) |
+| 20 | `I2S_DOUT` | GPIO 15 | `PIN_I2S_DOUT` | U3.6 / J4 | **I2S_DOUT** – I2S Serial Data Out (DAC Data an ES8388 Codec & FSC-BT802) |
 | 22 | `ACT2_GATE` | GPIO 8 | `PIN_ACT2_MINUS` | Q2 Gate (AO3400A) | **Digital Out** – Mechatronik Aktuator 2 Gate (Minus / Vol- Taste, Active High via Q2 AO3400A) |
-| 23 | `I2C_SDA` | GPIO 9 | `PIN_CODEC_I2C_SDA` | U3.28 / SW3516 | **I2C_SDA** – I2C Datenleitung (SDA) für ES8388 Audio-Codec & SW3516 |
-| 24 | `I2S_DIN` | GPIO 18 | `PIN_I2S_DIN` | U3.5 / J4 | **I2S_DIN** – I2S Serial Data In (ADC Data vom ES8388 Codec) |
+| 23 | `I2C_SDA` | GPIO 9 | `PIN_CODEC_I2C_SDA` | U3.27 / U2 (SW3516) | **I2C_SDA** – I2C Datenleitung (SDA) für ES8388 Audio-Codec & SW3516 |
+| 24 | `I2S_DIN` | GPIO 18 | `PIN_I2S_DIN` | U3.8 / J4 | **I2S_DIN** – I2S Serial Data In (ADC Data vom ES8388 Codec) |
 | 25 | `DSA_LE` | GPIO 19 | `PIN_DSA_LE` | U9.9 (PE4312) | **SPI_CS** – Latch Enable SPI für PE4312 RF-Dämpfungsglied |
 | 26 | `CH554_UART_TX` | GPIO 20 | `PIN_CH554_UART_TX` | U7.7 (CH554E) | **UART_TX** – High-Speed UART TX (2 Mbps) zu CH554E USB-Host Controller |
 | 27 | `CH554_UART_RX` | GPIO 21 | `PIN_CH554_UART_RX` | U7.6 (CH554E) | **UART_RX** – High-Speed UART RX (2 Mbps) vom CH554E USB-Host Controller |
@@ -1023,31 +1025,31 @@ The rear transceiver board `PCBA 04` and its enclosure are completely eliminated
 ## 7. PCBA 05: Universal Front Node (`openmotorbridge_front_node`)
 
 ![PCBA 05 Universal Front Node Top 3D](../images/pcba/pcba05_front_node_3d.png)
-*Figure 7.5a: KiCad 3D view of the Universal Front Node Top (PCBA 05, 82 x 50 mm) featuring the ESP32-S31 Dual-Core RISC-V Host MCU (native 480 Mbps USB HS PHY, internal 2.4G disabled), ESP32-E22 Companion Radio (Wi-Fi 6E 5/6 GHz 2x2 MIMO with Dual-U.FL Ports via SDIO 3.0), Feasycom FSC-BT802 CSR8670 Infotainment Audio Bridge, modular Sensor Puck interface, Knowles MEMS acoustic sensor, 60W Power Engine (SW3526 30W USB-PD, TPS54302 5V Buck, TPS1H100 Aux Switch), and modular JST automotive connectors.*
+*Figure 7.5a: KiCad 3D view of the Universal Front Node Top (PCBA 05, 82 x 50 mm) featuring the ESP32-S31-WROOM-1U Host MCU (native 480 Mbps USB HS PHY, 2.4 GHz SoftAP via onboard U.FL), top-side U.FL `ANT1` for the bottom-mounted ESP32-C5-WROOM-1U-N8R8T2 5 GHz Wi-Fi 6 Co-Processor (4-bit SDIO / ESP-Hosted), Feasycom FSC-BT802 CSR8670 Navi/SkylineOS Audio Bridge (`ANT3`), modular Sensor Puck interface, Knowles SPH0645 MEMS acoustic sensor, 60W Power Engine (SW3526 QFN-24 30W USB-PD, TPS54302 5V Buck, TPS1H100 Aux Switch, SMBJ36CA TVS), and modular JST automotive connectors.*
 
-### 7.1 Board Specifications & v10 Dual-Chip Architecture (ESP32-S31 + ESP32-E22)
+### 7.1 Board Specifications & v10 Dual-Chip Architecture (ESP32-S31 + ESP32-C5)
 * **Dimensions:** $82.0 \times 50.0\,\text{mm}$ with 4x M2.5 mounting holes ($75.0 \times 43.0\,\text{mm}$ hole pitch, enclosure footprint $98 \times 68 \times 25\,\text{mm}$ in sealed IP68 monocoque housing at handlebar riser).
 * **Layer Stackup:** 4 Layers FR-4 High-TG150 ($1.6\,\text{mm}$, ENIG gold finish, impedance-controlled 50 $\Omega$ single-ended / 90 $\Omega$ differential USB & SDIO).
 * **Host Microcontroller (`U1`, ESP32-S31-WROOM-1U):**
   * Dual-Core RISC-V processor clocked up to 320 MHz, AI-SIMD pipeline, and native High-Speed USB 2.0 PHY (480 Mbps).
-  * **2.4 GHz RF Disabled via Firmware:** The internal 2.4 GHz radio is permanently disabled in firmware (`front_node_config.h`) to keep the handlebar area 100% RF-clean and prevent interference with adjacent systems.
+  * **2.4 GHz Vehicle SoftAP for Cockpit Navis:** The internal 2.4 GHz radio of `ESP32-S31-WROOM-1U` uses the module's **onboard U.FL jack** to host a low-power cockpit Wi-Fi SoftAP (`OMB-Vehicle-2.4G`, $+2\,\text{dBm}$) for cockpit GPS units (BMW Navigator V/VI, Garmin Zūmo), forwarding traffic via NAPT over the 4-bit SDIO bus to the `ESP32-C5-WROOM-1U` 5 GHz uplink.
   * Native 480 Mbps USB connection directly via connector `J1` (4-wire automotive backbone to Central Box `PCBA 01`) for bus-wide flashing, DFU, and CDC-NCM Ethernet tethering.
-* **Wireless Companion Radio (`U9`, ESP32-E22-WROOM-2X2):**
-  * High-performance Wi-Fi 6E transceiver operating on the 5 GHz and 6 GHz bands with 2x2 MIMO.
-  * Dual U.FL coaxial RF connectors (`ANT1` Main, `ANT2` MIMO) on the top PCB surface for low-loss pigtails to external housing or riser antennas.
-  * High-speed link to host MCU `ESP32-S31` via a 4-bit SDIO 3.0 bus (`SDIO_CLK`, `SDIO_CMD`, `SDIO_D0..D3`, `E22_IRQ`, `E22_EN`).
-  * **Strict 5/6 GHz Frequency Isolation:** Cockpit Wi-Fi and telemetry operate exclusively on 5/6 GHz, guaranteeing zero co-channel interference with the Central Box Qualcomm QCC3086 / S31 Bluetooth / BLE mesh.
+* **Wireless Companion Radio (`U9`, ESP32-C5-WROOM-1U-N8R8T2 on `B.Cu`):**
+  * Dedicated **5 GHz Wi-Fi 6 (802.11ax, 1T1R)** transceiver (~60 Mbps net throughput) in a 32-pin SMD module ($18.0 \times 21.2 \times 3.3\,\text{mm}$) mounted on the bottom layer (`B.Cu`).
+  * **Top-Side U.FL Antenna Jack (`ANT1`):** The `-T2` variant routes the 5 GHz RF port through module pin 31 (`ANT2` / `WIFI_5G_RF_ANT`) via a controlled-impedance via to top-side Hirose U.FL connector `ANT1` on the north edge (`F.Cu`), allowing clean pigtail routing into the lid.
+  * High-speed link to host MCU `ESP32-S31` via a 4-bit SDIO bus (`ESP-Hosted`: `SDIO_CLK`, `SDIO_CMD`, `SDIO_D0..D3`, `C5_IRQ`, `C5_EN` with R4/C29 RC delay).
+  * **Strict 5 GHz Frequency Isolation:** Smartphone hotspot uplink and cloud telemetry operate exclusively on 5 GHz, guaranteeing zero co-channel interference with the Central Box 3× `FSC-BT802` / S31 Bluetooth links.
 * **Infotainment Audio Bridge (`U2`, Feasycom FSC-BT802 / CSR8670):**
-  * Dedicated Bluetooth 5.1 dual-mode audio subsystem for glitch-free wireless pairing to motorcycle headunits (Harley-Davidson SkylineOS / Boom! Box GTS).
+  * Dedicated Bluetooth 5.1 dual-mode audio subsystem for glitch-free wireless pairing to motorcycle headunits / cockpit GPS (Harley-Davidson SkylineOS / Boom! Box GTS / Garmin).
   * Digital I2S audio bus (`BT_I2S_BCLK`, `BT_I2S_WS`, `BT_I2S_DOUT`, `BT_I2S_DIN`) routed directly to host MCU `ESP32-S31` (`U1`) for bidirectional streaming (navigation prompts, music, microphone).
   * AT-command UART control link (`BT_UART_TX`, `BT_UART_RX`) connected to `ESP32-S31` GPIO 43/44 for automated profile switching and status monitoring.
-  * Dedicated U.FL RF connector (`ANT4` / `BT_RF_ANT`) for low-loss external antenna routing out of the Front Node enclosure.
+  * Ceramic chip antenna (`ANT3`, Johanson `2450AT18A100` via `BT_RF_ANT`) for compact cockpit near-field pairing.
 * **Automotive Backbone Connection (`J1`, Branch 1):** Shielded 4-wire cable from Central Box (12V-20V vehicle power, GND, USB 2.0 D+/D-) routed through the Harley backbone wire caddy (**ZERO tank lifting required!**).
 * **60W Power Engine (Power Master):**
-  * Low-Dropout Reverse Polarity Protection (`Q3`, AO3401A P-channel MOSFET with R19/R20 100k gate divider): Replaces lossy Schottky diodes to minimize input drop to < 5 mV ($R_{\text{DS(on)}} \le 25\,\text{m}\Omega$). Guarantees that under 5V USB workshop bench-boot mode (central USB-C service port J3 on PCBA 01), full ~4.95V to 5.00V is delivered to the TPS54302, reliably staying well above its UVLO shutdown threshold (typ. 4.30V, max. 4.50V). (Note: Any power supply or USB hub that sags so heavily under load that it fails to maintain 4.75V is defective/out-of-spec and useless for modern smartphone charging anyway; with any standard compliant 5V USB power supply, full operation is guaranteed thanks to Q3).
+  * Low-Dropout Reverse Polarity Protection (`Q3`, AO3401A P-channel MOSFET with R19/R20 100k gate divider) & 36V TVS diode (`D4`, SMBJ36CA): Replaces lossy Schottky diodes to minimize input drop to < 5 mV ($R_{\text{DS(on)}} \le 25\,\text{m}\Omega$). Guarantees that under 5V USB workshop bench-boot mode (central USB-C service port J3 on PCBA 01), full ~4.95V to 5.00V is delivered to the TPS54302, reliably staying well above its UVLO shutdown threshold (typ. 4.30V, max. 4.50V).
   * TPS54302 Synchronous Buck Converter (`U3`): Regulates clean +5V (up to 3A) for cockpit peripherals, mirror pods, and WS2812B LEDs.
-  * SW3526 Synchronous Buck-Boost Fast-Charge Controller (`U5`): Up to 30W USB-PD (PPS, QC4+, AFC, FCP) for driver smartphone fast charging.
-  * TLV75533P Low-Noise LDO (`U7`): Dedicated +3.3V system rail for ESP32-S31, ESP32-E22, and onboard sensors.
+  * SW3526 QFN-24 Fast-Charge Buck Controller (`U5` on `B.Cu`, incl. `C27` 100nF BST, `C28` 1uF VDRV, `R21` 13k PSET): Up to 30W USB-PD (PPS, QC4+, AFC, FCP) for driver smartphone fast charging via `J4`.
+  * TLV75533P Low-Noise LDO (`U7`): Dedicated +3.3V system rail for ESP32-S31, ESP32-C5, and onboard sensors.
   * TPS1H100 Smart High-Side Switch (`Q2`): Switched 12V high-side output (`J_AUX_LIGHT`) for auxiliary light pods or heated grips.
 * **Modular Sensor-Puck ("Basket") Interface (`J_SENSOR_EXT` / `J6` / 8-Pin JST-GH):**
   * Routes power rails (`3V3`, `GND`), I2C bus (`SCL`, `SDA`), and dedicated GNSS hardware signals (`TIMEPULSE` 1PPS, `GNSS_TXD`, `GNSS_RXD`, `GNSS_RESET_N`) to the snap-on sensor cradle ([`sensor_puck_environmental.scad`](../../hardware/cad/scad/04_front_node/parts/sensor_puck_environmental.scad)).
@@ -1131,19 +1133,18 @@ The rear transceiver board `PCBA 04` and its enclosure are completely eliminated
 | 27 | `ESP_BOOT` | GPIO 61 | - | SW2 | **Strapping** – Boot Mode Strapping Pin / Service Taster |
 | 28 | `BT_I2S_DIN` | GPIO 42 | `PIN_BT_I2S_DIN` | U2.21 | **I2S_DIN** – Digital Audio I2S Serial Data In von U2 (PCM_OUT vom FSC-BT802) |
 | 29 | `GPIO29` | GPIO 43 | - | Testpunkt | **GPIO** – General Purpose I/O (Reserve) |
-| 30 | `SDIO_CLK` | GPIO 44 | - | U9.10 | **SDIO_CLK** – ESP32-E22 Wi-Fi 6E SDIO Clock (50 MHz) |
-| 31 | `SDIO_CMD` | GPIO 45 | - | U9.11 | **SDIO_CMD** – ESP32-E22 Wi-Fi 6E SDIO Command Line |
-| 32 | `SDIO_D0` | GPIO 46 | - | U9.12 | **SDIO_D0** – ESP32-E22 Wi-Fi 6E SDIO Data Line 0 |
-| 33 | `SDIO_D1` | GPIO 47 | - | U9.13 | **SDIO_D1** – ESP32-E22 Wi-Fi 6E SDIO Data Line 1 |
-| 34 | `SDIO_D2` | GPIO 54 | - | U9.14 | **SDIO_D2** – ESP32-E22 Wi-Fi 6E SDIO Data Line 2 |
-| 35 | `SDIO_D3` | GPIO 55 | - | U9.15 | **SDIO_D3** – ESP32-E22 Wi-Fi 6E SDIO Data Line 3 |
-| 36 | `E22_EN` | GPIO 59 | - | U9.3 | **Digital Out** – ESP32-E22 Wi-Fi 6E Chip Enable / Power Gate |
-| 37 | `E22_IRQ` | GPIO 58 | - | U9.16 | **Digital In** – ESP32-E22 Wi-Fi 6E Interrupt Request |
+| 30 | `SDIO_CLK` | GPIO 44 | - | U9.11 | **SDIO_CLK** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Clock (IO10) |
+| 31 | `SDIO_CMD` | GPIO 45 | - | U9.12 | **SDIO_CMD** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Command (IO9) |
+| 32 | `SDIO_D0` | GPIO 46 | - | U9.10 | **SDIO_D0** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 0 (IO8) |
+| 33 | `SDIO_D1` | GPIO 47 | - | U9.9 | **SDIO_D1** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 1 (IO7) |
+| 34 | `SDIO_D2` | GPIO 54 | - | U9.14 | **SDIO_D2** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 2 (IO14) |
+| 35 | `SDIO_D3` | GPIO 55 | - | U9.13 | **SDIO_D3** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 3 (IO13) |
+| 36 | `C5_EN` | GPIO 59 | `PIN_C5_EN` | U9.3 | **Digital Out** – ESP32-C5-WROOM-1U 5GHz Wi-Fi 6 Chip Enable / Power Gate |
+| 37 | `C5_IRQ` | GPIO 58 | `PIN_C5_IRQ` | U9.21 | **Digital In** – ESP32-C5-WROOM-1U 5GHz Wi-Fi 6 Interrupt Request (IO23) |
 | 38 | `BT_RST` | GPIO 56 | `PIN_BT_RST` | U2.4 | **Digital Out** – Feasycom FSC-BT802 Hardware Reset Active Low (RESETB) |
 | 39 | `BT_EN` | GPIO 57 | `PIN_BT_EN` | U2.3 | **Digital Out** – Feasycom FSC-BT802 Power Enable Active High (VREGENABLE) |
 | 54 | `USB_UP_DM` | - | - | J1.4 | **USB_DM** – Native USB 2.0 High-Speed D- (Direct 4-Wire Backbone zu Zentralbox) |
 | 55 | `USB_UP_DP` | - | - | J1.3 | **USB_DP** – Native USB 2.0 High-Speed D+ (Direct 4-Wire Backbone zu Zentralbox) |
-| 63 | `WIFI_RF_2G4` | - | - | ANT4 (Johanson 2450AT18A100) | **RF 2.4 GHz** – ESP32-S31 Wi-Fi 2.4 GHz SoftAP & BLE RF Output to ANT4 |
 
 <!-- AUTO_PINOUT_END: PCBA_05 -->
 
@@ -1212,6 +1213,35 @@ The rear transceiver board `PCBA 04` and its enclosure are completely eliminated
 | 34 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
 | 35 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
 | 36 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
+
+#### Sub-Chip `U9`: Espressif ESP32-C5-WROOM-1U-N8R8T2 5 GHz Wi-Fi 6 Co-Prozessor (B.Cu, ESP-Hosted SDIO Slave) (32-Pad SMD Module (18.0x21.2x3.3 mm, -T2 ANT2 Pin 31))
+
+| Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| 1 | `GND` | `GND` | **Power Return** | GND Plane | Modul-Masse |
+| 2 | `3V3` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | Versorgungsspannung |
+| 3 | `EN` | `C5_EN` | **Control In** | U1.36 + R4/C29 RC | Chip Enable (Active High, RC Power-On Delay) |
+| 9 | `IO7 / SDIO_DATA1` | `SDIO_D1` | **SDIO Data** | U1.33 (ESP32-S31) | 4-Bit SDIO Slave Data 1 |
+| 10 | `IO8 / SDIO_DATA0` | `SDIO_D0` | **SDIO Data** | U1.32 (ESP32-S31) | 4-Bit SDIO Slave Data 0 |
+| 11 | `IO10 / SDIO_CLK` | `SDIO_CLK` | **SDIO Clock** | U1.30 (ESP32-S31) | 4-Bit SDIO Slave Clock |
+| 12 | `IO9 / SDIO_CMD` | `SDIO_CMD` | **SDIO Cmd** | U1.31 (ESP32-S31) | 4-Bit SDIO Slave Command |
+| 13 | `IO13 / SDIO_DATA3` | `SDIO_D3` | **SDIO Data** | U1.35 (ESP32-S31) | 4-Bit SDIO Slave Data 3 |
+| 14 | `IO14 / SDIO_DATA2` | `SDIO_D2` | **SDIO Data** | U1.34 (ESP32-S31) | 4-Bit SDIO Slave Data 2 |
+| 21 | `IO23 / HOST_IRQ` | `C5_IRQ` | **IRQ Out** | U1.37 (ESP32-S31) | ESP-Hosted SDIO Host Interrupt / Data Ready |
+| 31 | `ANT2 (RF Out)` | `WIFI_5G_RF_ANT` | **RF 5 GHz** | ANT1 (Top-Side Hirose U.FL) | 50 Ohm Durchkontaktierung zur F.Cu U.FL-Buchse ANT1 (-T2 Variante) |
+
+#### Sub-Chip `U5`: Ismartware SW3526 Autonomer 30W USB-PD Fast-Charge Buck Controller (B.Cu) (QFN-24 (4x4 mm))
+
+| Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| 1,24 | `VOUT` | `VBUS_PD1_OUT` | **Power Out** | J4 (Glovebox PD) | 30W USB-PD Ausgang (5V/9V/12V) |
+| 2-6 | `SW` | `SW_PD1_BUCK` | **Switch Node** | L2 (10 uH) | Synchroner Buck-Schaltknoten |
+| 7 | `BST` | `U5_BST` | **Bootstrap** | C27 (100 nF -> SW) | High-Side Gate-Driver Bootstrap |
+| 10 | `VDRV` | `U5_VDRV` | **LDO Out** | C28 (1 uF -> GND) | Interner 5V Gate-Treiber LDO |
+| 12 | `PSET` | `U5_PSET` | **Config** | R21 (13 kOhm 1% -> GND) | 30W Leistungsbegrenzung |
+| 13-16 | `VIN` | `+12V_PROT` | **Power In** | KL15 / +12V_PROT | Geschützte 12V-Bordnetz-Versorgung (SMBJ36CA D4) |
+| 18 | `CC1` | `USB_DN1_CC1` | **USB-PD CC** | J4 | USB-C PD Configuration Channel 1 |
+| 19 | `CC2` | `USB_DN1_CC2` | **USB-PD CC** | J4 | USB-C PD Configuration Channel 2 |
 
 <!-- AUTO_SUBCHIPS_END: PCBA_05 -->
 
@@ -1877,20 +1907,20 @@ The **`PCBA 09`** and **`PCBA 10`** boards share the exact same unified $60.0 \t
 | 10 | `BTN_4` | GPIO 5 | `OMM_PIN_SW_VOL_DOWN` | SW4 | **Digital In** – Lautstärke / Kanal Ab |
 | 12 | `WS2812_DATA` | GPIO 0 | `OMM_PIN_WS2812B` | D1.4 | **Digital Out** – WS2812B RGB Status-LED |
 | 13 | `CHG_STAT` | GPIO 1 | `OMM_PIN_CHG_STAT` | U2.11 | **Digital In** – BQ24075 Ladestatusanzeige |
-| 15 | `I2C_SCL` | GPIO 6 | `OMM_PIN_I2C_SCL` | U4.27 | **I2C_SCL** – ES8388 Codec I2C Clock |
-| 16 | `I2C_SDA` | GPIO 7 | `OMM_PIN_I2C_SDA` | U4.28 | **I2C_SDA** – ES8388 Codec I2C Data |
+| 15 | `I2C_SCL` | GPIO 6 | `OMM_PIN_I2C_SCL` | U4.28 | **I2C_SCL** – ES8388 Codec I2C Clock |
+| 16 | `I2C_SDA` | GPIO 7 | `OMM_PIN_I2C_SDA` | U4.27 | **I2C_SDA** – ES8388 Codec I2C Data |
 | 17 | `USB_DN` | GPIO 12 | `OMM_PIN_USB_DN` | J1.A7/B7 | **USB_DM** – USB 2.0 D- Datenleitung |
 | 18 | `USB_DP` | GPIO 13 | `OMM_PIN_USB_DP` | J1.A6/B6 | **USB_DP** – USB 2.0 D+ Datenleitung |
-| 19 | `SA818_TXD` | GPIO 14 | `OMM_PIN_SA818_TXD` | U3.17 | **UART_TX** – SA818 AT Command TX |
-| 20 | `SA818_RXD` | GPIO 15 | `OMM_PIN_SA818_RXD` | U3.18 | **UART_RX** – SA818 AT Command RX |
-| 22 | `SA818_PTT` | GPIO 8 | `OMM_PIN_SA818_PTT` | U3.5 | **Digital Out** – SA818 PTT Steuerausgang |
-| 23 | `SA818_SQL` | GPIO 9 | `OMM_PIN_SA818_SQL` | U3.14 | **Digital In** – SA818 Squelch Status |
-| 24 | `SA818_PWR_HL` | GPIO 18 | `OMM_PIN_SA818_PWR_HL` | U3.6 | **Digital Out** – SA818 Power High/Low Umschaltung |
+| 19 | `SA818_TXD` | GPIO 14 | `OMM_PIN_SA818_TXD` | U3.3 | **UART_TX** – DMR818S UART-RX (57600 Bd Binärprotokoll 0x68) |
+| 20 | `SA818_RXD` | GPIO 15 | `OMM_PIN_SA818_RXD` | U3.2 | **UART_RX** – DMR818S UART-TX (57600 Bd Binärprotokoll 0x68) |
+| 22 | `SA818_PTT` | GPIO 8 | `OMM_PIN_SA818_PTT` | U3.14 | **Digital Out** – DMR818S PTT Steuerausgang (Active Low) |
+| 23 | `SA818_SQL` | GPIO 9 | `OMM_PIN_SA818_SQL` | U3.18 | **Digital In** – DMR818S SPKEN Voice/Audio Active Detect |
+| 24 | `SA818_PWR_HL` | GPIO 18 | `OMM_PIN_SA818_PWR_HL` | U3.13 | **Digital Out** – DMR818S CS Sleep/Active Pin (Leistung 0.5W/2W via CMD 0x17) |
 | 25 | `I2S_MCLK` | GPIO 19 | `OMM_PIN_I2S_MCLK` | U4.1 | **I2S_MCLK** – I2S Master Clock (12.288 MHz) |
-| 26 | `I2S_BCLK` | GPIO 20 | `OMM_PIN_I2S_BCLK` | U4.2 | **I2S_BCLK** – I2S Bit Clock (3.072 MHz) |
-| 27 | `I2S_WS` | GPIO 21 | `OMM_PIN_I2S_WS` | U4.3 | **I2S_WS** – I2S Word Select (48 kHz) |
-| 28 | `I2S_DOUT` | GPIO 22 | `OMM_PIN_I2S_DOUT` | U4.5 | **I2S_DOUT** – I2S DAC Data Out |
-| 29 | `I2S_DIN` | GPIO 23 | `OMM_PIN_I2S_DIN` | U4.4 | **I2S_DIN** – I2S ADC Data In |
+| 26 | `I2S_BCLK` | GPIO 20 | `OMM_PIN_I2S_BCLK` | U4.5 | **I2S_BCLK** – I2S Bit Clock (3.072 MHz) |
+| 27 | `I2S_WS` | GPIO 21 | `OMM_PIN_I2S_WS` | U4.7 | **I2S_WS** – I2S Word Select (48 kHz) |
+| 28 | `I2S_DOUT` | GPIO 22 | `OMM_PIN_I2S_DOUT` | U4.6 | **I2S_DOUT** – I2S DAC Data Out |
+| 29 | `I2S_DIN` | GPIO 23 | `OMM_PIN_I2S_DIN` | U4.8 | **I2S_DIN** – I2S ADC Data In |
 | 30 | `BT_UART_RX` | GPIO 17 | `OMM_PIN_BT_UART_RX` | U6.28 | **UART_RX** – UART RX von U6 (ESP32-PICO-V3-02 Bluetooth Co-Prozessor) |
 | 31 | `BT_UART_TX` | GPIO 16 | `OMM_PIN_BT_UART_TX` | U6.27 | **UART_TX** – UART TX an U6 (ESP32-PICO-V3-02 Bluetooth Co-Prozessor) |
 
@@ -1900,16 +1930,19 @@ The **`PCBA 09`** and **`PCBA 10`** boards share the exact same unified $60.0 \t
 
 <!-- AUTO_SUBCHIPS_START: PCBA_09 -->
 
-#### Sub-Chip `U3`: NiceRF SA818-DMR Tier I & Analog PMR446 Funk-Transceiver (SMD Module (38x16 mm))
-> **Manufacturer Datasheet:** [NiceRF SA818-DMR Tier I & Analog PMR446 Funk-Transceiver](https://www.nicerf.com) | **Pin Definitions:** [Pin Definitions](https://www.nicerf.com)  
+#### Sub-Chip `U3`: NiceRF DMR818S UHF Transceiver [DNP / unbestückt auf PCBA 09] (20-Pad SMD Module (39.5x24.0 mm, 4.50 mm Pitch))
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 5 | `PTT` | `SA818_PTT` | **Control In** | U1.22 | PTT Sendeaktivierung Active Low |
-| 6 | `PD` | `SA818_PWR_HL` | **Control In** | U1.24 | Power High/Low Umschaltung |
-| 14 | `SQL` | `SA818_SQL` | **Digital Out** | U1.23 | Squelch Indikator Active Low |
-| 17 | `RXD` | `SA818_TXD` | **UART In** | U1.19 | AT Command RX vom ESP32-C6 |
-| 18 | `TXD` | `SA818_RXD` | **UART Out** | U1.20 | AT Command TX an ESP32-C6 |
+| 1 | `MIC_IN` | `SA818_MIC_IN` | **Analog Audio In** | U4.14 (ES8388 ROUT2) | TX-Modulations-Audio vom Codec |
+| 2 | `UART-TX` | `SA818_RXD` | **UART Out** | U1.20 (ESP32-C6 RX) | 57600 Bd Binärprotokoll (0x68) TX an MCU |
+| 3 | `UART-RX` | `SA818_TXD` | **UART In** | U1.19 (ESP32-C6 TX) | 57600 Bd Binärprotokoll (0x68) RX von MCU |
+| 7 | `ANT` | `RF_ANT` | **RF 446 MHz** | J3 (U.FL -> SMA_446) | 50 Ohm UHF RF-Ausgang (0.5 W Low / 2 W High) |
+| 11 | `VCC` | `SYS_PWR` | **Power In (3.3-5.0V)** | BQ24075 SYS_PWR | Direkte 1S-LiPo/Power-Path Versorgung |
+| 13 | `CS` | `SA818_PWR_HL` | **Control In** | U1.24 (ESP32-C6) | Chip Sleep/Active (HIGH = Aktiv, LOW = Sleep; Leistung via CMD 0x17) |
+| 14 | `PTT` | `SA818_PTT` | **Control In** | U1.22 (ESP32-C6) | PTT Sendeaktivierung (Active Low) |
+| 16 | `LINE_OUT` | `SA818_AF_OUT` | **Analog Audio Out** | U4.21 (ES8388 RIN2) | RX-Empfangsaudio an Codec |
+| 18 | `SPKEN` | `SA818_SQL` | **Digital Out** | U1.23 (ESP32-C6) | Voice / Audio Active Detect (HIGH bei empfangenem Signal) |
 
 #### Sub-Chip `U4`: Everest Semi ES8388 24-Bit Audio Codec (QFN-28 (4x4 mm))
 > **Manufacturer Datasheet:** [Everest Semi ES8388 24-Bit Audio Codec](http://www.everest-semi.com/pdf/ES8388%20DS.pdf) | **Pin Definitions:** [Pin Configuration & Description (QFN-28)](http://www.everest-semi.com/pdf/ES8388%20DS.pdf#page=4)  
@@ -1917,10 +1950,17 @@ The **`PCBA 09`** and **`PCBA 10`** boards share the exact same unified $60.0 \t
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
 | 1 | `MCLK` | `I2S_MCLK` | **Clock In** | U1 (ESP32-C6) | I2S Master Clock (12.288 MHz) |
-| 2 | `BCLK` | `I2S_BCLK` | **Clock In** | U1 (ESP32-C6) | I2S Bit Clock (3.072 MHz) |
-| 3 | `LRCK` | `I2S_WS` | **Sync In** | U1 (ESP32-C6) | I2S Word Select (48 kHz) |
-| 4 | `DSOUT` | `I2S_DIN` | **Audio Out** | U1 (ESP32-C6) | Digitalisiertes Mikrofon-Signal an MCU |
-| 5 | `DSIN` | `I2S_DOUT` | **Audio In** | U1 (ESP32-C6) | Mesh/Funk Audio Stream zum Kopfhörer DAC |
+| 5 | `SCLK` | `I2S_BCLK` | **Clock In** | U1 (ESP32-C6) | I2S Bit Clock (3.072 MHz) |
+| 6 | `DSDIN` | `I2S_DOUT` | **Audio In** | U1 (ESP32-C6) | Mesh/Funk Audio Stream zum Kopfhörer DAC |
+| 7 | `LRCK` | `I2S_WS` | **Sync In** | U1 (ESP32-C6) | I2S Word Select (48 kHz) |
+| 8 | `ASDOUT` | `I2S_DIN` | **Audio Out** | U1 (ESP32-C6) | Digitalisiertes Mikrofon-/Funk-Signal an MCU |
+| 11 | `ROUT1` | `AUDIO_OUT_R` | **Analog Out** | J_HELMET (Lautsprecher R) | Helmlautsprecher Rechts |
+| 12 | `LOUT1` | `AUDIO_OUT_L` | **Analog Out** | J_HELMET (Lautsprecher L) | Helmlautsprecher Links |
+| 14 | `ROUT2` | `SA818_MIC_IN` | **Analog Out** | U3.1 (DMR818S MIC_IN) | TX-Audioausgang an DMR818S |
+| 21 | `RIN2` | `SA818_AF_OUT` | **Analog In** | U3.16 (DMR818S LINE_OUT) | RX-Audioeingang von DMR818S |
+| 24 | `LIN1` | `VOICE_IN` | **Analog In** | J_HELMET (Mikrofon) | Helmmikrofon-Eingang |
+| 27 | `CDATA` | `I2C_SDA` | **I2C SDA** | U1.16 (ESP32-C6) | ES8388 Codec I2C Data |
+| 28 | `CCLK` | `I2C_SCL` | **I2C SCL** | U1.15 (ESP32-C6) | ES8388 Codec I2C Clock |
 
 #### Sub-Chip `U2`: TI BQ24075 Li-Ion Akkulader & Power-Path PMIC (QFN-16 (3x3 mm))
 > **Manufacturer Datasheet:** [TI BQ24075 Li-Ion Akkulader & Power-Path PMIC](https://www.ti.com/lit/ds/symlink/bq24075.pdf) | **Pin Definitions:** [Pin Functions (QFN-16)](https://www.ti.com/lit/ds/symlink/bq24075.pdf#page=4)  
@@ -1957,17 +1997,17 @@ The **`PCBA 09`** and **`PCBA 10`** boards share the exact same unified $60.0 \t
 <!-- AUTO_CONNECTORS_START: PCBA_09 -->
 
 #### Connector `J1`: USB-C IP67 Service- & Ladeport
-> **Type:** `USB-C 12-Pin IP67 Wasserdicht SMD (TYPE-C-31-M-12)` | **Mating Connector:** `Standard USB-C Kabel`  
+> **Type:** `USB-C 16-Pin SMD/Hybrid (HRO TYPE-C-31-M-12)` | **Mating Connector:** `Standard USB-C Kabel`  
 
 | Pin | Signal / KiCad Net | Signal Type | Electrical Specification & Function |
 | :---: | :--- | :---: | :--- |
-| **A1** | `PGND` | **Power Return** | Power Ground |
+| **A1** | `GND` | **Power Return** | Power Ground (unified GND plane) |
 | **A4** | `VBUS_5V` | **Power In (+5V)** | 5V USB Ladespannung für BQ24075 |
 | **A6** | `USB_DP` | **USB D+** | USB 2.0 Full-Speed D+ zu ESP32-C6 |
 | **A7** | `USB_DN` | **USB D-** | USB 2.0 Full-Speed D- zu ESP32-C6 |
 | **B6** | `USB_DP` | **USB D+** | USB 2.0 Full-Speed D+ zu ESP32-C6 |
 | **B7** | `USB_DN` | **USB D-** | USB 2.0 Full-Speed D- zu ESP32-C6 |
-| **B12** | `PGND` | **Power Return** | Power Ground |
+| **B12** | `GND` | **Power Return** | Power Ground (unified GND plane) |
 
 #### Connector `J2`: UCS ECE 22.06 Helm-Headset Audio-Interface
 > **Type:** `JST-SH 6-Pin 1.0mm SMD Vertikal (BM06B-SRSS-TB)` | **Mating Connector:** `JST SHR-06V-S-B (AWG28-30)`  
@@ -1976,9 +2016,9 @@ The **`PCBA 09`** and **`PCBA 10`** boards share the exact same unified $60.0 \t
 | :---: | :--- | :---: | :--- |
 | **1** | `AUDIO_OUT_L` | **Analog Out** | Lautsprecher Links (32 Ohm Treiber) |
 | **2** | `AUDIO_OUT_R` | **Analog Out** | Lautsprecher Rechts (32 Ohm Treiber) |
-| **3** | `AGND_SPK` | **Power Return** | Lautsprechermasse |
+| **3** | `GND` | **Power Return** | Lautsprechermasse (unified GND plane) |
 | **4** | `VOICE_IN` | **Analog In** | Mikrofonsignal Positiv |
-| **5** | `AGND_MIC` | **Power Return** | Mikrofonmasse |
+| **5** | `GND` | **Power Return** | Mikrofonmasse (unified GND plane) |
 | **6** | `BTN_1` | **Digital In** | Helm PTT-Taster gegen Masse |
 
 <!-- AUTO_CONNECTORS_END: PCBA_09 -->
@@ -2018,31 +2058,31 @@ The 6-pin header `J_HELMET` (JST-SH 1.0 mm, LCSC `C136657`) placed on `B.Cu` car
 
 ## 12. PCBA 10: OMM Universal Tri-Band (2.4 GHz Mesh + BT-Mesh/Bridge + 446 MHz PMR/DMR) Intercom Module (`openmotorbridge_omm446_ucs`)
 
-The **`PCBA 10`** board is the unified **Universal Tri-Band open-source hardware module** that integrates every component of `PCBA 09` (2.4 GHz OMM Mesh on `U1` + Bluetooth Classic/BLE Co-Processor on `U6`) at the exact same X/Y coordinates while adding the license-free 446 MHz transceiver (`U3` NiceRF SA818-DMR + `J_RF` U.FL). This enables **100% software-defined switching** between **OMM 2.4 GHz Mesh**, **BT-Mesh / Bridge**, **446 MHz Analog PMR446**, **446 MHz Digital DMR Tier I**, and simultaneous **Combo Modes**:
+The **`PCBA 10`** board is the unified **Universal Tri-Band open-source hardware module** (shared 4-layer PCB with `PCBA 09`) that integrates every component of `PCBA 09` (2.4 GHz OMM Mesh on `U1` + Bluetooth Classic/BLE Co-Processor `U6` on `F.Cu` right beside `ANT1`) at the exact same X/Y coordinates while populating the license-free 446 MHz transceiver (`U3` **NiceRF DMR818S** + `J3` U.FL). On `PCBA 09`, `U3` and `J3` remain unpopulated (DNP). This enables **100% software-defined switching** between **OMM 2.4 GHz Mesh**, **BT-Mesh / Bridge**, **446 MHz Analog PMR446**, **446 MHz Digital DMR Tier I/II**, and simultaneous **Combo Modes**:
 
 ![PCBA 10 OMM 446 PMR446 Intercom Module Top 3D](../images/pcba/pcba10_omm446_intercom_top_3d.png)
-*Figure 7.10a: PCBA 10 Top 3D (Current Routing & Placement) -- ESP32-C6 Host MCU (U1), ES8388 Audio Codec (U4), BQ24075 PMIC (U2), ME6211 3.3V LDO (U5), IP67 USB-C (J1), U.FL Jack (J_RF), and 4-Button Inline Array.*
+*Figure 7.10a: PCBA 10 Top 3D (Current Routing & Placement) -- ESP32-C6 Host MCU (U1), ESP32-PICO-V3-02 Bluetooth Co-Processor (U6) next to Johanson 2450AT Chip Antenna (ANT1), ES8388 Audio Codec (U4), BQ24075 PMIC (U2), ME6211C33M5G 3.3V LDO (U5), IP67 USB-C (J1), U.FL Jack (J3), and 4-Button Inline Array.*
 
 ![PCBA 10 OMM 446 PMR446 Intercom Module Bottom 3D](../images/pcba/pcba10_omm446_intercom_bottom_3d.png)
-*Figure 7.10b: PCBA 10 Bottom 3D (Universal Tri-Band: SA818-DMR & Dual-Engine) -- 2-Pin LiPo Header `BAT1` directly underneath `J1` USB-C (`Local X=3.45, Y=15.05`), NiceRF SA818-DMR Transceiver (U3), ESP32-PICO-V3-02 Bluetooth Co-Processor (U6), Johanson 2450AT Chip Antenna (ANT1), and 6-Pin Helmet Header `J_HELMET` at the right edge (`Local X=57.05, Y=14.70`).*
+*Figure 7.10b: PCBA 10 Bottom 3D (Universal Tri-Band: NiceRF DMR818S) -- 2-Pin LiPo Header `BAT1` directly underneath `J1` USB-C (`Local X=3.45, Y=15.05`), NiceRF DMR818S 20-Pin SMD Transceiver (`U3`, $39.5 \times 24.0\,\text{mm}$) in the central bay, and 6-Pin Helmet Header `J_HELMET` at the right edge (`Local X=57.05, Y=14.70`).*
 
 * **Form-Factor Parity:** Exactly identical dimensions ($60.0 \times 30.0 \times 1.0\,\text{mm}$) and mounting points as `PCBA 09` inside the $68.0 \times 36.0 \times 16.0\,\text{mm}$ ECE 22.06 UCS enclosure.
 * **Universal Application:** Operates autonomously in ECE 22.06 UCS helmet slots or docked into the cartridge sled (`PCBA 03`) on the motorcycle.
-* **Tri-Band RF:** 2.4 GHz OMM HD-Mesh (`U1`), Bluetooth Classic HFP/A2DP/Bridge (`U6`), Analog FM (16 PMR446 channels, CTCSS/DCS), and Digital DMR Tier I (16 digital channels, TDMA 4FSK on `U3`).
-* **Dual-Power RF Selection:**
-  * **0.2 W ERP (Helmet Mode / SAR-Safe):** Minimized RF exposure and thermal dissipation near the head (1.5–2.5 km range).
-  * **0.5 W ERP (Bike Mode / High-Power):** Full legal PMR446 maximum in cartridge sled (3–6 km range).
+* **Tri-Band RF:** 2.4 GHz OMM HD-Mesh (`U1`), Bluetooth Classic HFP/A2DP/Bridge (`U6` on `F.Cu`), Analog FM (16 PMR446 channels, CTCSS/DCS), and Digital DMR Tier I/II (16 digital channels, TDMA 4FSK on `U3`).
+* **Dual-Power RF Selection (Software-Controlled via Binary Command `0x17`):**
+  * **0.5 W ERP (Low / PMR446-Compliant & Helmet Mode):** Full legal PMR446 maximum for license-free operation (2–4 km range).
+  * **2.0 W ERP (High / Export & Off-Road Pod Mode):** Maximum module output via CMD `0x17` for remote vehicle antennas in the cartridge sled.
 * **Power Management with 1000 mAh UPS:** TI BQ24075 with DPPM enables charging while operating via USB-C; internal **1000 mAh LiPo (`Type 603040 / 602840`, $40 \times 28 \times 6.0\,\text{mm}$, $3.7\,\text{Wh}$)** serves as seamless UPS (**13–18 h** standalone helmet runtime).
 * **Tri-Band Antenna System (Twin-SMA at $+X$ Flank at $Y=12.5\,\text{mm}$ & $Y=23.5\,\text{mm}$):**
   * **2.4 GHz OMM Mesh Path (`SMA_24G` at $Y = 12.5\,\text{mm}$, $Z = 10.5\,\text{mm}$):** Uses the integrated U.FL port on `ESP32-C6-MINI-1U` (`U1`) via a $50\,\text{mm}$ coax pigtail to the first IP67 SMA bulkhead jack ($38\,\text{mm}$ 2.4 GHz stubby antenna on helmet or pod antenna).
-  * **PMR/DMR 446 MHz Path (`SMA_446` at $Y = 23.5\,\text{mm}$, $Z = 10.5\,\text{mm}$):** NiceRF SA818-DMR feeds `J_RF` (U.FL on `F.Cu` at $(110.2, 113.5)\,\text{mm}$). A second $50\,\text{mm}$ micro-coax pigtail routes without cable crossing to the second IP67 SMA bulkhead jack ($48\,\text{mm}$ 446 MHz stubby antenna on helmet or 446 MHz pod antenna / 5V booster). Both SMA bulkheads sit captured in the bottom shell (zero lid cables during servicing) and project at $Z = 10.5\,\text{mm}$ freely above the UCS helmet slot rim ($Z = 5.2\,\text{mm}$).
-  * **Bluetooth Co-Processor (`U6`):** Dedicated `ESP32-PICO-V3-02` with Johanson 2450AT ceramic chip antenna (`ANT1`).
+  * **PMR/DMR 446 MHz Path (`SMA_446` at $Y = 23.5\,\text{mm}$, $Z = 10.5\,\text{mm}$):** NiceRF DMR818S (`U3.7 ANT`) feeds the adjacent U.FL jack `J3` (`F.Cu` at $(115.5, 86.5)\,\text{mm}$). A second $50\,\text{mm}$ micro-coax pigtail routes without cable crossing to the second IP67 SMA bulkhead jack ($48\,\text{mm}$ 446 MHz stubby antenna on helmet or 446 MHz pod antenna). Both SMA bulkheads sit captured in the bottom shell (zero lid cables during servicing) and project at $Z = 10.5\,\text{mm}$ freely above the UCS helmet slot rim ($Z = 5.2\,\text{mm}$).
+  * **Bluetooth Co-Processor (`U6` on `F.Cu`):** Dedicated `ESP32-PICO-V3-02` directly next to its Johanson 2450AT ceramic chip antenna (`ANT1`) on the top side.
 * **Interfaces & Symmetrical Connector Placement (`B.Cu`):**
-  * `J1`: Waterproof IP67 USB-C receptacle (16-Pin) on `F.Cu` (`X=73.50, Y=100.00`) for charging and WebUSB DFU.
+  * `J1`: Waterproof IP67 USB-C receptacle (16-Pin, incl. 2× 5.1 kΩ `Rd` `R1`/`R2`) on `F.Cu` (`X=73.50, Y=100.00`) for charging and WebUSB DFU.
   * **`BAT1`: 2-Pin JST-SH micro receptacle (`BM02B-SRSS-TB` Vertical) on `B.Cu` directly underneath the USB-C port `J1` (`KiCad X=73.45, Y=100.05 mm` / `Local X=3.45, Y=15.05 mm`, `rot = -90°`)** to the **1S LiPo pouch cell (1000 mAh `Type 603040 / 602840`, $40 \times 28 \times 6.0\,\text{mm}$ with PCM)**.
   * **`J_HELMET`: 6-Pin JST-SH 1.0mm SMD Vertical Header (`BM06B-SRSS-TB`) on `B.Cu` symmetrically opposite at the right board edge (`KiCad X=127.05, Y=99.70 mm` / `Local X=57.05, Y=14.70 mm`, `rot = +90°`)** -- 100% pinout-compatible with PCBA 09. Both bottom connectors sit outside the $48.0 \times 30.0\,\text{mm}$ central bay (`Local X = 6.0 .. 54.0 mm`) and remain 100% uncovered.
 
-### 12.3 Complete GPIO Pinout (ESP32-C6 to SA818-DMR & Periphery)
+### 12.3 Complete GPIO Pinout (ESP32-C6 to DMR818S & Periphery)
 
 <!-- AUTO_PINOUT_START: PCBA_10 -->
 
@@ -2056,39 +2096,42 @@ The **`PCBA 10`** board is the unified **Universal Tri-Band open-source hardware
 | 10 | `BTN_4` | GPIO 5 | `OMM_PIN_SW_VOL_DOWN` | SW4 | **Digital In** – Lautstärke / Kanal Ab |
 | 12 | `WS2812_DATA` | GPIO 0 | `OMM_PIN_WS2812B` | D1.4 | **Digital Out** – WS2812B RGB Status-LED |
 | 13 | `CHG_STAT` | GPIO 1 | `OMM_PIN_CHG_STAT` | U2.11 | **Digital In** – BQ24075 Ladestatusanzeige |
-| 15 | `I2C_SCL` | GPIO 6 | `OMM_PIN_I2C_SCL` | U4.27 | **I2C_SCL** – ES8388 Codec I2C Clock |
-| 16 | `I2C_SDA` | GPIO 7 | `OMM_PIN_I2C_SDA` | U4.28 | **I2C_SDA** – ES8388 Codec I2C Data |
+| 15 | `I2C_SCL` | GPIO 6 | `OMM_PIN_I2C_SCL` | U4.28 | **I2C_SCL** – ES8388 Codec I2C Clock |
+| 16 | `I2C_SDA` | GPIO 7 | `OMM_PIN_I2C_SDA` | U4.27 | **I2C_SDA** – ES8388 Codec I2C Data |
 | 17 | `USB_DN` | GPIO 12 | `OMM_PIN_USB_DN` | J1.A7/B7 | **USB_DM** – USB 2.0 D- Datenleitung |
 | 18 | `USB_DP` | GPIO 13 | `OMM_PIN_USB_DP` | J1.A6/B6 | **USB_DP** – USB 2.0 D+ Datenleitung |
-| 19 | `SA818_TXD` | GPIO 14 | `OMM_PIN_SA818_TXD` | U3.17 | **UART_TX** – SA818 AT Command TX |
-| 20 | `SA818_RXD` | GPIO 15 | `OMM_PIN_SA818_RXD` | U3.18 | **UART_RX** – SA818 AT Command RX |
-| 22 | `SA818_PTT` | GPIO 8 | `OMM_PIN_SA818_PTT` | U3.5 | **Digital Out** – SA818 PTT Steuerausgang |
-| 23 | `SA818_SQL` | GPIO 9 | `OMM_PIN_SA818_SQL` | U3.14 | **Digital In** – SA818 Squelch Status |
-| 24 | `SA818_PWR_HL` | GPIO 18 | `OMM_PIN_SA818_PWR_HL` | U3.6 | **Digital Out** – SA818 Power High/Low Umschaltung |
+| 19 | `SA818_TXD` | GPIO 14 | `OMM_PIN_SA818_TXD` | U3.3 | **UART_TX** – DMR818S UART-RX (57600 Bd Binärprotokoll 0x68) |
+| 20 | `SA818_RXD` | GPIO 15 | `OMM_PIN_SA818_RXD` | U3.2 | **UART_RX** – DMR818S UART-TX (57600 Bd Binärprotokoll 0x68) |
+| 22 | `SA818_PTT` | GPIO 8 | `OMM_PIN_SA818_PTT` | U3.14 | **Digital Out** – DMR818S PTT Steuerausgang (Active Low) |
+| 23 | `SA818_SQL` | GPIO 9 | `OMM_PIN_SA818_SQL` | U3.18 | **Digital In** – DMR818S SPKEN Voice/Audio Active Detect |
+| 24 | `SA818_PWR_HL` | GPIO 18 | `OMM_PIN_SA818_PWR_HL` | U3.13 | **Digital Out** – DMR818S CS Sleep/Active Pin (Leistung 0.5W/2W via CMD 0x17) |
 | 25 | `I2S_MCLK` | GPIO 19 | `OMM_PIN_I2S_MCLK` | U4.1 | **I2S_MCLK** – I2S Master Clock (12.288 MHz) |
-| 26 | `I2S_BCLK` | GPIO 20 | `OMM_PIN_I2S_BCLK` | U4.2 | **I2S_BCLK** – I2S Bit Clock (3.072 MHz) |
-| 27 | `I2S_WS` | GPIO 21 | `OMM_PIN_I2S_WS` | U4.3 | **I2S_WS** – I2S Word Select (48 kHz) |
-| 28 | `I2S_DOUT` | GPIO 22 | `OMM_PIN_I2S_DOUT` | U4.5 | **I2S_DOUT** – I2S DAC Data Out |
-| 29 | `I2S_DIN` | GPIO 23 | `OMM_PIN_I2S_DIN` | U4.4 | **I2S_DIN** – I2S ADC Data In |
+| 26 | `I2S_BCLK` | GPIO 20 | `OMM_PIN_I2S_BCLK` | U4.5 | **I2S_BCLK** – I2S Bit Clock (3.072 MHz) |
+| 27 | `I2S_WS` | GPIO 21 | `OMM_PIN_I2S_WS` | U4.7 | **I2S_WS** – I2S Word Select (48 kHz) |
+| 28 | `I2S_DOUT` | GPIO 22 | `OMM_PIN_I2S_DOUT` | U4.6 | **I2S_DOUT** – I2S DAC Data Out |
+| 29 | `I2S_DIN` | GPIO 23 | `OMM_PIN_I2S_DIN` | U4.8 | **I2S_DIN** – I2S ADC Data In |
 | 30 | `BT_UART_RX` | GPIO 17 | `OMM_PIN_BT_UART_RX` | U6.28 | **UART_RX** – UART RX von U6 (ESP32-PICO-V3-02 Bluetooth Co-Prozessor) |
 | 31 | `BT_UART_TX` | GPIO 16 | `OMM_PIN_BT_UART_TX` | U6.27 | **UART_TX** – UART TX an U6 (ESP32-PICO-V3-02 Bluetooth Co-Prozessor) |
 
 <!-- AUTO_PINOUT_END: PCBA_10 -->
 
-### 12.3.1 Sub-Chips (SA818-DMR & ES8388 Codec)
+### 12.3.1 Sub-Chips (NiceRF DMR818S & ES8388 Codec)
 
 <!-- AUTO_SUBCHIPS_START: PCBA_10 -->
 
-#### Sub-Chip `U3`: NiceRF SA818-DMR Tier I & Analog PMR446 Funk-Transceiver (SMD Module (38x16 mm))
-> **Manufacturer Datasheet:** [NiceRF SA818-DMR Tier I & Analog PMR446 Funk-Transceiver](https://www.nicerf.com) | **Pin Definitions:** [Pin Definitions](https://www.nicerf.com)  
+#### Sub-Chip `U3`: NiceRF DMR818S DMR Tier I/II & Analog PMR446 Transceiver (0.5 W / 2 W) (20-Pad SMD Module (39.5x24.0 mm, 4.50 mm Pitch))
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 5 | `PTT` | `SA818_PTT` | **Control In** | U1.22 | PTT Sendeaktivierung Active Low |
-| 6 | `PD` | `SA818_PWR_HL` | **Control In** | U1.24 | Power High/Low Umschaltung |
-| 14 | `SQL` | `SA818_SQL` | **Digital Out** | U1.23 | Squelch Indikator Active Low |
-| 17 | `RXD` | `SA818_TXD` | **UART In** | U1.19 | AT Command RX vom ESP32-C6 |
-| 18 | `TXD` | `SA818_RXD` | **UART Out** | U1.20 | AT Command TX an ESP32-C6 |
+| 1 | `MIC_IN` | `SA818_MIC_IN` | **Analog Audio In** | U4.14 (ES8388 ROUT2) | TX-Modulations-Audio vom Codec |
+| 2 | `UART-TX` | `SA818_RXD` | **UART Out** | U1.20 (ESP32-C6 RX) | 57600 Bd Binärprotokoll (0x68) TX an MCU |
+| 3 | `UART-RX` | `SA818_TXD` | **UART In** | U1.19 (ESP32-C6 TX) | 57600 Bd Binärprotokoll (0x68) RX von MCU |
+| 7 | `ANT` | `RF_ANT` | **RF 446 MHz** | J3 (U.FL -> SMA_446) | 50 Ohm UHF RF-Ausgang (0.5 W Low / 2 W High) |
+| 11 | `VCC` | `SYS_PWR` | **Power In (3.3-5.0V)** | BQ24075 SYS_PWR | Direkte 1S-LiPo/Power-Path Versorgung |
+| 13 | `CS` | `SA818_PWR_HL` | **Control In** | U1.24 (ESP32-C6) | Chip Sleep/Active (HIGH = Aktiv, LOW = Sleep; Leistung via CMD 0x17) |
+| 14 | `PTT` | `SA818_PTT` | **Control In** | U1.22 (ESP32-C6) | PTT Sendeaktivierung (Active Low) |
+| 16 | `LINE_OUT` | `SA818_AF_OUT` | **Analog Audio Out** | U4.21 (ES8388 RIN2) | RX-Empfangsaudio an Codec |
+| 18 | `SPKEN` | `SA818_SQL` | **Digital Out** | U1.23 (ESP32-C6) | Voice / Audio Active Detect (HIGH bei empfangenem Signal) |
 
 #### Sub-Chip `U4`: Everest Semi ES8388 24-Bit Audio Codec (QFN-28 (4x4 mm))
 > **Manufacturer Datasheet:** [Everest Semi ES8388 24-Bit Audio Codec](http://www.everest-semi.com/pdf/ES8388%20DS.pdf) | **Pin Definitions:** [Pin Configuration & Description (QFN-28)](http://www.everest-semi.com/pdf/ES8388%20DS.pdf#page=4)  
@@ -2096,53 +2139,36 @@ The **`PCBA 10`** board is the unified **Universal Tri-Band open-source hardware
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
 | 1 | `MCLK` | `I2S_MCLK` | **Clock In** | U1 (ESP32-C6) | I2S Master Clock (12.288 MHz) |
-| 2 | `BCLK` | `I2S_BCLK` | **Clock In** | U1 (ESP32-C6) | I2S Bit Clock (3.072 MHz) |
-| 3 | `LRCK` | `I2S_WS` | **Sync In** | U1 (ESP32-C6) | I2S Word Select (48 kHz) |
-| 4 | `DSOUT` | `I2S_DIN` | **Audio Out** | U1 (ESP32-C6) | Digitalisiertes Mikrofon-Signal an MCU |
-| 5 | `DSIN` | `I2S_DOUT` | **Audio In** | U1 (ESP32-C6) | Mesh/Funk Audio Stream zum Kopfhörer DAC |
+| 5 | `SCLK` | `I2S_BCLK` | **Clock In** | U1 (ESP32-C6) | I2S Bit Clock (3.072 MHz) |
+| 6 | `DSDIN` | `I2S_DOUT` | **Audio In** | U1 (ESP32-C6) | Mesh/Funk Audio Stream zum Kopfhörer DAC |
+| 7 | `LRCK` | `I2S_WS` | **Sync In** | U1 (ESP32-C6) | I2S Word Select (48 kHz) |
+| 8 | `ASDOUT` | `I2S_DIN` | **Audio Out** | U1 (ESP32-C6) | Digitalisiertes Mikrofon-/Funk-Signal an MCU |
+| 11 | `ROUT1` | `AUDIO_OUT_R` | **Analog Out** | J_HELMET (Lautsprecher R) | Helmlautsprecher Rechts |
+| 12 | `LOUT1` | `AUDIO_OUT_L` | **Analog Out** | J_HELMET (Lautsprecher L) | Helmlautsprecher Links |
+| 14 | `ROUT2` | `SA818_MIC_IN` | **Analog Out** | U3.1 (DMR818S MIC_IN) | TX-Audioausgang an DMR818S |
+| 21 | `RIN2` | `SA818_AF_OUT` | **Analog In** | U3.16 (DMR818S LINE_OUT) | RX-Audioeingang von DMR818S |
+| 24 | `LIN1` | `VOICE_IN` | **Analog In** | J_HELMET (Mikrofon) | Helmmikrofon-Eingang |
+| 27 | `CDATA` | `I2C_SDA` | **I2C SDA** | U1.16 (ESP32-C6) | ES8388 Codec I2C Data |
+| 28 | `CCLK` | `I2C_SCL` | **I2C SCL** | U1.15 (ESP32-C6) | ES8388 Codec I2C Clock |
 
 <!-- AUTO_SUBCHIPS_END: PCBA_10 -->
-
-| Module Pad | ESP32-C6 GPIO | Net Name | Signal Type | Function / Hardware Connection |
-| :---: | :---: | :--- | :--- | :--- |
-| **Pad 8** | **`GPIO 2`** | `BTN_PTT` | Digital In (Pullup) | Button SW1: Push-To-Talk / MFB (active-low, boot pin) |
-| **Pad 9** | **`GPIO 3`** | `BTN_MODE` | Digital In (Pullup) | Button SW2: Analog FM / Digital DMR Toggle |
-| **Pad 4** | **`GPIO 4`** | `BTN_CH_UP` | Digital In (Pullup) | Button SW3: Channel Up (CH 1–16) |
-| **Pad 5** | **`GPIO 5`** | `BTN_CH_DOWN` | Digital In (Pullup) | Button SW4: Channel Down (CH 16–1) |
-| **Pad 6** | **`GPIO 6`** | `WS2812_DATA` | Digital Out | D1 (WS2812B RGB Status LED RX/TX/DMR) |
-| **Pad 7** | **`GPIO 7`** | `CHG_STAT` | Digital In (Pullup) | BQ24075 /STAT charge indicator (active-low) |
-| **Pad 10** | **`GPIO 8`** | `I2C_SDA` | Open-Drain | ES8388 Register SDA (4.7k pullup) |
-| **Pad 11** | **`GPIO 9`** | `I2C_SCL` | Open-Drain | ES8388 Register SCL (4.7k pullup) |
-| **Pad 14** | **`GPIO 12`** | `USB_DN` | USB 2.0 PHY | USB-C D- (WebUSB firmware flashing & DFU via D2) |
-| **Pad 15** | **`GPIO 13`** | `USB_DP` | USB 2.0 PHY | USB-C D+ (WebUSB firmware flashing & DFU via D2) |
-| **Pad 16** | **`GPIO 14`** | `SA818_TXD` | Digital Out (UART) | ESP32 TX -> SA818-DMR RXD (AT commands @ 9600 Bd) |
-| **Pad 17** | **`GPIO 15`** | `SA818_RXD` | Digital In (UART) | ESP32 RX <- SA818-DMR TXD (status & telemetry) |
-| **Pad 18** | **`GPIO 16`** | `SA818_PTT` | Digital Out | SA818 PTT control (active-low = transmit) |
-| **Pad 19** | **`GPIO 17`** | `SA818_SQL` | Digital In | SA818 Squelch output (active-low = carrier detect / RX) |
-| **Pad 20** | **`GPIO 18`** | `SA818_PWR_HL` | Digital Out | SA818 RF Power Select: Low = 0.2W (Helmet), High = 0.5W (Bike) |
-| **Pad 21** | **`GPIO 19`** | `I2S_MCLK` | Digital Out | ES8388 Master Clock (12.288 MHz) |
-| **Pad 22** | **`GPIO 20`** | `I2S_BCLK` | Digital Out | ES8388 Bit Clock (1.536 MHz) |
-| **Pad 23** | **`GPIO 21`** | `I2S_WS` | Digital Out | ES8388 Frame Sync (48 kHz) |
-| **Pad 24** | **`GPIO 22`** | `I2S_DOUT` | Digital Out | ES8388 DAC Out (Speaker / audio to central box) |
-| **Pad 25** | **`GPIO 23`** | `I2S_DIN` | Digital In | ES8388 ADC In (Microphone from helmet / central DSP) |
-| **J_RF** | **RF 446M** | `RF_ANT` | 50 Ohm Coaxial | U.FL socket (`B.Cu`) -> Coax pigtail -> IP67 SMA bulkhead |
 
 ### 12.4 External Connectors (J1 USB-C & J2 Helmet Audio)
 
 <!-- AUTO_CONNECTORS_START: PCBA_10 -->
 
 #### Connector `J1`: USB-C IP67 Service- & Ladeport
-> **Type:** `USB-C 12-Pin IP67 Wasserdicht SMD (TYPE-C-31-M-12)` | **Mating Connector:** `Standard USB-C Kabel`  
+> **Type:** `USB-C 16-Pin SMD/Hybrid (HRO TYPE-C-31-M-12)` | **Mating Connector:** `Standard USB-C Kabel`  
 
 | Pin | Signal / KiCad Net | Signal Type | Electrical Specification & Function |
 | :---: | :--- | :---: | :--- |
-| **A1** | `PGND` | **Power Return** | Power Ground |
+| **A1** | `GND` | **Power Return** | Power Ground (unified GND plane) |
 | **A4** | `VBUS_5V` | **Power In (+5V)** | 5V USB Ladespannung für BQ24075 |
 | **A6** | `USB_DP` | **USB D+** | USB 2.0 Full-Speed D+ zu ESP32-C6 |
 | **A7** | `USB_DN` | **USB D-** | USB 2.0 Full-Speed D- zu ESP32-C6 |
 | **B6** | `USB_DP` | **USB D+** | USB 2.0 Full-Speed D+ zu ESP32-C6 |
 | **B7** | `USB_DN` | **USB D-** | USB 2.0 Full-Speed D- zu ESP32-C6 |
-| **B12** | `PGND` | **Power Return** | Power Ground |
+| **B12** | `GND` | **Power Return** | Power Ground (unified GND plane) |
 
 #### Connector `J2`: UCS ECE 22.06 Helm-Headset Audio-Interface
 > **Type:** `JST-SH 6-Pin 1.0mm SMD Vertikal (BM06B-SRSS-TB)` | **Mating Connector:** `JST SHR-06V-S-B (AWG28-30)`  
@@ -2151,9 +2177,9 @@ The **`PCBA 10`** board is the unified **Universal Tri-Band open-source hardware
 | :---: | :--- | :---: | :--- |
 | **1** | `AUDIO_OUT_L` | **Analog Out** | Lautsprecher Links (32 Ohm Treiber) |
 | **2** | `AUDIO_OUT_R` | **Analog Out** | Lautsprecher Rechts (32 Ohm Treiber) |
-| **3** | `AGND_SPK` | **Power Return** | Lautsprechermasse |
+| **3** | `GND` | **Power Return** | Lautsprechermasse (unified GND plane) |
 | **4** | `VOICE_IN` | **Analog In** | Mikrofonsignal Positiv |
-| **5** | `AGND_MIC` | **Power Return** | Mikrofonmasse |
+| **5** | `GND` | **Power Return** | Mikrofonmasse (unified GND plane) |
 | **6** | `BTN_1` | **Digital In** | Helm PTT-Taster gegen Masse |
 
 <!-- AUTO_CONNECTORS_END: PCBA_10 -->

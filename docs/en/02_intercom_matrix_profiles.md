@@ -243,7 +243,7 @@ All supported intercom and two-way radio pods are categorized into clearly segre
 | **K3a**  | Midland G7 Pro to G18 Pro, XT Series| PMR446 Analog (FM)    | **+15 Points** |
 +----------+-------------------------------------+-----------------------+----------------+
 | **K3b**  | OMM 446 (PCBA 10), Midland D-10,    | Digital DMR Tier I    | **+45 Points** |
-|          | NiceRF SA818-DMR Transceiver        | & PMR446 Dual-Mode    |                |
+|          | NiceRF DMR818S Transceiver          | & PMR446 Dual-Mode    |                |
 +----------+-------------------------------------+-----------------------+----------------+
 | **K4**   | OMM 2.4 GHz Universal (PCBA 09 UCS) | OMM TDMA / IPv6 Mesh  | **+55 Points** |
 +----------+-------------------------------------+-----------------------+----------------+
@@ -284,7 +284,7 @@ All supported intercom and two-way radio pods are categorized into clearly segre
 #### Class 3: PMR446 Two-Way Radio & Digital DMR Tier I (`pmr446_gateway.json` / `omm_446.json`):
 * **Class 3a (Analog FM):** 16 channels (446.0–446.2 MHz, CTCSS/DCS) for 100% interoperability with handheld units (Midland G7 Pro, G9 Pro, G11, G13, G15, G18).
 * **Class 3b (Digital DMR Tier I & OMM 446 `PCBA 10`):**
-  * **OMM 446 ECE 22.06 UCS Module:** Digital DMR Tier I + Analog FM transceiver based on NiceRF SA818-DMR.
+  * **OMM 446 ECE 22.06 UCS Module:** Digital DMR Tier I/II + Analog FM transceiver based on NiceRF DMR818S (0.5 W / 2 W).
   * 100% compatible with digital units like the **Midland D-10** (crystal clear, crackle-free digital voice up to range limits).
   * Form-fit integrated 446-MHz helical antenna.
 

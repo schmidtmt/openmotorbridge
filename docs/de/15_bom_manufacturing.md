@@ -85,7 +85,7 @@ Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die voll
 | Designator | Bauteil / MPN | Hersteller | Gehäuse | LCSC / JLCPCB Part # | Funktion |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **U1** | ESP32-S31-WROOM-1U | Espressif Systems | SMD Modul (18x19.2mm) | `C983085` | Dual-Core 320 MHz RISC-V SoC mit nativem 480 Mbps High-Speed USB 2.0 PHY, AI-SIMD, U.FL (2.4 GHz SoftAP für Navis @ +2 dBm gedrosselt) |
-| **U9** | ESP32-E22-WROOM-2X2 | Espressif Systems | SMD Modul (Top) | `C5356490` | Wi-Fi 6E (2.4/5/6 GHz 2x2 MIMO) & Bluetooth 5.4 Dual-Radio Co-Prozessor für kabelloses CarPlay / Android Auto |
+| **U9** | ESP32-C5-WROOM-1U-N8R8T2 | Espressif Systems | 32-Pin SMD Modul (B.Cu, 18.0x21.2mm) | `ESP32-C5-WROOM-1U` | 5 GHz Wi-Fi 6 (1T1R, 802.11ax) Co-Prozessor über 4-Bit SDIO (`ESP-Hosted`) & Top-Side U.FL (`ANT1`) |
 | **U2** | Feasycom FSC-BT802 | Feasycom (CSR8670) | 36-Pin LGA (9.7x11.5mm) | `C-FSC-BT802` | Bluetooth 5.1 Dual-Mode Audio-Bridge (SkylineOS / Boom! Box GTS / BMW TFT Infotainment) |
 | **U3** | TPS54302DDCR | Texas Instruments | SOT-23-6 | `C311974` | Automotive 28V Synchronous Buck (5V / 3.0A) für Cockpit-Peripherie & Pods |
 | **U5** | SW3526 | Ismartware | QFN-24 | `C2920045` | Autonomer 30W USB-PD Fast-Charge Buck-Controller (5V/3A, 9V/3A, 12V/2.5A) für Smartphone & Qi-Puck an J4 |
@@ -225,9 +225,9 @@ Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die voll
 
 | Designator | Bauteil / Wert | Hersteller / Typ | Gehäuse / Footprint | JLCPCB Part # | Funktion / Beschreibung |
 | :--- | :--- | :--- | :--- | :---: | :--- |
-| **`U1`** | ESP32-C6-MINI-1U | Espressif | SMD Modul (13.2x16.6mm) mit U.FL | `C5267233` | 32-Bit RISC-V Host MCU, BLE 5.3 Smartphone-Setup, WebUSB DFU, AT-Command Control für SA818-DMR |
+| **`U1`** | ESP32-C6-MINI-1U | Espressif | SMD Modul (13.2x16.6mm) mit U.FL | `C5267233` | 32-Bit RISC-V Host MCU, BLE 5.3 Smartphone-Setup, WebUSB DFU, 57600 Bd Binärprotokoll (`0x68`) für NiceRF DMR818S |
 | **`U2`** | BQ24075RGTR | Texas Instruments | QFN-16 (3x3mm) | `C96825` | 1.5A LiPo PMIC mit DPPM (Laden im Betrieb via USB-C, Akku dient als USV) |
-| **`U3`** | SA818-DMR | NiceRF | SMD Modul (16x38mm) | `C2839211` | 446 MHz Analog FM & Digital DMR Tier I Transceiver Modul (0.2W Helm / 0.5W Bike) |
+| **`U3`** | DMR818S | NiceRF | 20-Pin SMD Modul (39.5x24.0mm, 4.5mm Pitch) | `NiceRF DMR818S-U` | 446 MHz Analog FM & Digital DMR Tier I/II Transceiver Modul (0.5W Low / 2W High via CMD `0x17`, DNP auf PCBA 09) |
 | **`U4`** | ES8388 | Everest Semi | QFN-28 (4x4mm) | `C365736` | 24-Bit Stereo Audio Codec für Funk-Audio Ein-/Ausgabe und Helm-Lautsprecher |
 | **`U5`** | ME6211C33M5G | MicrOne | SOT-23-5 | `C82942` | 3.3V / 500mA High-Speed Low-Dropout Spannungsregler |
 | **`U6`** | ESP32-PICO-V3-02 | Espressif | QFN-48 (7x7mm) | `C2686884` | Bluetooth Classic / BLE Co-Prozessor (Dual-Engine OMB Lite: HFP HD Voice, A2DP, Cardo/Sena Cross-Bridge, BLE GATT) |
@@ -278,7 +278,7 @@ Alle Hauptgehäuse (Zentralbox, Koffer-Pods, Front-Knoten) nutzen die **schraube
 | **Universelle Aktuator-Schlittenschiene**| [`012_universal_actuator_slide_bracket.stl`](../../hardware/cad/stl/02_pod_base/012_universal_actuator_slide_bracket.stl) | **2** | MJF PA12 / ASA | Stufenlose 15–85 mm Schlittenführung für 2x Mini-Hubmagnete (`JF-0530B`) zum Kaltstart |
 | **Under-Perch Spiegel-Pod Gehäuse**| [`under_perch_mirror_pod.stl`](../../hardware/cad/stl/05_accessories/under_perch_mirror_pod.stl) | **2 Sets** | MJF PA12 + Clear Resin | 4-teiliges, für Links & Rechts 100 % identisches Spiegelarm-Gehäuse (`base`, `cover`, 45°-Schaltwippe `button`, abgeknicktes TIR-Prisma `lens`) für `PCBA 05C` ($18{,}25 \times 14{,}0\,\text{mm}$) |
 | **Front-Knoten Monocoque-Wanne** | [`001_front_node_monocoque_tub.stl`](../../hardware/cad/stl/04_front_node/001_front_node_monocoque_tub.stl) | **1** | MJF PA12 / ASA | Schraubenlose Cockpit-Monocoque-Wanne (Typ A, $98 \times 58 \times 22\,\text{mm}$) mit 4-in-1 Boden (AMPS, Silentblocks), 4x M2.5 Domen für `PCBA 05` & Knowles MEMS Akustik-Vent |
-| **Front-Knoten L-Schiebedeckel** | [`020_front_node_slide_lid.stl`](../../hardware/cad/stl/04_front_node/020_front_node_slide_lid.stl) | **1** | MJF PA12 / ASA | L-Profil Schiebedeckel mit Keilanzug, Slam-to-Shut Riegeln, 2x2 MIMO Antennen-Clips & Sensor-Puck Rastung |
+| **Front-Knoten L-Schiebedeckel** | [`020_front_node_slide_lid.stl`](../../hardware/cad/stl/04_front_node/020_front_node_slide_lid.stl) | **1** | MJF PA12 / ASA | L-Profil Schiebedeckel mit Keilanzug, Slam-to-Shut Riegeln, 2.4/5 GHz Dual-Antennen-Clips & Sensor-Puck Rastung |
 | **Front-Knoten Dichtkämme** | [`front_node_cable_glands_tpu.stl`](../../hardware/cad/stl/04_front_node/front_node_cable_glands_tpu.stl) | **1 Paar**| TPU 95A / 85A | Elastische Dichtkämme für Front-USB & Signale |
 | **Front-Knoten USB-C Kappe**| [`front_node_usbc_cap_tpu.stl`](../../hardware/cad/stl/04_front_node/front_node_usbc_cap_tpu.stl) | **1** | TPU 95A / 85A | Elastische Staubschutzkappe mit Haltekollier für Service-Port |
 | **Modulares Sensor-Puck Gehäuse**| [`sensor_puck_top.stl`](../../hardware/cad/stl/05_accessories/sensor_puck_top.stl) | **1 Set** | MJF PA12 / ASA | 2-teiliges Gehäuse (`sensor_puck_top.stl` & `sensor_puck_bottom.stl`) für `PCBA 05D` ($34 \times 34\,\text{mm}$) |
@@ -536,7 +536,7 @@ Für den Standalone-Einsatz der beiden Intercom-Module (**PCBA 09: OMM 2.4 GHz H
 | **OMM 2.4 GHz Stummelantenne** | 2.4 GHz Rubber-Duck (38 mm, SMA-Male, +2.5 dBi omni) | COTS Standard | 2 Stk. | Kompakte 38 mm 2.4 GHz Stummelantenne (SMA-Male) für SMA_24G am OMM Tri-Band UCS Modul (flatter- & pfeiffrei am Helm und im Pod) |
 | **OMM 446 MHz Stummelantenne** | 446 MHz Helical-Stummelantenne (48 mm, SMA-Male, PMR/DMR) | COTS Standard | 2 Stk. | Kompakte 48 mm 446 MHz Helical-Stummelantenne (SMA-Male) für SMA_446 am OMM Tri-Band UCS Modul (PMR446 & DMR Tier I) |
 | **Taoglas FXP524 V2X Flexantenne** | 5.9 GHz Flex-Patch (+3.5 dBi) mit U.FL Buchse (50 mm) | Taoglas / Mouser | 1 Stk. | Car-to-X / ITS-G5 Funk-Uplink für ESP32-C5 Sub-MCU auf PCBA 08 |
-| **Taoglas FXP73 2.4 GHz FPC Flexantenne** | 2.4 GHz FPC Klebeantenne (+2.5 dBi) mit U.FL (50 mm) | Taoglas / Mouser | 3 Stk. | Interne 2.4/5 GHz FPC Klebeantenne im Gehäusedeckel der Zentralbox (PCBA 01) und des Front-Knotens (2x2 MIMO auf PCBA 05) |
+| **Taoglas FXP73 2.4 GHz FPC Flexantenne** | 2.4 GHz FPC Klebeantenne (+2.5 dBi) mit U.FL (50 mm) | Taoglas / Mouser | 3 Stk. | Interne 2.4/5 GHz FPC Klebeantenne im Gehäusedeckel der Zentralbox (PCBA 01) und des Front-Knotens (PCBA 05: 1× 2.4 GHz an U1 Onboard-U.FL + 1× 5 GHz an ANT1 U.FL für ESP32-C5) |
 | **Taoglas FXP895 LoRa Flexantenne** | 868 MHz Flex-Dipol (+2.0 dBi) U.FL (100 mm) | Taoglas / Mouser | 1 Stk. | Weitbereichs-Kolonnenfunk für SX1262 LoRa in der Deckeltasche der Zentralbox |
 | **4-Ader Automotive Pod-Zuleitung (PUR)** | 2x 0.5 mm² (Power) + 2x AWG24 Twisted-Pair (USB 2.0 D+/D-) auf 4-Pin JST-GH (J_BUS) | COTS Standard | 2 Stk. | 4-Draht Automotive-Zuleitung von Strang 2/3 zu Pod 1 & 2 (VCC_BUS, GND, USB_D+, USB_D-) |
 | **COTS USB-C Smartphone-Kabel** | Standard USB-C auf USB-C Kabel (20-30 cm, gewinkelt/geflochten) | Amazon / COTS | 2 Stk. | Verbindung von Cockpit-Satellit zum Smartphone mit Zugentlastung |

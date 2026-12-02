@@ -88,7 +88,7 @@ Für Firmware-Entwicklung, Konfiguration und Diagnose der Zentralbox (`PCBA 01`)
   Bricht die Bordnetzspannung beim Anlassen schwerer V2-Motoren kurzzeitig auf $6{,}5\,\text{V}$ ein, hält der weite Eingangsspannungsbereich des LM5164-Q1 (Betrieb ab $6{,}0\,\text{V}$) zusammen mit den Pufferkondensatoren die 5V- und 3.3V-Systemschienen stabil.
 - **Nachlauf-Phase (Graceful Shutdown):** Ermöglicht einen geordneten Weiterbetrieb nach Zündung AUS für:
   - Finalisierung und Flush des GPX-Dateisystems auf die MicroSD-Karte (`sdio_track_finalize()`).
-  - GPX-Push an Front Node über USB-Backbone und anschließender WebDAV-Upload über Wi-Fi 6E (`gpx_sync_manager.cpp` / `webdav_cloud_uploader.cpp`).
+  - GPX-Push an Front Node über USB-Backbone und anschließender WebDAV-Upload über 5 GHz Wi-Fi 6 (`ESP32-C5-WROOM-1U`, `gpx_sync_manager.cpp` / `webdav_cloud_uploader.cpp`).
   - Geordnetes Senden von BLE-Disconnect-Events vor dem Deep Sleep.
 
 ---
@@ -102,7 +102,7 @@ Für Firmware-Entwicklung, Konfiguration und Diagnose der Zentralbox (`PCBA 01`)
 
 ### 3.1 Zwei-Kabel-Architektur & Leistungsverteilung mit TI TPS4H160-Q1 Smart Switch
 Sämtliche Peripherie-Anbindungen der Zentralbox (`PCBA 01`) werden über die **Zwei-Kabel-Architektur** (Kabel 1: 6-Pin Deutsch DTM `J1` für Bordnetz/CAN; Kabel 2: 16-Pin Automotive Connector `J4` für den Peripheriebus) geführt. Jeder externe Zweig ist auf `PCBA 01` hardwareseitig durch einen eigenen Kanal des **TI TPS4H160-Q1 Smart Switch (`U12`, `GPIO 13..16`)** geschützt:
-* **Strang 1 (Front-Node & Cockpit):** **60W Budget** (lokal auf `PCBA 05` über den **`SW3526` Synchronous Buck-Boost PD-Source Controller `U4`** und `TPS54302` `U1` geregelt). Versorgt Driver Smartphone Fast-Charging (27–30W USB-PD/QC über den Handschuhfach-Hub), dediziertes Motorrad-Navi (15W für Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride), Action-Cam Dauerstrom (10W wetterfest USB-C), Dual OLED Cockpit-Displays (`PCBA 05C`, 2W in Speaker Corner Pods) sowie Host-MCU (`ESP32-S31` + `ESP32-E22`), Sensor-Puck (`PCBA 05D`) & `USB2514Bi` Hub-Logik (3,5W).
+* **Strang 1 (Front-Node & Cockpit):** **60W Budget** (lokal auf `PCBA 05` über den **`SW3526` QFN-24 USB-PD Buck-Controller `U5`**, `TPS54302` `U3` und `SMBJ36CA` `D4` geregelt). Versorgt Driver Smartphone Fast-Charging (30W USB-PD/QC über `J4` Handschuhfach-Abgang), dediziertes Motorrad-Navi (15W für Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride über `TPS1H100-Q1` `Q2`), Action-Cam Dauerstrom, Under-Perch Mirror-Pods (`PCBA 05C`) sowie Host-MCU (`ESP32-S31-WROOM-1U` + `ESP32-C5-WROOM-1U` 5 GHz Wi-Fi 6) & Sensor-Puck (`PCBA 05D`).
 * **Strang 2 (Koffer-Pod Links):** **30W USB-PD Budget** (lokal auf `PCBA 03` über **`SW3516H` `U5`** geregelt) für interne Koffer-Ladedose (`J2`), `ESP32-C6-MINI-1U` Host, `PCM2912A` Audio-Codec und mechatronischen Kaltstart-Impuls.
 * **Strang 3 (Koffer-Pod Rechts):** **30W USB-PD Budget** für Bucht 2, identisch zu Strang 2.
 * **Strang 4 (Heck-Radar MR20):** **12V geschaltet** (1,0A Max) für 77-GHz Radarsensor und Strobe-Warn-LEDs.

@@ -47,7 +47,7 @@ To ensure maximum link budgets and reproducible EMC compliance, the following ma
 | **Front Node (`PCBA 05`)** | u-blox SAM-M10Q GNSS | 1.575 / 1.602 GHz | Ceramic Patch Antenna | Onboard module top with unobstructed sky view |
 | **Front Node (`PCBA 05`)** | ESP32-S3 BLE/WiFi | 2.4 / 5 GHz | COTS Stub / Sharknose | U.FL socket on WROOM-1U module |
 | **OMM 2.4G UCS (`PCBA 09`)** | ESP32-C6 TDMA Mesh | 2.4 GHz ISM | Taoglas FXP73 Flex Dipole | Remote helmet shell antenna, U.FL socket (+3 dBi) |
-| **OMM 446 UCS (`PCBA 10`)** | NiceRF SA818-DMR | 446 MHz PMR | Tuned Helical Coil | Potted in lid labyrinth ($32\,\text{mm}$), opt. U.FL bike pigtail |
+| **OMM 446 UCS (`PCBA 10`)** | NiceRF DMR818S | 446 MHz PMR / DMR | Tuned Helical Coil | External SMA bulkhead via `J3` U.FL ($48\,\text{mm}$ stubby / bike pigtail) |
 | **Rear Radar (`PCBA 08`)** | ESP32-C5 V2X / ITS-G5 | 5.9 GHz (C-V2X) | Taoglas FXP524 Flex | U.FL socket `U.FL_5G9_V2X` (2.4G strictly disabled at rear) |
 | **Rear Radar (`PCBA 08`)** | Wheeltec MR20 Radar | 77 GHz mmWave | On-Chip Patch Array (AoP)| Radome lens in center of PCBA 08 (no RF coax line) |
 

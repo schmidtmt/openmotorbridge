@@ -88,7 +88,7 @@ For firmware development, configuration, and desk diagnostics of the Central Box
   When cranking heavy V-twin or boxer engines, the wide input range of the LM5164-Q1 (operational down to $6.0\,\text{V}$) combined with bulk decoupling maintains 5V and 3.3V logic rails without dropping out.
 - **Graceful Shutdown Run-On:** Keeps the system alive after ignition OFF for:
   - Finalizing and flushing GPX telemetry blackbox files to the MicroSD card (`sdio_track_finalize()`).
-  - GPX push to Front Node over USB backbone followed by WebDAV upload over Wi-Fi 6E (`gpx_sync_manager.cpp` / `webdav_cloud_uploader.cpp`).
+  - GPX push to Front Node over USB backbone followed by WebDAV upload over 5 GHz Wi-Fi 6 (`ESP32-C5-WROOM-1U`, `gpx_sync_manager.cpp` / `webdav_cloud_uploader.cpp`).
   - Clean BLE disconnect signaling before entering deep sleep.
 
 ---
@@ -102,7 +102,7 @@ For firmware development, configuration, and desk diagnostics of the Central Box
 
 ### 3.1 Two-Cable Architecture & Power Distribution with TI TPS4H160-Q1 Smart Switch Protection
 All peripheral connections from Central Box (`PCBA 01`) route through the **Two-Cable Architecture** (Cable 1: 6-pin Deutsch DTM `J1` for vehicle net/CAN; Cable 2: 16-pin Automotive Connector `J4` for periphery bus). Every external branch is hardware-protected on `PCBA 01` via a dedicated channel of the **TI TPS4H160-Q1 Smart Switch (`U12`, `GPIO 13..16`)**:
-* **Branch 1 (Front Node & Cockpit):** **60W Budget** (regulated locally on `PCBA 05` via the **`SW3526` Synchronous Buck-Boost PD-Source Controller `U4`** and `TPS54302` `U1`). Powers driver smartphone fast-charging (27–30W USB-PD/QC via the Glovebox Hub), dedicated motorcycle GPS (15W for Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride), action-cam continuous power (10W weather-sealed USB-C), dual cockpit OLED displays (`PCBA 05C`, 2W in Speaker Corner Pods), and host MCU (`ESP32-S31` + `ESP32-E22`), sensor puck (`PCBA 05D`), & `USB2514Bi` hub (3.5W).
+* **Branch 1 (Front Node & Cockpit):** **60W Budget** (regulated locally on `PCBA 05` via the **`SW3526` QFN-24 USB-PD Buck Controller `U5`**, `TPS54302` `U3`, and `SMBJ36CA` `D4`). Powers driver smartphone fast-charging (30W USB-PD/QC via `J4` glovebox output), dedicated motorcycle GPS (15W for Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride via `TPS1H100-Q1` `Q2`), action-cam continuous power, under-perch mirror pods (`PCBA 05C`), host MCU (`ESP32-S31-WROOM-1U` + `ESP32-C5-WROOM-1U` 5 GHz Wi-Fi 6), and sensor puck (`PCBA 05D`).
 * **Branch 2 (Saddlebag Pod Left):** **30W USB-PD Budget** (regulated locally on `PCBA 03` via **`SW3516H` `U5`**) for internal in-bag USB receptacle (`J2`), `ESP32-C6-MINI-1U` host, `PCM2912A` audio codec, and mechatronic cold-start pushers.
 * **Branch 3 (Saddlebag Pod Right):** **30W USB-PD Budget** for Bay 2, identical to Branch 2.
 * **Branch 4 (Rear Radar MR20):** **12V Switched** (1.0A Max) for 77-GHz radar sensor and warning strobe LEDs.

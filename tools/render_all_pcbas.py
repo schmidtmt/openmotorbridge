@@ -12,6 +12,12 @@ import shutil
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS_PCBA_DIR = os.path.join(BASE_DIR, "docs/images/pcba")
 KICAD_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+KICAD_3D_DIR = "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels"
+COMMON_3D_VARS = [
+    "-D", f"KICAD10_3DMODEL_DIR={KICAD_3D_DIR}",
+    "-D", f"KICAD9_3DMODEL_DIR={KICAD_3D_DIR}",
+    "-D", f"KICAD8_3DMODEL_DIR={KICAD_3D_DIR}",
+]
 
 BOARDS = [
     {
@@ -196,7 +202,7 @@ def main():
         for fname, render_args in board["outputs"]:
             dest_hw = os.path.join(board["dest_dir"], fname)
             dest_docs = os.path.join(DOCS_PCBA_DIR, fname)
-            cmd = [KICAD_CLI, "pcb", "render", "--output", dest_hw] + render_args + [pcb]
+            cmd = [KICAD_CLI, "pcb", "render", "--output", dest_hw] + COMMON_3D_VARS + render_args + [pcb]
             res = subprocess.run(cmd, capture_output=True, text=True)
             if res.returncode == 0 and os.path.exists(dest_hw):
                 shutil.copy2(dest_hw, dest_docs)

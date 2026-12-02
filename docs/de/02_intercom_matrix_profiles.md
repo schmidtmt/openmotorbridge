@@ -250,7 +250,7 @@ Alle unterstützten Intercom- und Funkgeräte sind in klar voneinander abgegrenz
 | **K3a**  | Midland G7 Pro bis G18 Pro, XT-Reihe| PMR446 Analog (FM)    | **+15 Punkte** |
 +----------+-------------------------------------+-----------------------+----------------+
 | **K3b**  | OMM 446 (PCBA 10), Midland D-10,    | Digital DMR Tier I    | **+45 Punkte** |
-|          | NiceRF SA818-DMR Transceiver        | & PMR446 Dual-Mode    |                |
+|          | NiceRF DMR818S Transceiver          | & PMR446 Dual-Mode    |                |
 +----------+-------------------------------------+-----------------------+----------------+
 | **K4**   | OMM 2.4 GHz Universal (PCBA 09 UCS) | OMM TDMA / IPv6 Mesh  | **+55 Punkte** |
 +----------+-------------------------------------+-----------------------+----------------+
@@ -304,7 +304,7 @@ Da Pods im v10.0 System standardisierte Trägerbays darstellen, fungieren die Pr
 #### Klasse 3: PMR446 Jedermannfunk & Digital DMR Tier I (`pmr446_gateway.json` / `omm_446.json`):
 * **Klasse 3a (Analog FM):** 16 Kanäle (446.0–446.2 MHz, CTCSS/DCS) für 100 % Kompatibilität mit allen bestehenden Handfunkgeräten im Feld (Midland G7 Pro, G9 Pro, G11, G13, G15, G18).
 * **Klasse 3b (Digital DMR Tier I & OMM 446 `PCBA 10`):**
-  * **OMM 446 ECE 22.06 UCS Modul:** Volldigitales DMR Tier I + Analog FM Kombimodul auf Basis des NiceRF SA818-DMR Transceivers.
+  * **OMM 446 ECE 22.06 UCS Modul:** Volldigitales DMR Tier I/II + Analog FM Kombimodul auf Basis des NiceRF DMR818S Transceivers (0,5 W / 2 W).
   * Kompatibel zu modernen Digitalfunkgeräten wie dem **Midland D-10** (glasklare, rauschfreie Sprache ohne Knacken bis zur Reichweitengrenze).
   * 100 % digital steuerbar via UART (Kanal, CTCSS, Squelch) über OMB PWA Dashboard.
   * Formschlüssig integrierte 446-MHz-Helixantenne im Pod-Deckel.
