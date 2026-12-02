@@ -6,8 +6,7 @@
 #include "esp_rom_sys.h"
 #include "driver/gpio.h"
 #include "driver/uart.h"
-#include "mbedtls/aes.h"
-#include "mbedtls/cmac.h"
+#include "psa/crypto.h"
 #include "cartridge_config.h"
 #include "usb_vehicle_backbone.h"
 #include "usb_backbone_types.h"
@@ -20,6 +19,8 @@ static const char *TAG = "POD_BT_BRIDGE";
 #ifndef PIN_BT_UART_TX
 #define PIN_BT_UART_TX          GPIO_NUM_16  // ESP32-C6 TX -> FSC-BT802 RXD (IO16, Pad 31)
 #define PIN_BT_UART_RX          GPIO_NUM_17  // ESP32-C6 RX <- FSC-BT802 TXD (IO17, Pad 30)
+#endif
+#ifndef PIN_BT_RESET
 #define PIN_BT_RESET            GPIO_NUM_NC  // Hardware pullup to VCC_3V3 on Pod PCB
 #endif
 
@@ -41,21 +42,29 @@ static const char *TAG = "POD_BT_BRIDGE";
 void cartridge_derive_ctkd_ltk(const uint8_t *link_key, uint8_t *out_ble_ltk) {
     if (!link_key || !out_ble_ltk) return;
 
-    const mbedtls_cipher_info_t *cipher_info = mbedtls_cipher_info_from_type(MBEDTLS_CIPHER_AES_128_ECB);
-    if (cipher_info) {
-        const uint8_t tmp1_bytes[4] = {'t', 'm', 'p', '1'};
-        if (mbedtls_cipher_cmac(cipher_info, link_key, 128, tmp1_bytes, 4, out_ble_ltk) == 0) {
-            return;
+    const uint8_t tmp1_bytes[4] = {'t', 'm', 'p', '1'};
+    if (psa_crypto_init() == PSA_SUCCESS) {
+        psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+        psa_set_key_type(&attr, PSA_KEY_TYPE_AES);
+        psa_set_key_bits(&attr, 128);
+        psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_SIGN_MESSAGE);
+        psa_set_key_algorithm(&attr, PSA_ALG_CMAC);
+
+        psa_key_id_t kid = 0;
+        if (psa_import_key(&attr, link_key, 16, &kid) == PSA_SUCCESS) {
+            size_t mac_len = 0;
+            psa_status_t st = psa_mac_compute(kid, PSA_ALG_CMAC, tmp1_bytes, sizeof(tmp1_bytes),
+                                              out_ble_ltk, 16, &mac_len);
+            psa_destroy_key(kid);
+            psa_reset_key_attributes(&attr);
+            if (st == PSA_SUCCESS && mac_len == 16) {
+                return;
+            }
+        } else {
+            psa_reset_key_attributes(&attr);
         }
     }
-
-    // Fallback: AES-128 ECB encrypt with padded "tmp1" block
-    mbedtls_aes_context aes;
-    mbedtls_aes_init(&aes);
-    mbedtls_aes_setkey_enc(&aes, link_key, 128);
-    uint8_t input_block[16] = {'t', 'm', 'p', '1', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
-    mbedtls_aes_crypt_ecb(&aes, MBEDTLS_AES_ENCRYPT, input_block, out_ble_ltk);
-    mbedtls_aes_free(&aes);
+    memcpy(out_ble_ltk, link_key, 16);
 }
 
 // -----------------------------------------------------------------------------
@@ -91,7 +100,7 @@ esp_err_t CartridgeBtLinkBridge::init(void) {
     set_attenuation_db(24.0f);
 
     // 2. Configure FSC-BT802 Reset Pin (if connected to GPIO)
-    if (PIN_BT_RESET != GPIO_NUM_NC) {
+    if constexpr (PIN_BT_RESET != GPIO_NUM_NC) {
         gpio_config_t rst_cfg = {
             .pin_bit_mask = (1ULL << PIN_BT_RESET),
             .mode = GPIO_MODE_OUTPUT,
@@ -183,7 +192,7 @@ void CartridgeBtLinkBridge::parse_bt_uart_line(const char *line) {
                 }
 
                 UsbPodBondingKeyPkt key_pkt = {};
-                key_pkt.pod_id = (UsbVehicleBackbone::instance().get_local_node_id() == USB_NODE_POD_BAY2) ? 2 : 1;
+                key_pkt.pod_id = (UsbVehicleBackbone::instance().get_local_node_type() == USB_NODE_POD_BAY2) ? 2 : 1;
                 memcpy(key_pkt.mac, mac, 6);
                 memcpy(key_pkt.link_key, lk, 16);
                 cartridge_derive_ctkd_ltk(lk, key_pkt.ble_ltk);

@@ -20,7 +20,7 @@ void omb_lora_build_gcm_iv(uint16_t key_id,
     out_iv[11] = static_cast<uint8_t>((frame_cnt >> 24) & 0xFFu);
 }
 
-static bool ct_memcmp_eq(const uint8_t* a, const uint8_t* b, size_t n) {
+static inline bool ct_memcmp_eq(const uint8_t* a, const uint8_t* b, size_t n) {
     uint8_t diff = 0;
     for (size_t i = 0; i < n; i++) {
         diff |= static_cast<uint8_t>(a[i] ^ b[i]);
@@ -28,7 +28,125 @@ static bool ct_memcmp_eq(const uint8_t* a, const uint8_t* b, size_t n) {
     return diff == 0;
 }
 
-#if defined(ESP_PLATFORM)
+#if defined(ESP_PLATFORM) && defined(MBEDTLS_MAJOR_VERSION) && (MBEDTLS_MAJOR_VERSION >= 4)
+#include "psa/crypto.h"
+
+static bool psa_hmac_sha256(const uint8_t* key, size_t key_len,
+                            const uint8_t* msg, size_t msg_len,
+                            uint8_t out[32]) {
+    if (psa_crypto_init() != PSA_SUCCESS) return false;
+    psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+    psa_set_key_type(&attr, PSA_KEY_TYPE_HMAC);
+    psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_SIGN_MESSAGE);
+    psa_set_key_algorithm(&attr, PSA_ALG_HMAC(PSA_ALG_SHA_256));
+
+    psa_key_id_t kid = 0;
+    psa_status_t st = psa_import_key(&attr, key, key_len, &kid);
+    psa_reset_key_attributes(&attr);
+    if (st != PSA_SUCCESS) return false;
+
+    size_t mac_len = 0;
+    st = psa_mac_compute(kid, PSA_ALG_HMAC(PSA_ALG_SHA_256), msg, msg_len, out, 32, &mac_len);
+    psa_destroy_key(kid);
+    return (st == PSA_SUCCESS && mac_len == 32);
+}
+
+bool omb_aes128_gcm_encrypt(const uint8_t key[16],
+                            const uint8_t iv[12],
+                            const uint8_t* aad, size_t aad_len,
+                            const uint8_t* plaintext, size_t len,
+                            uint8_t* ciphertext,
+                            uint8_t* out_tag, size_t tag_len) {
+    if (!key || !iv || !out_tag || tag_len < 4 || tag_len > 16 || len > 256) return false;
+    if (psa_crypto_init() != PSA_SUCCESS) return false;
+
+    psa_algorithm_t alg = PSA_ALG_AEAD_WITH_SHORTENED_TAG(PSA_ALG_GCM, tag_len);
+    psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+    psa_set_key_type(&attr, PSA_KEY_TYPE_AES);
+    psa_set_key_bits(&attr, 128);
+    psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_ENCRYPT);
+    psa_set_key_algorithm(&attr, alg);
+
+    psa_key_id_t kid = 0;
+    psa_status_t st = psa_import_key(&attr, key, 16, &kid);
+    psa_reset_key_attributes(&attr);
+    if (st != PSA_SUCCESS) return false;
+
+    uint8_t out_buf[256 + 16] = {};
+    size_t out_len = 0;
+    st = psa_aead_encrypt(kid, alg, iv, 12,
+                          aad, aad_len,
+                          plaintext, len,
+                          out_buf, sizeof(out_buf), &out_len);
+    psa_destroy_key(kid);
+    if (st != PSA_SUCCESS || out_len != len + tag_len) return false;
+    if (len > 0 && ciphertext) memcpy(ciphertext, out_buf, len);
+    memcpy(out_tag, out_buf + len, tag_len);
+    return true;
+}
+
+bool omb_aes128_gcm_decrypt(const uint8_t key[16],
+                            const uint8_t iv[12],
+                            const uint8_t* aad, size_t aad_len,
+                            const uint8_t* ciphertext, size_t len,
+                            const uint8_t* tag, size_t tag_len,
+                            uint8_t* plaintext) {
+    if (!key || !iv || !tag || tag_len < 4 || tag_len > 16 || len > 256) return false;
+    if (psa_crypto_init() != PSA_SUCCESS) return false;
+
+    psa_algorithm_t alg = PSA_ALG_AEAD_WITH_SHORTENED_TAG(PSA_ALG_GCM, tag_len);
+    psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+    psa_set_key_type(&attr, PSA_KEY_TYPE_AES);
+    psa_set_key_bits(&attr, 128);
+    psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_DECRYPT);
+    psa_set_key_algorithm(&attr, alg);
+
+    psa_key_id_t kid = 0;
+    psa_status_t st = psa_import_key(&attr, key, 16, &kid);
+    psa_reset_key_attributes(&attr);
+    if (st != PSA_SUCCESS) return false;
+
+    uint8_t in_buf[256 + 16] = {};
+    if (len > 0 && ciphertext) memcpy(in_buf, ciphertext, len);
+    memcpy(in_buf + len, tag, tag_len);
+
+    size_t out_len = 0;
+    st = psa_aead_decrypt(kid, alg, iv, 12,
+                          aad, aad_len,
+                          in_buf, len + tag_len,
+                          plaintext, len, &out_len);
+    psa_destroy_key(kid);
+    if (st != PSA_SUCCESS || out_len != len) {
+        if (plaintext && len > 0) memset(plaintext, 0, len);
+        return false;
+    }
+    return true;
+}
+
+bool omb_hkdf_derive_home_device_key(const uint8_t home_master_32b[32],
+                                     uint16_t key_id,
+                                     uint8_t out_key_16b[16]) {
+    if (!home_master_32b || !out_key_16b) return false;
+    uint8_t salt[2] = {
+        static_cast<uint8_t>(key_id & 0xFFu),
+        static_cast<uint8_t>((key_id >> 8) & 0xFFu)
+    };
+    uint8_t prk[32] = {};
+    if (!psa_hmac_sha256(salt, sizeof(salt), home_master_32b, 32, prk)) return false;
+
+    static const uint8_t info_ctr[13] = {
+        'o','m','b','-','c','h','3','-','h','o','m','e', 0x01
+    };
+    uint8_t okm[32] = {};
+    bool ok = psa_hmac_sha256(prk, sizeof(prk), info_ctr, sizeof(info_ctr), okm);
+    memset(prk, 0, sizeof(prk));
+    if (!ok) return false;
+    memcpy(out_key_16b, okm, 16);
+    memset(okm, 0, sizeof(okm));
+    return true;
+}
+
+#elif defined(ESP_PLATFORM)
 #include "mbedtls/gcm.h"
 #include "mbedtls/md.h"
 

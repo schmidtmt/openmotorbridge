@@ -29,7 +29,7 @@ FastChargeManager::FastChargeManager()
 
 bool FastChargeManager::init() {
     // 1. Configure Power Enable Pin if present
-    if (PIN_FAST_CHARGE_EN != GPIO_NUM_NC) {
+    if constexpr (PIN_FAST_CHARGE_EN != GPIO_NUM_NC) {
         gpio_config_t en_conf = {
             .pin_bit_mask = (1ULL << PIN_FAST_CHARGE_EN),
             .mode = GPIO_MODE_OUTPUT,
@@ -42,7 +42,7 @@ bool FastChargeManager::init() {
     }
 
     // 2. Configure Fault Alert Pin if present
-    if (PIN_FAST_CHARGE_FAULT_N != GPIO_NUM_NC) {
+    if constexpr (PIN_FAST_CHARGE_FAULT_N != GPIO_NUM_NC) {
         gpio_config_t fault_conf = {
             .pin_bit_mask = (1ULL << PIN_FAST_CHARGE_FAULT_N),
             .mode = GPIO_MODE_INPUT,
