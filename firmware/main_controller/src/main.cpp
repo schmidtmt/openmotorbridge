@@ -347,11 +347,14 @@ void task_power_supervisor(void *pvParameters) {
         // USB 2.0 Backbone Heartbeat (1 Hz)
         UsbVehicleBackbone::instance().send_heartbeat(5000, (int16_t)(s_ntc_temp_c * 10));
 
-        // Adaptive Smart Home / Wishmesh LoRa Beacon (Waveshare USB Dongle & Home Assistant)
+        // Poll LoRa SX1262 RX (Keyfob Arm/Disarm commands & Group/Split packets)
+        sx1262_lora_poll_rx();
+
+        // Adaptive Smart Home LoRa CH3 Beacon (ETSI 1% DC compliant: >= 30 s moving, 15 min parked)
         static uint32_t s_lora_beacon_timer_sec = 0;
         s_lora_beacon_timer_sec++;
         bool is_moving = (s_last_speed_kmh > 3.0f);
-        uint32_t beacon_interval = is_moving ? 10 : 60; // 10s during ride, 60s at standstill/parking
+        uint32_t beacon_interval = is_moving ? OMB_LORA_CH3_MIN_MOVING_BEACON_S : OMB_LORA_CH3_PARKED_HEARTBEAT_S;
 
         if (s_lora_beacon_timer_sec >= beacon_interval) {
             s_lora_beacon_timer_sec = 0;

@@ -97,7 +97,7 @@
       "waveshare_compatible": true,
       "waveshare_at_channel": 18,
       "link_budget_db": 145,
-      "min_moving_beacon_interval_s": 30,
+      "min_moving_beacon_interval_s": 31,
       "parked_heartbeat_interval_min": 15,
       "key_scope": "Per-Device HKDF Key (K_dev_home = HKDF-SHA256(HOME_MASTER_KEY, key_id)) for Dev->Home; Pairwise BLE-ECDH Key (K_omb_fob) for Bike<->Keyfob",
       "allowed_pkt_types": ["0x30", "0x31", "0x32", "0x33"]

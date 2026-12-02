@@ -1,255 +1,158 @@
 #include "sx1262_lora.h"
 #include "keyfob_config.h"
-#include <stdio.h>
+
 #include <string.h>
 #include "esp_log.h"
-#include "esp_rom_sys.h"
+#include "esp_timer.h"
+#include "nvs_flash.h"
+#include "nvs.h"
 #include "driver/spi_master.h"
 #include "driver/gpio.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
-static const char* TAG = "Sx1262LoRa";
+static const char* TAG = "SX1262_FOB";
 
-#define SX126X_CMD_SET_STANDBY              0x80
-#define SX126X_CMD_SET_PACKET_TYPE          0x8A
-#define SX126X_CMD_SET_RF_FREQUENCY         0x86
-#define SX126X_CMD_SET_PA_CONFIG            0x95
-#define SX126X_CMD_SET_TX_PARAMS            0x8E
-#define SX126X_CMD_SET_BUFFER_BASE_ADDRESS  0x8F
-#define SX126X_CMD_SET_MODULATION_PARAMS    0x8B
-#define SX126X_CMD_SET_PACKET_PARAMS        0x8C
-#define SX126X_CMD_SET_DIO_IRQ_PARAMS       0x08
-#define SX126X_CMD_SET_RX                   0x82
-#define SX126X_CMD_SET_TX                   0x83
-#define SX126X_CMD_SET_DIO3_AS_TCXO_CTRL    0x97
-#define SX126X_CMD_SET_DIO2_AS_RF_SWITCH    0x9D
-#define SX126X_CMD_CLEAR_IRQ_STATUS         0x02
-#define SX126X_CMD_GET_RX_BUFFER_STATUS     0x14
-#define SX126X_CMD_GET_PACKET_STATUS        0x1D
-#define SX126X_CMD_WRITE_BUFFER             0x0E
-#define SX126X_CMD_READ_BUFFER              0x1E
+// =============================================================================
+// ESP32-C3 SPI2 Hardware Bus Adapter for Shared OmbSx1262Driver (PCBA 07)
+// =============================================================================
+class KeyfobSx1262Bus : public ISx1262Bus {
+public:
+    bool init_hw() {
+        gpio_config_t out_cfg = {};
+        out_cfg.pin_bit_mask = (1ULL << KEYFOB_PIN_LORA_NSS) | (1ULL << KEYFOB_PIN_LORA_RESET);
+        out_cfg.mode = GPIO_MODE_OUTPUT;
+        out_cfg.pull_up_en = GPIO_PULLUP_ENABLE;
+        gpio_config(&out_cfg);
+        gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
+        gpio_set_level(KEYFOB_PIN_LORA_RESET, 1);
 
-static spi_device_handle_t s_spi_handle = nullptr;
+        gpio_config_t in_cfg = {};
+        in_cfg.pin_bit_mask = (1ULL << KEYFOB_PIN_LORA_BUSY) | (1ULL << KEYFOB_PIN_LORA_DIO1);
+        in_cfg.mode = GPIO_MODE_INPUT;
+        in_cfg.pull_down_en = GPIO_PULLDOWN_ENABLE;
+        gpio_config(&in_cfg);
 
-uint8_t Sx1262LoRa::calculate_crc8(const uint8_t *data, size_t len) {
-    uint8_t crc = 0x00;
-    for (size_t i = 0; i < len; i++) {
-        crc ^= data[i];
-        for (uint8_t j = 0; j < 8; j++) {
-            if (crc & 0x80) {
-                crc = (crc << 1) ^ 0x31;
-            } else {
-                crc = (crc << 1);
-            }
+        spi_bus_config_t buscfg = {};
+        buscfg.miso_io_num = KEYFOB_PIN_LORA_MISO;
+        buscfg.mosi_io_num = KEYFOB_PIN_LORA_MOSI;
+        buscfg.sclk_io_num = KEYFOB_PIN_LORA_SCK;
+        buscfg.quadwp_io_num = -1;
+        buscfg.quadhd_io_num = -1;
+        buscfg.max_transfer_sz = 264;
+
+        esp_err_t ret = spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO);
+        if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) {
+            ESP_LOGE(TAG, "SPI2 bus init failed: %d", (int)ret);
+            return false;
         }
+
+        spi_device_interface_config_t devcfg = {};
+        devcfg.clock_speed_hz = 8 * 1000 * 1000;
+        devcfg.mode = 0;
+        devcfg.spics_io_num = -1;
+        devcfg.queue_size = 4;
+        ret = spi_bus_add_device(SPI2_HOST, &devcfg, &m_spi);
+        return (ret == ESP_OK && m_spi != nullptr);
     }
-    return crc;
-}
+
+    void reset() override {
+        gpio_set_level(KEYFOB_PIN_LORA_RESET, 0);
+        vTaskDelay(pdMS_TO_TICKS(2));
+        gpio_set_level(KEYFOB_PIN_LORA_RESET, 1);
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+
+    bool wait_busy(uint32_t timeout_ms) override {
+        uint64_t start = now_ms();
+        while (gpio_get_level(KEYFOB_PIN_LORA_BUSY) != 0) {
+            if ((now_ms() - start) > timeout_ms) return false;
+            vTaskDelay(1);
+        }
+        return true;
+    }
+
+    bool spi_transfer(const uint8_t* tx, uint8_t* rx, size_t len) override {
+        if (!m_spi || len == 0) return false;
+        spi_transaction_t t = {};
+        t.length = len * 8;
+        t.tx_buffer = tx;
+        t.rx_buffer = rx;
+
+        gpio_set_level(KEYFOB_PIN_LORA_NSS, 0);
+        esp_err_t err = spi_device_transmit(m_spi, &t);
+        gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
+        return (err == ESP_OK);
+    }
+
+    void delay_ms(uint32_t ms) override {
+        vTaskDelay(pdMS_TO_TICKS(ms));
+    }
+
+    uint64_t now_ms() override {
+        return static_cast<uint64_t>(esp_timer_get_time() / 1000ULL);
+    }
+
+private:
+    spi_device_handle_t m_spi = nullptr;
+};
+
+static KeyfobSx1262Bus s_fob_bus;
+static OmbSx1262Driver s_fob_radio(&s_fob_bus);
 
 Sx1262LoRa& Sx1262LoRa::instance() {
-    static Sx1262LoRa s_instance;
-    return s_instance;
+    static Sx1262LoRa inst;
+    return inst;
 }
 
 Sx1262LoRa::Sx1262LoRa()
-    : m_alarm_cb(nullptr), m_initialized(false), m_sequence(0) {}
+    : m_alarm_cb(nullptr),
+      m_initialized(false) {}
 
-void Sx1262LoRa::wait_on_busy() {
-    uint32_t timeout_us = 10000;
-    while (gpio_get_level(KEYFOB_PIN_LORA_BUSY) == 1 && timeout_us > 0) {
-        esp_rom_delay_us(10);
-        timeout_us -= 10;
-    }
-}
-
-void Sx1262LoRa::reset() {
-    gpio_set_level(KEYFOB_PIN_LORA_RESET, 0);
-    esp_rom_delay_us(200);
-    gpio_set_level(KEYFOB_PIN_LORA_RESET, 1);
-    esp_rom_delay_us(500);
-    wait_on_busy();
-}
-
-void Sx1262LoRa::write_command(uint8_t opcode, const uint8_t *data, size_t len) {
-    if (!s_spi_handle) return;
-    wait_on_busy();
-
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 0);
-
-    spi_transaction_t t_op = {};
-    t_op.length = 8;
-    t_op.tx_buffer = &opcode;
-    spi_device_polling_transmit(s_spi_handle, &t_op);
-
-    if (data && len > 0) {
-        spi_transaction_t t_data = {};
-        t_data.length = len * 8;
-        t_data.tx_buffer = data;
-        spi_device_polling_transmit(s_spi_handle, &t_data);
-    }
-
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
-}
-
-void Sx1262LoRa::read_command(uint8_t opcode, uint8_t *data, size_t len) {
-    if (!s_spi_handle || !data || len == 0) return;
-    wait_on_busy();
-
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 0);
-
-    spi_transaction_t t_op = {};
-    t_op.length = 8;
-    t_op.tx_buffer = &opcode;
-    spi_device_polling_transmit(s_spi_handle, &t_op);
-
-    // Read dummy byte / status
-    uint8_t dummy = 0x00;
-    spi_transaction_t t_dummy = {};
-    t_dummy.length = 8;
-    t_dummy.tx_buffer = &dummy;
-    spi_device_polling_transmit(s_spi_handle, &t_dummy);
-
-    // Read payload
-    spi_transaction_t t_data = {};
-    t_data.length = len * 8;
-    t_data.rx_buffer = data;
-    spi_device_polling_transmit(s_spi_handle, &t_data);
-
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
-}
-
-void Sx1262LoRa::write_buffer(uint8_t offset, const uint8_t *data, size_t len) {
-    if (!s_spi_handle || !data || len == 0) return;
-    wait_on_busy();
-
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 0);
-
-    uint8_t header[2] = {SX126X_CMD_WRITE_BUFFER, offset};
-    spi_transaction_t t_hdr = {};
-    t_hdr.length = 16;
-    t_hdr.tx_buffer = header;
-    spi_device_polling_transmit(s_spi_handle, &t_hdr);
-
-    spi_transaction_t t_data = {};
-    t_data.length = len * 8;
-    t_data.tx_buffer = data;
-    spi_device_polling_transmit(s_spi_handle, &t_data);
-
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
-}
-
-void Sx1262LoRa::read_buffer(uint8_t offset, uint8_t *data, size_t len) {
-    if (!s_spi_handle || !data || len == 0) return;
-    wait_on_busy();
-
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 0);
-
-    uint8_t header[3] = {SX126X_CMD_READ_BUFFER, offset, 0x00};
-    spi_transaction_t t_hdr = {};
-    t_hdr.length = 24;
-    t_hdr.tx_buffer = header;
-    spi_device_polling_transmit(s_spi_handle, &t_hdr);
-
-    spi_transaction_t t_data = {};
-    t_data.length = len * 8;
-    t_data.rx_buffer = data;
-    spi_device_polling_transmit(s_spi_handle, &t_data);
-
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
+uint8_t Sx1262LoRa::batt_mv_to_soc_pct(uint16_t batt_mv) {
+    if (batt_mv <= 3300u) return 0u;
+    if (batt_mv >= 4200u) return 100u;
+    return static_cast<uint8_t>(((batt_mv - 3300u) * 100u) / 900u);
 }
 
 bool Sx1262LoRa::init() {
-    // 1. Configure Control GPIOs (RESET, BUSY, NSS, DIO1)
-    gpio_config_t out_conf = {};
-    out_conf.pin_bit_mask = (1ULL << KEYFOB_PIN_LORA_RESET) | (1ULL << KEYFOB_PIN_LORA_NSS);
-    out_conf.mode         = GPIO_MODE_OUTPUT;
-    out_conf.pull_up_en   = GPIO_PULLUP_ENABLE;
-    gpio_config(&out_conf);
-    gpio_set_level(KEYFOB_PIN_LORA_NSS, 1);
-    gpio_set_level(KEYFOB_PIN_LORA_RESET, 1);
+    if (m_initialized) return true;
+    ESP_LOGI(TAG, "Initializing SX1262 on PCBA 07 (Shared lora_protocol, CH3=868.000 MHz, AES-128-GCM)...");
 
-    gpio_config_t in_conf = {};
-    in_conf.pin_bit_mask = (1ULL << KEYFOB_PIN_LORA_BUSY) | (1ULL << KEYFOB_PIN_LORA_DIO1);
-    in_conf.mode         = GPIO_MODE_INPUT;
-    in_conf.pull_down_en = GPIO_PULLDOWN_ENABLE;
-    gpio_config(&in_conf);
+    if (!s_fob_bus.init_hw()) return false;
 
-    // 2. Initialize SPI2 Host (FSPI on ESP32-C3)
-    spi_bus_config_t buscfg = {};
-    buscfg.mosi_io_num     = KEYFOB_PIN_LORA_MOSI;
-    buscfg.miso_io_num     = KEYFOB_PIN_LORA_MISO;
-    buscfg.sclk_io_num     = KEYFOB_PIN_LORA_SCK;
-    buscfg.quadwp_io_num   = -1;
-    buscfg.quadhd_io_num   = -1;
-    buscfg.max_transfer_sz = 256;
+    // Load NVS boot epoch + provisioned keys (K_fob_home & K_omb_fob)
+    nvs_handle_t nvs;
+    if (nvs_open("fob_lora", NVS_READWRITE, &nvs) == ESP_OK) {
+        uint32_t epoch = 0;
+        nvs_get_u32(nvs, "tx_epoch", &epoch);
+        epoch++;
+        nvs_set_u32(nvs, "tx_epoch", epoch);
+        nvs_commit(nvs);
+        m_keys.set_tx_epoch(epoch);
 
-    esp_err_t err = spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to initialize SPI bus for SX1262: %d", err);
-        return false;
+        OmbHomeKeyProvision_t home_prov = {};
+        size_t len = sizeof(home_prov);
+        if (nvs_get_blob(nvs, "home_key", &home_prov, &len) == ESP_OK && len == sizeof(home_prov)) {
+            m_keys.provision_home_key(home_prov);
+        }
+        OmbHomeKeyProvision_t bike_prov = {};
+        len = sizeof(bike_prov);
+        if (nvs_get_blob(nvs, "bike_key", &bike_prov, &len) == ESP_OK && len == sizeof(bike_prov)) {
+            m_keys.add_or_update_peer_link(bike_prov.key_id, bike_prov.aes128_key);
+        }
+        nvs_close(nvs);
     }
 
-    spi_device_interface_config_t devcfg = {};
-    devcfg.clock_speed_hz = 8000000; // 8 MHz SPI clock
-    devcfg.mode           = 0;       // SPI mode 0 (CPOL=0, CPHA=0)
-    devcfg.spics_io_num   = -1;      // Manual CS management
-    devcfg.queue_size     = 4;
-
-    err = spi_bus_add_device(SPI2_HOST, &devcfg, &s_spi_handle);
-    if (err != ESP_OK) {
-        ESP_LOGE(TAG, "Failed to attach SX1262 device to SPI: %d", err);
+    if (!s_fob_radio.init(OMB_LORA_CH3_HOME_FOB)) {
+        ESP_LOGE(TAG, "SX1262 init failed on PCBA 07!");
         return false;
     }
-
-    // 3. Reset Hardware & Configure SX1262
-    reset();
-
-    // Set Standby Mode (STDBY_RC = 0x00)
-    uint8_t stdby_mode = 0x00;
-    write_command(SX126X_CMD_SET_STANDBY, &stdby_mode, 1);
-
-    // Set TCXO on DIO3 (1.8V, 5 ms)
-    uint8_t tcxo_cfg[4] = {0x02, 0x00, 0x00, 0x64};
-    write_command(SX126X_CMD_SET_DIO3_AS_TCXO_CTRL, tcxo_cfg, 4);
-
-    // Set Packet Type to LoRa (0x01)
-    uint8_t pkt_type = 0x01;
-    write_command(SX126X_CMD_SET_PACKET_TYPE, &pkt_type, 1);
-
-    // RF Frequency 868.0 MHz: Freq = (868000000 * 2^25) / 32000000 = 0x36400000
-    uint8_t rf_freq[4] = {0x36, 0x40, 0x00, 0x00};
-    write_command(SX126X_CMD_SET_RF_FREQUENCY, rf_freq, 4);
-
-    // Enable DIO2 as internal RF Switch
-    uint8_t dio2_sw = 0x01;
-    write_command(SX126X_CMD_SET_DIO2_AS_RF_SWITCH, &dio2_sw, 1);
-
-    // Set PA Config for +14 dBm
-    uint8_t pa_cfg[4] = {0x02, 0x02, 0x00, 0x01};
-    write_command(SX126X_CMD_SET_PA_CONFIG, pa_cfg, 4);
-
-    // Set TX Parameters (+14 dBm, 200us ramp)
-    uint8_t tx_params[2] = {0x0E, 0x02};
-    write_command(SX126X_CMD_SET_TX_PARAMS, tx_params, 2);
-
-    // Modulation params: SF9 (0x09), BW125 (0x04), CR 4/7 (0x03 in SX1262 register), LowDataRateOptimize off (0x00)
-    uint8_t mod_params[4] = {0x09, 0x04, 0x03, 0x00};
-    write_command(SX126X_CMD_SET_MODULATION_PARAMS, mod_params, 4);
-
-    // Packet params: Preamble 12, Header Explicit (0x00), Payload 18 Bytes, CRC On (0x01), Standard IQ (0x00)
-    uint8_t pkt_params[6] = {0x00, 0x0C, 0x00, 18, 0x01, 0x00};
-    write_command(SX126X_CMD_SET_PACKET_PARAMS, pkt_params, 6);
-
-    // Buffer base address: TX 0x00, RX 0x00
-    uint8_t buf_base[2] = {0x00, 0x00};
-    write_command(SX126X_CMD_SET_BUFFER_BASE_ADDRESS, buf_base, 2);
-
-    // Set DIO1 IRQ Params: RxDone (bit 1 = 0x02), TxDone (bit 0 = 0x01), CrcErr (bit 6 = 0x40)
-    uint8_t dio1_cfg[8] = {0x02, 0x43, 0x02, 0x43, 0x00, 0x00, 0x00, 0x00};
-    write_command(SX126X_CMD_SET_DIO_IRQ_PARAMS, dio1_cfg, 8);
 
     m_initialized = true;
-    ESP_LOGI(TAG, "✓ Semtech SX1262 ready on 868.0 MHz (SF9/BW125/CR4:7, +14 dBm ERP).");
     start_rx();
+    ESP_LOGI(TAG, "PCBA 07 SX1262 ready on CH3 (868.000 MHz, SF9/BW125/CR4:7, +14 dBm, HW-CRC16, Sync=0x%04X)",
+             OMB_LORA_SYNC_WORD);
     return true;
 }
 
@@ -257,142 +160,133 @@ void Sx1262LoRa::set_alarm_callback(lora_alarm_cb_t cb) {
     m_alarm_cb = cb;
 }
 
+bool Sx1262LoRa::provision_home_key(const OmbHomeKeyProvision_t& prov) {
+    if (!m_keys.provision_home_key(prov)) return false;
+    nvs_handle_t nvs;
+    if (nvs_open("fob_lora", NVS_READWRITE, &nvs) == ESP_OK) {
+        nvs_set_blob(nvs, "home_key", &prov, sizeof(prov));
+        nvs_commit(nvs);
+        nvs_close(nvs);
+    }
+    return true;
+}
+
+bool Sx1262LoRa::set_paired_bike_key(uint16_t key_id, const uint8_t key_16b[16]) {
+    if (m_keys.add_or_update_peer_link(key_id, key_16b) < 0) return false;
+    OmbHomeKeyProvision_t bike_prov = {};
+    bike_prov.key_id = key_id;
+    memcpy(bike_prov.aes128_key, key_16b, 16);
+    nvs_handle_t nvs;
+    if (nvs_open("fob_lora", NVS_READWRITE, &nvs) == ESP_OK) {
+        nvs_set_blob(nvs, "bike_key", &bike_prov, sizeof(bike_prov));
+        nvs_commit(nvs);
+        nvs_close(nvs);
+    }
+    return true;
+}
+
 bool Sx1262LoRa::start_rx() {
     if (!m_initialized) return false;
-    // Set RX continuous (timeout = 0xFFFFFF)
-    uint8_t rx_timeout[3] = {0xFF, 0xFF, 0xFF};
-    write_command(SX126X_CMD_SET_RX, rx_timeout, 3);
-    return true;
+    return s_fob_radio.start_rx(OMB_LORA_CH3_HOME_FOB);
 }
 
-bool Sx1262LoRa::transmit_packet(const LoRaTrackerPacket_t& pkt) {
+bool Sx1262LoRa::send_bike_command(OmbKeyfobCmdCode cmd_code, uint16_t batt_mv) {
     if (!m_initialized) return false;
+    OmbKeyfobCmdPayload_t pkt = {};
+    pkt.cmd              = static_cast<uint8_t>(cmd_code);
+    pkt.armed_state      = (cmd_code == OMB_FOB_CMD_ARM) ? 1u : 0u;
+    pkt.ref_frame_cnt_lo = 0u;
+    pkt.bike_soc_pct     = 0xFFu;
+    pkt.fob_soc_pct      = batt_mv_to_soc_pct(batt_mv);
 
-    // 1. Standby
-    uint8_t stdby_mode = 0x00;
-    write_command(SX126X_CMD_SET_STANDBY, &stdby_mode, 1);
+    uint8_t wire[OMB_LORA_MAX_FIFO_BYTES];
+    size_t wire_len = 0;
+    if (!m_keys.encode_frame(OMB_TARGET_BIKE, OMB_LORA_CH3_HOME_FOB,
+                             OMB_PKT_KEYFOB_CMD, 0x08u,
+                             reinterpret_cast<const uint8_t*>(&pkt), sizeof(pkt),
+                             wire, sizeof(wire), &wire_len, 0)) {
+        ESP_LOGW(TAG, "Cannot send Fob->Bike cmd 0x%02X: bike link key not paired", (unsigned)cmd_code);
+        return false;
+    }
 
-    // 2. Set buffer base address
-    uint8_t buf_base[2] = {0x00, 0x00};
-    write_command(SX126X_CMD_SET_BUFFER_BASE_ADDRESS, buf_base, 2);
-
-    // 3. Write payload into TX buffer
-    write_buffer(0x00, (const uint8_t*)&pkt, sizeof(pkt));
-
-    // 4. Set packet params for exact size
-    uint8_t pkt_params[6] = {0x00, 0x0C, 0x00, (uint8_t)sizeof(pkt), 0x01, 0x00};
-    write_command(SX126X_CMD_SET_PACKET_PARAMS, pkt_params, 6);
-
-    // 5. Clear IRQ
-    uint8_t clear_irq[2] = {0xFF, 0xFF};
-    write_command(SX126X_CMD_CLEAR_IRQ_STATUS, clear_irq, 2);
-
-    // 6. Set TX
-    uint8_t tx_timeout[3] = {0x00, 0x00, 0x00};
-    write_command(SX126X_CMD_SET_TX, tx_timeout, 3);
-
-    // Wait until transmission completes
-    wait_on_busy();
-
-    // Re-enable RX mode
+    bool ok = s_fob_radio.transmit(OMB_LORA_CH3_HOME_FOB, wire, wire_len);
     start_rx();
-    return true;
-}
-
-bool Sx1262LoRa::send_command(uint8_t cmd_code, uint32_t target_vehicle_id, uint16_t batt_mv) {
-    if (!m_initialized) return false;
-
-    LoRaTrackerPacket_t pkt = {};
-    pkt.magic    = LORA_MAGIC_UNIFIED;
-    pkt.msg_type = LORA_MSG_TYPE_ALARM_EVENT; // Command / Arm event
-    pkt.node_id  = LORA_NODE_KEYFOB_PAGER;
-    pkt.seq      = m_sequence++;
-    pkt.flags    = LORA_FLAG_MANUAL_TRIGGER;
-    pkt.lat      = (int32_t)target_vehicle_id; // target ID encoded in lat/lon
-    pkt.lon      = cmd_code;
-    pkt.speedKmh = 0;
-    pkt.battMv   = batt_mv;
-    pkt.crc8     = calculate_crc8((const uint8_t*)&pkt, 17);
-
-    ESP_LOGI(TAG, "📡 TX LoRa Command 0x%02X -> Vehicle 0x%08X (Seq %u)",
-             cmd_code, (unsigned int)target_vehicle_id, pkt.seq);
-    return transmit_packet(pkt);
+    return ok;
 }
 
 bool Sx1262LoRa::send_sos_panic(uint16_t batt_mv) {
     if (!m_initialized) return false;
+    bool any_ok = false;
 
-    LoRaTrackerPacket_t pkt = {};
-    pkt.magic    = LORA_MAGIC_UNIFIED;
-    pkt.msg_type = LORA_MSG_TYPE_ALARM_EVENT;
-    pkt.node_id  = LORA_NODE_KEYFOB_PAGER;
-    pkt.seq      = m_sequence++;
-    pkt.flags    = LORA_FLAG_MANUAL_TRIGGER | LORA_FLAG_SENTRY_THEFT;
-    pkt.lat      = 0;
-    pkt.lon      = 0;
-    pkt.speedKmh = 0;
-    pkt.battMv   = batt_mv;
-    pkt.crc8     = calculate_crc8((const uint8_t*)&pkt, 17);
+    // 1. Encrypted status/SOS beacon to Smart Home Gateway (K_fob_home, dir=0)
+    OmbTrackerBeaconPayload_t trk = {};
+    trk.batt_mv         = batt_mv;
+    trk.device_class    = OMB_DEV_CLASS_SMART_KEYFOB;
+    trk.state_flags     = OMB_TRK_FLAG_MOVING | OMB_TRK_FLAG_PARKED_ARMED;
+    trk.temp_c_offset40 = 60u;
 
-    ESP_LOGW(TAG, "🚨 TX LoRa EMERGENCY SOS PANIC BEACON (VBAT=%u mV, Seq %u)!", batt_mv, pkt.seq);
-    return transmit_packet(pkt);
+    uint8_t wire[OMB_LORA_MAX_FIFO_BYTES];
+    size_t wire_len = 0;
+    if (m_keys.encode_frame(OMB_TARGET_HOME, OMB_LORA_CH3_HOME_FOB,
+                            OMB_PKT_TRACKER_BEACON, 0x08u,
+                            reinterpret_cast<const uint8_t*>(&trk), sizeof(trk),
+                            wire, sizeof(wire), &wire_len)) {
+        any_ok |= s_fob_radio.transmit(OMB_LORA_CH3_HOME_FOB, wire, wire_len, true);
+    }
+
+    // 2. Also notify paired bike (K_omb_fob, dir=0)
+    any_ok |= send_bike_command(OMB_FOB_CMD_FIND_BIKE, batt_mv);
+    start_rx();
+    return any_ok;
 }
 
 bool Sx1262LoRa::send_low_battery_shutdown(uint16_t batt_mv) {
     if (!m_initialized) return false;
+    OmbTrackerBeaconPayload_t trk = {};
+    trk.batt_mv         = batt_mv;
+    trk.device_class    = OMB_DEV_CLASS_SMART_KEYFOB;
+    trk.state_flags     = OMB_TRK_FLAG_LOW_BATT;
+    trk.temp_c_offset40 = 60u;
 
-    LoRaTrackerPacket_t pkt = {};
-    pkt.magic    = LORA_MAGIC_UNIFIED;
-    pkt.msg_type = LORA_MSG_TYPE_LOW_BATT_SHUTDOWN;
-    pkt.node_id  = LORA_NODE_KEYFOB_PAGER;
-    pkt.seq      = m_sequence++;
-    pkt.flags    = LORA_FLAG_LOW_BATT;
-    pkt.lat      = 0;
-    pkt.lon      = 0;
-    pkt.speedKmh = 0;
-    pkt.battMv   = batt_mv;
-    pkt.crc8     = calculate_crc8((const uint8_t*)&pkt, 17);
+    uint8_t wire[OMB_LORA_MAX_FIFO_BYTES];
+    size_t wire_len = 0;
+    if (!m_keys.encode_frame(OMB_TARGET_HOME, OMB_LORA_CH3_HOME_FOB,
+                             OMB_PKT_TRACKER_BEACON, 0x08u,
+                             reinterpret_cast<const uint8_t*>(&trk), sizeof(trk),
+                             wire, sizeof(wire), &wire_len)) {
+        return false;
+    }
 
-    ESP_LOGW(TAG, "🪫 TX LoRa LOW-BATT DYING GASP (VBAT=%u mV, Seq %u) -> Deep Sleep", batt_mv, pkt.seq);
-    return transmit_packet(pkt);
+    bool ok = s_fob_radio.transmit(OMB_LORA_CH3_HOME_FOB, wire, wire_len);
+    start_rx();
+    return ok;
 }
 
 void Sx1262LoRa::update() {
     if (!m_initialized) return;
+    if (gpio_get_level(KEYFOB_PIN_LORA_DIO1) == 0) return;
 
-    // Check if DIO1 IRQ is active (incoming packet)
-    if (gpio_get_level(KEYFOB_PIN_LORA_DIO1) == 1) {
-        // Read Rx buffer status
-        uint8_t rx_status[2] = {0};
-        read_command(SX126X_CMD_GET_RX_BUFFER_STATUS, rx_status, 2);
-        uint8_t payload_len = rx_status[0];
-        uint8_t rx_start_ptr = rx_status[1];
+    uint8_t raw[OMB_LORA_MAX_FIFO_BYTES];
+    size_t raw_len = 0;
+    int8_t rssi = 0;
+    int8_t snr = 0;
+    if (!s_fob_radio.poll_rx(raw, sizeof(raw), &raw_len, &rssi, &snr)) {
+        return;
+    }
 
-        if (payload_len >= sizeof(LoRaTrackerPacket_t)) {
-            LoRaTrackerPacket_t pkt = {};
-            read_buffer(rx_start_ptr, (uint8_t*)&pkt, sizeof(pkt));
+    OmbLoraDecodedFrame_t frame = {};
+    OmbLoraDecodeStatus st = m_keys.decode_frame(OMB_LORA_CH3_HOME_FOB,
+                                                 OMB_ROLE_KEYFOB_PCBA07,
+                                                 raw, raw_len, &frame);
+    if (st != OMB_DECODE_OK) {
+        ESP_LOGW(TAG, "Dropped CH3 RX frame (status=%u, len=%u, RSSI=%d)",
+                 (unsigned)st, (unsigned)raw_len, (int)rssi);
+        return;
+    }
 
-            // Read RSSI
-            uint8_t pkt_status[3] = {0};
-            read_command(SX126X_CMD_GET_PACKET_STATUS, pkt_status, 3);
-            int8_t rssi_dbm = (int8_t)(-pkt_status[0] / 2);
-
-            if (pkt.magic == LORA_MAGIC_UNIFIED && calculate_crc8((const uint8_t*)&pkt, 17) == pkt.crc8) {
-                ESP_LOGI(TAG, "📥 Valid LoRa Packet: Type 0x%02X Node 0x%02X Flags 0x%02X (RSSI %d dBm)",
-                         pkt.msg_type, pkt.node_id, pkt.flags, rssi_dbm);
-
-                if (m_alarm_cb && (pkt.msg_type == LORA_MSG_TYPE_ALARM_EVENT || (pkt.flags & LORA_FLAG_SENTRY_THEFT))) {
-                    m_alarm_cb(pkt, rssi_dbm);
-                }
-            } else {
-                ESP_LOGW(TAG, "Packet rejected: magic=0x%02X, CRC mismatch", pkt.magic);
-            }
-        }
-
-        // Clear IRQ
-        uint8_t clear_irq[2] = {0xFF, 0xFF};
-        write_command(SX126X_CMD_CLEAR_IRQ_STATUS, clear_irq, 2);
-
-        start_rx();
+    frame.rssi_dbm = rssi;
+    frame.snr_db   = snr;
+    if (m_alarm_cb) {
+        m_alarm_cb(frame, rssi);
     }
 }

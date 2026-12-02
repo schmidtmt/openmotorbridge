@@ -137,8 +137,8 @@
     "NODE_SMART_KEYFOB": {
       "id": "PCBA 07",
       "name": "Smart-Keyfob & Bi-Directional Pager",
-      "controller": "nRF52840 + Semtech SX1262 (32 MHz TCXO)",
-      "role": "Taschen-Pager für Arm/Disarm-Taster, Bike-Sentry Diebstahl-Alarme (Vibration/OLED) und Low-Batt Dying Gasp auf LoRa CH 3"
+      "controller": "ESP32-C3FH4 + Semtech SX1262 (32 MHz TCXO)",
+      "role": "Taschen-Pager für Arm/Disarm-Taster, Bike-Sentry Diebstahl-Alarme (Piezo/WS2812B) und Low-Batt Dying Gasp auf LoRa CH 3"
     },
     "NODE_SMARTHOME_GATEWAY": {
       "id": "Home Assistant / Waveshare",
@@ -1354,7 +1354,7 @@
         "X25519 ephem_pubkey[32] + wrapped_group_key[16] + wrap_tag[4]"
       ],
       "purpose": "Offene Ankündigung privater Gruppenkanäle und 2-Step X25519 ECDH-Schlüsselaustausch ohne Preisgabe privater Positions-, Telemetrie- oder Sprachdaten",
-      "fw_status": "missing"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_72_LORA_CH1_ECALL_ALERT",
@@ -1369,7 +1369,7 @@
         "sender_uid, lat_1e7, lon_1e7, valid_duration_ms"
       ],
       "purpose": "Einzige bewusste unverschlüsselte Notfall-Ausnahme auf CH 1 (zusätzlich verschlüsselt über CH 4 & CH 3), damit auch fremde OMB-Fahrer im Umkreis gewarnt werden",
-      "fw_status": "missing"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_73_LORA_CH2_GROUP_RADAR_FRW",
@@ -1385,7 +1385,7 @@
         "Group_Control (PAUSED, DISPERSE, SPLIT_ALERT)"
       ],
       "purpose": "Verschlüsselter Konvoi-Datenaustausch für Relativ-Radar, schleifenfreie First-Receiver-Wins Audio-Arbitrierung und Gruppen-Lifecycle-Steuerung",
-      "fw_status": "missing"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_74_LORA_CH3_BIKE_TO_HOME",
@@ -1394,13 +1394,13 @@
       "bus": "BUS_LORA_CH3_HOME_FOB",
       "protocol": "OMB LoRa v2 AEAD (0xAB, AES-128-GCM K_omb_home, dir=0)",
       "pkt_type": "PKT_TRACKER_BEACON (0x30) / PKT_BIKE_ALARM (0x32) / PKT_BATTERY_HEALTH (0x33)",
-      "rate": "Bewegt >= 30 s / Geparkt 15-60 min + Sofort-Alarm (<= 1 % DC)",
+      "rate": "Bewegt >= 31 s / Geparkt 15-60 min + Sofort-Alarm (<= 1 % DC)",
       "payload": [
         "lat_1e5, lon_1e5, speed_kmh, batt_mv, state_flags, temp",
         "alarm_source, severity, v_kl30_mv, ups_soc_pct"
       ],
       "purpose": "Periodische Bewegungs-/Park-Meldungen, Winterlager-Health und Diebstahl-Alarmkopie an Waveshare-Container (HKDF-Key aus HOME_MASTER_KEY + key_id)",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_75_LORA_CH3_FOB_TO_BIKE",
@@ -1415,7 +1415,7 @@
         "fob_soc_pct, frame_cnt (Anti-Replay)"
       ],
       "purpose": "Verschlüsselte Fernbedienung der Zentralbox per Smart-Keyfob (paarweiser BLE-ECDH-Key mit individueller 1-Klick-Revocation)",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_76_LORA_CH3_BIKE_TO_FOB",
@@ -1429,8 +1429,8 @@
         "armed_state, ref_frame_cnt_lo, bike_soc_pct",
         "alarm_source, severity, park_lat/lon, v_kl30_mv"
       ],
-      "purpose": "Direkte Alarm-Benachrichtigung (Vibration/OLED) und Arm/Disarm-Quittung von Zentralbox an gekoppelten Smart-Keyfob mit dir=1 Reflection-Schutz",
-      "fw_status": "partial"
+      "purpose": "Direkte Alarm-Benachrichtigung (Piezo/WS2812B) und Arm/Disarm-Quittung von Zentralbox an gekoppelten Smart-Keyfob mit dir=1 Reflection-Schutz",
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_77_LORA_CH3_FOB_TO_HOME",
@@ -1444,7 +1444,7 @@
         "batt_mv, device_class=SMART_KEYFOB, state_flags (LowBatt/Moving)"
       ],
       "purpose": "Isolierter Keyfob-Status & Low-Battery Dying Gasp an Smart Home (eigener HKDF-Key getrennt vom Bike-Key)",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_78_LORA_CH4_VOICE_SPLIT",
@@ -1459,7 +1459,7 @@
         "lat_1e7, lon_1e7, speed_kmh, v_kl30_mv, split_reason, split_age_s"
       ],
       "purpose": "Legaler EU/CH High-Power-Fallback (h1.6 869.525 MHz, 1-15 km) für diskrete Codec2 PTT-Durchsagen (2x<=243 B SX1262-Fragmente) und Split-Rescue-Ortung",
-      "fw_status": "missing"
+      "fw_status": "implemented"
     }
   ]
 }

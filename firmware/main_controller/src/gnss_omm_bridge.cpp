@@ -213,35 +213,8 @@ esp_err_t omm_broadcast_bike_alarm(uint8_t alarm_source, float lat, float lon) {
     }
     alarm_pkt.crc8_checksum = sum;
 
-    // 1. Unified 18-Byte LoRa 868.0 MHz Alarm Frame (PCBA 07 Keyfob & Home Assistant Gateway)
-    LoRaTrackerPacket_t lora_pkt = {};
-    lora_pkt.magic    = LORA_MAGIC_UNIFIED; // 0xAA
-    lora_pkt.msg_type = LORA_MSG_TYPE_ALARM_EVENT; // 0x03
-    lora_pkt.node_id  = LORA_NODE_VEHICLE_MOTORCYCLE; // 0x04
-    lora_pkt.seq      = (uint8_t)(++s_keyfob_state.tx_seq);
-    lora_pkt.flags    = LORA_FLAG_SENTRY_THEFT | (lat != 0.0f ? LORA_FLAG_HAS_FIX : 0);
-    lora_pkt.lat      = (int32_t)(lat * 1e7);
-    lora_pkt.lon      = (int32_t)(lon * 1e7);
-    lora_pkt.speedKmh = 0;
-    lora_pkt.battMv   = 12600;
-    
-    // Dallas/Maxim CRC-8
-    uint8_t lora_crc = 0x00;
-    const uint8_t *raw_lora = (const uint8_t *)&lora_pkt;
-    for (size_t i = 0; i < 17; i++) {
-        lora_crc ^= raw_lora[i];
-        for (uint8_t j = 0; j < 8; j++) {
-            if (lora_crc & 0x80) {
-                lora_crc = (lora_crc << 1) ^ 0x31;
-            } else {
-                lora_crc = (lora_crc << 1);
-            }
-        }
-    }
-    lora_pkt.crc8 = lora_crc;
-
-    // Transmit directly over Onboard Semtech SX1262 (U10, 868.0 MHz +22 dBm) to Smart-Keyfob (PCBA 07)
-    sx1262_lora_transmit((const uint8_t *)&lora_pkt, sizeof(lora_pkt));
+    // 1. Encrypted LoRa CH3 Bike Alarm (0x32 -> Paired Keyfob dir=1 + Smart Home Gateway dir=0)
+    sx1262_lora_send_bike_alarm(alarm_source, 2, lat, lon, 12600, 95);
 
     // 2. Also send 2.4 GHz OMM Mesh packet
     return gnss_bridge_send_omm_packet((const uint8_t *)&alarm_pkt, sizeof(alarm_pkt));

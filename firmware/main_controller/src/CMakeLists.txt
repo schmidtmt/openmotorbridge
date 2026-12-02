@@ -43,6 +43,7 @@ idf_component_register(
         esp_hw_support
         bt
         vehicle_backbone
+        lora_protocol
     WHOLE_ARCHIVE
 )
 

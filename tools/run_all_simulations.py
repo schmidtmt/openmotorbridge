@@ -31,6 +31,7 @@ SIMULATORS = [
     ("9. Universal Front Node (PCBA 05)", "tools/simulators/front_node_wireless_hub_sim.py"),
     ("10. Rear Radar & Blind-Spot Detection", "tools/simulators/radar_blindspot_sim.py"),
     ("11. Multi-Bike Digital Twin (10 PCBs)", "tools/simulators/openmotorbridge_digital_twin.py", ["--port", "8766", "--fast", "--duration", "1050", "--headless"]),
+    ("12. 4-Channel LoRa Protocol, ETSI & Virtual-SX1262-Ether", "tools/audit_lora_protocol.py"),
 ]
 
 def main():

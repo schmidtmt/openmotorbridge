@@ -52,7 +52,8 @@
 #define KEYFOB_PAD_LED_DATA         "14"
 
 // -----------------------------------------------------------------------------
-// 5. Semtech SX1262 LoRa 868.5 MHz Transceiver Interface (SPI2 / FSPI)
+// 5. Semtech SX1262 LoRa CH3 Transceiver Interface (SPI2 / FSPI)
+//    SSOT: data/lora_rf_plan.json (CH3 = 868.000 MHz, SF9/BW125/CR4:7, +14 dBm)
 // -----------------------------------------------------------------------------
 #define KEYFOB_PIN_LORA_SCK         GPIO_NUM_4  // FSPIHD (Pad 9)
 #define KEYFOB_PAD_LORA_SCK         "9"

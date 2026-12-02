@@ -20,21 +20,29 @@ static bool s_is_armed = false;
 static bool s_alarm_triggered = false;
 static uint32_t s_idle_timer_ms = 0;
 
-// Callback: LoRa Security Alarm received from Central Box (up to 4.5 km range)
-static void on_lora_alarm_received(const LoRaTrackerPacket_t& pkt, int8_t rssi_dbm) {
-    if (pkt.magic != LORA_MAGIC_UNIFIED) return;
-
-    s_alarm_triggered = true;
+// Callback: Authenticated LoRa CH3 frame received from Central Box (dir=1, AES-128-GCM)
+static void on_lora_alarm_received(const OmbLoraDecodedFrame_t& frame, int8_t rssi_dbm) {
     s_idle_timer_ms = 0;
 
-    ESP_LOGW(TAG, "🚨 LORA ALARM RECEIVED! MsgType: 0x%02X from Node 0x%02X Flags: 0x%02X (RSSI %d dBm)",
-             pkt.msg_type, pkt.node_id, pkt.flags, rssi_dbm);
+    if (frame.pkt_type == OMB_PKT_BIKE_ALARM && frame.payload_len >= sizeof(OmbBikeAlarmPayload_t)) {
+        OmbBikeAlarmPayload_t alarm = {};
+        memcpy(&alarm, frame.payload, sizeof(alarm));
+        s_alarm_triggered = true;
 
-    // 1. Acoustic Buzzer Siren (high penetration sweep)
-    BuzzerDriver::instance().play_pattern(BUZZER_PATTERN_ALARM_SIREN);
+        ESP_LOGW(TAG, "LORA ALARM (0x32)! Source=0x%02X Sev=%u Batt=%u mV (RSSI %d dBm)",
+                 alarm.alarm_source, alarm.severity, (unsigned)alarm.v_kl30_mv, rssi_dbm);
 
-    // 2. WS2812B LED Strobe Red (10 Hz urgent strobe)
-    Ws2812bLed::instance().set_mode(KEYFOB_LED_ALARM_STROBE_RED);
+        BuzzerDriver::instance().play_pattern(BUZZER_PATTERN_ALARM_SIREN);
+        Ws2812bLed::instance().set_mode(KEYFOB_LED_ALARM_STROBE_RED);
+    } else if (frame.pkt_type == OMB_PKT_KEYFOB_CMD && frame.payload_len >= sizeof(OmbKeyfobCmdPayload_t)) {
+        OmbKeyfobCmdPayload_t ack = {};
+        memcpy(&ack, frame.payload, sizeof(ack));
+        s_is_armed = (ack.armed_state != 0);
+        ESP_LOGI(TAG, "Bike ACK (0x31): Armed=%d BikeSoC=%u%% (RSSI %d dBm)",
+                 s_is_armed ? 1 : 0, (unsigned)ack.bike_soc_pct, rssi_dbm);
+        BuzzerDriver::instance().play_pattern(s_is_armed ? BUZZER_PATTERN_CONFIRM_CHIRP : BUZZER_PATTERN_DISARM_CHIRP);
+        Ws2812bLed::instance().set_mode(s_is_armed ? KEYFOB_LED_ARMED_CYAN : KEYFOB_LED_STANDBY_BREATHING_GREEN);
+    }
 }
 
 // Callback: Remote Command from Smartphone PWA via BLE
@@ -57,6 +65,8 @@ static void handle_button_arm() {
         s_alarm_triggered = false;
         BuzzerDriver::instance().stop();
         Ws2812bLed::instance().set_mode(s_is_armed ? KEYFOB_LED_ARMED_CYAN : KEYFOB_LED_STANDBY_BREATHING_GREEN);
+        uint16_t vbat = KeyfobPowerManager::instance().get_battery_voltage_mv();
+        Sx1262LoRa::instance().send_bike_command(OMB_FOB_CMD_ALARM_ACK, vbat);
         return;
     }
 
@@ -67,13 +77,13 @@ static void handle_button_arm() {
     BuzzerDriver::instance().play_pattern(s_is_armed ? BUZZER_PATTERN_CONFIRM_CHIRP : BUZZER_PATTERN_DISARM_CHIRP);
     Ws2812bLed::instance().set_mode(s_is_armed ? KEYFOB_LED_ARMED_CYAN : KEYFOB_LED_STANDBY_BREATHING_GREEN);
 
-    // Transmit to Central Box via BLE or LoRa
+    // Transmit to Central Box via BLE or encrypted LoRa CH3 (K_omb_fob, dir=0)
     if (KeyfobBle::instance().is_connected()) {
         KeyfobBle::instance().notify_alarm_state(s_is_armed);
         KeyfobBle::instance().notify_button_event(1, false);
     } else {
         uint16_t vbat = KeyfobPowerManager::instance().get_battery_voltage_mv();
-        Sx1262LoRa::instance().send_command(s_is_armed ? 0x20 : 0x21, 0x19680001, vbat);
+        Sx1262LoRa::instance().send_bike_command(s_is_armed ? OMB_FOB_CMD_ARM : OMB_FOB_CMD_DISARM, vbat);
     }
 }
 

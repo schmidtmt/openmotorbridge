@@ -18,6 +18,7 @@ idf_component_register(
         esp_adc
         bt
         esp_pm
+        lora_protocol
     WHOLE_ARCHIVE
 )
 
