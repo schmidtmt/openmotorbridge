@@ -133,8 +133,10 @@
 #define PIN_E22_SDIO_D1         GPIO_NUM_47  // U1 Pad 33 (GPIO47) -> U9 Pin 13 (SDIO_D1)
 #define PIN_E22_SDIO_D2         GPIO_NUM_54  // U1 Pad 34 (GPIO54) -> U9 Pin 14 (SDIO_D2)
 #define PIN_E22_SDIO_D3         GPIO_NUM_55  // U1 Pad 35 (GPIO55) -> U9 Pin 15 (SDIO_D3)
-#define PIN_E22_IRQ             GPIO_NUM_58  // U1 Pad 37 (GPIO58) -> U9 Pin 16 (E22_IRQ)
-#define PIN_E22_EN              GPIO_NUM_59  // U1 Pad 36 (GPIO59) -> U9 Pin 3 (E22_EN)
+#define PIN_C5_IRQ              GPIO_NUM_58  // U1 Pad 37 (GPIO58) -> U9 Pin 21 (C5_IRQ / IO23)
+#define PIN_C5_EN               GPIO_NUM_59  // U1 Pad 36 (GPIO59) -> U9 Pin 3 (C5_EN)
+#define PIN_E22_IRQ             PIN_C5_IRQ   // Legacy alias
+#define PIN_E22_EN              PIN_C5_EN    // Legacy alias
 
 // --- 2. Cockpit Wi-Fi SoftAP (ESP32-S31 2.4 GHz Low-Power Bord-WLAN für Navis) ---
 #define COCKPIT_WIFI_AP_SSID        "OMB-Vehicle-2.4G"

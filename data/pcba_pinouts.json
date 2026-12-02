@@ -2281,20 +2281,20 @@
         {
           "pad": "36",
           "gpio": 59,
-          "net": "E22_EN",
-          "fw_define": null,
+          "net": "C5_EN",
+          "fw_define": "PIN_C5_EN",
           "signal_type": "Digital Out",
           "target": "U9.3",
-          "description": "ESP32-E22 Wi-Fi 6E Chip Enable / Power Gate"
+          "description": "ESP32-C5-WROOM-1U 5GHz Wi-Fi 6 Chip Enable / Power Gate"
         },
         {
           "pad": "37",
           "gpio": 58,
-          "net": "E22_IRQ",
-          "fw_define": null,
+          "net": "C5_IRQ",
+          "fw_define": "PIN_C5_IRQ",
           "signal_type": "Digital In",
-          "target": "U9.16",
-          "description": "ESP32-E22 Wi-Fi 6E Interrupt Request"
+          "target": "U9.21",
+          "description": "ESP32-C5-WROOM-1U 5GHz Wi-Fi 6 Interrupt Request (IO23)"
         },
         {
           "pad": "38",
@@ -2331,15 +2331,6 @@
           "signal_type": "USB_DP",
           "target": "J1.3",
           "description": "Native USB 2.0 High-Speed D+ (Direct 4-Wire Backbone zu Zentralbox)"
-        },
-        {
-          "pad": "63",
-          "gpio": null,
-          "net": "WIFI_RF_2G4",
-          "fw_define": null,
-          "signal_type": "RF 2.4 GHz",
-          "target": "ANT4 (Johanson 2450AT18A100)",
-          "description": "ESP32-S31 Wi-Fi 2.4 GHz SoftAP & BLE RF Output to ANT4"
         }
       ],
       "chip_key": "ESP32-S31-WROOM-1U",

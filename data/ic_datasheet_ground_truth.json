@@ -1727,6 +1727,97 @@
           "check": "POWER_IN"
         }
       }
+    },
+    "ESP32-C5-WROOM-1U": {
+      "manufacturer": "Espressif Systems",
+      "package": "32-Pin SMD Module (18.0x21.2mm, U.FL ANT1)",
+      "datasheet": "Espressif ESP32-C5-WROOM-1 & WROOM-1U Datasheet v1.3 (Table 3-2 & Fig 11-2) - 1/28/29/30/32=GND, 2=3V3, 3=EN, 9=IO7(SDIO_D1), 10=IO8(SDIO_D0), 11=IO9(SDIO_CLK), 12=IO10(SDIO_CMD), 13=IO13(SDIO_D3), 14=IO14(SDIO_D2)",
+      "match_patterns": [
+        "ESP32-C5-WROOM-1U"
+      ],
+      "expected_pads": 32,
+      "pin_rules": {
+        "1": {
+          "name": "GND",
+          "check": "GND"
+        },
+        "2": {
+          "name": "3V3",
+          "check": "POWER_IN"
+        },
+        "3": {
+          "name": "EN",
+          "check": "NOT_GND"
+        },
+        "9": {
+          "name": "IO7 (SDIO_DATA1)",
+          "check": "SIGNAL",
+          "keywords": [
+            "SDIO_D1",
+            "D1",
+            "SDIO"
+          ]
+        },
+        "10": {
+          "name": "IO8 (SDIO_DATA0)",
+          "check": "SIGNAL",
+          "keywords": [
+            "SDIO_D0",
+            "D0",
+            "SDIO"
+          ]
+        },
+        "11": {
+          "name": "IO9 (SDIO_CLK)",
+          "check": "SIGNAL",
+          "keywords": [
+            "SDIO_CLK",
+            "CLK"
+          ]
+        },
+        "12": {
+          "name": "IO10 (SDIO_CMD)",
+          "check": "SIGNAL",
+          "keywords": [
+            "SDIO_CMD",
+            "CMD"
+          ]
+        },
+        "13": {
+          "name": "IO13 (SDIO_DATA3)",
+          "check": "SIGNAL",
+          "keywords": [
+            "SDIO_D3",
+            "D3",
+            "SDIO"
+          ]
+        },
+        "14": {
+          "name": "IO14 (SDIO_DATA2)",
+          "check": "SIGNAL",
+          "keywords": [
+            "SDIO_D2",
+            "D2",
+            "SDIO"
+          ]
+        },
+        "28": {
+          "name": "GND",
+          "check": "GND"
+        },
+        "29": {
+          "name": "EPAD (GND)",
+          "check": "GND"
+        },
+        "30": {
+          "name": "GND",
+          "check": "GND"
+        },
+        "32": {
+          "name": "GND",
+          "check": "GND"
+        }
+      }
     }
   }
 }
