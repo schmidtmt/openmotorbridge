@@ -1,0 +1,520 @@
+{
+  "_meta": {
+    "version": "1.0",
+    "title": "OpenMotorBridge Requirements Traceability & Firmware Reality Matrix (RTM SSOT)",
+    "doc_id": "OMB-RTM-SSOT-2026-V1",
+    "last_updated": "2026-12-02",
+    "purpose": "Maps every documented feature across docs/de/01..12 to concrete firmware source files, mandatory real hardware/IDF symbols, forbidden stub patterns, communication-matrix IDs, and executable verification tests. Enforced by tools/audit_firmware_reality.py to prevent false-green status."
+  },
+  "global_forbidden_in_implemented": [
+    "transmitted over air",
+    "192\\.168\\.1\\.142",
+    "172\\.20\\.10\\.2",
+    "Simulated / Stack configuration",
+    "simulated 2\\.5s enumeration",
+    "simulating live HERE traffic"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-01-USB-BACKBONE-CLIENT",
+      "doc_chapter": "01 / 09",
+      "title": "4-Wire USB 2.0 Backbone Device/Client Framing & Streaming RX",
+      "target_pcba": "PCBA 03 / 05 / 08 / 09 / 10",
+      "firmware_files": [
+        "firmware/components/vehicle_backbone/src/vehicle_backbone.cpp"
+      ],
+      "required_symbols": [
+        "usb_serial_jtag_driver_install",
+        "usb_serial_jtag_write_bytes",
+        "usb_serial_jtag_read_bytes",
+        "feed_rx_bytes"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_01_FRONT_TELEM_10HZ",
+        "COMM_03_HANDLEBAR_GESTURES",
+        "COMM_04_FRONT_HEARTBEAT",
+        "COMM_07_MIRROR_BSD_TRIGGER",
+        "COMM_08_COCKPIT_HUD_UPDATE",
+        "COMM_70_GNSS_TIME_SYNC"
+      ],
+      "verification_test": "build_firmware.sh all",
+      "status": "implemented_untested",
+      "honest_notes": "Native usb_serial_jtag TX/RX transport, CRC-16 streaming parser and 50 ms resync are real and link on all 7 targets; automated host unit test still needs to be persisted in tools/tests/."
+    },
+    {
+      "id": "REQ-02-USB-BACKBONE-HOST-PCBA01",
+      "doc_chapter": "01 / 02 / 09",
+      "title": "Central Box USB-OTG Host & USB2517I Downstream Peer Enumeration",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/components/vehicle_backbone/src/vehicle_backbone.cpp"
+      ],
+      "required_symbols": [
+        "usb_host_install",
+        "cdc_acm_host"
+      ],
+      "forbidden_stub_patterns": [
+        "m_peers\\[i\\]\\.online\\s*=\\s*true;"
+      ],
+      "comm_ids": [
+        "COMM_05_REMOTE_SD_READ_REQ",
+        "COMM_06_REMOTE_SD_READ_RESP"
+      ],
+      "verification_test": "NONE",
+      "status": "partial",
+      "honest_notes": "PCBA 01 currently installs device-mode usb_serial_jtag and unconditionally marks m_peers[1..7].online = true instead of running ESP-IDF usb_host + cdc_acm_host enumeration over USB2517I (U8)."
+    },
+    {
+      "id": "REQ-03-INTERCOM-BT-HUB-PCBA01",
+      "doc_chapter": "02 / 03 / 11",
+      "title": "Central Box Triple FSC-BT802 (U9/U13/U14) UART AT Control & Audio Routing",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/bluetooth_audio_manager.cpp",
+        "firmware/main_controller/src/audio_dsp_pipeline.cpp"
+      ],
+      "required_symbols": [
+        "uart_write_bytes",
+        "uart_read_bytes",
+        "i2s_new_channel",
+        "psa_mac_compute"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Real UART AT driver, I2S DMA audio DSP pipeline with raised-cosine ducking, and PSA CMAC CTKD derivation are implemented and compile cleanly."
+    },
+    {
+      "id": "REQ-04-FRONT-BT802-HEADUNIT-BRIDGE",
+      "doc_chapter": "01 / 03 / 11",
+      "title": "Front Node FSC-BT802 (U2) I2S + UART Bridge to SkylineOS / Navi",
+      "target_pcba": "PCBA 05",
+      "firmware_files": [
+        "firmware/front_node/src/fsc_bt802_bridge.cpp"
+      ],
+      "required_symbols": [
+        "uart_write_bytes",
+        "uart_read_bytes",
+        "i2s_new_channel"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh front_node",
+      "status": "implemented_untested",
+      "honest_notes": "Real UART AT + I2S bridge driver on PCBA 05 for U2 FSC-BT802."
+    },
+    {
+      "id": "REQ-05-KNOWLES-MEMS-WIND-DSP",
+      "doc_chapter": "03",
+      "title": "I2S MEMS Ambient Wind Microphone & AGC Compensation",
+      "target_pcba": "PCBA 05",
+      "firmware_files": [
+        "firmware/front_node/src/knowles_mems_dsp.cpp"
+      ],
+      "required_symbols": [
+        "i2s_new_channel",
+        "i2s_channel_read"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_02_KNOWLES_RAW_AUDIO"
+      ],
+      "verification_test": "build_firmware.sh front_node",
+      "status": "implemented_untested",
+      "honest_notes": "Real I2S RX channel reading Knowles/MSM261S4030 MEMS mic PCM samples."
+    },
+    {
+      "id": "REQ-06-LORA-4CH-PROTOCOL-CRYPTO",
+      "doc_chapter": "04",
+      "title": "4-Channel LoRa 868/869 MHz SX1262 Driver, Unified 0xAB AES-128-GCM, HKDF & ETSI Limiter",
+      "target_pcba": "PCBA 01 / PCBA 07",
+      "firmware_files": [
+        "firmware/components/lora_protocol/src/omb_lora_crypto.cpp",
+        "firmware/components/lora_protocol/src/omb_lora_protocol.cpp",
+        "firmware/main_controller/src/sx1262_lora_engine.cpp",
+        "firmware/smart_keyfob/src/sx1262_lora.cpp"
+      ],
+      "required_symbols": [
+        "OmbSx1262Driver",
+        "OmbLoraKeyStore",
+        "psa_aead_encrypt",
+        "spi_device_transmit"
+      ],
+      "forbidden_stub_patterns": [
+        "transmitted over air",
+        "LORA_MAGIC_UNIFIED"
+      ],
+      "comm_ids": [
+        "COMM_72_LORA_CH1_ECALL_ALERT",
+        "COMM_73_LORA_CH2_GROUP_RADAR_FRW",
+        "COMM_74_LORA_CH3_BIKE_TO_HOME",
+        "COMM_75_LORA_CH3_FOB_TO_BIKE",
+        "COMM_76_LORA_CH3_BIKE_TO_FOB",
+        "COMM_77_LORA_CH3_FOB_TO_HOME",
+        "COMM_78_LORA_CH4_VOICE_SPLIT"
+      ],
+      "verification_test": "tools/audit_lora_protocol.py + tools/tests/test_lora_virtual_ether.cpp",
+      "status": "verified",
+      "honest_notes": "Fully implemented in shared lora_protocol component, linked in PCBA 01 & PCBA 07 ESP-IDF v6.1.1 builds, and verified end-to-end via NIST AES-GCM + Virtual-SX1262-Ether C++ suite."
+    },
+    {
+      "id": "REQ-07-LORA-CH1-X25519-HANDSHAKE-LOOP",
+      "doc_chapter": "04",
+      "title": "Zero-Touch CH1 Group Lifecycle X25519 Key-Agreement State Machine",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/sx1262_lora_engine.cpp",
+        "firmware/main_controller/src/group_split_rescue_engine.cpp"
+      ],
+      "required_symbols": [
+        "psa_raw_key_agreement",
+        "OMB_PKT_ECDH_HANDSHAKE"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_71_LORA_CH1_DISCOVERY_ECDH"
+      ],
+      "verification_test": "NONE",
+      "status": "partial",
+      "honest_notes": "Packet format 0x10/0x11 and AEAD transport exist in lora_protocol, but automated 2-step X25519 psa_raw_key_agreement loop on CH1 is not yet wired."
+    },
+    {
+      "id": "REQ-08-OMM-2G4-TRANSCEIVER",
+      "doc_chapter": "04b",
+      "title": "OMM 2.4 GHz Autonomous Intercom (ESP-NOW + ES8388/ES8311 Codecs)",
+      "target_pcba": "PCBA 09",
+      "firmware_files": [
+        "firmware/omm_module/src/omm_transceiver.cpp",
+        "firmware/omm_module/src/es8388_codec.cpp",
+        "firmware/omm_module/src/es8311_codec.cpp"
+      ],
+      "required_symbols": [
+        "esp_now_init",
+        "esp_now_send",
+        "i2s_new_channel"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh omm_module",
+      "status": "implemented_untested",
+      "honest_notes": "Real ESP-NOW transceiver and I2C/I2S ES8388/ES8311 codec drivers compiled on ESP32-C6."
+    },
+    {
+      "id": "REQ-09-OMM-446-DMR818S",
+      "doc_chapter": "04b",
+      "title": "OMM 446 MHz NiceRF DMR818S-U Binary Protocol (0x68..0x10 @ 57600 Bd) + ES8388",
+      "target_pcba": "PCBA 10",
+      "firmware_files": [
+        "firmware/omm446_module/src/sa818_dmr_driver.cpp",
+        "firmware/omm446_module/src/es8388_codec.cpp"
+      ],
+      "required_symbols": [
+        "uart_write_bytes",
+        "uart_read_bytes",
+        "i2s_new_channel"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh omm446_module",
+      "status": "implemented_untested",
+      "honest_notes": "Real binary NiceRF DMR818S-U 57600 Bd driver and ES8388 codec routing compiled cleanly on ESP32-C6."
+    },
+    {
+      "id": "REQ-10-OMM-BLE-SERVICES",
+      "doc_chapter": "04b",
+      "title": "OMM 2.4 GHz & OMM 446 BLE 5.3 GATT Control Services",
+      "target_pcba": "PCBA 09 / PCBA 10",
+      "firmware_files": [
+        "firmware/omm_module/src/omm_ble_service.cpp",
+        "firmware/omm446_module/src/omm446_ble_service.cpp"
+      ],
+      "required_symbols": [
+        "ble_gatts_count_cfg",
+        "ble_gap_adv_start"
+      ],
+      "forbidden_stub_patterns": [
+        "Simulated / Stack configuration"
+      ],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "stub",
+      "honest_notes": "Both omm_ble_service.cpp and omm446_ble_service.cpp are log-only stubs without NimBLE registration (s_connected stays false)."
+    },
+    {
+      "id": "REQ-11-POD-CARTRIDGE-MECH-BLE-BT",
+      "doc_chapter": "02 / 07",
+      "title": "Smart Cartridge Pod (PCBA 03): Mechatronics, NimBLE Client, FSC-BT802 + PE4312 DSA & ES8388",
+      "target_pcba": "PCBA 03",
+      "firmware_files": [
+        "firmware/smart_cartridge/src/cartridge_ble_client.cpp",
+        "firmware/smart_cartridge/src/cartridge_bt_link_bridge.cpp",
+        "firmware/smart_cartridge/src/cartridge_audio_codec.cpp",
+        "firmware/smart_cartridge/src/cartridge_mechatronics.cpp"
+      ],
+      "required_symbols": [
+        "ble_gap_disc",
+        "psa_mac_compute",
+        "uart_read_bytes",
+        "i2s_new_channel"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh smart_cartridge",
+      "status": "implemented_untested",
+      "honest_notes": "Real NimBLE client, PSA-CMAC CTKD, PE4312 DSA bitbang, UART BT802 bridge and ES8388 codec compiled cleanly on ESP32-C6."
+    },
+    {
+      "id": "REQ-12-FRONT-C5-5GHZ-SDIO-UPLINK",
+      "doc_chapter": "01 / 06 / 07",
+      "title": "Front Node 5 GHz Wi-Fi 6 Co-Processor (U9 ESP32-C5) 4-Bit SDIO / ESP-Hosted Uplink",
+      "target_pcba": "PCBA 05",
+      "firmware_files": [
+        "firmware/front_node/src/e22_wifi_uplink_manager.cpp"
+      ],
+      "required_symbols": [
+        "esp_wifi_remote",
+        "esp_hosted"
+      ],
+      "forbidden_stub_patterns": [
+        "192\\.168\\.1\\.142",
+        "172\\.20\\.10\\.2"
+      ],
+      "comm_ids": [
+        "COMM_63_WIFI6E_PHONE_HOTSPOT",
+        "COMM_64_FRONT_SDIO_IP_BUS",
+        "COMM_66_FRONT_NAPT_MASQUERADING",
+        "COMM_67_AGPS_HTTP_FETCH",
+        "COMM_68_WEBDAV_CLOUD_PUSH"
+      ],
+      "verification_test": "NONE",
+      "status": "stub",
+      "honest_notes": "SDIO/EN/IRQ GPIOs are configured correctly, but esp_hosted/esp_wifi_remote is NOT integrated yet; state machine assigns hardcoded dummy IPs after 800 ms timer and no ESP32-C5 slave firmware project exists yet."
+    },
+    {
+      "id": "REQ-13-FRONT-2G4-COCKPIT-SOFTAP",
+      "doc_chapter": "01 / 11",
+      "title": "Front Node 2.4 GHz Low-Power Cockpit Navi SoftAP (+2 dBm) + HTTP A-GPS / WebDAV Clients",
+      "target_pcba": "PCBA 05",
+      "firmware_files": [
+        "firmware/front_node/src/cockpit_wifi_fallback.cpp",
+        "firmware/front_node/src/agps_client.cpp",
+        "firmware/front_node/src/webdav_cloud_uploader.cpp"
+      ],
+      "required_symbols": [
+        "esp_wifi_set_config",
+        "esp_wifi_set_max_tx_power",
+        "esp_http_client_open"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_65_COCKPIT_WIFI_SOFTAP"
+      ],
+      "verification_test": "build_firmware.sh front_node",
+      "status": "implemented_untested",
+      "honest_notes": "Real esp_wifi SoftAP with TX power limit, DHCP Option 6 DNS, and real esp_http_client calls for AssistNow A-GPS & WebDAV PUT (dependent on REQ-12 for actual 5 GHz internet route)."
+    },
+    {
+      "id": "REQ-14-FRONT-SENSORS-OLED-SWITCHES",
+      "doc_chapter": "01 / 05 / 06 / 07",
+      "title": "Front Node Multi-GNSS SAM-M10Q, TMP117, OPT3001, BMP390, Dual OLEDs & Handlebar Switches",
+      "target_pcba": "PCBA 05 / 05C / 05D",
+      "firmware_files": [
+        "firmware/front_node/src/front_sensor_hub.cpp",
+        "firmware/front_node/src/cockpit_oled_display.cpp",
+        "firmware/front_node/src/cockpit_switches_manager.cpp",
+        "firmware/front_node/src/handlebar_ptt_handler.cpp",
+        "firmware/front_node/src/ws2812b_led_manager.cpp"
+      ],
+      "required_symbols": [
+        "i2c_master_write_to_device",
+        "gpio_get_level",
+        "gpio_set_level"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh front_node",
+      "status": "implemented_untested",
+      "honest_notes": "Real I2C sensor polling, OLED rendering, debounce state machines and cycle-accurate WS2812B bitstream."
+    },
+    {
+      "id": "REQ-15-BLACKBOX-SDIO-SIGNING",
+      "doc_chapter": "06",
+      "title": "4-Bit SDIO Ring Buffer, FATFS Blackbox & PSA SHA-256 Telemetry Signing",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/sdio_ring_buffer.cpp",
+        "firmware/main_controller/src/gpx_sync_manager.cpp",
+        "firmware/main_controller/src/adr_ekf_filter.cpp"
+      ],
+      "required_symbols": [
+        "esp_vfs_fat_sdmmc_mount",
+        "psa_mac_compute"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Real SDMMC 4-bit FATFS mount, ring buffer rotation, PSA HMAC-SHA256 signing and 15-state ADR EKF."
+    },
+    {
+      "id": "REQ-16-CAN-BUS-TWAI-PROFILES",
+      "doc_chapter": "12",
+      "title": "Motorcycle CAN-Bus TWAI Driver (TCAN334G) & Universal Signal Decoding",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/can_bus_manager.cpp"
+      ],
+      "required_symbols": [
+        "twai_node_receive_from_isr",
+        "twai_new_node_onchip"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Real ESP-IDF v6 esp_twai on-chip ISR driver with Motorola/Intel bitfield extraction."
+    },
+    {
+      "id": "REQ-17-CENTRAL-BLE-GATT-TPMS",
+      "doc_chapter": "09 / 10",
+      "title": "Central Box NimBLE GATT Server (PWA Dashboard) & BLE TPMS Tire Scanner",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/ble_service_server.cpp",
+        "firmware/main_controller/src/tpms_ble_scanner.cpp"
+      ],
+      "required_symbols": [
+        "ble_gatts_count_cfg",
+        "ble_gap_adv_start",
+        "ble_gap_disc"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_69_PHONE_HOTSPOT_ANNOUNCEMENT"
+      ],
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Real NimBLE GATT server & TPMS scanner; needs 18-byte LORA_HOME_KEY_PROVISION characteristic wired to sx1262_lora_provision_home_key()."
+    },
+    {
+      "id": "REQ-18-ACTION-CAM-BLE-MASTER",
+      "doc_chapter": "06",
+      "title": "Action-Cam BLE GATT Client (GoPro / Insta360 / DJI Shutter & HiLight)",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/action_cam_ble_manager.cpp"
+      ],
+      "required_symbols": [
+        "ble_gattc_write_flat",
+        "ble_gap_connect"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_51_CAM_BLE_CONTROL",
+        "COMM_52_CAM_BLE_HILIGHT_TAG",
+        "COMM_53_CAM_BLE_STATUS_FEEDBACK"
+      ],
+      "verification_test": "NONE",
+      "status": "stub",
+      "honest_notes": "NVS pairing persistence works, but scan/connect/toggle_rec/hilight_tag are ESP_LOGI-only stubs without NimBLE GATT client writes."
+    },
+    {
+      "id": "REQ-19-KEYFOB-BLE-GATT-PROVISIONING",
+      "doc_chapter": "04 / 07",
+      "title": "Smart-Keyfob (PCBA 07) NimBLE GATT Server & 18-Byte Home Key Provisioning",
+      "target_pcba": "PCBA 07",
+      "firmware_files": [
+        "firmware/smart_keyfob/src/keyfob_ble.cpp"
+      ],
+      "required_symbols": [
+        "ble_gatts_count_cfg",
+        "ble_gap_adv_start"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "stub",
+      "honest_notes": "keyfob_ble.cpp is currently a log-only stub (m_connected stays false); needs real NimBLE GATT server + LORA_HOME_KEY_PROVISION characteristic."
+    },
+    {
+      "id": "REQ-20-KEYFOB-HW-UI-POWER",
+      "doc_chapter": "05 / 07",
+      "title": "Smart-Keyfob Piezo Buzzer (LEDC), WS2812B LED, ADC LiPo Monitor & Deep Sleep",
+      "target_pcba": "PCBA 07",
+      "firmware_files": [
+        "firmware/smart_keyfob/src/buzzer_driver.cpp",
+        "firmware/smart_keyfob/src/ws2812b_led.cpp",
+        "firmware/smart_keyfob/src/power_manager.cpp"
+      ],
+      "required_symbols": [
+        "ledc_set_freq",
+        "adc_oneshot_read",
+        "esp_deep_sleep_start"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh smart_keyfob",
+      "status": "implemented_untested",
+      "honest_notes": "Real LEDC piezo PWM, WS2812B bitstream, ADC LiPo sensing and deep-sleep driver on ESP32-C3FH4."
+    },
+    {
+      "id": "REQ-21-REAR-RADAR-77GHZ-LEDS",
+      "doc_chapter": "07",
+      "title": "Rear Radar 2.0 (PCBA 08): MR20 77 GHz UART Parser, Plausibility Tracker & 36x WS2812B Wing",
+      "target_pcba": "PCBA 08",
+      "firmware_files": [
+        "firmware/radar_submcu/src/main.cpp",
+        "firmware/radar_submcu/src/radar_plausibility_tracker.cpp"
+      ],
+      "required_symbols": [
+        "uart_read_bytes",
+        "gpio_set_level"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh radar_submcu",
+      "status": "implemented_untested",
+      "honest_notes": "Real MR20 UART binary parser, Kalman/plausibility tracker and 36-LED WS2812B driver compiled on ESP32-C5."
+    },
+    {
+      "id": "REQ-22-REAR-V2X-5G9-SNIFFER",
+      "doc_chapter": "01 / 07",
+      "title": "Rear Radar 2.0 (PCBA 08): 5.9 GHz ETSI ITS-G5 / C-ITS 802.11p Promiscuous Receiver",
+      "target_pcba": "PCBA 08",
+      "firmware_files": [
+        "firmware/radar_submcu/src/main.cpp"
+      ],
+      "required_symbols": [
+        "esp_wifi_set_promiscuous",
+        "esp_wifi_set_promiscuous_rx_cb"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_42_RADAR_V2X_EVENTS"
+      ],
+      "verification_test": "NONE",
+      "status": "partial",
+      "honest_notes": "parse_v2x_cits_80211p_frame() parser exists, but no esp_wifi_set_promiscuous() 5.9 GHz RF callback is registered yet."
+    },
+    {
+      "id": "REQ-23-FRONT-LEGACY-USB-ETH-AND-C3",
+      "doc_chapter": "01 / 07 / 11",
+      "title": "Deprecated Legacy Stubs (CDC-NCM USB-Ethernet Tethering & Old ESP32-C3 WHIM Chip 2)",
+      "target_pcba": "PCBA 05 (Deprecated)",
+      "firmware_files": [
+        "firmware/front_node/src/usb_ethernet_tethering.cpp",
+        "firmware/front_node_c3/src/usb_headunit_device.cpp"
+      ],
+      "required_symbols": [],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_22_CDC_NCM_TRAFFIC_TETHER"
+      ],
+      "verification_test": "NONE",
+      "status": "deprecated",
+      "honest_notes": "Superseded by FSC-BT802 (U2) + 2.4 GHz Cockpit SoftAP on final PCBA 05 hardware; still present in repo as legacy timer stubs and queued for cleanup."
+    }
+  ]
+}

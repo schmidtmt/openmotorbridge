@@ -257,7 +257,7 @@
         "Byte_Count"
       ],
       "purpose": "Frontnode liest HUD-Grafiken, Offline-Karten-Tiles oder Update-Blobs von der SD-Karte der Zentralbox",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_06_REMOTE_SD_READ_RESP",
@@ -275,7 +275,7 @@
         "Status"
       ],
       "purpose": "Liefert angeforderte SD-Karten-Datenblöcke von der Zentralbox an den Frontnode",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_07_MIRROR_BSD_TRIGGER",
@@ -529,7 +529,7 @@
         "Live_Traffic_Data_Packets"
       ],
       "purpose": "Versorgt das Harley Werks-Navigationssystem (Skyline OS / Boom! Box GTS) über native USB CDC-NCM Ethernet-Emulation direkt von der Haupt-MCU (ESP32-S31) mit Live-Verkehrsdaten",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_23_GLOVEBOX_QI_FASTCHARGE",
@@ -898,7 +898,7 @@
         "Recommended_Speed"
       ],
       "purpose": "C-ITS Fahrzeug-zu-Fahrzeug und Infrastruktur-Gefahrenmeldungen über 5.9 GHz 802.11p OCB",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_43_RADAR_LED_CMD",
@@ -1077,7 +1077,7 @@
         "Fuel_Stop_Hold (10-min grace period on KL15 OFF)"
       ],
       "purpose": "Drahtlose Steuerung von Helmkamera oder Lenker-Actioncam: Automatischer Aufnahmestart bei Fahrtbeginn (> 10 km/h), Shutter-Toggle per Lenkertaster und 10-Minuten-Nachlauf bei Tankstopps",
-      "fw_status": "implemented"
+      "fw_status": "missing"
     },
     {
       "id": "COMM_52_CAM_BLE_HILIGHT_TAG",
@@ -1093,7 +1093,7 @@
         "Timestamp_ms (Relative Videozeit)"
       ],
       "purpose": "Setzt Bookmark-Marker direkt in den laufenden Videostream der Actioncam bei Gefahrensituationen (Heckradar-Kollisionsgefahr, Notbremsung) oder manuellem Klick am Lenkertaster",
-      "fw_status": "implemented"
+      "fw_status": "missing"
     },
     {
       "id": "COMM_53_CAM_BLE_STATUS_FEEDBACK",
@@ -1111,7 +1111,7 @@
         "Error_State (SD Full, Overheating, None)"
       ],
       "purpose": "Uebermittelt den Aufnahmestatus und Batteriestand der Actioncam an die Zentralbox fuer HUD-Visualisierung und Systemueberwachung",
-      "fw_status": "implemented"
+      "fw_status": "missing"
     },
     {
       "id": "COMM_54_CAM_HUD_STATUS_FORWARD",
@@ -1226,7 +1226,7 @@
         "Zentralbox_IP_Backbone_Uplink"
       ],
       "purpose": "Primärer Internet-Uplink über das Smartphone (5 GHz Wi-Fi Hotspot) oder Heim-/Werkstatt-WLAN; vollständige Trennung vom 2.4 GHz BT-/Mesh-Band",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_64_FRONT_SDIO_IP_BUS",
@@ -1242,7 +1242,7 @@
         "STA_Connection_Status"
       ],
       "purpose": "Transparente High-Speed IP-Bridge zwischen Front-Node Haupt-MCU (ESP32-S31) und 5 GHz Wi-Fi 6 Co-Prozessor (ESP32-C5-WROOM-1U)",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_65_COCKPIT_WIFI_SOFTAP",
@@ -1273,7 +1273,7 @@
         "NAT_Session_Mapping (192.168.4.X -> C5_STA_IP)"
       ],
       "purpose": "Übersetzt alle ausgehenden IP-Pakete aus dem lokalen Bordnetz (192.168.4.0/24) auf die eine vom Smartphone-Hotspot vergebene ESP32-C5 Uplink-IP. Das Smartphone sieht OMB als einzelnen regulären WLAN-Client, ohne statische Routen oder Subnetzkonflikte.",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_67_AGPS_HTTP_FETCH",
@@ -1288,7 +1288,7 @@
         "UBX_MGA_INI_Time_UTC"
       ],
       "purpose": "Front Node lädt bei Fahrtantritt über den ESP32-C5 5 GHz Uplink die aktuellen u-blox Ephemeriden aus dem Internet und injiziert sie direkt via I2C in den SAM-M10Q (Kaltstart-Fix in < 1.5 s)",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_68_WEBDAV_CLOUD_PUSH",
@@ -1304,7 +1304,7 @@
         "System_Error_Report"
       ],
       "purpose": "Front Node fungiert als zentraler Cloud-Uploader: Empfängt GPX-Dateien von der Zentralbox über den USB-Backbone und lädt sie via WebDAV TLS 1.3 über 5/6 GHz in die Nextcloud. Bei Verbindungsabbruch zum Phone AP erfolgt automatischer Fallback auf Garagen-WLAN mit Retry.",
-      "fw_status": "implemented"
+      "fw_status": "partial"
     },
     {
       "id": "COMM_69_PHONE_HOTSPOT_ANNOUNCEMENT",
