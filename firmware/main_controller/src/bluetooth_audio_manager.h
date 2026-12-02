@@ -20,7 +20,7 @@ extern "C" {
 #include "main_box_config.h"
 #include "usb_backbone_types.h"
 
-#define BT802_PHONE_UART_NUM    QCC3086_UART_PORT
+#define BT802_PHONE_UART_NUM    BT802_PHONE_UART_PORT
 #define BT802_PHONE_PIN_TX      PIN_MAIN_BT_UART_TX  // U2 Pad 11 -> U9 Pin 17 (GPIO 7)
 #define BT802_PHONE_PIN_RX      PIN_MAIN_BT_UART_RX  // U2 Pad 10 -> U9 Pin 18 (GPIO 6)
 #define BT802_PHONE_PIN_EN      PIN_MAIN_BT_EN       // U2 Pad 9  -> U9 Pin 3  (GPIO 1)

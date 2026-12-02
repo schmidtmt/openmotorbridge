@@ -347,18 +347,47 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
     { 0 }
 };
 
+static int ble_gap_event(struct ble_gap_event *event, void *arg);
+
+static void omb_ble_start_advertising(void) {
+    struct ble_hs_adv_fields fields = {};
+    fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
+    const char *name = ble_svc_gap_device_name();
+    fields.name = reinterpret_cast<const uint8_t *>(name);
+    fields.name_len = static_cast<uint8_t>(strlen(name));
+    fields.name_is_complete = 1;
+    ble_gap_adv_set_fields(&fields);
+
+    struct ble_gap_adv_params adv_params = {};
+    adv_params.conn_mode = BLE_GAP_CONN_MODE_UND;
+    adv_params.disc_mode = BLE_GAP_DISC_MODE_GEN;
+    int rc = ble_gap_adv_start(BLE_OWN_ADDR_PUBLIC, NULL, BLE_HS_FOREVER, &adv_params, ble_gap_event, NULL);
+    if (rc != 0 && rc != BLE_HS_EALREADY) {
+        ESP_LOGW(TAG, "ble_gap_adv_start failed (rc=%d)", rc);
+    }
+}
+
+static void omb_ble_on_sync(void) {
+    ESP_LOGI(TAG, "NimBLE Host synced -> starting PWA advertising & TPMS passive scan.");
+    omb_ble_start_advertising();
+    tpms_ble_scanner_set_active(true);
+}
+
 static int ble_gap_event(struct ble_gap_event *event, void *arg) {
     switch (event->type) {
         case BLE_GAP_EVENT_CONNECT:
             if (event->connect.status == 0) {
                 conn_handle_pwa = event->connect.conn_handle;
                 ESP_LOGI(TAG, "PWA Client connected (conn_handle=%d)", conn_handle_pwa);
+            } else {
+                omb_ble_start_advertising();
             }
             break;
 
         case BLE_GAP_EVENT_DISCONNECT:
-            ESP_LOGI(TAG, "PWA Client disconnected.");
+            ESP_LOGI(TAG, "PWA Client disconnected -> restarting BLE advertising.");
             conn_handle_pwa = BLE_HS_CONN_HANDLE_NONE;
+            omb_ble_start_advertising();
             break;
 
         default:
@@ -371,6 +400,7 @@ esp_err_t ble_server_init(void) {
     ESP_LOGI(TAG, "Initializing NimBLE GATT Server for WebBLE PWA...");
 
     nimble_port_init();
+    ble_hs_cfg.sync_cb = omb_ble_on_sync;
     ble_svc_gap_init();
     ble_svc_gatt_init();
 
@@ -409,11 +439,6 @@ static void ble_host_task(void *param) {
 
 void task_ble_services(void *pvParameters) {
     nimble_port_freertos_init(ble_host_task);
-
-    struct ble_gap_adv_params adv_params = {};
-    adv_params.conn_mode = BLE_GAP_CONN_MODE_UND;
-    adv_params.disc_mode = BLE_GAP_DISC_MODE_GEN;
-    ble_gap_adv_start(BLE_OWN_ADDR_PUBLIC, NULL, BLE_HS_FOREVER, &adv_params, ble_gap_event, NULL);
 
     while (true) {
         bt_audio_update(1000);

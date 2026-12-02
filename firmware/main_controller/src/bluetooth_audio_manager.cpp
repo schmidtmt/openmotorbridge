@@ -44,35 +44,35 @@ typedef struct {
 
 static QccController_t s_qcc_chips[QCC_CHIP_COUNT] = {
     {
-        .uart_port  = QCC3086_UART_PORT,     // UART_NUM_1
-        .pin_tx     = PIN_MAIN_BT_UART_TX,    // GPIO 7 (U2.11 -> U9.9)
-        .pin_rx     = PIN_MAIN_BT_UART_RX,    // GPIO 6 (U2.10 -> U9.10)
-        .pin_en     = PIN_MAIN_BT_EN,         // GPIO 1 (U2.9  -> U9.11)
+        .uart_port  = BT802_PHONE_UART_PORT,  // UART_NUM_1
+        .pin_tx     = PIN_MAIN_BT_UART_TX,    // GPIO 7 (U2.11 -> U9.17)
+        .pin_rx     = PIN_MAIN_BT_UART_RX,    // GPIO 6 (U2.10 -> U9.18)
+        .pin_en     = PIN_MAIN_BT_EN,         // GPIO 1 (U2.9  -> U9.3)
         .uart_queue = NULL,
         .label      = "U9 (Phone Link)"
     },
     {
-        .uart_port  = QCC_HELM1_UART_PORT,    // UART_NUM_2
-        .pin_tx     = PIN_MAIN_HELM1_UART_TX, // GPIO 33 (U2.13 -> U13.10)
-        .pin_rx     = PIN_MAIN_HELM1_UART_RX, // GPIO 34 (U2.14 -> U13.9)
-        .pin_en     = PIN_MAIN_HELM1_EN,      // GPIO 0  (U2.8  -> U13.11)
+        .uart_port  = BT802_HELM1_UART_PORT,  // UART_NUM_2
+        .pin_tx     = PIN_MAIN_HELM1_UART_TX, // GPIO 33 (U2.13 -> U13.17)
+        .pin_rx     = PIN_MAIN_HELM1_UART_RX, // GPIO 34 (U2.14 -> U13.18)
+        .pin_en     = PIN_MAIN_HELM1_EN,      // GPIO 0  (U2.8  -> U13.3)
         .uart_queue = NULL,
-        .label      = "U13 (Helm 1 / Sozius)"
+        .label      = "U13 (Helm 1 / Fahrer)"
     },
     {
-        .uart_port  = QCC_HELM2_UART_PORT,    // UART_NUM_0
-        .pin_tx     = PIN_MAIN_HELM2_UART_TX, // GPIO 56 (U2.38 -> U14.10)
-        .pin_rx     = PIN_MAIN_HELM2_UART_RX, // GPIO 57 (U2.39 -> U14.9)
-        .pin_en     = PIN_MAIN_HELM2_EN,      // GPIO 43 (U2.29 -> U14.11)
+        .uart_port  = BT802_HELM2_UART_PORT,  // UART_NUM_0
+        .pin_tx     = PIN_MAIN_HELM2_UART_TX, // GPIO 56 (U2.38 -> U14.17)
+        .pin_rx     = PIN_MAIN_HELM2_UART_RX, // GPIO 57 (U2.39 -> U14.18)
+        .pin_en     = PIN_MAIN_HELM2_EN,      // GPIO 43 (U2.29 -> U14.3)
         .uart_queue = NULL,
-        .label      = "U14 (Helm 2 / Fahrer)"
+        .label      = "U14 (Helm 2 / Sozius)"
     }
 };
 
 static QueueSetHandle_t s_qcc_queue_set = NULL;
 
 static inline int role_to_chip(uint8_t role) {
-    return (role == BT_ROLE_PAX) ? QCC_CHIP_HELM1 : QCC_CHIP_HELM2;
+    return (role == BT_ROLE_PAX) ? QCC_CHIP_HELM2 : QCC_CHIP_HELM1;
 }
 
 static inline uint8_t role_to_headset_idx(uint8_t role) {

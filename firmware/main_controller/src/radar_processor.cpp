@@ -18,11 +18,9 @@
 
 static const char *TAG = "RADAR_PROC";
 
-#define RADAR_UART_NUM          UART_NUM_2
-#define RADAR_UART_TX_PIN       GPIO_NUM_43  // RESERVE_GPIO_B
-#define RADAR_UART_RX_PIN       GPIO_NUM_44  // RESERVE_GPIO_A
-#define RADAR_UART_BAUDRATE     115200
-#define RADAR_RX_BUF_SIZE       1024
+// NOTE (v10.1): Rear Radar 2.0 (PCBA 08) is connected via 4-Wire USB 2.0 Backbone (Branch 4,
+// handled by uwb_radar_parser.cpp). Legacy direct UART2 on GPIO 43/44 has been REMOVED to
+// eliminate the UART_NUM_2 / I2S_BCLK / HELM2_EN collision with FSC-BT802 U13/U14!
 
 // Protocol Sync Bytes for Radar 2.0 (Wheeltec MR20 Sub-MCU)
 #define OMB_RADAR_SYNC_1        0x5A
@@ -133,46 +131,9 @@ static uint16_t calc_crc16(const uint8_t *data, size_t len) {
 }
 
 esp_err_t radar_processor_init(void) {
-    ESP_LOGI(TAG, "Initializing Radar Subsystem (Garmin Varia & Wheeltec MR20 Radar 2.0)...");
+    ESP_LOGI(TAG, "Initializing Radar Dynamics, Solar Dimmer & ESS Supervisor (USB 2.0 Backbone Branch 4)...");
     s_radar_mutex = xSemaphoreCreateMutex();
-
-    const uart_config_t uart_config = {
-        .baud_rate = RADAR_UART_BAUDRATE,
-        .data_bits = UART_DATA_8_BITS,
-        .parity = UART_PARITY_DISABLE,
-        .stop_bits = UART_STOP_BITS_1,
-        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
-        .source_clk = UART_SCLK_DEFAULT,
-    };
-
-    esp_err_t ret = uart_param_config(RADAR_UART_NUM, &uart_config);
-    if (ret != ESP_OK) return ret;
-
-    ret = uart_set_pin(RADAR_UART_NUM, RADAR_UART_TX_PIN, RADAR_UART_RX_PIN, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
-    if (ret != ESP_OK) return ret;
-
-    ret = uart_driver_install(RADAR_UART_NUM, RADAR_RX_BUF_SIZE * 2, 512, 0, NULL, 0);
-    if (ret != ESP_OK) return ret;
-
-    // Load persistent macro config from NVS Flash
     radar_load_macro_config_nvs();
-
-    // Dispatch initial macro config to Radar 2.0 Sub-MCU via UART2
-    RadarConfigMacrosPacket_t initial_cfg = {
-        .sync1 = OMB_RADAR_SYNC_1,
-        .sync2 = OMB_RADAR_SYNC_2,
-        .version = OMB_RADAR_VER_2,
-        .pkt_type = RADAR_PKT_CMD_CONFIG_MACROS,
-        .enabled_macros = s_radar_macro_mask,
-        .ess_threshold_pct = (uint8_t)(fabsf(s_ess_threshold_g) * 100.0f),
-        .spare = 0,
-        .checksum = 0
-    };
-    initial_cfg.checksum = calc_crc16((const uint8_t *)&initial_cfg, sizeof(initial_cfg) - 2);
-    uart_write_bytes(RADAR_UART_NUM, (const char *)&initial_cfg, sizeof(initial_cfg));
-
-    ESP_LOGI(TAG, "Radar UART2 initialized (RX: GPIO%d, TX: GPIO%d, Baud: %d), macro mask: 0x%04X",
-             RADAR_UART_RX_PIN, RADAR_UART_TX_PIN, RADAR_UART_BAUDRATE, s_radar_macro_mask);
     return ESP_OK;
 }
 
@@ -452,7 +413,8 @@ esp_err_t radar_trigger_submcu_bootloader(void) {
         .checksum = 0
     };
     cmd.checksum = calc_crc16((const uint8_t *)&cmd, sizeof(cmd) - 2);
-    uart_write_bytes(RADAR_UART_NUM, (const char *)&cmd, sizeof(cmd));
+    UsbVehicleBackbone::instance().send_packet(USB_NODE_REAR_RADAR, USB_CMD_CONFIG,
+                                               reinterpret_cast<const uint8_t *>(&cmd), sizeof(cmd));
     return ESP_OK;
 }
 
@@ -469,16 +431,14 @@ uint16_t radar_get_macro_config(void) {
 esp_err_t radar_set_macro_config(uint16_t macro_bitmask) {
     s_radar_macro_mask = macro_bitmask;
 
-    // 1. Persist to NVS Flash
     nvs_handle_t handle;
     if (nvs_open("omb_radar", NVS_READWRITE, &handle) == ESP_OK) {
         nvs_set_u16(handle, "macro_mask", s_radar_macro_mask);
         nvs_commit(handle);
         nvs_close(handle);
-        ESP_LOGI(TAG, "💾 Saved Radar Macro Config to NVS Flash: 0x%04X", s_radar_macro_mask);
+        ESP_LOGI(TAG, "Saved Radar Macro Config to NVS Flash: 0x%04X", s_radar_macro_mask);
     }
 
-    // 2. Dispatch Opcode 0x40 to Radar 2.0 Sub-MCU via UART2 (Binder M5)
     RadarConfigMacrosPacket_t pkt = {
         .sync1 = OMB_RADAR_SYNC_1,
         .sync2 = OMB_RADAR_SYNC_2,
@@ -490,37 +450,18 @@ esp_err_t radar_set_macro_config(uint16_t macro_bitmask) {
         .checksum = 0
     };
     pkt.checksum = calc_crc16((const uint8_t *)&pkt, sizeof(pkt) - 2);
-    uart_write_bytes(RADAR_UART_NUM, (const char *)&pkt, sizeof(pkt));
-    ESP_LOGI(TAG, "⚡ Dispatched Macro Config Packet (0x40) to Radar 2.0 Sub-MCU: 0x%04X", s_radar_macro_mask);
-
+    UsbVehicleBackbone::instance().send_packet(USB_NODE_REAR_RADAR, USB_CMD_CONFIG,
+                                               reinterpret_cast<const uint8_t *>(&pkt), sizeof(pkt));
+    ESP_LOGI(TAG, "Dispatched Macro Config (0x%04X) to PCBA 08 over USB Backbone.", s_radar_macro_mask);
     return ESP_OK;
 }
 
 void radar_trigger_ess_test(void) {
-    ESP_LOGW(TAG, "⚡ Manual ESS Brake Light Test triggered! 4.5 Hz Strobe active.");
+    ESP_LOGW(TAG, "Manual ESS Brake Light Test triggered! 4.5 Hz Strobe active.");
     s_ess_active = true;
     s_ess_start_ms = esp_log_timestamp();
 
-    // 1. Send Varia Strobe
-    uint8_t varia_strobe[] = { 0xAA, 0x04, 0x30, 0x02, 0x00 };
-    uart_write_bytes(RADAR_UART_NUM, (const char *)varia_strobe, sizeof(varia_strobe));
-
-    // 2. Send Radar 2.0 Sub-MCU Strobe
-    SubMcuCommandPkt_t cmd = {
-        .sync1 = OMB_RADAR_SYNC_1,
-        .sync2 = OMB_RADAR_SYNC_2,
-        .version = OMB_RADAR_VER_2,
-        .pkt_type = 0x20,
-        .vehicle_speed_kmh_x10 = (uint16_t)(s_vehicle_speed_kmh * 10.0f),
-        .accel_x_mg = (int16_t)(s_vehicle_accel_x_g * 1000.0f),
-        .dimming_pwm_pct = s_radar_state.current_dimming_pct,
-        .brake_strobe_req = 2, // 2 = ESS Strobe
-        .cruise_mode_active = s_cruise_mode_active,
-        .checksum = 0
-    };
-    cmd.checksum = calc_crc16((const uint8_t *)&cmd, sizeof(cmd) - 2);
-    uart_write_bytes(RADAR_UART_NUM, (const char *)&cmd, sizeof(cmd));
-
+    UsbVehicleBackbone::instance().send_radar_led_cmd(0x02 /* ESS Strobe */, s_radar_state.current_dimming_pct, true, true);
     front_node_usb_set_aux_light(2);
     action_cam_trigger_hilight_tag("ESS_BRAKE");
 }
@@ -536,21 +477,15 @@ void radar_notify_vehicle_dynamics(float speed_kmh, float accel_x_g) {
         if (!s_ess_active) {
             s_ess_active = true;
             s_ess_start_ms = now;
-            ESP_LOGW(TAG, "⚡ EMERGENCY STOP SIGNAL (ESS) TRIGGERED! (ax = %.2f g)", accel_x_g);
-
-            uint8_t varia_strobe[] = { 0xAA, 0x04, 0x30, 0x02, 0x00 };
-            uart_write_bytes(RADAR_UART_NUM, (const char *)varia_strobe, sizeof(varia_strobe));
-
+            ESP_LOGW(TAG, "EMERGENCY STOP SIGNAL (ESS) TRIGGERED! (ax = %.2f g)", accel_x_g);
+            UsbVehicleBackbone::instance().send_radar_led_cmd(0x02 /* ESS Strobe */, 100, true, true);
             front_node_usb_set_aux_light(2);
             action_cam_trigger_hilight_tag("ESS_BRAKE");
         }
     } else if (s_ess_active && (now - s_ess_start_ms > 2500 || accel_x_g > -0.20f)) {
         s_ess_active = false;
         ESP_LOGI(TAG, "ESS Deactivated. Reverting lights.");
-
-        uint8_t varia_solid[] = { 0xAA, 0x04, 0x30, 0x01, 0x00 };
-        uart_write_bytes(RADAR_UART_NUM, (const char *)varia_solid, sizeof(varia_solid));
-
+        UsbVehicleBackbone::instance().send_radar_led_cmd(0x00 /* Normal */, s_radar_state.current_dimming_pct, false, false);
         front_node_usb_set_aux_light(0);
     }
 }
@@ -560,47 +495,22 @@ bool radar_is_ess_active(void) {
 }
 
 void task_radar_processor(void *pvParameters) {
-    ESP_LOGI(TAG, "Radar Processor Task running on Core 0 (Priority 6, 20 Hz)...");
-    uint8_t rx_buffer[256];
-
+    ESP_LOGI(TAG, "Radar Solar-Dimmer & ESS Supervisor running on Core 0 (10 Hz, USB Backbone)...");
     while (true) {
-        int bytes = uart_read_bytes(RADAR_UART_NUM, rx_buffer, sizeof(rx_buffer) - 1, pdMS_TO_TICKS(50));
-        if (bytes > 0) {
-            parse_radar_stream(rx_buffer, (size_t)bytes);
-        }
-
-        // Calculate astronomical dimming & tunnel detection
         uint8_t dimming = solar_dimmer_evaluate(s_gnss_lat, s_gnss_lon, s_gnss_utc_epoch,
                                                 s_gnss_fix_valid, s_vehicle_speed_kmh);
         s_radar_state.current_dimming_pct = dimming;
         s_radar_state.tunnel_mode_active = solar_dimmer_is_tunnel_active();
 
-        // Transmit Command Frame to Sub-MCU at 10 Hz (every 100ms)
         uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-        if (now_ms - s_last_submcu_cmd_time_ms >= 100) {
+        if (now_ms - s_last_submcu_cmd_time_ms >= 200) {
             s_last_submcu_cmd_time_ms = now_ms;
-
-            uint8_t brake_req = 0;
-            if (s_ess_active) brake_req = 2;
-            else if (s_vehicle_accel_x_g < -0.15f) brake_req = 1;
-
-            SubMcuCommandPkt_t cmd = {
-                .sync1 = OMB_RADAR_SYNC_1,
-                .sync2 = OMB_RADAR_SYNC_2,
-                .version = OMB_RADAR_VER_2,
-                .pkt_type = 0x20, // RADAR_PKT_CMD_VEHICLE_STATE
-                .vehicle_speed_kmh_x10 = (uint16_t)(s_vehicle_speed_kmh * 10.0f),
-                .accel_x_mg = (int16_t)(s_vehicle_accel_x_g * 1000.0f),
-                .dimming_pwm_pct = dimming,
-                .brake_strobe_req = brake_req,
-                .cruise_mode_active = s_cruise_mode_active,
-                .checksum = 0
-            };
-            cmd.checksum = calc_crc16((const uint8_t *)&cmd, sizeof(cmd) - 2);
-            uart_write_bytes(RADAR_UART_NUM, (const char *)&cmd, sizeof(cmd));
+            uint8_t macro = s_ess_active ? 0x02 : (s_vehicle_accel_x_g < -0.15f ? 0x01 : 0x00);
+            UsbVehicleBackbone::instance().send_radar_led_cmd(macro, dimming,
+                                                              s_radar_state.blind_spot_left,
+                                                              s_radar_state.blind_spot_right);
         }
 
-        // Target Timeout check (1500 ms)
         if (s_radar_mutex && xSemaphoreTake(s_radar_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
             uint32_t now = esp_log_timestamp();
             if (s_radar_state.target_count > 0 && (now - s_radar_state.targets[0].last_seen_ms > 1500)) {
@@ -615,6 +525,6 @@ void task_radar_processor(void *pvParameters) {
             xSemaphoreGive(s_radar_mutex);
         }
 
-        vTaskDelay(pdMS_TO_TICKS(50)); // 20 Hz
+        vTaskDelay(pdMS_TO_TICKS(100)); // 10 Hz
     }
 }

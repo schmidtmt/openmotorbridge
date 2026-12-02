@@ -224,6 +224,7 @@ def run_virtual_sx1262_ether_cpp_test():
             VIRTUAL_ETHER_TEST,
             os.path.join(ROOT, "firmware", "components", "lora_protocol", "src", "omb_lora_crypto.cpp"),
             os.path.join(ROOT, "firmware", "components", "lora_protocol", "src", "omb_lora_protocol.cpp"),
+            os.path.join(ROOT, "firmware", "components", "lora_protocol", "src", "omb_ch04_engines.cpp"),
             "-o", bin_path,
         ]
         comp = subprocess.run(cmd, capture_output=True, text=True)

@@ -38,24 +38,26 @@
 
 static const char *TAG = "OMB_MAIN_V10";
 
-// ADC Channels on PCBA 01 (openmotorbridge_main.kicad_pcb)
-#define PIN_ADC_BAT         ADC_CHANNEL_0 // U2 Pad 31 (BAT_SENSE via R12/R13)
-#define PIN_ADC_NTC_SENSE   ADC_CHANNEL_2 // J5 Pin 3 10k NTC Thermistor (BAT_NTC, GPIO 15 / ADC)
-#define PIN_ADC_VIGN        ADC_CHANNEL_3 // U2 Pad 5  (KL15_SENSE, GPIO 4)
-#define PIN_STATUS_LED      PIN_MAIN_RGB_LED_DATA // U2 Pad 28 (GPIO 48 WS2812B-2020)
+// Real ESP32-S31 ADC1 Channels (soc/esp32s31/include/soc/adc_channel.h)
+#define PIN_ADC_BAT         MAIN_ADC_CH_BAT_SENSE   // GPIO 45 (ADC1_CH3) 1S LiPo UPS Divider
+#define PIN_ADC_NTC_SENSE   MAIN_ADC_CH_BAT_NTC     // GPIO 48 (ADC1_CH6) J5.3 10k NTC Thermistor
+#define PIN_ADC_KL30        MAIN_ADC_CH_KL30_SENSE  // GPIO 49 (ADC1_CH7) KL30 Starter Battery Divider
+#define PIN_STATUS_LED      PIN_MAIN_RGB_LED_DATA   // GPIO 60 (U2 Pad 26) WS2812B-2020
 
 static adc_oneshot_unit_handle_t adc1_handle = NULL;
 static adc_cali_handle_t adc1_cali_handle = NULL;
 
-// Power Supervisor Schwellwerte & Timing
-#define VOLTAGE_IGN_THRESHOLD_V     11.8f // Zündung EIN/AUS Schwelle
-#define VOLTAGE_CUTOFF_AGM_V        11.8f // Hard Cut-off Blei/AGM
+// Power Supervisor Schwellwerte & 3-Stufen Timing
+#define VOLTAGE_IGN_THRESHOLD_V     11.8f // KL30 / Zuendung Schwellwert
+#define VOLTAGE_CUTOFF_AGM_V        11.8f // Hard Cut-off AGM/Gel Starterbatterie
+#define VOLTAGE_WARN_KL30_V         12.0f // Fruehwarnung Langzeit-Standzeit (LoRa CH3 0x33)
 #define VOLTAGE_UPS_LOW_V            3.4f // LiPo-USV Tiefentladeschutz
-#define RUN_DOWN_TIMEOUT_SEC         900  // 15 Minuten WebDAV & GPX Run-Down
-#define HIBERNATE_TIMEOUT_SEC       259200 // 72 Stunden -> ULP Hibernate (< 20 µA)
+#define RUN_DOWN_TIMEOUT_SEC         900  // 15 Minuten aktiver Run-Down (Tankstopp + Cam + WebDAV)
+#define HIBERNATE_TIMEOUT_SEC       259200 // 72 Stunden -> Langzeit-Standzeit Hibernate (Regenphase / Winter)
 
 static bool s_ignition_active = false;
-static float s_v_ign = 12.6f;
+static float s_v_ign = 0.0f;
+static float s_v_kl30 = 12.6f;
 static float s_v_bat = 4.1f;
 static float s_ntc_temp_c = 24.5f;
 static float s_last_speed_kmh = 0.0f;
@@ -90,13 +92,13 @@ static void init_adc(void) {
         .bitwidth = ADC_BITWIDTH_DEFAULT,
     };
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, PIN_ADC_BAT, &chan_config));
-    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, PIN_ADC_VIGN, &chan_config));
+    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, PIN_ADC_KL30, &chan_config));
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, PIN_ADC_NTC_SENSE, &chan_config));
 
 #if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
     adc_cali_curve_fitting_config_t cali_config = {
         .unit_id = ADC_UNIT_1,
-        .chan = PIN_ADC_VIGN,
+        .chan = PIN_ADC_KL30,
         .atten = ADC_ATTEN_DB_12,
         .bitwidth = ADC_BITWIDTH_DEFAULT,
     };
@@ -111,18 +113,24 @@ static void init_adc(void) {
 #endif
 }
 
-static float read_voltage_vign(void) {
-    // KL15 Spannungsteiler: R7 = 100k (Top), R8 = 22k (Bot) -> Teilerfaktor (100k + 22k) / 22k = 122/22 = 5.54545
-    const float divider_ratio = (100.0f + 22.0f) / 22.0f; // 5.5455f
+static float read_voltage_kl30(void) {
+    // KL30 Spannungsteiler: R_TOP = 100k, R_BOT = 22k -> Teilerfaktor 122/22 = 5.54545
+    const float divider_ratio = (100.0f + 22.0f) / 22.0f;
     int raw = 0, voltage_mv = 0;
     if (adc1_handle) {
-        adc_oneshot_read(adc1_handle, PIN_ADC_VIGN, &raw);
+        adc_oneshot_read(adc1_handle, PIN_ADC_KL30, &raw);
         if (adc1_cali_handle) {
             adc_cali_raw_to_voltage(adc1_cali_handle, raw, &voltage_mv);
             return (voltage_mv * divider_ratio) / 1000.0f;
         }
     }
     return (raw * 3.3f * divider_ratio) / 4095.0f;
+}
+
+static float read_voltage_vign(void) {
+    // Digital KL15_SENSE on GPIO 3 (Active High via R3/D4/Q1) combined with KL30 battery voltage
+    bool kl15_high = (gpio_get_level(PIN_MAIN_KL15_SENSE) != 0);
+    return kl15_high ? read_voltage_kl30() : 0.0f;
 }
 
 static float read_voltage_bat(void) {
@@ -267,25 +275,40 @@ static void on_usb_generic_packet(UsbBackbonePktType type, const uint8_t *payloa
 }
 
 void task_power_supervisor(void *pvParameters) {
-    ESP_LOGI(TAG, "v10.0 Power Supervisor Task started (KL15 GPIO 4, TPS4H160-Q1 Quad Smart Switch, LM66100 Dual-Power & NTC JEITA)...");
+    ESP_LOGI(TAG, "v10.1 Power Supervisor Task started (KL15 GPIO 3, KL30 ADC1_CH7, TPS4H160-Q1 IN1..IN4 & NTC JEITA)...");
     uint32_t ignition_off_timer_sec = 0;
+    bool low_kl30_warn_sent = false;
 
     while (true) {
-        s_v_ign = read_voltage_vign();
-        s_v_bat = read_voltage_bat();
+        s_v_kl30 = read_voltage_kl30();
+        s_v_ign  = read_voltage_vign();
+        s_v_bat  = read_voltage_bat();
         s_ntc_temp_c = read_lipo_ntc_temp_c();
 
-        // Update Dual-Power (LM66100 J3 USB-C vs. 12V) & JEITA NTC Guard
+        // Update Dual-Power (LM66100 J3 USB-C vs. 12V + LiPo UPS) & JEITA NTC Guard
         power_sequencer_update_telemetry(s_v_ign, s_v_bat, s_ntc_temp_c);
 
-        bool ign_now = (s_v_ign >= VOLTAGE_IGN_THRESHOLD_V);
+        // Long-Term Storage / Low-KL30 Battery Health Alert via LoRa CH3 (0x33)
+        if (s_v_kl30 > 6.0f && s_v_kl30 < VOLTAGE_WARN_KL30_V && !low_kl30_warn_sent) {
+            low_kl30_warn_sent = true;
+            uint8_t ups_soc = (s_v_bat > 3.2f) ? (uint8_t)(((s_v_bat - 3.2f) / 1.0f) * 100.0f) : 0u;
+            if (ups_soc > 100u) ups_soc = 100u;
+            sx1262_lora_send_battery_warning((uint16_t)(s_v_kl30 * 1000.0f), ups_soc);
+            ESP_LOGW(TAG, "KL30 Starter Battery LOW (%.2f V < %.1f V) -> Sent CH3 PKT_BATTERY_HEALTH (0x33)!",
+                     s_v_kl30, VOLTAGE_WARN_KL30_V);
+        } else if (s_v_kl30 >= 12.4f) {
+            low_kl30_warn_sent = false;
+        }
+
+        bool ign_now = (gpio_get_level(PIN_MAIN_KL15_SENSE) != 0);
 
         if (ign_now != s_ignition_active) {
             s_ignition_active = ign_now;
-            ESP_LOGI(TAG, "Ignition state changed: %s (V_IGN = %.2f V, V_BAT = %.2f V, NTC = %.1f °C)",
-                     s_ignition_active ? "ON" : "OFF", s_v_ign, s_v_bat, s_ntc_temp_c);
+            sx1262_lora_set_ignition_state(s_ignition_active);
+            ESP_LOGI(TAG, "Ignition state changed: %s (KL30 = %.2f V, V_IGN = %.2f V, V_UPS = %.2f V, NTC = %.1f C)",
+                     s_ignition_active ? "ON" : "OFF", s_v_kl30, s_v_ign, s_v_bat, s_ntc_temp_c);
 
-            // Front-Node Zündungs-Sync über 4-Draht USB 2.0 Backbone (USB_CMD_CONFIG 0x11)
+            // Front-Node Zuendungs-Sync ueber 4-Draht USB 2.0 Backbone (USB_CMD_CONFIG 0x11)
             uint8_t ign_payload[2] = { 0x01 /* Sub-Cmd: Ignition State */, (uint8_t)(s_ignition_active ? 1 : 0) };
             UsbVehicleBackbone::instance().send_packet(USB_NODE_FRONT_NODE, USB_CMD_CONFIG, ign_payload, sizeof(ign_payload));
 
@@ -294,24 +317,22 @@ void task_power_supervisor(void *pvParameters) {
                 set_system_led_state(LED_NORMAL_PULSE_GREEN);
                 find_my_set_dual_beacon(false);
                 sdio_track_start_new();
-                // Staggered TPS4H160-Q1 4-Branch Smart Switch Power-On (T=0 Front, T=200ms Pod1, T=350ms Pod2, T=500ms Radar)
+                // Staggered TPS4H160-Q1 4-Branch Smart Switch Power-On (IN1..IN4)
                 power_sequencer_trigger_boot();
             } else {
-                // Zündung AUS: 15-Minuten Tier-1 Graceful Rundown (ESP32-E22 Wi-Fi 6E WebDAV Sync + Coffee Break NVS)
-                ESP_LOGI(TAG, "Initiating Tier-1 Graceful Rundown (15-min Wi-Fi 6E WebDAV Sync + Find-My Dual Beacon)...");
+                // Zuendung AUS: 15-Minuten Tier-1 Aktiver Run-Down (Tankstopp + 10-Min Cam + WebDAV Sync + 60-Min Coffee-Break NVS)
+                ESP_LOGI(TAG, "Initiating Tier-1 Active Rundown (15 min: Fuel Stop / ActionCam / WebDAV / Coffee-Break NVS)...");
                 set_system_led_state(LED_UPS_BATTERY_YELLOW);
                 group_split_persist_to_nvs();
                 sdio_track_finalize();
-                // Post-Ride Garage Rundown: Starte synchronen GPX-Push an Front Node (TCU WebDAV Client)
                 gpx_sync_manager_execute_post_ride_sync(25000);
                 find_my_set_dual_beacon(true);
-                power_sequencer_trigger_shutdown();
             }
         }
 
         // Update Central BLE Action-Cam Manager (Auto-Record > 10 km/h, Fuel-Stop Filter, Auto Event-Tagging)
         RadarOverview_t rad_ov = uwb_radar_get_overview();
-        action_cam_update_tick(s_last_speed_kmh, s_ignition_active, rad_ov.urgent_alert_active, false);
+        action_cam_update_tick(s_last_speed_kmh, s_ignition_active, rad_ov.urgent_alert_active, radar_is_ess_active());
         if (rad_ov.urgent_alert_active) {
             sdio_track_lock_incident("RADAR_COLLISION_ALERT");
         }
@@ -329,12 +350,19 @@ void task_power_supervisor(void *pvParameters) {
         };
         UsbVehicleBackbone::instance().send_cam_status(cam_feed);
 
-        // Tier-2 Park Sentry Deep Sleep Transition after 15-min Rundown
+        // Tier-2 Park Sentry Deep Sleep (after 15-min Rundown, or hard cutoff KL30 < 11.8 V / UPS < 3.4 V)
+        // Note: Group session stays persisted in NVS/RTC for < 50 ms resume across 60-min coffee breaks;
+        // periodic RTC timer wakeup (6 h) handles > 72 h Long-Term Storage KL30 Battery-Health beacons.
         if (!s_ignition_active && !power_sequencer_get_diagnostics().benchtop_usb_only_mode) {
             ignition_off_timer_sec++;
-            if (ignition_off_timer_sec >= RUN_DOWN_TIMEOUT_SEC || s_v_bat < VOLTAGE_UPS_LOW_V) {
-                ESP_LOGW(TAG, "Entering Tier-2 Park Sentry Deep Sleep (BMI270 + SX1262 LoRa + Find-My active)...");
+            bool hard_cutoff = (s_v_kl30 > 6.0f && s_v_kl30 < VOLTAGE_CUTOFF_AGM_V) || (s_v_bat < VOLTAGE_UPS_LOW_V);
+            if (ignition_off_timer_sec >= RUN_DOWN_TIMEOUT_SEC || hard_cutoff) {
+                ESP_LOGW(TAG, "Entering Tier-2 Park Sentry / Long-Term Storage Deep Sleep (cutoff=%d, KL30=%.2fV)...",
+                         hard_cutoff ? 1 : 0, s_v_kl30);
+                power_sequencer_trigger_shutdown();
                 sx1262_lora_enter_sentry_mode();
+                // Wake on KL15 ignition OR 6-hour RTC timer for Long-Term Storage KL30 monitoring (> 72 h)
+                esp_sleep_enable_timer_wakeup(6ULL * 3600ULL * 1000000ULL);
 #if SOC_PM_SUPPORT_EXT0_WAKEUP
                 esp_sleep_enable_ext0_wakeup(PIN_MAIN_KL15_SENSE, 1);
 #elif SOC_PM_SUPPORT_EXT1_WAKEUP
@@ -404,8 +432,8 @@ void task_power_supervisor(void *pvParameters) {
 
 extern "C" void app_main(void) {
     ESP_LOGI(TAG, "============================================================");
-    ESP_LOGI(TAG, "   OpenMotorBridge v10.0 - Unified 4-Wire USB 2.0 Backbone  ");
-    ESP_LOGI(TAG, "   Central Box (PCBA 01: ESP32-S31 + USB2517I + QCC3086)    ");
+    ESP_LOGI(TAG, "   OpenMotorBridge v10.1 - Unified 4-Wire USB 2.0 Backbone  ");
+    ESP_LOGI(TAG, "   Central Box (PCBA 01: ESP32-S31 + USB2517I + 3x BT802)   ");
     ESP_LOGI(TAG, "============================================================");
 
     // 1. NVS Flash Initialization
@@ -416,7 +444,7 @@ extern "C" void app_main(void) {
     }
     ESP_ERROR_CHECK(ret);
 
-    // 2. Quad Automotive Smart Switch Power Sequencer (U12 TPS4H160-Q1) & Status RGB LED (GPIO 48)
+    // 2. Quad Automotive Smart Switch Power Sequencer (U12 TPS4H160-Q1) & Status RGB LED (GPIO 60)
     power_sequencer_init();
 
     gpio_config_t io_conf = {};
@@ -430,9 +458,9 @@ extern "C" void app_main(void) {
 
     // 3. Initialize Onboard & Bus Subsystems
     hw_inventory_init();
-    sx1262_lora_init();             // U10 Semtech SX1262 868 MHz LoRa on PCBA 01
-    action_cam_ble_manager_init();  // Central Box Geometric BLE Master (Action-Cam + Find-My)
-    audio_dsp_init();               // U3 ES8388 + Triple QCC3086 TDM/I2S DSP Pipeline
+    sx1262_lora_init();             // U10 Semtech SX1262 868/869 MHz 4-Channel LoRa on PCBA 01
+    action_cam_ble_manager_init();  // Central Box NimBLE Action-Cam Client
+    audio_dsp_init();               // Pure Digital I2S DSP Pipeline -> Triple FSC-BT802 (U9/U13/U14)
     adr_ekf_init();                 // U5 Bosch BMI270 6-Axis IMU + GNSS Sensor Fusion
     sdio_storage_init();            // J2 4-Bit SDIO MicroSD Blackbox
     gpx_sync_manager_init();
@@ -440,11 +468,11 @@ extern "C" void app_main(void) {
     pairing_roaming_mgr_init();
     group_split_rescue_engine_init();
     omm_flasher_init();             // Central Zero-Disassembly USB-Bus DFU & OTA Engine
-    can_bus_manager_init();         // U6 TCAN334G CAN-FD (GPIO 5 / GPIO 6)
+    can_bus_manager_init();         // U6 TCAN334G CAN-FD (GPIO 36 / GPIO 37)
     radar_processor_init();
     ble_server_init();
     tpms_ble_scanner_init();
-    bluetooth_audio_manager_init(); // Qualcomm QCC3086 Triple BT 5.4 Hub
+    bluetooth_audio_manager_init(); // Feasycom FSC-BT802 Triple BT 5.1 Hub (U9/U13/U14)
     baro_weather_init();
 
     // 4. Start Unified 4-Wire USB 2.0 Automotive Backbone (U8 USB2517I-JZX Port 1: GPIO 19/20)

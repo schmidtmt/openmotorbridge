@@ -372,11 +372,11 @@
         {
           "pad": "12",
           "gpio": 35,
-          "net": "I2S_MCLK",
-          "fw_define": "PIN_MAIN_I2S_MCLK",
-          "signal_type": "I2S_MCLK",
-          "target": "Reserve (ESP32-S31 MCLK)",
-          "description": "Audio Master Clock (optional / Reserve)"
+          "net": "SW_POD1_EN",
+          "fw_define": "PIN_MAIN_SW_POD1_EN",
+          "signal_type": "GPIO / Power Ctrl",
+          "target": "U12.4 (TPS4H160 IN2)",
+          "description": "TPS4H160-Q1 Branch 2 Enable (Pod Bay 1, 2.5 A)"
         },
         {
           "pad": "13",
@@ -420,8 +420,8 @@
           "net": "I2C_SDA",
           "fw_define": "PIN_MAIN_I2C_SDA",
           "signal_type": "I2C_SDA",
-          "target": "U3.28 / U5.13",
-          "description": "Shared Internal I2C Bus Data"
+          "target": "U5.13 (BMI270)",
+          "description": "Interner I2C-Datenbus zu U5 Bosch BMI270 6-Achs-IMU (kein ES8388 auf PCBA 01)"
         },
         {
           "pad": "18",
@@ -429,8 +429,8 @@
           "net": "I2C_SCL",
           "fw_define": "PIN_MAIN_I2C_SCL",
           "signal_type": "I2C_SCL",
-          "target": "U3.27 / U5.12",
-          "description": "Shared Internal I2C Bus Clock"
+          "target": "U5.12 (BMI270)",
+          "description": "Interner I2C-Taktbus zu U5 Bosch BMI270 6-Achs-IMU (kein ES8388 auf PCBA 01)"
         },
         {
           "pad": "19",
@@ -489,11 +489,20 @@
         {
           "pad": "25",
           "gpio": 40,
-          "net": "BAT_NTC",
-          "fw_define": "PIN_MAIN_BAT_NTC_ADC",
-          "signal_type": "ADC_IN",
-          "target": "J5.3",
-          "description": "USV LiPo 10k NTC Thermistor ADC-Kanal"
+          "net": "SW_POD2_EN",
+          "fw_define": "PIN_MAIN_SW_POD2_EN",
+          "signal_type": "GPIO / Power Ctrl",
+          "target": "U12.5 (TPS4H160 IN3)",
+          "description": "TPS4H160-Q1 Branch 3 Enable (Pod Bay 2, 2.5 A)"
+        },
+        {
+          "pad": "26",
+          "gpio": 60,
+          "net": "RGB_LED_DATA",
+          "fw_define": "PIN_MAIN_RGB_LED_DATA",
+          "signal_type": "WS2812B Data",
+          "target": "D1 / J4",
+          "description": "Status WS2812B-2020 Data (High-Z CMOS DIN, strapping-safe)"
         },
         {
           "pad": "27",
@@ -507,11 +516,11 @@
         {
           "pad": "28",
           "gpio": 42,
-          "net": "RGB_LED_DATA",
-          "fw_define": "PIN_MAIN_RGB_LED_DATA",
-          "signal_type": "Digital Out",
-          "target": "D1.4 / J4.2",
-          "description": "WS2812B-2020 Addressable RGB Status LED Data"
+          "net": "SW_RADAR_EN",
+          "fw_define": "PIN_MAIN_SW_RADAR_EN",
+          "signal_type": "GPIO / Power Ctrl",
+          "target": "U12.6 (TPS4H160 IN4)",
+          "description": "TPS4H160-Q1 Branch 4 Enable (Rear Radar, 1.5 A)"
         },
         {
           "pad": "29",
@@ -629,6 +638,60 @@
           "signal_type": "USB_DP",
           "target": "U8.17",
           "description": "Native High-Speed USB 2.0 PHY D+ an USB2517I Hub Port 1"
+        },
+        {
+          "pad": "56",
+          "gpio": 48,
+          "net": "BAT_NTC",
+          "fw_define": "PIN_MAIN_BAT_NTC_ADC",
+          "signal_type": "ADC1_CH6",
+          "target": "J5.3",
+          "description": "USV LiPo 10k NTC Thermistor an echtem ESP32-S31 ADC1_CH6"
+        },
+        {
+          "pad": "57",
+          "gpio": 49,
+          "net": "KL30_SENSE",
+          "fw_define": "PIN_MAIN_KL30_SENSE_ADC",
+          "signal_type": "ADC1_CH7",
+          "target": "R_KL30_TOP / R_KL30_BOT",
+          "description": "Starterbatterie KL30 Spannungsteiler (Langzeit-Standzeit-Monitoring bei KL15 AUS)"
+        },
+        {
+          "pad": "58",
+          "gpio": 50,
+          "net": "SD_DAT1",
+          "fw_define": "PIN_MAIN_SD_DAT1",
+          "signal_type": "SDIO_D1",
+          "target": "J2.8",
+          "description": "4-Bit High-Speed SDIO MicroSD Datenleitung 1"
+        },
+        {
+          "pad": "59",
+          "gpio": 51,
+          "net": "SD_DAT2",
+          "fw_define": "PIN_MAIN_SD_DAT2",
+          "signal_type": "SDIO_D2",
+          "target": "J2.1",
+          "description": "4-Bit High-Speed SDIO MicroSD Datenleitung 2"
+        },
+        {
+          "pad": "60",
+          "gpio": 52,
+          "net": "SD_DAT3",
+          "fw_define": "PIN_MAIN_SD_DAT3",
+          "signal_type": "SDIO_D3",
+          "target": "J2.2",
+          "description": "4-Bit High-Speed SDIO MicroSD Datenleitung 3"
+        },
+        {
+          "pad": "61",
+          "gpio": 53,
+          "net": "SW_FRONT_EN",
+          "fw_define": "PIN_MAIN_SW_FRONT_EN",
+          "signal_type": "GPIO / Power Ctrl",
+          "target": "U12.3 (TPS4H160 IN1)",
+          "description": "TPS4H160-Q1 Branch 1 Enable (Front Node, 5.0 A)"
         },
         {
           "pad": "63",
@@ -2002,7 +2065,8 @@
             }
           ]
         }
-      }
+      },
+      "pcb_sync_status": "PENDING_KICAD_REV_10_1"
     },
     "PCBA_05": {
       "pcba_id": "PCBA 05",
@@ -4111,11 +4175,11 @@
           "pad": "6",
           "official_pin_name": "GPIO2 / FSPIQ",
           "gpio": 2,
-          "net": "LORA_MISO",
-          "fw_define": "KEYFOB_PIN_LORA_MISO",
-          "signal_type": "FSPI_MISO",
-          "target": "U2.18 (SX1262)",
-          "description": "SX1262 LoRa SPI Master In Slave Out (FSPIQ)"
+          "net": "BTN_ARM_N",
+          "fw_define": "PIN_KEYFOB_BTN_ARM",
+          "signal_type": "RTC GPIO Wakeup",
+          "target": "SW1",
+          "description": "Taster 1 (Arm/Disarm, Active-Low mit Pull-Up, ESP32-C3 RTC Deep-Sleep Wakeup)"
         },
         {
           "pad": "7",
@@ -4131,11 +4195,11 @@
           "pad": "8",
           "official_pin_name": "GPIO3 / ADC1_CH3",
           "gpio": 3,
-          "net": "LORA_MOSI",
-          "fw_define": "KEYFOB_PIN_LORA_MOSI",
-          "signal_type": "FSPI_MOSI",
-          "target": "U2.19 (SX1262)",
-          "description": "SX1262 LoRa SPI Master Out Slave In (FSPID)"
+          "net": "BTN_SOS_N",
+          "fw_define": "PIN_KEYFOB_BTN_SOS",
+          "signal_type": "RTC GPIO Wakeup",
+          "target": "SW2",
+          "description": "Taster 2 (SOS/Find-Bike, Active-Low mit Pull-Up, ESP32-C3 RTC Deep-Sleep Wakeup)"
         },
         {
           "pad": "9",
@@ -4201,21 +4265,21 @@
           "pad": "15",
           "official_pin_name": "GPIO9 / BOOT",
           "gpio": 9,
-          "net": "BTN_ARM_N",
-          "fw_define": "KEYFOB_PIN_BTN_ARM_N",
-          "signal_type": "Digital In",
-          "target": "SW1",
-          "description": "Arm / Disarm Taster (Active-Low, Boot Strapping)"
+          "net": "LORA_MISO",
+          "fw_define": "PIN_KEYFOB_LORA_MISO",
+          "signal_type": "SPI2_MISO",
+          "target": "U2.18 (SX1262)",
+          "description": "SX1262 SPI MISO (Hi-Z bei NSS=1, strapping-safe auf GPIO 9)"
         },
         {
           "pad": "16",
           "official_pin_name": "GPIO10",
           "gpio": 10,
-          "net": "BTN_SOS_N",
-          "fw_define": "KEYFOB_PIN_BTN_SOS_N",
-          "signal_type": "Digital In",
-          "target": "SW2",
-          "description": "SOS Panik-Alarm Taster (Active-Low)"
+          "net": "LORA_MOSI",
+          "fw_define": "PIN_KEYFOB_LORA_MOSI",
+          "signal_type": "SPI2_MOSI",
+          "target": "U2.19 (SX1262)",
+          "description": "SX1262 SPI MOSI"
         },
         {
           "pad": "17",
@@ -4697,7 +4761,8 @@
             }
           ]
         }
-      }
+      },
+      "pcb_sync_status": "PENDING_KICAD_REV_10_1"
     },
     "PCBA_08": {
       "pcba_id": "PCBA 08",

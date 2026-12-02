@@ -115,14 +115,14 @@ esp_err_t omm_broadcast_siren_alert(void) {
 }
 
 static smart_keyfob_state_t s_keyfob_state = {
-    .paired = true,
-    .pager_mac = { 0x44, 0x17, 0x93, 0x88, 0xAF, 0x01 },
-    .aes_key = { 0x7E, 0x15, 0x16, 0x28, 0xAE, 0xD2, 0xA6, 0xAB, 0xF7, 0x15, 0x88, 0x09, 0xCF, 0x4F, 0x3C, 0x2B },
-    .tx_seq = 1042,
-    .buddy_mesh_relay = true,
-    .keyfob_present = true,
-    .battery_pct = 92,
-    .rssi_dbm = -58
+    .paired = false,
+    .pager_mac = { 0 },
+    .aes_key = { 0 },
+    .tx_seq = 0,
+    .buddy_mesh_relay = false,
+    .keyfob_present = false,
+    .battery_pct = 0,
+    .rssi_dbm = -127
 };
 
 esp_err_t smart_keyfob_pair(const uint8_t *mac, const uint8_t *aes_key) {
@@ -130,23 +130,26 @@ esp_err_t smart_keyfob_pair(const uint8_t *mac, const uint8_t *aes_key) {
     memcpy(s_keyfob_state.pager_mac, mac, 6);
     if (aes_key) {
         memcpy(s_keyfob_state.aes_key, aes_key, 16);
+        uint16_t kid = (uint16_t)((mac[4] << 8) | mac[5]);
+        if (kid == 0) kid = 0xF0B1u;
+        sx1262_lora_add_paired_fob(kid, aes_key);
     }
     s_keyfob_state.paired = true;
     s_keyfob_state.tx_seq = 1;
     s_keyfob_state.keyfob_present = true;
-    ESP_LOGI(TAG, "📟 Smart-Keyfob paired successfully! MAC: %02X:%02X:%02X:%02X:%02X:%02X",
+    ESP_LOGI(TAG, "Smart-Keyfob paired (MAC: %02X:%02X:%02X:%02X:%02X:%02X)",
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     return ESP_OK;
 }
 
 esp_err_t smart_keyfob_send_test_alert(void) {
-    ESP_LOGI(TAG, "📟 Sending Test Alert to Smart-Keyfob (LRA Haptic Vibration)...");
-    return omm_broadcast_bike_alarm(0x04, 0.0f, 0.0f); // 0x04 = Test Ping
+    ESP_LOGI(TAG, "Sending Test Alert to Smart-Keyfob via CH3 AES-128-GCM...");
+    return omm_broadcast_bike_alarm(0x04, 0.0f, 0.0f);
 }
 
 void smart_keyfob_set_buddy_relay(bool enable) {
     s_keyfob_state.buddy_mesh_relay = enable;
-    ESP_LOGI(TAG, "📟 Smart-Keyfob Buddy-Mesh-Relay set to: %s", enable ? "ENABLED" : "DISABLED");
+    ESP_LOGI(TAG, "Smart-Keyfob Buddy-Mesh-Relay set to: %s", enable ? "ENABLED" : "DISABLED");
 }
 
 void smart_keyfob_update_presence(bool present, int8_t rssi, uint8_t battery) {
@@ -160,62 +163,20 @@ smart_keyfob_state_t* smart_keyfob_get_state(void) {
 }
 
 esp_err_t omm_broadcast_bike_alarm(uint8_t alarm_source, float lat, float lon) {
-    // Zero-False-Alarm: Check if cassette latch was opened legitimately with keyfob present
+    // Zero-False-Alarm: Suppress cassette ejection alarm ONLY when a paired keyfob is actually present
     if (alarm_source == 0x03 && s_keyfob_state.paired && s_keyfob_state.keyfob_present) {
-        ESP_LOGI(TAG, "🟢 Legitimate Cassette Ejection detected (Smart-Keyfob BLE present). Suppressing theft alarm.");
+        ESP_LOGI(TAG, "Legitimate Cassette Ejection (paired Smart-Keyfob present). Suppressing theft alarm.");
         return ESP_OK;
     }
-
-    ESP_LOGW(TAG, "🚨 BIKE ALARM! Broadcasting LoRa 868MHz packet (source 0x%02X, Seq: %lu)...", 
-             alarm_source, (unsigned long)s_keyfob_state.tx_seq);
 
     if (lat == 0.0f && lon == 0.0f) {
         lat = (float)s_latest_gnss.latitude;
         lon = (float)s_latest_gnss.longitude;
     }
 
-    struct __attribute__((packed)) {
-        uint8_t  packet_type;      // 0xFE = TYPE_BIKE_ALARM
-        uint8_t  alarm_source;     // 0x01: OEM BCM, 0x02: IMU Shock, 0x03: Unauthorized Ejection, 0x04: Test Ping
-        uint32_t msg_seq;          // Monotonic Nonce / Anti-Replay Counter
-        uint64_t bike_uid;
-        int32_t  park_lat_1e7;
-        int32_t  park_lon_1e7;
-        uint8_t  battery_soc_pct;
-        uint8_t  flags;            // Bit 0: Buddy Mesh Relay
-        uint8_t  auth_tag[4];      // AES-128 GCM truncated MAC tag / digest
-        uint8_t  crc8_checksum;
-    } alarm_pkt;
+    s_keyfob_state.tx_seq++;
+    ESP_LOGW(TAG, "BIKE ALARM (source=0x%02X, seq=%lu) -> LoRa CH3 AES-128-GCM (Fob dir=1 + Home dir=0)",
+             alarm_source, (unsigned long)s_keyfob_state.tx_seq);
 
-    uint8_t mac[6] = {0};
-    esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    uint64_t uid = 0;
-    memcpy(&uid, mac, 6);
-
-    alarm_pkt.packet_type = 0xFE;
-    alarm_pkt.alarm_source = alarm_source;
-    alarm_pkt.msg_seq = ++s_keyfob_state.tx_seq;
-    alarm_pkt.bike_uid = uid;
-    alarm_pkt.park_lat_1e7 = (int32_t)(lat * 1e7);
-    alarm_pkt.park_lon_1e7 = (int32_t)(lon * 1e7);
-    alarm_pkt.battery_soc_pct = 95;
-    alarm_pkt.flags = s_keyfob_state.buddy_mesh_relay ? 0x01 : 0x00;
-
-    // Fast keyed digest for authenticated payload verification
-    for (size_t i = 0; i < 4; i++) {
-        alarm_pkt.auth_tag[i] = s_keyfob_state.aes_key[i] ^ ((alarm_pkt.msg_seq >> (i * 8)) & 0xFF) ^ alarm_source;
-    }
-
-    uint8_t sum = 0x5A;
-    const uint8_t *p = (const uint8_t *)&alarm_pkt;
-    for (size_t i = 0; i < sizeof(alarm_pkt) - 1; i++) {
-        sum ^= p[i];
-    }
-    alarm_pkt.crc8_checksum = sum;
-
-    // 1. Encrypted LoRa CH3 Bike Alarm (0x32 -> Paired Keyfob dir=1 + Smart Home Gateway dir=0)
-    sx1262_lora_send_bike_alarm(alarm_source, 2, lat, lon, 12600, 95);
-
-    // 2. Also send 2.4 GHz OMM Mesh packet
-    return gnss_bridge_send_omm_packet((const uint8_t *)&alarm_pkt, sizeof(alarm_pkt));
+    return sx1262_lora_send_bike_alarm(alarm_source, 2, lat, lon, 12600, 95);
 }

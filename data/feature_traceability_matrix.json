@@ -523,6 +523,109 @@
       "verification_test": "NONE",
       "status": "deprecated",
       "honest_notes": "Superseded by FSC-BT802 (U2) + 2.4 GHz Cockpit SoftAP on final PCBA 05 hardware; still present in repo as legacy timer stubs and queued for cleanup."
+    },
+    {
+      "id": "REQ-24-LORA-RX-CHANNEL-SCHEDULER-DISPATCH",
+      "doc_chapter": "04",
+      "title": "PCBA 01 Mode-Aware 4-Channel LoRa RX Scheduler & Full 9-Packet RX Dispatch",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/components/lora_protocol/src/omb_ch04_engines.cpp",
+        "firmware/main_controller/src/sx1262_lora_engine.cpp"
+      ],
+      "required_symbols": [
+        "select_rx_channel",
+        "OMB_PKT_GROUP_ANNOUNCE",
+        "OMB_PKT_FRW_BRIDGE_LOCK",
+        "OMB_PKT_VOICE_BURST",
+        "OMB_PKT_SPLIT_RESCUE_BEACON"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_71_LORA_CH1_DISCOVERY_ECDH",
+        "COMM_72_LORA_CH1_ECALL_ALERT",
+        "COMM_73_LORA_CH2_GROUP_RADAR_FRW",
+        "COMM_78_LORA_CH4_VOICE_SPLIT"
+      ],
+      "verification_test": "tools/audit_lora_protocol.py + tools/tests/test_lora_virtual_ether.cpp",
+      "status": "verified",
+      "honest_notes": "Dynamic RX channel scheduling across CH1/CH2/CH3/CH4 by operating state (parked/solo/convoy/split) + complete RX dispatch for all 9 Bike/Fob packet types."
+    },
+    {
+      "id": "REQ-25-ZERO-TOUCH-GROUP-LIFECYCLE",
+      "doc_chapter": "04",
+      "title": "Zero-Touch Hierarchical Group Lifecycle (Micro-Cluster, Macro-Merge, Multi-Route, 60m Coffee-Break, Flyby, Dispersion, Anti-TTS)",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/components/lora_protocol/src/omb_ch04_engines.cpp",
+        "firmware/main_controller/src/group_split_rescue_engine.cpp"
+      ],
+      "required_symbols": [
+        "OmbGroupLifecycleEngine",
+        "OMB_LC_MICRO_CLUSTER",
+        "OMB_LC_PRE_MERGE",
+        "OMB_LC_PRE_DISPERSE",
+        "export_nvs_snapshot",
+        "audio_trigger_local_chime"
+      ],
+      "forbidden_stub_patterns": [
+        "PMR446 Analog-TTS Broadcast"
+      ],
+      "comm_ids": [
+        "COMM_73_LORA_CH2_GROUP_RADAR_FRW",
+        "COMM_78_LORA_CH4_VOICE_SPLIT"
+      ],
+      "verification_test": "tools/audit_lora_protocol.py + tools/tests/test_lora_virtual_ether.cpp",
+      "status": "verified",
+      "honest_notes": "Full 32-peer lifecycle state machine implemented in OmbGroupLifecycleEngine, wired to PCBA 01 NVS 60-min snapshot & discrete Anti-TTS local chime, verified in Test 5."
+    },
+    {
+      "id": "REQ-26-LINK-STATE-FRW-DNT-BRIDGE",
+      "doc_chapter": "04",
+      "title": "Loop-Free Link-State Audio Bridge (Score_Bridge, CH2 0x21 FRW 400 ms Hangover & DNT Anti-Loop)",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/components/lora_protocol/src/omb_ch04_engines.cpp",
+        "firmware/main_controller/src/sx1262_lora_engine.cpp",
+        "firmware/main_controller/src/audio_dsp_pipeline.cpp"
+      ],
+      "required_symbols": [
+        "OmbFrwBridgeArbiter",
+        "OMB_DNT_FLAG_BIT",
+        "OMB_FRW_HANGOVER_MS",
+        "audio_dsp_request_bridge_translation"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_73_LORA_CH2_GROUP_RADAR_FRW"
+      ],
+      "verification_test": "tools/audit_lora_protocol.py + tools/tests/test_lora_virtual_ether.cpp",
+      "status": "verified",
+      "honest_notes": "First-Receiver-Wins CH2 0x21 arbitration with 400 ms hangover and FLAG_DO_NOT_TRANSLATE hard anti-loop blocking wired into DSP and verified in Test 5."
+    },
+    {
+      "id": "REQ-27-CH4-VOICE-FALLBACK-PIPELINE",
+      "doc_chapter": "04",
+      "title": "CH4 LoRa Voice Fallback (Strict Local-Mic One-Way Gate, IMA-ADPCM 2x<=225B Frag & RX Playback)",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/components/lora_protocol/src/omb_ch04_engines.cpp",
+        "firmware/main_controller/src/sx1262_lora_engine.cpp",
+        "firmware/main_controller/src/audio_dsp_pipeline.cpp"
+      ],
+      "required_symbols": [
+        "OmbLoraVoiceFallback",
+        "OMB_VOICE_SRC_LOCAL_DRIVER_MIC",
+        "audio_dsp_inject_lora_voice",
+        "sx1262_lora_tx_local_voice_burst"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [
+        "COMM_78_LORA_CH4_VOICE_SPLIT"
+      ],
+      "verification_test": "tools/audit_lora_protocol.py + tools/tests/test_lora_virtual_ether.cpp",
+      "status": "verified",
+      "honest_notes": "Enforces Ch 04 §3.4 strict one-way rule (rejects remote mesh & pillion whisper), compresses local driver mic into 2x<=225B CH4 fragments, and decodes RX into DSP helmet playback."
     }
   ]
 }

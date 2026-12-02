@@ -387,6 +387,79 @@ def check_de_en_drift():
     return findings
 
 
+def check_pcba_pinouts_vs_kicad():
+    """
+    Compares MCU pad nets in data/pcba_pinouts.json against physical KiCad .kicad_pcb files.
+    Intentionally FAILS (P0) whenever target SSOT pinouts have not yet been routed in KiCad!
+    """
+    findings = []
+    pinouts_path = os.path.join(ROOT, "data", "pcba_pinouts.json")
+    if not os.path.exists(pinouts_path):
+        return findings
+    data = json.loads(read_text(pinouts_path))
+    boards = data.get("boards", {})
+
+    for bkey, bcfg in sorted(boards.items()):
+        pcb_rel = bcfg.get("pcb_file")
+        mcu_ref = bcfg.get("mcu_ref")
+        if not pcb_rel or not mcu_ref:
+            continue
+        pcb_abs = os.path.join(ROOT, pcb_rel)
+        if not os.path.exists(pcb_abs):
+            continue
+        pcb_txt = read_text(pcb_abs)
+        # Extract the footprint block for mcu_ref
+        mcu_block = None
+        for blk in pcb_txt.split("\n\t(footprint "):
+            if f'"{mcu_ref}"' in blk and (
+                f'(property "Reference" "{mcu_ref}"' in blk or f'(fp_text reference "{mcu_ref}"' in blk
+            ):
+                mcu_block = blk
+                break
+        if not mcu_block:
+            continue
+
+        pcb_pad_nets = {}
+        cur_pad = None
+        for line in mcu_block.splitlines():
+            pm = re.match(r'^\s*\(pad\s+"([^"]+)"', line)
+            if pm:
+                cur_pad = pm.group(1)
+            if cur_pad is not None:
+                nm = re.search(r'\(net\s+(?:\d+\s+)?"([^"]*)"\)', line)
+                if nm:
+                    pcb_pad_nets[cur_pad] = nm.group(1).lstrip("/")
+                    cur_pad = None
+                elif line.strip() == ")":
+                    cur_pad = None
+
+        mismatches = []
+        for p in bcfg.get("pins", []):
+            pad = str(p.get("pad", ""))
+            ssot_net = str(p.get("net", "")).lstrip("/")
+            if not pad or not ssot_net or ssot_net in ("NC", "GND", "VCC_3V3", "3V3"):
+                continue
+            actual_net = pcb_pad_nets.get(pad, "<UNROUTED>")
+            if actual_net != ssot_net:
+                mismatches.append((
+                    pcb_rel,
+                    1,
+                    f"{bkey} {mcu_ref}.Pad {pad} (GPIO {p.get('gpio')}): SSOT='{ssot_net}' != KiCad='{actual_net}'",
+                ))
+        if mismatches:
+            findings.append({
+                "id": f"CON-PCB-SSOT-MISMATCH-{bkey}",
+                "severity": "P0",
+                "category": "PCB vs Pinout SSOT",
+                "message": f"{bkey} ({pcb_rel}) has {len(mismatches)} pin discrepancy(s) vs data/pcba_pinouts.json — KiCad PCB revision required before hardware freeze!",
+                "canonical": "KiCad .kicad_pcb pad nets must match data/pcba_pinouts.json 1:1 before Gerber/JLCPCB release",
+                "count": len(mismatches),
+                "files_count": 2,
+                "samples": mismatches[:8],
+            })
+    return findings
+
+
 def main():
     parser = argparse.ArgumentParser(description="OpenMotorBridge Cross-Repo Contradiction & Wiring Auditor")
     parser.add_argument("--report-only", action="store_true", help="Exit 0 even when P0/P1 contradictions exist.")
@@ -398,6 +471,7 @@ def main():
     findings.extend(check_invariants(inv))
     findings.extend(check_comm_matrix())
     findings.extend(check_firmware_collisions())
+    findings.extend(check_pcba_pinouts_vs_kicad())
     findings.extend(check_dead_wiring())
     findings.extend(check_de_en_drift())
 

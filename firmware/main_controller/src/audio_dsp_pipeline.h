@@ -62,6 +62,22 @@ void audio_set_ambient_transparency(bool enabled, float speed_kmh, float sensiti
 void audio_trigger_radar_alert(uint8_t threat_level);
 
 /**
+ * @brief Discrete local helmet dual-tone chime (Ch 04 §2.8 Anti-TTS — NEVER injected into mesh!)
+ * @param pattern 1=Flyby Candidate, 2=Doubt-Timer Warning, 3=CH4 Split-Rescue Alert
+ */
+void audio_trigger_local_chime(uint8_t pattern);
+
+/**
+ * @brief Injects decoded 8 kHz PCM from incoming CH4 LoRa Voice Burst (0x40) into rider helmet
+ */
+void audio_dsp_inject_lora_voice(const int16_t *pcm_8k, size_t sample_count);
+
+/**
+ * @brief Ch 04 §3.2+3.3 FRW + DNT Bridge Gate: checks whether local cross-network audio translation is allowed
+ */
+bool audio_dsp_request_bridge_translation(uint8_t src_net, uint8_t dst_net, bool incoming_has_dnt);
+
+/**
  * @brief Konfiguriert den adaptiven VOX-Sprachauslöser
  * @param enabled VOX aktiv/inaktiv
  * @param threshold_dbfs Grund-Auslöseschwelle (-45 bis -15 dBFS)

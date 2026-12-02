@@ -7,19 +7,19 @@
   },
   "locked_decisions": {
     "audio_codec_pcba01": "NO ES8388 analog codec on PCBA 01 (pure digital I2S to 3x FSC-BT802 U9/U13/U14).",
-    "sdio_pcba01": "High-speed 4-Bit SDIO on PCBA 01 J2 (requires KiCad PCB revision to route DAT1..DAT3 before hardware freeze).",
-    "power_winter_pcba01": "PCBA 01 requires MCU-controlled U12 TPS4H160-Q1 IN1..IN4 branch switching + KL30 starter battery ADC divider for winter storage monitoring (requires KiCad PCB revision before hardware freeze).",
-    "keyfob_deep_sleep_pcba07": "PCBA 07 Smart-Keyfob requires real Deep Sleep (< 20 uA) with hardware button wakeup (requires KiCad PCB pin swap of SW1/SW2 onto ESP32-C3 RTC GPIOs 0..5 before hardware freeze).",
+    "sdio_pcba01": "High-speed 4-Bit SDIO on PCBA 01 J2 (CLK=55, CMD=59, DAT0=58, DAT1=50, DAT2=51, DAT3=52; requires KiCad PCB revision before hardware freeze).",
+    "power_longterm_pcba01": "PCBA 01 requires MCU-controlled U12 TPS4H160-Q1 IN1..IN4 branch switching (GPIO 53/35/40/42) + real ADC1 BAT_NTC (GPIO 48) + KL30 starter-battery ADC divider (GPIO 49) for Long-Term Storage (Langzeit-Standzeit > 72 h, summer rain or winter) monitoring (requires KiCad PCB revision before hardware freeze).",
+    "keyfob_deep_sleep_pcba07": "PCBA 07 Smart-Keyfob requires real Deep Sleep (< 20 uA) with hardware button wakeup (requires KiCad PCB pin swap: SW1->GPIO 2, SW2->GPIO 3, LORA_MISO->GPIO 9, LORA_MOSI->GPIO 10 before hardware freeze).",
     "v2x_5g9_pcba08": "PCBA 08 ESP32-C5 retains passive 5.9 GHz ETSI ITS-G5 (802.11p) RX sniffing via Espressif PHY 11p APIs + promiscuous mode (RX-only, legal; TX forbidden).",
     "anti_tts_policy": "Strict Anti-TTS Human-in-the-Loop policy everywhere (no synthesized TTS in mesh or PMR446; discrete local dual-tone chime + Keyfob haptic + HUD/PWA).",
     "split_rescue_timeline": "After configurable Doubt-Timer (15-30 s), escalate directly to LoRa CH4 (869.525 MHz, +22 dBm) Split-Rescue Beacon (0x41) + discrete CH4 Codec2 PTT Voice Bursts (0x40); no 120 s PMR446 analog-TTS broadcast.",
-    "rundown_coffee_break_power": "3-tier power timing: 0-15 min (900 s) active rundown (fuel stops, 10-min action-cam hold, WebDAV sync) -> 15 min-72 h Deep Sleep + SX1262 CH3 Sentry with 60-min NVS/RTC coffee-break instant group resume (< 50 ms) -> >72 h winter hibernate with periodic KL30 CH3 health beacons."
+    "rundown_coffee_break_power": "3-tier power timing: 0-15 min (900 s) active rundown (fuel stops, 10-min action-cam hold, WebDAV sync) -> 15 min-72 h Deep Sleep + SX1262 CH3 Sentry with 60-min NVS/RTC coffee-break instant group resume (< 50 ms) -> >72 h Long-Term Storage Hibernate (Langzeit-Standzeit, summer rain or winter) with periodic KL30 CH3 health beacons."
   },
   "pending_pcb_revisions_before_freeze": [
-    "PCBA 01: Route J2 MicroSD DAT1, DAT2, DAT3 to 3 free U2 ESP32-S31 GPIOs for 4-Bit SDIO.",
-    "PCBA 01: Route U12 TPS4H160-Q1 IN1..IN4 from VCC_3V3 to 4 free U2 ESP32-S31 GPIOs for staggered boot & KL15-OFF branch cutoff.",
-    "PCBA 01: Add switched/high-Z KL30 starter-battery voltage divider to a free U2 ADC pin for winter storage monitoring.",
-    "PCBA 07: Swap SW1 (BTN_ARM) and SW2 (BTN_SOS) onto ESP32-C3 RTC-capable GPIOs 0..5 for true Deep-Sleep button wakeup."
+    "PCBA 01: Route J2 MicroSD DAT1..DAT3 to U2 Pads 58/59/60 (GPIO 50/51/52) for 4-Bit SDIO.",
+    "PCBA 01: Route U12 TPS4H160-Q1 IN1..IN4 from VCC_3V3 to U2 GPIO 53 (Front), GPIO 35 (Pod1), GPIO 40 (Pod2), GPIO 42 (Radar); move RGB_LED_DATA to GPIO 60 (Pad 26).",
+    "PCBA 01: Move BAT_NTC from non-ADC GPIO 40 to real ADC1_CH6 GPIO 48 (Pad 56) and add KL30 voltage divider to real ADC1_CH7 GPIO 49 (Pad 57) for Long-Term Storage monitoring.",
+    "PCBA 07: Swap SW1 (BTN_ARM) -> GPIO 2 and SW2 (BTN_SOS) -> GPIO 3 (ESP32-C3 RTC GPIOs) and move LORA_MISO -> GPIO 9, LORA_MOSI -> GPIO 10 for true Deep-Sleep button wakeup."
   ],
   "historical_line_allow_regex": "(?i)(ersetzt|entfall|entfernt|abgelöst|legacy|deprecated|historisch|replaced|eliminated|retired|removed|superseded|formerly|alt:|vorher|migration|abwärtskompat|backwards compatibility|v9\\.|v8\\.|v7\\.|esp-idf v5)",
   "contradiction_rules": [

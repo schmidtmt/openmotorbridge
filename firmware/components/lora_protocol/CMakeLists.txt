@@ -2,6 +2,7 @@ idf_component_register(
     SRCS
         "src/omb_lora_crypto.cpp"
         "src/omb_lora_protocol.cpp"
+        "src/omb_ch04_engines.cpp"
     INCLUDE_DIRS
         "include"
     REQUIRES

@@ -2,7 +2,9 @@
 #include "omb_lora_packets.h"
 #include "omb_lora_crypto.h"
 #include "omb_lora_protocol.h"
+#include "omb_ch04_engines.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -628,12 +630,122 @@ static void test_ch1_x25519_zero_touch_group_join() {
     printf("  [PASS] Test 4: RFC 7748 X25519 vector + Zero-Touch CH1 Group Join -> Encrypted CH2 Radar\n");
 }
 
+static void test_chapter04_lifecycle_frw_and_voice_fallback() {
+    // -------------------------------------------------------------------------
+    // A) FRW Audio Bridge Arbiter + FLAG_DO_NOT_TRANSLATE Anti-Loop (§3.1-3.3)
+    // -------------------------------------------------------------------------
+    OmbFrwBridgeArbiter frw_a, frw_b;
+    frw_a.set_local_node_id(0x04);
+    frw_b.set_local_node_id(0x05);
+    assert(frw_a.compute_bridge_score(0x0F, -55, 95, true) > frw_b.compute_bridge_score(0x03, -80, 60, false));
+
+    OmbFrwBridgeLockPayload_t lock_pkt = {};
+    bool should_tx = false;
+    // Bike A detects Sena voice -> acquires Sena->Cardo lock & transmits 0x21
+    assert(frw_a.request_local_translation(OMB_NET_SENA, OMB_NET_CARDO, false, 1000, &lock_pkt, &should_tx));
+    assert(should_tx && lock_pkt.bridge_state == 1u && (lock_pkt.dnt_flags & OMB_DNT_FLAG_BIT));
+
+    // Bike B receives 0x21 from Bike A -> BOTH Sena->Cardo AND reverse Cardo->Sena HARD BLOCKED!
+    frw_b.on_remote_frw_lock(0x04, lock_pkt, 1005);
+    assert(!frw_b.request_local_translation(OMB_NET_SENA, OMB_NET_CARDO, false, 1010, &lock_pkt, &should_tx));
+    assert(!frw_b.request_local_translation(OMB_NET_CARDO, OMB_NET_SENA, false, 1010, &lock_pkt, &should_tx));
+    // Even Bike A itself MUST refuse re-translating any frame already tagged with DNT!
+    assert(!frw_a.request_local_translation(OMB_NET_CARDO, OMB_NET_SENA, true, 1010, &lock_pkt, &should_tx));
+    // After 400 ms hangover expires, Bike B can acquire cleanly
+    assert(frw_b.request_local_translation(OMB_NET_SENA, OMB_NET_CARDO, false, 1500, &lock_pkt, &should_tx));
+
+    // -------------------------------------------------------------------------
+    // B) CH4 Voice Fallback Strict One-Way Rule + IMA-ADPCM Frag/Reassembly (§3.4 & §4.3)
+    // -------------------------------------------------------------------------
+    OmbLoraVoiceFallback v_tx, v_rx;
+    int16_t pcm_in[900];
+    for (size_t i = 0; i < 900; i++) {
+        pcm_in[i] = static_cast<int16_t>(12000.0 * sin(2.0 * 3.14159265 * 440.0 * static_cast<double>(i) / 8000.0));
+    }
+    OmbVoiceBurstTxPlan_t plan = {};
+    // §3.4 One-Way Rule: Remote Mesh and Pillion Whisper MUST be rejected!
+    assert(!v_tx.encode_ptt_voice_burst(OMB_VOICE_SRC_REMOTE_MESH, pcm_in, 900, &plan));
+    assert(!v_tx.encode_ptt_voice_burst(OMB_VOICE_SRC_PILLION_WHISPER, pcm_in, 900, &plan));
+    // Local driver mic MUST compress into 2 x <=225 B SX1262-safe fragments
+    assert(v_tx.encode_ptt_voice_burst(OMB_VOICE_SRC_LOCAL_DRIVER_MIC, pcm_in, 900, &plan));
+    assert(plan.frag_count == 2u);
+    assert(plan.frag_lens[0] <= sizeof(OmbVoiceBurstHeader_t) + OMB_LORA_MAX_VOICE_AUDIO);
+    assert(plan.frag_lens[1] <= sizeof(OmbVoiceBurstHeader_t) + OMB_LORA_MAX_VOICE_AUDIO);
+
+    // Reassemble on receiver & verify non-zero reconstructed audio energy
+    assert(!v_rx.on_rx_voice_fragment(plan.frag_payloads[0], plan.frag_lens[0], 2000));
+    assert(v_rx.on_rx_voice_fragment(plan.frag_payloads[1], plan.frag_lens[1], 2190));
+    int16_t pcm_out[900] = {};
+    size_t got = v_rx.pop_decoded_pcm(pcm_out, 900);
+    assert(got == 900);
+    int64_t energy = 0;
+    for (size_t i = 0; i < got; i++) energy += (pcm_out[i] >= 0 ? pcm_out[i] : -pcm_out[i]);
+    assert(energy > 500000);
+
+    // -------------------------------------------------------------------------
+    // C) Hierarchical Zero-Touch Group Lifecycle (§2.1-2.8 & Mode-Aware RX Scheduler)
+    // -------------------------------------------------------------------------
+    OmbGroupLifecycleEngine bike_a, bike_b;
+    bike_a.init(0x04, 0x0F);
+    bike_b.init(0x05, 0x03);
+    const uint8_t k_micro[16] = { 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 };
+    bike_a.configure_micro_cluster(0x1111u, k_micro);
+    assert(bike_a.state() == OMB_LC_MICRO_CLUSTER && bike_a.has_micro_layer());
+
+    // Rally point standstill -> PRE_MERGE -> Macro Leader Election preserving Micro sub-layer
+    OmbLifecycleActions_t act_a = {}, act_b = {};
+    OmbGroupAnnouncePayload_t ann_b = { 0x2222u, OMB_LC_STANDBY, 1, 0, 0, 45, 0 /* standstill */, 0x03, 1, 0x1234 };
+    bike_a.on_rx_group_announce(0x05, ann_b, 10000);
+    assert(bike_a.state() == OMB_LC_PRE_MERGE);
+    bike_a.update(11000, 47.3769, 8.5417, 20.0f, 90.0f, true, true, &act_a);
+    assert(bike_a.state() == OMB_LC_MACRO_ACTIVE && act_a.install_new_group_key && bike_a.has_micro_layer());
+    uint16_t macro_gid = bike_a.active_group_id();
+
+    // Bike B learns active Macro group via ECDH join + receives Bike A radar (heading = 90 deg)
+    bike_b.on_ecdh_group_joined(macro_gid, act_a.new_group_key, 12000);
+    OmbGroupRadarPayload_t rdr_a = { 473769000, 85417000, 400, 75, 45 /* 90 deg */, 5, 0x03, 96 };
+    bike_b.on_rx_group_radar(0x04, rdr_a, 200000); // Past 3-min learning phase
+
+    // Doubt-Timer Scenario A: Bike B diverges to 180 deg and slows/stops -> CH4 Split-Rescue Beacon (0x41) + Local Chime!
+    bike_b.set_doubt_timeout_ms(15000);
+    bike_b.update(201000, 47.3700, 8.5417, 60.0f, 180.0f, true, true, &act_b);
+    assert(bike_b.state() == OMB_LC_DOUBT_SPLIT && act_b.trigger_local_chime && act_b.chime_pattern == 2u);
+    bike_b.update(217000, 47.3650, 8.5417, 0.0f, 180.0f, true, true, &act_b);
+    assert(bike_b.state() == OMB_LC_RESCUE_ESCALATION && act_b.tx_ch4_split_beacon && act_b.split_pkt.split_reason == OMB_SPLIT_STALLED);
+
+    // 60-Minute Coffee Break NVS Snapshot Export & < 50 ms Restore (§2.4)
+    OmbGroupNvsSnapshot_t snap = {};
+    assert(bike_a.export_nvs_snapshot(1000, &snap));
+    OmbGroupLifecycleEngine bike_a_reboot;
+    bike_a_reboot.init(0x04, 0x0F);
+    assert(bike_a_reboot.restore_nvs_snapshot(snap, 4200)); // 53 min later (< 60 min!)
+    assert(bike_a_reboot.state() == OMB_LC_MACRO_ACTIVE && bike_a_reboot.active_group_id() == macro_gid);
+
+    // End-of-Trip PRE_DISPERSE -> Silent Dispersion automatically restores Micro-Cluster (§2.6)!
+    OmbGroupControlPayload_t pre_disp = { 3u /* PRE_DISPERSE */, 0xFFu, 0, 0 };
+    bike_a_reboot.on_rx_group_control(0x05, pre_disp, 500000);
+    assert(bike_a_reboot.state() == OMB_LC_PRE_DISPERSE);
+    OmbGroupRadarPayload_t rdr_peer = { 473769000, 85417000, 400, 50, 45 /* 90 deg */, 0, 0x03, 95 };
+    bike_a_reboot.on_rx_group_radar(0x05, rdr_peer, 505000);
+    bike_a_reboot.update(510000, 47.3769, 8.5417, 45.0f, 220.0f, true, true, &act_a); // Fanning out > 40 deg!
+    assert(bike_a_reboot.state() == OMB_LC_MICRO_CLUSTER && bike_a_reboot.active_group_id() == 0x1111u);
+    assert(!act_a.tx_ch4_split_beacon); // Zero false split alarms on dispersion!
+
+    // Mode-Aware RX Channel Scheduler verification
+    assert(bike_a_reboot.select_rx_channel(0, false) == OMB_LORA_CH3_HOME_FOB);     // Parked -> CH3 Sentry
+    assert(bike_a_reboot.select_rx_channel(100, true) == OMB_LORA_CH2_GROUP);      // Active -> CH2 primary
+    assert(bike_b.select_rx_channel(100, true) == OMB_LORA_CH4_VOICE_SPLIT);       // Split -> CH4 primary
+
+    printf("  [PASS] Test 5: Chapter 04 Multi-Bike Lifecycle, FRW+DNT Anti-Loop, CH4 Voice Burst & RX Scheduler\n");
+}
+
 int main() {
     printf("=== OpenMotorBridge LoRa v2 Virtual-SX1262-Ether Verification ===\n");
     test_nist_aes128_gcm_and_hkdf();
     test_virtual_sx1262_ether_all_4_channels();
     test_etsi_duty_cycle_buckets();
     test_ch1_x25519_zero_touch_group_join();
+    test_chapter04_lifecycle_frw_and_voice_fallback();
     printf("=== ALL LORA VIRTUAL-ETHER TESTS PASSED ===\n");
     return 0;
 }

@@ -2,6 +2,7 @@
 #include "main_box_config.h"
 #include "uwb_cartridge_dispatcher.h"
 #include "group_split_rescue_engine.h"
+#include "sx1262_lora_engine.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -12,24 +13,34 @@
 
 static const char *TAG = "AUDIO_DSP";
 
-// I2S Pin-Definitionen (v10.0 PCBA 01 KiCad Pinout: U2 ESP32-S31 -> U3 ES8388 & U9/U13/U14 QCC3086)
-#define I2S_PIN_MCLK        PIN_MAIN_I2S_MCLK   // U2 Pad 12 (GPIO 0)
-#define I2S_PIN_BCLK        PIN_MAIN_I2S_BCLK   // U2 Pad 30 (GPIO 16)
-#define I2S_PIN_WS          PIN_MAIN_I2S_WS     // U2 Pad 32 (GPIO 47)
-#define I2S_PIN_DOUT        PIN_MAIN_I2S_DOUT   // U2 Pad 15 (GPIO 17)
-#define I2S_PIN_DIN         PIN_MAIN_I2S_DIN    // U2 Pad 16 (GPIO 18)
+// I2S Pin-Definitionen (v10.1 PCBA 01 SSOT: U2 ESP32-S31 -> Triple FSC-BT802 U9/U13/U14, no ES8388)
+#define I2S_PIN_MCLK        PIN_MAIN_I2S_MCLK   // GPIO_NUM_NC (FSC-BT802 needs no MCLK)
+#define I2S_PIN_BCLK        PIN_MAIN_I2S_BCLK   // GPIO 44
+#define I2S_PIN_WS          PIN_MAIN_I2S_WS     // GPIO 46
+#define I2S_PIN_DOUT        PIN_MAIN_I2S_DOUT   // GPIO 20
+#define I2S_PIN_DIN         PIN_MAIN_I2S_DIN    // GPIO 21
 
 #define SAMPLE_RATE         48000
 #define SAMPLE_RATE_HZ      SAMPLE_RATE
 #define BUFFER_SAMPLES      128
-#define DUCKING_ATTACK      0.05f   // Schneller Ducking-Eintritt (ca. 15 ms)
-#define DUCKING_RELEASE     0.002f  // Sanftes Ausblenden (ca. 800 ms)
+// True 15 ms attack (720 samples @ 48 kHz) and 800 ms release (38400 samples @ 48 kHz)
+#define DUCKING_PHASE_ATK   (1.0f / 720.0f)
+#define DUCKING_PHASE_REL   (1.0f / 38400.0f)
 
 static i2s_chan_handle_t tx_chan = NULL;
 static i2s_chan_handle_t rx_chan = NULL;
 
 static AudioOperationMode s_current_mode = MODE_STANDARD;
+static float s_ducking_phase = 0.0f; // 0.0 = full volume (1.0), 1.0 = ducked (-18 dB = 0.125)
 static float s_ducking_factor = 1.0f;
+
+// Local CH4 LoRa Voice Burst 8 kHz playback ring buffer (upsampled 6x to 48 kHz in DSP loop)
+static constexpr size_t LORA_VOICE_RING_CAP = 1024;
+static int16_t s_lora_voice_ring[LORA_VOICE_RING_CAP] = {0};
+static volatile size_t s_lora_voice_head = 0;
+static volatile size_t s_lora_voice_tail = 0;
+static uint8_t s_lora_voice_upsample_cnt = 0;
+static int16_t s_lora_voice_cur_sample = 0;
 static bool s_nav_ducking_active = false;
 static bool s_nav_auto_sense_active = false;
 static uint32_t s_nav_detect_counter = 0;
@@ -283,7 +294,40 @@ void audio_trigger_radar_alert(uint8_t threat_level) {
         s_radar_f1 = 880.0f;   // A5
         s_radar_f2 = 1760.0f;  // A6 (Amber approach warning)
     }
-    ESP_LOGW(TAG, "🚨 Radar Warning Alert triggered in DSP Pipeline (Threat: %d)", threat_level);
+    ESP_LOGW(TAG, "Radar Warning Alert triggered in DSP Pipeline (Threat: %d)", threat_level);
+}
+
+void audio_trigger_local_chime(uint8_t pattern) {
+    // Strict Anti-TTS (Ch 04 §2.8): discrete local helmet dual-tone chime ONLY!
+    s_radar_alert_active = true;
+    s_radar_sample_idx = 0;
+    s_radar_sample_len = (SAMPLE_RATE * 230) / 1000;
+    if (pattern == 1u) {
+        s_radar_f1 = 587.33f;  // D5 -> A5 (Flyby candidate friendly chime)
+        s_radar_f2 = 880.00f;
+    } else if (pattern == 2u) {
+        s_radar_f1 = 659.25f;  // E5 -> C5 (Doubt-Timer gentle two-tone)
+        s_radar_f2 = 523.25f;
+    } else {
+        s_radar_f1 = 783.99f;  // G5 -> D6 (Split-Rescue urgent local chime)
+        s_radar_f2 = 1174.66f;
+    }
+}
+
+void audio_dsp_inject_lora_voice(const int16_t *pcm_8k, size_t sample_count) {
+    if (!pcm_8k || sample_count == 0) return;
+    taskENTER_CRITICAL(&s_omm_audio_spinlock);
+    for (size_t i = 0; i < sample_count; i++) {
+        size_t next = (s_lora_voice_head + 1u) % LORA_VOICE_RING_CAP;
+        if (next == s_lora_voice_tail) break;
+        s_lora_voice_ring[s_lora_voice_head] = pcm_8k[i];
+        s_lora_voice_head = next;
+    }
+    taskEXIT_CRITICAL(&s_omm_audio_spinlock);
+}
+
+bool audio_dsp_request_bridge_translation(uint8_t src_net, uint8_t dst_net, bool incoming_has_dnt) {
+    return sx1262_lora_frw_request_translation(src_net, dst_net, incoming_has_dnt);
 }
 
 esp_err_t audio_dsp_init(void) {
@@ -479,28 +523,22 @@ void task_audio_dsp(void *pvParameters) {
                 sidetone_signal = filtered_p1 * s_sidetone_linear;
             }
 
-            // G. Ducking Engine State Machine
+            // G. Raised-Cosine Ducking Engine (true 15 ms attack / 800 ms release @ 48 kHz)
             bool nav_active = s_nav_ducking_active || s_nav_auto_sense_active;
             bool omm_voice_active = (s_omm_stream_flags & (USB_AUDIO_UP_FLAG_MESH_VOICE | USB_AUDIO_UP_FLAG_FUNK_CARRIER)) != 0;
+            bool lora_voice_active = (s_lora_voice_head != s_lora_voice_tail);
 
-            if (s_radar_alert_active) {
-                // Priorität 1: Sofortiges Absenken auf -18 dB (0.125f) bei Annäherungsgefahr
-                if (s_ducking_factor > 0.125f) {
-                    s_ducking_factor -= (DUCKING_ATTACK * 2.5f);
-                    if (s_ducking_factor < 0.125f) s_ducking_factor = 0.125f;
-                }
-            } else if (nav_active || omm_voice_active || s_vox_active) {
-                // Navigation oder Sprache (Mesh/Funk/VOX) aktiv: -18 dB Ducking auf Musik
-                if (s_ducking_factor > 0.125f) {
-                    s_ducking_factor -= DUCKING_ATTACK;
-                    if (s_ducking_factor < 0.125f) s_ducking_factor = 0.125f;
-                }
+            if (s_radar_alert_active || nav_active || omm_voice_active || s_vox_active || lora_voice_active) {
+                float step = s_radar_alert_active ? (DUCKING_PHASE_ATK * 2.0f) : DUCKING_PHASE_ATK;
+                s_ducking_phase += step;
+                if (s_ducking_phase > 1.0f) s_ducking_phase = 1.0f;
             } else {
-                if (s_ducking_factor < 1.0f) {
-                    s_ducking_factor += DUCKING_RELEASE;
-                    if (s_ducking_factor > 1.0f) s_ducking_factor = 1.0f;
-                }
+                s_ducking_phase -= DUCKING_PHASE_REL;
+                if (s_ducking_phase < 0.0f) s_ducking_phase = 0.0f;
             }
+            // Raised-cosine curve: 1.0 (0 dB) -> 0.125 (-18 dB) smoothly with zero clicks
+            float rc = 0.5f * (1.0f - cosf(s_ducking_phase * (float)M_PI));
+            s_ducking_factor = 1.0f - (0.875f * rc);
 
             // H. Ambient Microphone Input Processing with AGC (v <= 30 km/h)
             float ambient_mix = 0.0f;
@@ -561,12 +599,14 @@ void task_audio_dsp(void *pvParameters) {
                     break;
             }
 
-            // K. OMM Digital Multi-Stream Injection (Mesh Mono Voice, 446MHz Funk Mono Voice, Mesh Stereo Music)
+            // K. OMM Digital Multi-Stream Injection (Spinlock-safe snapshot) + Incoming CH4 LoRa Voice
             float omm_mesh_s = 0.0f;
             float omm_funk_s = 0.0f;
             float omm_music_l_s = 0.0f;
             float omm_music_r_s = 0.0f;
+            float lora_voice_s = 0.0f;
 
+            taskENTER_CRITICAL(&s_omm_audio_spinlock);
             if (s_omm_mesh_count > 0 && i < s_omm_mesh_count) {
                 omm_mesh_s = (float)s_omm_voice_mesh_buf[i] * s_port1_gain;
             }
@@ -577,21 +617,29 @@ void task_audio_dsp(void *pvParameters) {
                 omm_music_l_s = (float)s_omm_music_l_buf[i];
                 omm_music_r_s = (float)s_omm_music_r_buf[i];
             }
+            if (s_lora_voice_upsample_cnt == 0) {
+                if (s_lora_voice_tail != s_lora_voice_head) {
+                    s_lora_voice_cur_sample = s_lora_voice_ring[s_lora_voice_tail];
+                    s_lora_voice_tail = (s_lora_voice_tail + 1u) % LORA_VOICE_RING_CAP;
+                } else {
+                    s_lora_voice_cur_sample = 0;
+                }
+            }
+            s_lora_voice_upsample_cnt = (uint8_t)((s_lora_voice_upsample_cnt + 1u) % 6u); // 8 kHz -> 48 kHz
+            lora_voice_s = (float)s_lora_voice_cur_sample;
+            taskEXIT_CRITICAL(&s_omm_audio_spinlock);
 
             // If Pillion Private Cabin Whisper is active: duck group mesh by -12 dB (0.25) and route pillion voice directly to driver
             if (s_pillion_whisper_active) {
                 omm_mesh_s *= 0.25f;
                 omm_funk_s *= 0.25f;
-                out_l += filtered_p2 * 1.25f; // Pillion mic directly in driver ear
+                out_l += filtered_p2 * 1.25f;
                 out_r += filtered_p2 * 1.25f;
             }
 
             // 3D Spatial Pan & Ducking:
-            // - Mesh Voice: Center (50% L / 50% R)
-            // - Funk Voice: 3D Spatial Pan (70% L / 30% R) zur intuitiven akustischen Ortung
-            // - Music Sharing: Stereo geduckt durch s_ducking_factor (-18 dB bei Funk/Mesh/VOX)
-            out_l += (omm_mesh_s + (omm_funk_s * 0.70f) + (omm_music_l_s * s_ducking_factor));
-            out_r += (omm_mesh_s + (omm_funk_s * 0.30f) + (omm_music_r_s * s_ducking_factor));
+            out_l += (omm_mesh_s + (omm_funk_s * 0.70f) + (omm_music_l_s * s_ducking_factor) + lora_voice_s);
+            out_r += (omm_mesh_s + (omm_funk_s * 0.30f) + (omm_music_r_s * s_ducking_factor) + lora_voice_s);
 
             // L. Soft-Knee Peak Limiting / Brickwall Overdrive Protection
             if (out_l > 30000.0f) {
@@ -610,19 +658,30 @@ void task_audio_dsp(void *pvParameters) {
             tx_buffer[i * 2 + 1] = (int16_t)out_r;
         }
 
+        // Clear consumed OMM buffer counts so audio never loops infinitely
+        taskENTER_CRITICAL(&s_omm_audio_spinlock);
+        s_omm_mesh_count = 0;
+        s_omm_funk_count = 0;
+        s_omm_music_pairs = 0;
+        taskEXIT_CRITICAL(&s_omm_audio_spinlock);
+
         // 3. DMA Schreiboperation zum Audio-Ausgang
         i2s_channel_write(tx_chan, tx_buffer, bytes_read, &bytes_written, pdMS_TO_TICKS(10));
 
-        // 4. Synchroner Mehrkanal-Downlink via UWB an Smart Cartridge (PCBA 03)
-        // Sub-Kanal 2: Entrauschtes Voice-Signal (< 1 ms an Intercom-Mic-Pin)
-        // Sub-Kanal 0 & 1: Stereo Media-Signal für Bluetooth A2DP Group Sharing
+        // 4. Synchroner Mehrkanal-Downlink via USB Backbone an Smart Cartridge (PCBA 03)
+        // Decoupled from sidetone gain! Muting sidetone NEVER mutes your intercom mic!
         int16_t voice_sub[UWB_AUDIO_DOWN_VOICE_SAMPLES];
         int16_t music_l_sub[UWB_AUDIO_DOWN_MUSIC_SAMPLES];
         int16_t music_r_sub[UWB_AUDIO_DOWN_MUSIC_SAMPLES];
 
         bool hfp_call_mute = group_split_get_status().hfp_call_active;
+        bool frw_bridge_ok = true;
+        if (s_cross_bridge_enabled && s_vox_active) {
+            frw_bridge_ok = audio_dsp_request_bridge_translation(0 /* SENA */, 1 /* CARDO */, false);
+        }
+        bool mute_mic_to_mesh = (s_privacy_mute_active || hfp_call_mute || s_pillion_whisper_active || !frw_bridge_ok);
         for (int v = 0; v < UWB_AUDIO_DOWN_VOICE_SAMPLES; v++) {
-            voice_sub[v] = (s_privacy_mute_active || hfp_call_mute) ? 0 : (int16_t)(s_sidetone_linear * rx_buffer[v * 2]);
+            voice_sub[v] = mute_mic_to_mesh ? 0 : (int16_t)(rx_buffer[v * 2] * s_port1_gain);
         }
         for (int m = 0; m < UWB_AUDIO_DOWN_MUSIC_SAMPLES; m++) {
             music_l_sub[m] = (int16_t)(rx_buffer[m * 2] * s_ducking_factor);

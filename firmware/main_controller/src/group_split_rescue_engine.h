@@ -3,32 +3,33 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "esp_err.h"
+#include "omb_lora_packets.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 // =============================================================================
-// OpenMotorBridge - Universal Group Split Fallback Engine (docs/de/09_firmware_architecture.md)
-// Multi-Tier Fallback: Sena/Cardo -> OMM 2.4G (+20dBm) -> LoRa 868 -> PMR446
+// OpenMotorBridge - Chapter 04 Zero-Touch Group Lifecycle & Split Fallback Engine
+// SSOT: docs/de/04_mesh_lora_navigation.md (Anti-TTS + Direct CH4 Split Rescue)
 // =============================================================================
 
 typedef enum {
-    GROUP_LIFECYCLE_STANDBY = 0,         // Einzelfahrer / Nicht in Gruppe
-    GROUP_LIFECYCLE_MICRO_CLUSTER,       // Tier 1: Privates Heim-Cluster (z. B. 2 Bikes)
-    GROUP_LIFECYCLE_PRE_MERGE,           // Am Treffpunkt (Stillstand, Discovery aktiv)
-    GROUP_LIFECYCLE_MACRO_ACTIVE,        // Normalbetrieb in Großgruppe (Dual-Layer)
-    GROUP_LIFECYCLE_DOUBT_SPLIT,         // Doubt-Timer aktiv (15..30s Kursabweichung)
-    GROUP_LIFECYCLE_RESCUE_ESCALATION,   // Verbindungsabbruch: Stufen 1 bis 3
-    GROUP_LIFECYCLE_GROUP_PAUSED,        // Kaffeepause (Stillstand < 30m, NVS-Persistenz)
-    GROUP_LIFECYCLE_GROUP_LEFT           // Endgültig verlassen / Disperse
+    GROUP_LIFECYCLE_STANDBY = 0,         // Solo / No active group
+    GROUP_LIFECYCLE_MICRO_CLUSTER,       // §2.1: Home buddy cluster (< 500 m / 15 min)
+    GROUP_LIFECYCLE_PRE_MERGE,           // §2.2: Rally point standstill (< 40 m, CH1 discovery)
+    GROUP_LIFECYCLE_MACRO_ACTIVE,        // §2.2: Active convoy (Dual-Layer: Macro + preserved Micro)
+    GROUP_LIFECYCLE_DOUBT_SPLIT,         // §2.7: Doubt-Timer active (15..30 s)
+    GROUP_LIFECYCLE_RESCUE_ESCALATION,   // §4.1: CH4 Split-Rescue Beacon + discrete PTT Voice Bursts
+    GROUP_LIFECYCLE_GROUP_PAUSED,        // §2.4: Coffee break (60-min NVS/RTC resume < 50 ms)
+    GROUP_LIFECYCLE_PRE_DISPERSE,        // §2.6: End-of-trip standstill before silent dispersion
+    GROUP_LIFECYCLE_GROUP_LEFT           // §2.7B: Graceful leave (deliberate route divergence)
 } GroupLifecycleState_t;
 
 typedef enum {
-    RESCUE_LEVEL_NONE = 0,               // Line-of-Sight Verbindung aktiv
-    RESCUE_LEVEL_1_OMM_2G4 = 1,          // > 15s Verlust: OMM 2.4 GHz +20 dBm Hopping
-    RESCUE_LEVEL_2_LORA_868 = 2,         // > 45s Verlust: SX1262 LoRa Telemetrie & Bearing
-    RESCUE_LEVEL_3_PMR_ANALOG = 3        // > 120s Verlust: PMR446 Analog-TTS Broadcast
+    RESCUE_LEVEL_NONE = 0,               // Normal intercom / convoy link active
+    RESCUE_LEVEL_1_OMM_2G4 = 1,          // Optional 2.4 GHz OMM TX boost while Doubt-Timer ticks
+    RESCUE_LEVEL_2_LORA_CH4 = 2          // CH4 (869.525 MHz, +22 dBm) Split-Rescue + Codec2 PTT Bursts
 } GroupRescueLevel_t;
 
 typedef struct {
@@ -39,66 +40,33 @@ typedef struct {
     float                 lead_distance_km;
     float                 lead_bearing_deg;
     char                  lead_guidance_text[64];
-    bool                  hfp_call_active;      // Smartphone Anruf aktiv (Mic Mute & PTT Lock)
+    bool                  hfp_call_active;
     bool                  doubt_timer_active;
+    bool                  flyby_candidate_ready;
+    uint16_t              active_group_id;
 } GroupStatus_t;
 
-/**
- * @brief Initialisiert die Group Split Fallback & Rescue Engine
- */
 esp_err_t group_split_rescue_engine_init(void);
-
-/**
- * @brief Periodischer Update-Tick (z.B. alle 100 ms) mit aktuellen Fahr- und GNSS-Daten
- */
-void group_split_update(float speed_kmh, double lat, double lon, float heading_deg);
-
-/**
- * @brief Aktualisiert den Intercom Link-Status (True = Sena/Cardo Intercom empfängt Frames)
- */
-void group_split_report_intercom_contact(bool is_contact_ok);
-
-/**
- * @brief Meldet Anrufstatus vom Qualcomm QCC3086 HFP Profil (Mute & PTT-Lock)
- */
-void group_split_set_hfp_call_state(bool is_call_active);
-
-/**
- * @brief Speichert den aktuellen Gruppen-Zustand für Kaffeepausen im NVS (vor Tiefschlaf)
- */
+void      group_split_update(float speed_kmh, double lat, double lon, float heading_deg);
+void      group_split_report_intercom_contact(bool is_contact_ok);
+void      group_split_set_hfp_call_state(bool is_call_active);
 esp_err_t group_split_persist_to_nvs(void);
-
-/**
- * @brief Stellt den Gruppen-Zustand nach Zündungs-Kaltstart aus dem NVS wieder her (< 50 ms)
- */
 esp_err_t group_split_restore_from_nvs(void);
-
-/**
- * @brief Gibt den aktuellen Gesamtstatus der Group-Engine zurück
- */
 GroupStatus_t group_split_get_status(void);
+void      group_split_set_doubt_timer_sec(uint16_t seconds);
+uint16_t  group_split_get_doubt_timer_sec(void);
+void      group_split_update_lead_position(double lat, double lon);
+bool      group_split_handle_human_loop_ptt(uint8_t click_type);
 
-/**
- * @brief Konfiguriert die Dauer des Doubt-Timers in Sekunden (z. B. 10..90 s, Default 15s)
- */
-void group_split_set_doubt_timer_sec(uint16_t seconds);
+// LoRa RX hooks wired from sx1262_lora_poll_rx()
+void group_split_on_lora_announce(uint8_t peer_src_id, const OmbGroupAnnouncePayload_t *pkt);
+void group_split_on_lora_radar(uint8_t peer_src_id, const OmbGroupRadarPayload_t *pkt);
+void group_split_on_lora_control(uint8_t peer_src_id, const OmbGroupControlPayload_t *pkt);
+void group_split_on_lora_split_rescue(uint8_t peer_src_id, const OmbSplitRescuePayload_t *pkt);
+void group_split_on_ecdh_joined(uint16_t group_id, const uint8_t group_key[16]);
 
-/**
- * @brief Liefert die aktuell konfigurierte Doubt-Timer-Dauer in Sekunden
- */
-uint16_t group_split_get_doubt_timer_sec(void);
-
-/**
- * @brief Aktualisiert die letzte bekannte GNSS-Position der Gruppe / des Leaders aus LoRa Telemetrie
- */
-void group_split_update_lead_position(double lat, double lon);
-
-/**
- * @brief Verarbeitet Human-in-the-Loop Lenker-PTT Eingaben während aktivem Doubt-Timer oder Rescue Level 2
- *        (Doppelklick = "Alles OK / Absichtlich verlassen", Long-Press = "Technischer Stopp / Bitte warten")
- * @return true wenn der Klick durch die Human-in-the-Loop Abfrage verarbeitet wurde
- */
-bool group_split_handle_human_loop_ptt(uint8_t click_type);
+// Mode-Aware LoRa RX Channel Scheduler hook
+OmbLoraChannelId group_split_select_lora_rx_channel(bool ignition_on);
 
 #ifdef __cplusplus
 }

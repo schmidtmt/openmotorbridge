@@ -1,6 +1,9 @@
 #include "sx1262_lora_engine.h"
 #include "main_box_config.h"
 #include "omb_lora_protocol.h"
+#include "omb_ch04_engines.h"
+#include "group_split_rescue_engine.h"
+#include "audio_dsp_pipeline.h"
 
 #include <string.h>
 #include "esp_log.h"
@@ -50,9 +53,9 @@ public:
         }
 
         spi_device_interface_config_t dev_cfg = {};
-        dev_cfg.clock_speed_hz = 8 * 1000 * 1000; // 8 MHz SPI Mode 0
+        dev_cfg.clock_speed_hz = 8 * 1000 * 1000;
         dev_cfg.mode = 0;
-        dev_cfg.spics_io_num = -1; // Manual CS on PIN_MAIN_LORA_NSS
+        dev_cfg.spics_io_num = -1;
         dev_cfg.queue_size = 4;
         err = spi_bus_add_device(MAIN_LORA_SPI_HOST, &dev_cfg, &m_spi);
         return (err == ESP_OK && m_spi != nullptr);
@@ -99,18 +102,20 @@ private:
     spi_device_handle_t m_spi = nullptr;
 };
 
-static MainBoxSx1262Bus s_bus;
-static OmbSx1262Driver  s_radio(&s_bus);
-static OmbLoraKeyStore  s_keys;
-static bool             s_bike_armed = false;
-static uint8_t          s_local_src_id = LORA_NODE_VEHICLE_MOTORCYCLE;
-static size_t           s_paired_fob_count = 0;
+static MainBoxSx1262Bus     s_bus;
+static OmbSx1262Driver      s_radio(&s_bus);
+static OmbLoraKeyStore      s_keys;
+static OmbFrwBridgeArbiter  s_frw;
+static OmbLoraVoiceFallback s_voice;
+static bool                 s_bike_armed = false;
+static bool                 s_ignition_on = false;
+static uint8_t              s_local_src_id = LORA_NODE_VEHICLE_MOTORCYCLE;
+static size_t               s_paired_fob_count = 0;
 
 static void load_persisted_keys_from_nvs() {
     nvs_handle_t nvs;
     if (nvs_open("omb_lora", NVS_READWRITE, &nvs) != ESP_OK) return;
 
-    // Increment boot epoch so GCM nonces never repeat across reboots
     uint32_t epoch = 0;
     nvs_get_u32(nvs, "tx_epoch", &epoch);
     epoch++;
@@ -129,24 +134,24 @@ static void load_persisted_keys_from_nvs() {
     nvs_close(nvs);
 }
 
+static void resume_scheduled_rx() {
+    OmbLoraChannelId target_rx = group_split_select_lora_rx_channel(s_ignition_on);
+    s_radio.start_rx(target_rx);
+}
+
 esp_err_t sx1262_lora_init(void) {
     ESP_LOGI(TAG, "Initializing SX1262IMLTRT (U10, 4-Channel ETSI/BAKOM SSOT v2) on PCBA 01...");
-    ESP_LOGI(TAG, "  Pins: SCK=%d, MISO=%d, MOSI=%d, NSS=%d, RST=%d, BUSY=%d, DIO1=%d",
-             PIN_MAIN_LORA_SCK, PIN_MAIN_LORA_MISO, PIN_MAIN_LORA_MOSI,
-             PIN_MAIN_LORA_NSS, PIN_MAIN_LORA_RST, PIN_MAIN_LORA_BUSY, PIN_MAIN_LORA_DIO1);
-
-    if (!s_bus.init_hw()) {
-        return ESP_FAIL;
-    }
+    if (!s_bus.init_hw()) return ESP_FAIL;
 
     load_persisted_keys_from_nvs();
+    s_frw.set_local_node_id(s_local_src_id);
 
     if (!s_radio.init(OMB_LORA_CH3_HOME_FOB)) {
         ESP_LOGE(TAG, "SX1262 SPI register initialization failed!");
         return ESP_FAIL;
     }
 
-    s_radio.start_rx(OMB_LORA_CH3_HOME_FOB);
+    resume_scheduled_rx();
     ESP_LOGI(TAG, "SX1262 ready (CH1=868.200, CH2=868.450, CH3=868.000, CH4=869.525 +22dBm, HW-CRC16, Sync=0x%04X)",
              OMB_LORA_SYNC_WORD);
     return ESP_OK;
@@ -156,10 +161,12 @@ bool sx1262_lora_is_ready(void) {
     return s_radio.is_initialized();
 }
 
+void sx1262_lora_set_ignition_state(bool ignition_on) {
+    s_ignition_on = ignition_on;
+}
+
 esp_err_t sx1262_lora_provision_home_key(const OmbHomeKeyProvision_t *prov) {
-    if (!prov || !s_keys.provision_home_key(*prov)) {
-        return ESP_ERR_INVALID_ARG;
-    }
+    if (!prov || !s_keys.provision_home_key(*prov)) return ESP_ERR_INVALID_ARG;
     nvs_handle_t nvs;
     if (nvs_open("omb_lora", NVS_READWRITE, &nvs) == ESP_OK) {
         nvs_set_blob(nvs, "home_key", prov, sizeof(*prov));
@@ -203,7 +210,7 @@ static esp_err_t encode_and_tx(OmbLoraTxTarget target,
         return ESP_ERR_INVALID_STATE;
     }
     bool ok = s_radio.transmit(ch, wire, wire_len, bypass_dc);
-    s_radio.start_rx(OMB_LORA_CH3_HOME_FOB);
+    resume_scheduled_rx();
     return ok ? ESP_OK : ESP_ERR_TIMEOUT;
 }
 
@@ -216,10 +223,7 @@ esp_err_t sx1262_lora_send_group_announce(const OmbGroupAnnouncePayload_t *annou
 
 esp_err_t sx1262_lora_request_group_join(uint16_t target_group_id) {
     OmbEcdhHandshakePayload_t req = {};
-    if (!s_keys.build_ecdh_join_request(target_group_id, &req)) {
-        return ESP_ERR_INVALID_ARG;
-    }
-    // Step 0 JOIN_REQ transmits first 36 B (step + target + group_id + ephem_pubkey[32])
+    if (!s_keys.build_ecdh_join_request(target_group_id, &req)) return ESP_ERR_INVALID_ARG;
     return encode_and_tx(OMB_TARGET_OPEN_CH1, OMB_LORA_CH1_DISCOVERY,
                          OMB_PKT_ECDH_HANDSHAKE,
                          reinterpret_cast<const uint8_t*>(&req), 36);
@@ -238,11 +242,9 @@ esp_err_t sx1262_lora_send_emergency_ecall(uint8_t alert_subtype, double lat, do
     pkt.lon_1e7           = (int32_t)(lon * 1e7);
     pkt.valid_duration_ms = valid_ms;
 
-    // 1. Deliberate open emergency broadcast on CH1 (868.200 MHz)
     esp_err_t err = encode_and_tx(OMB_TARGET_OPEN_CH1, OMB_LORA_CH1_DISCOVERY,
                                   OMB_PKT_EMERGENCY_ECALL,
                                   reinterpret_cast<const uint8_t*>(&pkt), sizeof(pkt), 0, true);
-    // 2. Also send encrypted copy to active group on CH4 (869.525 MHz, +22 dBm)
     if (s_keys.has_group_session()) {
         encode_and_tx(OMB_TARGET_GROUP, OMB_LORA_CH4_VOICE_SPLIT,
                       OMB_PKT_EMERGENCY_ECALL,
@@ -265,10 +267,36 @@ esp_err_t sx1262_lora_send_frw_lock(const OmbFrwBridgeLockPayload_t *frw) {
                          reinterpret_cast<const uint8_t*>(frw), sizeof(*frw));
 }
 
+esp_err_t sx1262_lora_send_group_control(const OmbGroupControlPayload_t *ctrl) {
+    if (!ctrl) return ESP_ERR_INVALID_ARG;
+    return encode_and_tx(OMB_TARGET_GROUP, OMB_LORA_CH2_GROUP,
+                         OMB_PKT_GROUP_CONTROL,
+                         reinterpret_cast<const uint8_t*>(ctrl), sizeof(*ctrl));
+}
+
+bool sx1262_lora_frw_request_translation(uint8_t src_net, uint8_t dst_net, bool incoming_has_dnt) {
+    OmbFrwBridgeLockPayload_t lock_pkt = {};
+    bool should_tx = false;
+    bool allowed = s_frw.request_local_translation(src_net, dst_net, incoming_has_dnt,
+                                                   s_bus.now_ms(), &lock_pkt, &should_tx);
+    if (allowed && should_tx && s_keys.has_group_session()) {
+        sx1262_lora_send_frw_lock(&lock_pkt);
+    }
+    return allowed;
+}
+
+void sx1262_lora_frw_release_translation(uint8_t src_net, uint8_t dst_net) {
+    OmbFrwBridgeLockPayload_t lock_pkt = {};
+    if (s_frw.release_local_translation(src_net, dst_net, &lock_pkt) && s_keys.has_group_session()) {
+        sx1262_lora_send_frw_lock(&lock_pkt);
+    }
+}
+
 esp_err_t sx1262_lora_send_smarthome_beacon(LoRaNodeId_t node_id, double lat, double lon,
                                             float speed_kmh, uint16_t vehicle_batt_mv,
                                             bool is_moving, uint8_t flags) {
     s_local_src_id = static_cast<uint8_t>(node_id);
+    s_frw.set_local_node_id(s_local_src_id);
 
     OmbTrackerBeaconPayload_t pkt = {};
     pkt.lat_1e5         = (int32_t)(lat * 1e5);
@@ -276,7 +304,7 @@ esp_err_t sx1262_lora_send_smarthome_beacon(LoRaNodeId_t node_id, double lat, do
     pkt.speed_kmh       = (speed_kmh >= 255.0f) ? 255u : (uint8_t)(speed_kmh > 0.0f ? speed_kmh : 0.0f);
     pkt.batt_mv         = vehicle_batt_mv;
     pkt.device_class    = OMB_DEV_CLASS_OMB_BIKE;
-    pkt.temp_c_offset40 = 60u; // Default 20 C until sensor updated
+    pkt.temp_c_offset40 = 60u;
 
     uint8_t st = flags;
     if (lat != 0.0 || lon != 0.0) st |= OMB_TRK_FLAG_GNSS_VALID;
@@ -300,17 +328,15 @@ esp_err_t sx1262_lora_send_bike_alarm(uint8_t alarm_source, uint8_t severity,
     pkt.lon_1e5      = (int32_t)(lon * 1e5);
     pkt.v_kl30_mv    = v_kl30_mv;
     pkt.ups_soc_pct  = ups_soc_pct;
-    pkt.flags        = 0x02u; // Siren active
+    pkt.flags        = 0x02u;
 
     esp_err_t last_err = ESP_ERR_INVALID_STATE;
-    // 1. Direct encrypted alert to every paired Smart-Keyfob (K_omb_fob[i], dir=1)
     for (size_t i = 0; i < s_paired_fob_count && i < OmbLoraKeyStore::MAX_PAIRED_FOBS; i++) {
         esp_err_t e = encode_and_tx(OMB_TARGET_FOB_SLOT, OMB_LORA_CH3_HOME_FOB,
                                     OMB_PKT_BIKE_ALARM,
                                     reinterpret_cast<const uint8_t*>(&pkt), sizeof(pkt), i);
         if (e == ESP_OK) last_err = ESP_OK;
     }
-    // 2. Parallel encrypted copy to Smart-Home Gateway (K_omb_home, dir=0)
     if (s_keys.has_home_key()) {
         esp_err_t e = encode_and_tx(OMB_TARGET_HOME, OMB_LORA_CH3_HOME_FOB,
                                     OMB_PKT_BIKE_ALARM,
@@ -327,12 +353,19 @@ esp_err_t sx1262_lora_send_battery_warning(uint16_t vehicle_batt_mv, uint8_t ups
     pkt.soc_ups_pct        = ups_soc_pct;
     pkt.soc_fob_pct        = 0xFFu;
     pkt.temp_celsius       = 15;
-    pkt.alert_flags        = (vehicle_batt_mv < 11600u) ? 0x03u : 0x01u;
-    pkt.sleep_interval_min = 60u;
+    pkt.alert_flags        = (vehicle_batt_mv < 11800u) ? 0x03u : 0x01u;
+    pkt.sleep_interval_min = 360u; // 6-hour Long-Term Storage wakeup
 
     return encode_and_tx(OMB_TARGET_HOME, OMB_LORA_CH3_HOME_FOB,
                          OMB_PKT_BATTERY_HEALTH,
                          reinterpret_cast<const uint8_t*>(&pkt), sizeof(pkt));
+}
+
+esp_err_t sx1262_lora_send_split_rescue(const OmbSplitRescuePayload_t *split) {
+    if (!split) return ESP_ERR_INVALID_ARG;
+    return encode_and_tx(OMB_TARGET_GROUP, OMB_LORA_CH4_VOICE_SPLIT,
+                         OMB_PKT_SPLIT_RESCUE_BEACON,
+                         reinterpret_cast<const uint8_t*>(split), sizeof(*split));
 }
 
 esp_err_t sx1262_lora_send_convoy_status(LoRaHumanLoopStatus_t status, double lat, double lon,
@@ -346,15 +379,12 @@ esp_err_t sx1262_lora_send_convoy_status(LoRaHumanLoopStatus_t status, double la
     pkt.batt_soc_pct = 96u;
     pkt.split_age_s  = 25u;
 
-    if (status == LORA_STATUS_LEFT_INTENTIONALLY)      pkt.split_reason = OMB_SPLIT_LEFT_INTENTIONAL;
-    else if (status == LORA_STATUS_TECH_STOP_WAIT)     pkt.split_reason = OMB_SPLIT_TECH_STOP_WAIT;
+    if (status == LORA_STATUS_LEFT_INTENTIONALLY)         pkt.split_reason = OMB_SPLIT_LEFT_INTENTIONAL;
+    else if (status == LORA_STATUS_TECH_STOP_WAIT)        pkt.split_reason = OMB_SPLIT_TECH_STOP_WAIT;
     else if (status == LORA_STATUS_UNCONFIRMED_EMERGENCY) pkt.split_reason = OMB_SPLIT_DOUBT_EXPIRED;
-    else                                               pkt.split_reason = OMB_SPLIT_MANUAL_PTT;
+    else                                                  pkt.split_reason = OMB_SPLIT_MANUAL_PTT;
 
-    // Transmitted on CH4 (869.525 MHz, +22 dBm / 10% DC, AES-128-GCM K_group)
-    return encode_and_tx(OMB_TARGET_GROUP, OMB_LORA_CH4_VOICE_SPLIT,
-                         OMB_PKT_SPLIT_RESCUE_BEACON,
-                         reinterpret_cast<const uint8_t*>(&pkt), sizeof(pkt));
+    return sx1262_lora_send_split_rescue(&pkt);
 }
 
 esp_err_t sx1262_lora_send_voice_burst(uint8_t codec_id, uint8_t talk_burst_id,
@@ -381,8 +411,31 @@ esp_err_t sx1262_lora_send_voice_burst(uint8_t codec_id, uint8_t talk_burst_id,
     return ESP_OK;
 }
 
+esp_err_t sx1262_lora_tx_local_voice_burst(const int16_t *pcm_8k, size_t sample_count) {
+    OmbVoiceBurstTxPlan_t plan = {};
+    if (!s_voice.encode_ptt_voice_burst(OMB_VOICE_SRC_LOCAL_DRIVER_MIC, pcm_8k, sample_count, &plan)) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    for (uint8_t f = 0; f < plan.frag_count; f++) {
+        esp_err_t err = encode_and_tx(OMB_TARGET_GROUP, OMB_LORA_CH4_VOICE_SPLIT,
+                                      OMB_PKT_VOICE_BURST,
+                                      plan.frag_payloads[f], plan.frag_lens[f]);
+        if (err != ESP_OK) return err;
+    }
+    return ESP_OK;
+}
+
 void sx1262_lora_poll_rx(void) {
     if (!s_radio.is_initialized()) return;
+    uint64_t now = s_bus.now_ms();
+    s_frw.tick(now);
+
+    // Mode-Aware RX Channel Scheduler: hop to scheduled channel if idle
+    OmbLoraChannelId desired_rx = group_split_select_lora_rx_channel(s_ignition_on);
+    if (s_radio.active_channel() != desired_rx) {
+        s_radio.start_rx(desired_rx);
+    }
+
     uint8_t raw[OMB_LORA_MAX_FIFO_BYTES];
     size_t raw_len = 0;
     int8_t rssi = 0;
@@ -401,48 +454,113 @@ void sx1262_lora_poll_rx(void) {
         return;
     }
 
-    if (frame.pkt_type == OMB_PKT_ECDH_HANDSHAKE && frame.payload_len >= 36) {
-        OmbEcdhHandshakePayload_t hs = {};
-        size_t copy_len = (frame.payload_len > sizeof(hs)) ? sizeof(hs) : frame.payload_len;
-        memcpy(&hs, frame.payload, copy_len);
-        if (hs.step == 0u) {
-            OmbEcdhHandshakePayload_t ack = {};
-            if (s_keys.handle_ecdh_join_request(hs, frame.src_id, &ack)) {
-                encode_and_tx(OMB_TARGET_OPEN_CH1, OMB_LORA_CH1_DISCOVERY,
-                              OMB_PKT_ECDH_HANDSHAKE,
-                              reinterpret_cast<const uint8_t*>(&ack), sizeof(ack));
-                ESP_LOGI(TAG, "CH1 X25519 JOIN_ACK sent to node 0x%02X for group 0x%04X",
-                         frame.src_id, (unsigned)ack.group_id);
+    switch (frame.pkt_type) {
+        case OMB_PKT_GROUP_ANNOUNCE:
+            if (frame.payload_len >= sizeof(OmbGroupAnnouncePayload_t)) {
+                OmbGroupAnnouncePayload_t ann = {};
+                memcpy(&ann, frame.payload, sizeof(ann));
+                group_split_on_lora_announce(frame.src_id, &ann);
             }
-        } else if (hs.step == 1u && frame.payload_len >= sizeof(OmbEcdhHandshakePayload_t) &&
-                   hs.target_src_id == s_local_src_id) {
-            if (s_keys.complete_ecdh_join_ack(hs)) {
-                ESP_LOGI(TAG, "CH1 X25519 Group Join COMPLETE (group=0x%04X -> K_group installed!)",
-                         (unsigned)hs.group_id);
+            break;
+
+        case OMB_PKT_ECDH_HANDSHAKE:
+            if (frame.payload_len >= 36u) {
+                OmbEcdhHandshakePayload_t hs = {};
+                size_t copy_len = (frame.payload_len > sizeof(hs)) ? sizeof(hs) : frame.payload_len;
+                memcpy(&hs, frame.payload, copy_len);
+                if (hs.step == 0u) {
+                    OmbEcdhHandshakePayload_t ack = {};
+                    if (s_keys.handle_ecdh_join_request(hs, frame.src_id, &ack)) {
+                        encode_and_tx(OMB_TARGET_OPEN_CH1, OMB_LORA_CH1_DISCOVERY,
+                                      OMB_PKT_ECDH_HANDSHAKE,
+                                      reinterpret_cast<const uint8_t*>(&ack), sizeof(ack));
+                        ESP_LOGI(TAG, "CH1 X25519 JOIN_ACK sent to node 0x%02X for group 0x%04X",
+                                 frame.src_id, (unsigned)ack.group_id);
+                    }
+                } else if (hs.step == 1u && frame.payload_len >= sizeof(OmbEcdhHandshakePayload_t) &&
+                           hs.target_src_id == s_local_src_id) {
+                    if (s_keys.complete_ecdh_join_ack(hs)) {
+                        uint8_t dummy_k[16] = {};
+                        group_split_on_ecdh_joined(hs.group_id, dummy_k);
+                        ESP_LOGI(TAG, "CH1 X25519 Group Join COMPLETE (group=0x%04X)", (unsigned)hs.group_id);
+                    }
+                }
             }
-        }
-        return;
-    }
+            break;
 
-    if (frame.pkt_type == OMB_PKT_KEYFOB_CMD && frame.payload_len >= sizeof(OmbKeyfobCmdPayload_t)) {
-        OmbKeyfobCmdPayload_t cmd = {};
-        memcpy(&cmd, frame.payload, sizeof(cmd));
-        if (cmd.cmd == OMB_FOB_CMD_ARM) {
-            s_bike_armed = true;
-        } else if (cmd.cmd == OMB_FOB_CMD_DISARM) {
-            s_bike_armed = false;
-        }
+        case OMB_PKT_EMERGENCY_ECALL:
+            if (frame.payload_len >= sizeof(OmbEmergencyEcallPayload_t)) {
+                OmbEmergencyEcallPayload_t ec = {};
+                memcpy(&ec, frame.payload, sizeof(ec));
+                ESP_LOGE(TAG, "OPEN ECALL RX (subtype=0x%02X, lat=%.5f, lon=%.5f, RSSI=%d)",
+                         ec.alert_subtype, ec.lat_1e7 / 1e7, ec.lon_1e7 / 1e7, (int)rssi);
+                audio_trigger_radar_alert(2);
+            }
+            break;
 
-        // Send authenticated ACK reply (dir=1) back to Keyfob slot 0
-        OmbKeyfobCmdPayload_t reply = {};
-        reply.cmd              = OMB_FOB_CMD_ACK_REPLY;
-        reply.armed_state      = s_bike_armed ? 1u : 0u;
-        reply.ref_frame_cnt_lo = (uint16_t)(frame.header.frame_cnt & 0xFFFFu);
-        reply.bike_soc_pct     = 95u;
-        reply.fob_soc_pct      = cmd.fob_soc_pct;
-        encode_and_tx(OMB_TARGET_FOB_SLOT, OMB_LORA_CH3_HOME_FOB,
-                      OMB_PKT_KEYFOB_CMD,
-                      reinterpret_cast<const uint8_t*>(&reply), sizeof(reply), 0);
+        case OMB_PKT_GROUP_RADAR:
+            if (frame.payload_len >= sizeof(OmbGroupRadarPayload_t)) {
+                OmbGroupRadarPayload_t rdr = {};
+                memcpy(&rdr, frame.payload, sizeof(rdr));
+                group_split_on_lora_radar(frame.src_id, &rdr);
+            }
+            break;
+
+        case OMB_PKT_FRW_BRIDGE_LOCK:
+            if (frame.payload_len >= sizeof(OmbFrwBridgeLockPayload_t)) {
+                OmbFrwBridgeLockPayload_t frw = {};
+                memcpy(&frw, frame.payload, sizeof(frw));
+                s_frw.on_remote_frw_lock(frame.src_id, frw, now);
+            }
+            break;
+
+        case OMB_PKT_GROUP_CONTROL:
+            if (frame.payload_len >= sizeof(OmbGroupControlPayload_t)) {
+                OmbGroupControlPayload_t ctrl = {};
+                memcpy(&ctrl, frame.payload, sizeof(ctrl));
+                group_split_on_lora_control(frame.src_id, &ctrl);
+            }
+            break;
+
+        case OMB_PKT_KEYFOB_CMD:
+            if (frame.payload_len >= sizeof(OmbKeyfobCmdPayload_t)) {
+                OmbKeyfobCmdPayload_t cmd = {};
+                memcpy(&cmd, frame.payload, sizeof(cmd));
+                if (cmd.cmd == OMB_FOB_CMD_ARM)         s_bike_armed = true;
+                else if (cmd.cmd == OMB_FOB_CMD_DISARM) s_bike_armed = false;
+
+                OmbKeyfobCmdPayload_t reply = {};
+                reply.cmd              = OMB_FOB_CMD_ACK_REPLY;
+                reply.armed_state      = s_bike_armed ? 1u : 0u;
+                reply.ref_frame_cnt_lo = (uint16_t)(frame.header.frame_cnt & 0xFFFFu);
+                reply.bike_soc_pct     = 95u;
+                reply.fob_soc_pct      = cmd.fob_soc_pct;
+                encode_and_tx(OMB_TARGET_FOB_SLOT, OMB_LORA_CH3_HOME_FOB,
+                              OMB_PKT_KEYFOB_CMD,
+                              reinterpret_cast<const uint8_t*>(&reply), sizeof(reply), 0);
+            }
+            break;
+
+        case OMB_PKT_VOICE_BURST:
+            if (s_voice.on_rx_voice_fragment(frame.payload, frame.payload_len, now)) {
+                int16_t pcm[256];
+                size_t n = 0;
+                while ((n = s_voice.pop_decoded_pcm(pcm, 256)) > 0) {
+                    audio_dsp_inject_lora_voice(pcm, n);
+                }
+            }
+            break;
+
+        case OMB_PKT_SPLIT_RESCUE_BEACON:
+            if (frame.payload_len >= sizeof(OmbSplitRescuePayload_t)) {
+                OmbSplitRescuePayload_t sp = {};
+                memcpy(&sp, frame.payload, sizeof(sp));
+                group_split_on_lora_split_rescue(frame.src_id, &sp);
+            }
+            break;
+
+        default:
+            break;
     }
 }
 
@@ -451,6 +569,7 @@ bool sx1262_lora_is_bike_armed(void) {
 }
 
 esp_err_t sx1262_lora_enter_sentry_mode(void) {
+    s_ignition_on = false;
     ESP_LOGI(TAG, "SX1262 entering hardware RxDutyCycle Sentry Mode on CH3 (868.000 MHz, < 1.2 mA)");
     return s_radio.enter_rx_duty_cycle_sentry(OMB_LORA_CH3_HOME_FOB) ? ESP_OK : ESP_FAIL;
 }

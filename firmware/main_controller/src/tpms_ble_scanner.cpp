@@ -20,8 +20,8 @@ static const char *TAG = "TPMS_SCANNER";
 #define DEELIFE_SERVICE_UUID 0x27A5
 
 static SemaphoreHandle_t s_tpms_mutex = NULL;
-static tpms_sensor_val_t s_front_val = { 2.45f, 24, 95, {0}, 0, true };
-static tpms_sensor_val_t s_rear_val  = { 2.80f, 26, 92, {0}, 0, true };
+static tpms_sensor_val_t s_front_val = { 0.0f, 0, 0, {0}, 0, false };
+static tpms_sensor_val_t s_rear_val  = { 0.0f, 0, 0, {0}, 0, false };
 
 static uint8_t s_learned_front_mac[6] = {0};
 static uint8_t s_learned_rear_mac[6]  = {0};
@@ -104,9 +104,23 @@ static int tpms_gap_event(struct ble_gap_event *event, void *arg) {
         int8_t temp = 0;
         uint8_t bat = 0;
 
-        // Parse fields in advertisement
+        // Parse fields in advertisement (filter by known TPMS service UUIDs or learned MACs!)
         struct ble_hs_adv_fields fields;
         if (ble_hs_adv_parse_fields(&fields, disc->data, disc->length_data) == 0) {
+            bool matches_tpms = false;
+            if (s_has_learned_front && memcmp(disc->addr.val, s_learned_front_mac, 6) == 0) matches_tpms = true;
+            if (s_has_learned_rear  && memcmp(disc->addr.val, s_learned_rear_mac,  6) == 0) matches_tpms = true;
+            for (int i = 0; i < fields.num_uuids16 && !matches_tpms; i++) {
+                uint16_t u16 = fields.uuids16[i].value;
+                if (u16 == FOBO_SERVICE_UUID || u16 == DEELIFE_SERVICE_UUID) matches_tpms = true;
+            }
+            if (!matches_tpms && fields.svc_data_uuid16 != NULL && fields.svc_data_uuid16_len >= 2) {
+                uint16_t svc_u16 = (uint16_t)(fields.svc_data_uuid16[0] | (fields.svc_data_uuid16[1] << 8));
+                if (svc_u16 == FOBO_SERVICE_UUID || svc_u16 == DEELIFE_SERVICE_UUID) matches_tpms = true;
+            }
+            if (!matches_tpms && !s_learning_active) {
+                return 0;
+            }
             bool parsed = false;
 
             // Check manufacturer data first
@@ -191,8 +205,9 @@ esp_err_t tpms_ble_scanner_init(void) {
     }
 
     load_learned_sensors_nvs();
-    ESP_LOGI(TAG, "TPMS BLE Scanner initialized successfully.");
-    return tpms_ble_scanner_set_active(true);
+    // Do NOT call ble_gap_disc() here before NimBLE host syncs — ble_service_server::omb_ble_on_sync() starts it!
+    ESP_LOGI(TAG, "TPMS BLE Scanner initialized (waiting for NimBLE host sync).");
+    return ESP_OK;
 }
 
 esp_err_t tpms_ble_scanner_set_active(bool active) {

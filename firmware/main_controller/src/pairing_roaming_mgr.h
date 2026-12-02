@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "esp_err.h"
+#include "main_box_config.h"
 #include "uwb_vehicle_backbone.h"
 
 #ifdef __cplusplus
@@ -14,7 +15,7 @@ extern "C" {
 // (docs/de/09_firmware_architecture.md Abs. 1.1 & 2.2)
 // =============================================================================
 
-#define PIN_SW1_PAIR_RESET   GPIO_NUM_0  // Hardware-Taster SW1 auf PCBA 01 (Low-aktiv)
+#define PIN_SW1_PAIR_RESET   PIN_MAIN_BOOT_PAIR_BTN // SW1 on PCBA 01 (U2 Pad 27 = GPIO 61, Active-Low)
 #define MAX_ROAMING_VEHICLES 4
 
 typedef enum {
