@@ -29,6 +29,10 @@
 #include "baro_weather_trend.h"
 #include "gpx_sync_manager.h"
 #include "adr_ekf_filter.h"
+#include "ble_obd2_client.h"
+#include "esp_timer.h"
+#include "esp_mac.h"
+#include "psa/crypto.h"
 
 static const char *TAG = "BLE_SERVER";
 
@@ -52,6 +56,155 @@ static const ble_uuid128_t gatt_svr_chr_lora_provision_uuid =
 
 static uint16_t telemetry_val_handle = 0;
 static uint16_t conn_handle_pwa = BLE_HS_CONN_HANDLE_NONE;
+
+// =============================================================================
+// Smart Docking Correlation & "Phone Left-Behind" State (Ch 01 §5.11 / REQ-35)
+// =============================================================================
+static SmartDockState_t s_dock = {
+    .dock_power_active = false,
+    .phone_ble_charging = false,
+    .phone_battery_pct = 100,
+    .phone_ble_rssi = -60,
+    .device_tier = DOCK_DEV_NONE_OR_USB_STICK,
+    .forget_phone_alert = false
+};
+static bool s_dock_ignition_on = false;
+
+static void smart_dock_reevaluate(void) {
+    if (!s_dock.dock_power_active) {
+        s_dock.device_tier = DOCK_DEV_NONE_OR_USB_STICK;
+        s_dock.forget_phone_alert = false;
+        return;
+    }
+    if (s_dock.phone_ble_charging) {
+        s_dock.device_tier = DOCK_DEV_RIDER_SMARTPHONE;
+    } else {
+        s_dock.device_tier = DOCK_DEV_GUEST_DEVICE;
+    }
+
+    // Ignition OFF + Rider Smartphone still docked + rider walking away (BLE drop or RSSI < -72 dBm)
+    if (!s_dock_ignition_on && s_dock.device_tier == DOCK_DEV_RIDER_SMARTPHONE) {
+        bool rider_walking_away = (conn_handle_pwa == BLE_HS_CONN_HANDLE_NONE) || (s_dock.phone_ble_rssi < -72);
+        if (rider_walking_away && !s_dock.forget_phone_alert) {
+            s_dock.forget_phone_alert = true;
+            audio_trigger_local_chime(5u);
+            smart_keyfob_send_test_alert();
+            ESP_LOGW(TAG, "PHONE-FORGOTTEN ALERT: KL15=OFF, Rider phone still docked (RSSI=%d dBm)!",
+                     (int)s_dock.phone_ble_rssi);
+        }
+    } else if (s_dock_ignition_on) {
+        s_dock.forget_phone_alert = false;
+    }
+}
+
+void ble_smart_dock_update_front_power(bool pd_or_qi_active, bool ignition_on) {
+    s_dock.dock_power_active = pd_or_qi_active;
+    s_dock_ignition_on = ignition_on;
+    if (conn_handle_pwa != BLE_HS_CONN_HANDLE_NONE) {
+        int8_t rssi = -60;
+        if (ble_gap_conn_rssi(conn_handle_pwa, &rssi) == 0) {
+            s_dock.phone_ble_rssi = rssi;
+        }
+    }
+    smart_dock_reevaluate();
+}
+
+SmartDockState_t ble_smart_dock_get_state(void) {
+    return s_dock;
+}
+
+// =============================================================================
+// Apple Find My (FMNP) & Google Find My Device (FMDN) Dual-Beaconing (REQ-33)
+// =============================================================================
+#define NVS_NS_FINDMY "omb_findmy"
+static uint8_t s_fmnp_pubkey[28] = {};
+static uint8_t s_fmdn_idkey[32]  = {};
+static bool    s_findmy_keys_loaded = false;
+static bool    s_findmy_adv_active  = false;
+static uint8_t s_findmy_slot_toggle = 0;
+
+static void findmy_load_keys(void) {
+    if (s_findmy_keys_loaded) return;
+    // Deterministic device-unique default derived from factory MAC (overridable via GATT 0x3E)
+    uint8_t mac[6] = {};
+    esp_read_mac(mac, ESP_MAC_BT);
+    for (size_t i = 0; i < sizeof(s_fmnp_pubkey); i++) s_fmnp_pubkey[i] = (uint8_t)(mac[i % 6] ^ (0x5A + i * 7));
+    for (size_t i = 0; i < sizeof(s_fmdn_idkey); i++)  s_fmdn_idkey[i]  = (uint8_t)(mac[i % 6] ^ (0xA5 + i * 11));
+
+    nvs_handle_t nvs;
+    if (nvs_open(NVS_NS_FINDMY, NVS_READONLY, &nvs) == ESP_OK) {
+        size_t l1 = sizeof(s_fmnp_pubkey);
+        nvs_get_blob(nvs, "fmnp_pub", s_fmnp_pubkey, &l1);
+        size_t l2 = sizeof(s_fmdn_idkey);
+        nvs_get_blob(nvs, "fmdn_key", s_fmdn_idkey, &l2);
+        nvs_close(nvs);
+    }
+    s_findmy_keys_loaded = true;
+}
+
+static void findmy_emit_next_slot(void) {
+    findmy_load_keys();
+    ble_gap_adv_stop();
+
+    uint8_t raw_adv[31] = {};
+    uint8_t raw_len = 0;
+
+    if ((s_findmy_slot_toggle & 1u) == 0u) {
+        // Slot A: Apple Find My (FMNP) Offline Finding 31-byte AD payload (Company ID 0x004C, Type 0x12, Len 0x19)
+        raw_adv[0] = 0x1E; // Length = 30 bytes
+        raw_adv[1] = 0xFF; // AD Type: Manufacturer Specific Data
+        raw_adv[2] = 0x4C; // Apple Inc. LSB
+        raw_adv[3] = 0x00; // Apple Inc. MSB
+        raw_adv[4] = 0x12; // Offline Finding Type
+        raw_adv[5] = 0x19; // Offline Finding Payload Length (25 bytes)
+        raw_adv[6] = 0x00; // Status byte
+        memcpy(&raw_adv[7], &s_fmnp_pubkey[6], 22); // Bytes 6..27 of 28-byte P-224 public key
+        raw_adv[29] = (uint8_t)(s_fmnp_pubkey[0] >> 6); // First two bits hint
+        raw_adv[30] = 0x00; // Hint byte
+        raw_len = 31;
+    } else {
+        // Slot B: Google Find My Device Network (FMDN) Service Data 0xFEAA, Frame Type 0x40 + 20-byte rotating EID
+        uint32_t epoch_slot = (uint32_t)((esp_timer_get_time() / 1000000ULL) / 1024ULL);
+        uint8_t msg[8] = { 'F', 'M', 'D', 'N',
+                           (uint8_t)(epoch_slot >> 24), (uint8_t)(epoch_slot >> 16),
+                           (uint8_t)(epoch_slot >> 8),  (uint8_t)(epoch_slot) };
+        uint8_t hmac_out[32] = {};
+        size_t hmac_len = 0;
+
+        psa_crypto_init();
+        psa_key_attributes_t attr = PSA_KEY_ATTRIBUTES_INIT;
+        psa_key_id_t kid = 0;
+        psa_set_key_usage_flags(&attr, PSA_KEY_USAGE_SIGN_MESSAGE);
+        psa_set_key_algorithm(&attr, PSA_ALG_HMAC(PSA_ALG_SHA_256));
+        psa_set_key_type(&attr, PSA_KEY_TYPE_HMAC);
+        psa_set_key_bits(&attr, 256);
+        if (psa_import_key(&attr, s_fmdn_idkey, sizeof(s_fmdn_idkey), &kid) == PSA_SUCCESS) {
+            psa_mac_compute(kid, PSA_ALG_HMAC(PSA_ALG_SHA_256), msg, sizeof(msg), hmac_out, sizeof(hmac_out), &hmac_len);
+            psa_destroy_key(kid);
+        }
+
+        raw_adv[0] = 0x02; raw_adv[1] = 0x01; raw_adv[2] = 0x06; // Flags: General Disc + BR/EDR Unsupported
+        raw_adv[3] = 0x18; // Length = 24 bytes (UUID16 + FrameType + 20B EID + HashedFlags)
+        raw_adv[4] = 0x16; // AD Type: Service Data - 16-bit UUID
+        raw_adv[5] = 0xAA; // 0xFEAA LSB (Google FMDN)
+        raw_adv[6] = 0xFE; // 0xFEAA MSB
+        raw_adv[7] = 0x40; // FMDN Frame Type (20-byte EID)
+        memcpy(&raw_adv[8], hmac_out, 20);
+        raw_adv[28] = 0x00; // Hashed flags
+        raw_len = 29;
+    }
+
+    s_findmy_slot_toggle++;
+    if (ble_gap_adv_set_data(raw_adv, raw_len) == 0) {
+        struct ble_gap_adv_params adv_params = {};
+        adv_params.conn_mode = BLE_GAP_CONN_MODE_NON;
+        adv_params.disc_mode = BLE_GAP_DISC_MODE_NON;
+        adv_params.itvl_min = BLE_GAP_ADV_ITVL_MS(1000);
+        adv_params.itvl_max = BLE_GAP_ADV_ITVL_MS(1500);
+        ble_gap_adv_start(BLE_OWN_ADDR_PUBLIC, NULL, 1800, &adv_params, NULL, NULL);
+        s_findmy_adv_active = true;
+    }
+}
 
 static int gatt_svr_chr_access_lora_provision(uint16_t conn_handle, uint16_t attr_handle,
                                               struct ble_gatt_access_ctxt *ctxt, void *arg) {
@@ -227,6 +380,36 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
             sx1262_lora_send_emergency_ecall(cmd[1], g.latitude, g.longitude, 30000);
         } else if (cmd[0] == 0x3D) { // Emergency Vehicle Siren Relay Broadcast
             omm_broadcast_siren_alert();
+        } else if (cmd[0] == 0x3E) { // Provision Apple Find My (FMNP 28B) / Google FMDN (32B) Beacon Keys
+            if (len >= 30 && cmd[1] == 0x01) {
+                memcpy(s_fmnp_pubkey, &cmd[2], 28);
+                s_findmy_keys_loaded = true;
+                nvs_handle_t nvs;
+                if (nvs_open(NVS_NS_FINDMY, NVS_READWRITE, &nvs) == ESP_OK) {
+                    nvs_set_blob(nvs, "fmnp_pub", s_fmnp_pubkey, 28);
+                    nvs_commit(nvs);
+                    nvs_close(nvs);
+                }
+                ESP_LOGI(TAG, "GATT: Apple Find My (FMNP) 28-byte key saved to NVS.");
+            } else if (len >= 34 && cmd[1] == 0x02) {
+                memcpy(s_fmdn_idkey, &cmd[2], 32);
+                s_findmy_keys_loaded = true;
+                nvs_handle_t nvs;
+                if (nvs_open(NVS_NS_FINDMY, NVS_READWRITE, &nvs) == ESP_OK) {
+                    nvs_set_blob(nvs, "fmdn_key", s_fmdn_idkey, 32);
+                    nvs_commit(nvs);
+                    nvs_close(nvs);
+                }
+                ESP_LOGI(TAG, "GATT: Google FMDN 32-byte identity key saved to NVS.");
+            }
+        } else if (cmd[0] == 0x3F) { // Smart Docking: Smartphone OS chargingchange telemetry ([0x3F, charging, batt_pct])
+            if (len >= 2) {
+                s_dock.phone_ble_charging = (cmd[1] != 0);
+                if (len >= 3) s_dock.phone_battery_pct = cmd[2];
+                smart_dock_reevaluate();
+                ESP_LOGI(TAG, "GATT: Smart Dock chargingchange=%d, batt=%u%% -> Tier=%d",
+                         s_dock.phone_ble_charging ? 1 : 0, (unsigned)s_dock.phone_battery_pct, (int)s_dock.device_tier);
+            }
         } else if (cmd[0] == 0x50) { // CAN-Bus Vehicle Profile Load (null-terminated ASCII ID)
             if (len >= 2) {
                 char prof[32] = {};
@@ -236,6 +419,8 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
             }
         } else if (cmd[0] == 0x51) { // CAN-Bus 500 ms Passive Fingerprint Scan
             can_bus_start_fingerprint_scan();
+        } else if (cmd[0] == 0x52) { // Support-Van Optional BLE OBD2 Client Enable/Disable (vGate / OBDLink)
+            ble_obd2_set_enabled(cmd[1] != 0);
         } else if (cmd[0] == 0x40) { // Safety Lighting: Radar 2.0 Macro Configuration (Persistent in NVS)
             if (len >= 3) {
                 uint16_t mask = (uint16_t)cmd[1] | ((uint16_t)cmd[2] << 8);
@@ -363,14 +548,15 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
         gpx_sync_manager_get_stats(&gpx_st);
         TpmsData_t tpms = ble_tpms_get_data();
         BaroWeatherStatus_t wx = baro_weather_get_status();
+        BleObd2State_t obd = ble_obd2_get_state();
 
-        char diag_json[384];
+        char diag_json[448];
         int n = snprintf(diag_json, sizeof(diag_json),
             "{\"vox\":%d,\"st\":%.1f,\"xb\":%d,\"pm\":%d,\"wh\":%d,"
             "\"bt\":[%d,%d,%d,%d],\"can\":[%.1f,%lu,%d,%d,%d],"
             "\"pwr\":[%d,%d],\"dfu\":[%d,%u],\"gpx\":[%lu,%lu],"
-            "\"tpms\":[%.2f,%.2f],\"wx\":[%d,%d],\"lora\":[%d,%u],"
-            "\"rad\":%u,\"dt\":%u,\"pair\":%u}",
+            "\"tpms\":[%.2f,%.2f],\"wx\":[%d,%d,%d],\"lora\":[%d,%u],"
+            "\"rad\":%u,\"dt\":%u,\"pair\":%u,\"dock\":[%d,%d],\"obd\":[%d,%lu]}",
             audio_get_vox_active() ? 1 : 0,
             audio_get_sidetone_gain(),
             audio_get_cross_intercom_bridge() ? 1 : 0,
@@ -392,12 +578,14 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
             (unsigned long)gpx_st.pending_tracks_count,
             (unsigned long)gpx_st.uploaded_tracks_count,
             tpms.front_bar, tpms.rear_bar,
-            (int)wx.trend, wx.storm_warning_active ? 1 : 0,
+            (int)wx.trend, wx.storm_warning_active ? 1 : 0, wx.black_ice_warning_active ? 1 : 0,
             sx1262_lora_is_bike_armed() ? 1 : 0,
             (unsigned)omm_get_capabilities_vector(),
             (unsigned)radar_get_macro_config(),
             (unsigned)group_split_get_doubt_timer_sec(),
-            (unsigned)pairing_mgr_get_window_remaining_sec());
+            (unsigned)pairing_mgr_get_window_remaining_sec(),
+            (int)s_dock.device_tier, s_dock.forget_phone_alert ? 1 : 0,
+            obd.connected ? 1 : 0, (unsigned long)obd.rx_pid_count);
         if (n > 0) {
             size_t out_len = ((size_t)n < sizeof(diag_json)) ? (size_t)n : (sizeof(diag_json) - 1);
             int rc = os_mbuf_append(ctxt->om, diag_json, (uint16_t)out_len);
@@ -551,9 +739,26 @@ static void ble_host_task(void *param) {
 
 void task_ble_services(void *pvParameters) {
     nimble_port_freertos_init(ble_host_task);
+    uint32_t findmy_sec_cnt = 0;
 
     while (true) {
         bt_audio_update(1000);
+        ble_obd2_client_tick_1s();
+
+        // Time-multiplexed Apple Find My (FMNP) & Google FMDN Dual-Beaconing every 2 s in standby
+        bool want_findmy = action_cam_get_status().find_my_beacon_active && (conn_handle_pwa == BLE_HS_CONN_HANDLE_NONE);
+        if (want_findmy) {
+            if ((++findmy_sec_cnt % 2u) == 0u) {
+                findmy_emit_next_slot();
+            }
+        } else if (s_findmy_adv_active) {
+            s_findmy_adv_active = false;
+            ble_gap_adv_stop();
+            if (conn_handle_pwa == BLE_HS_CONN_HANDLE_NONE) {
+                omb_ble_start_advertising();
+            }
+        }
+
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }

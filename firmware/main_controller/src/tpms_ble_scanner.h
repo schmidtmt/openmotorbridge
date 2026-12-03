@@ -43,6 +43,12 @@ esp_err_t tpms_ble_scanner_start_learn(tpms_wheel_pos_t pos);
  */
 bool tpms_ble_scanner_get_values(tpms_sensor_val_t *out_front, tpms_sensor_val_t *out_rear);
 
+/**
+ * @brief Liefert den aktuellen 2.4-GHz-BLE-RSSI des nächsten Partner-Motorrads (OpenMotorBridge-*)
+ *        für den automatischen Proximity & Standstill Privacy Mute (-127 dBm wenn kein Partner < 3s gesehen).
+ */
+int8_t tpms_ble_get_nearest_partner_rssi(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -671,16 +671,20 @@
       "target_pcba": "PCBA 01",
       "firmware_files": [
         "firmware/main_controller/src/audio_dsp_pipeline.cpp",
+        "firmware/main_controller/src/tpms_ble_scanner.cpp",
         "firmware/main_controller/src/main.cpp"
       ],
       "required_symbols": [
-        "audio_update_standstill_proximity"
+        "audio_update_standstill_proximity",
+        "tpms_ble_get_nearest_partner_rssi"
       ],
-      "forbidden_stub_patterns": [],
+      "forbidden_stub_patterns": [
+        "audio_update_standstill_proximity\\(speed_kmh,\\s*-40\\)"
+      ],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "partial",
-      "honest_notes": "DSP standstill/RSSI hysteresis gate is implemented in audio_dsp_pipeline.cpp, but main.cpp still passes a placeholder RSSI (-40 dBm) instead of live partner-bike 2.4 GHz RSSI."
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Live OpenMotorBridge-* partner BLE RSSI tracked in tpms_ble_scanner.cpp (3 s expiry -> -127 dBm) and fed into DSP standstill hysteresis gate in main.cpp."
     },
     {
       "id": "REQ-31-TMP117-BLACK-ICE-GUARD",
@@ -688,14 +692,19 @@
       "title": "TI TMP117 Black Ice Guard (T <= +3.0 C Warning Chime, +4.5 C Hysteresis & Visual Flag)",
       "target_pcba": "PCBA 01 / PCBA 05D",
       "firmware_files": [
+        "firmware/main_controller/src/baro_weather_trend.cpp",
+        "firmware/main_controller/src/audio_dsp_pipeline.cpp",
         "firmware/front_node/src/front_sensor_hub.cpp"
       ],
-      "required_symbols": [],
+      "required_symbols": [
+        "black_ice_warning_active",
+        "audio_trigger_local_chime"
+      ],
       "forbidden_stub_patterns": [],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "missing",
-      "honest_notes": "TMP117 temperature sensor polling is implemented on PCBA 05, but the <= +3.0 C / +4.5 C Black Ice warning state machine, helmet chime, and visual indicator are not yet implemented."
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "TMP117 <= +3.0 C trigger / > +4.5 C hysteresis implemented in baro_weather_trend.cpp, firing 440->330 Hz helmet chime pattern 4 and exposing flag in BLE diagnostics."
     },
     {
       "id": "REQ-32-IMU-CRASH-ECALL-AND-PARK-ALARM",
@@ -704,14 +713,21 @@
       "target_pcba": "PCBA 01",
       "firmware_files": [
         "firmware/main_controller/src/adr_ekf_filter.cpp",
+        "firmware/main_controller/src/main.cpp",
         "firmware/main_controller/src/sx1262_lora_engine.cpp"
       ],
-      "required_symbols": [],
+      "required_symbols": [
+        "i2c_new_master_bus",
+        "BMI270_REG_CHIP_ID",
+        "CRASH_IMPACT_G_THRESH",
+        "adr_ekf_set_park_guard",
+        "sx1262_lora_send_emergency_ecall"
+      ],
       "forbidden_stub_patterns": [],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "missing",
-      "honest_notes": "LoRa CH1 eCall (0xFF) and CH3 Bike Alarm (0x32) TX/RX are verified (REQ-06), and CAN bcm_alarm_triggered is wired, but autonomous BMI270 crash detection (> 6.5 g + > 70 deg + motionless) and park-vibration / pod-reed triggers are not yet implemented."
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Real Bosch BMI270 I2C0 (0x68) master driver + autonomous >6.5g / >70 deg / 10 s motionless crash detector (CH1 eCall 0xFF + Cam Lock) and armed park-shock / unexpected pod-disconnect alarms (CH3 0x32) implemented and linked."
     },
     {
       "id": "REQ-33-FIND-MY-DUAL-BEACONING",
@@ -719,14 +735,19 @@
       "title": "Apple Find My (FMNP) & Google Find My Device (FMDN) Standby BLE Dual-Beaconing",
       "target_pcba": "PCBA 01",
       "firmware_files": [
+        "firmware/main_controller/src/ble_service_server.cpp",
         "firmware/main_controller/src/action_cam_ble_manager.cpp"
       ],
-      "required_symbols": [],
+      "required_symbols": [
+        "findmy_emit_next_slot",
+        "ble_gap_adv_set_data",
+        "PSA_ALG_HMAC"
+      ],
       "forbidden_stub_patterns": [],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "stub",
-      "honest_notes": "find_my_set_dual_beacon() currently only toggles a boolean status flag; actual FMNP/FMDN BLE advertisement payload rotation in standby is not yet implemented."
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Real time-multiplexed NimBLE non-connectable advertising alternating 31-byte Apple FMNP (0x004C / 0x12 0x19) and Google FMDN (0xFEAA / 0x40 + PSA HMAC-SHA256 rotating EID) frames in standby with NVS key provisioning via GATT 0x3E."
     },
     {
       "id": "REQ-34-HARLEY-CAN-LHCM-AVRCP-HFP",
@@ -737,12 +758,16 @@
         "firmware/main_controller/src/can_bus_manager.cpp",
         "firmware/main_controller/src/bluetooth_audio_manager.cpp"
       ],
-      "required_symbols": [],
+      "required_symbols": [
+        "bt_audio_avrcp_cmd",
+        "BT_AVRCP_PLAY_PAUSE",
+        "infotainment_source_active"
+      ],
       "forbidden_stub_patterns": [],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "partial",
-      "honest_notes": "CAN Listen-Only bitfield extraction (REQ-16) and FSC-BT802 AVRCP/HFP AT commands (REQ-03) exist, but event routing from decoded LHCM/RHCM/Wonderwheel signals to bt_audio_* is not yet wired."
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Source-aware CAN Listen-Only edge detection for Harley LHCM/joystick & BMW Wonderwheel wired directly to U9 FSC-BT802 AVRCP 1.6 & HFP 1.8 AT commands."
     },
     {
       "id": "REQ-35-SMART-DOCKING-FORGET-PHONE",
@@ -750,14 +775,20 @@
       "title": "Smart Docking Correlation (BLE chargingchange + 3-Tier Device Detection) & Phone-Forgotten Alert",
       "target_pcba": "PCBA 01 / PCBA 05 / PWA",
       "firmware_files": [
+        "firmware/main_controller/src/ble_service_server.cpp",
+        "firmware/main_controller/src/main.cpp",
         "webapp_pwa/js/app.js"
       ],
-      "required_symbols": [],
+      "required_symbols": [
+        "ble_smart_dock_update_front_power",
+        "DOCK_DEV_RIDER_SMARTPHONE",
+        "ble_gap_conn_rssi"
+      ],
       "forbidden_stub_patterns": [],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "partial",
-      "honest_notes": "PWA UI strings and modal exist in webapp_pwa/js/app.js, but firmware-side BLE chargingchange correlation and 3-tier load classification are not yet implemented."
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Correlates Front-Node SW3526 PD/Qi load flags with smartphone BLE chargingchange (GATT 0x3F) and live connection RSSI to classify 3 tiers and trigger helmet chime + Keyfob alert on ignition OFF walk-away."
     },
     {
       "id": "REQ-36-COMPANION-SOCKS5-WAZE-OTM",
@@ -781,14 +812,19 @@
       "title": "Support-Van Optional BLE OBD2 Client (vGate / OBDLink) as Wireless Alternative to Under-Sill OBD2 CAN Cable",
       "target_pcba": "PCBA 01",
       "firmware_files": [
+        "firmware/main_controller/src/ble_obd2_client.cpp",
         "firmware/main_controller/src/can_bus_manager.cpp"
       ],
-      "required_symbols": [],
+      "required_symbols": [
+        "ble_obd2_client_init",
+        "ble_gattc_disc_svc_by_uuid",
+        "can_bus_update_ble_obd2_telemetry"
+      ],
       "forbidden_stub_patterns": [],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "missing",
-      "honest_notes": "Wired flat right-angle OBD2-to-J1 CAN Listen-Only cable works via REQ-16; optional BLE OBD2 dongle GATT client (ELM327/STN over NimBLE) is not yet implemented."
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Optional NimBLE GATT client (vGate 0xFFF0 & OBDLink NUS, toggled via GATT 0x52) polling read-only SAE J1979 Mode 01 PIDs (010D/010C/0105/012F) into can_bus_manager & ADR-EKF."
     }
   ]
 }

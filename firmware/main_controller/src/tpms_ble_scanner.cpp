@@ -33,6 +33,10 @@ static bool s_learning_active = false;
 static tpms_wheel_pos_t s_learn_pos = TPMS_WHEEL_FRONT;
 static int64_t s_learn_timeout_us = 0;
 
+// Live Partner-Bike 2.4 GHz Proximity RSSI (Ch 01 §5.6 / REQ-30)
+static int8_t s_nearest_partner_rssi = -127;
+static uint32_t s_nearest_partner_seen_ms = 0;
+
 static void load_learned_sensors_nvs(void) {
     nvs_handle_t nvs;
     if (nvs_open(NVS_NAMESPACE_TPMS, NVS_READONLY, &nvs) == ESP_OK) {
@@ -104,9 +108,23 @@ static int tpms_gap_event(struct ble_gap_event *event, void *arg) {
         int8_t temp = 0;
         uint8_t bat = 0;
 
-        // Parse fields in advertisement (filter by known TPMS service UUIDs or learned MACs!)
+        // Parse fields in advertisement (track partner OMB bikes for Proximity Mute + filter TPMS)
         struct ble_hs_adv_fields fields;
         if (ble_hs_adv_parse_fields(&fields, disc->data, disc->length_data) == 0) {
+            // 1. Live Partner-Bike 2.4 GHz RSSI tracking (OpenMotorBridge-* / OMB-CENTRAL-*)
+            if (fields.name != NULL && fields.name_len >= 4) {
+                bool is_partner_bike =
+                    (fields.name_len >= 15 && memcmp(fields.name, "OpenMotorBridge", 15) == 0) ||
+                    (fields.name_len >= 4  && memcmp(fields.name, "OMB-", 4) == 0);
+                if (is_partner_bike) {
+                    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
+                    if ((now_ms - s_nearest_partner_seen_ms) > 1000 || disc->rssi > s_nearest_partner_rssi) {
+                        s_nearest_partner_rssi = disc->rssi;
+                    }
+                    s_nearest_partner_seen_ms = now_ms;
+                }
+            }
+
             bool matches_tpms = false;
             if (s_has_learned_front && memcmp(disc->addr.val, s_learned_front_mac, 6) == 0) matches_tpms = true;
             if (s_has_learned_rear  && memcmp(disc->addr.val, s_learned_rear_mac,  6) == 0) matches_tpms = true;
@@ -253,4 +271,12 @@ bool tpms_ble_scanner_get_values(tpms_sensor_val_t *out_front, tpms_sensor_val_t
         return true;
     }
     return false;
+}
+
+int8_t tpms_ble_get_nearest_partner_rssi(void) {
+    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
+    if (s_nearest_partner_seen_ms == 0 || (now_ms - s_nearest_partner_seen_ms) > 3000U) {
+        return -127;
+    }
+    return s_nearest_partner_rssi;
 }

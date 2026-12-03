@@ -26,6 +26,7 @@
 #include "action_cam_ble_manager.h"
 #include "sx1262_lora_engine.h"
 #include "tpms_ble_scanner.h"
+#include "ble_obd2_client.h"
 #include "bluetooth_audio_manager.h"
 #include "baro_weather_trend.h"
 #include "hardware_inventory.h"
@@ -213,7 +214,11 @@ static void on_usb_front_telemetry(const UsbFrontTelemetryPkt &telem) {
 
     audio_set_front_wind_noise_spl((float)telem.wind_noise_dba);
     audio_set_ambient_transparency(true, speed_kmh, noise_gain);
-    audio_update_standstill_proximity(speed_kmh, -40);
+    audio_update_standstill_proximity(speed_kmh, tpms_ble_get_nearest_partner_rssi());
+
+    // Smart Docking Correlation (PCBA 05 SW3526 USB-PD / 15W Qi load vs BLE chargingchange)
+    bool dock_charging = ((telem.status_flags & (FRONT_STAT_SW3526_PD_ACTIVE | FRONT_STAT_QI_CHARGING_ACTIVE)) != 0);
+    ble_smart_dock_update_front_power(dock_charging, s_ignition_active);
 
     // 2. SAM-M10Q Multi-GNSS Fix + TMP117 + OPT3001 (Sensor-Puck J_SENSOR_EXT)
     if (telem.gnss_fix_type >= 2) {
@@ -362,7 +367,7 @@ void task_power_supervisor(void *pvParameters) {
             ble_tpms_update(tpms_f.pressure_bar, tpms_r.pressure_bar, tpms_f.temp_c, tpms_r.temp_c);
         }
 
-        // Check barometric thunderstorm trend & pairing window status LED
+        // Check barometric thunderstorm trend, Black Ice Guard & pairing window status LED
         BaroWeatherStatus_t wx = baro_weather_get_status();
         if (wx.storm_warning_active && wx.should_display_on_dash) {
             ESP_LOGW(TAG, "Baro Storm Warning active (dP/dt=%.2f hPa/h)", wx.pressure_change_1h_hpa);
@@ -370,6 +375,31 @@ void task_power_supervisor(void *pvParameters) {
         if (pairing_mgr_is_pairing_active()) {
             set_system_led_state(LED_BLE_PAIRING_BLUE);
         }
+
+        // Autonomous IMU Crash Detector (> 6.5 g + > 70 deg + motionless) & Park Shock / Pod Tamper Guard (REQ-32)
+        bool bike_armed = sx1262_lora_is_bike_armed();
+        adr_ekf_set_park_guard(bike_armed, s_ignition_active);
+        AdrEkfState_t ekf_guard = adr_ekf_get_state();
+        if (ekf_guard.crash_detected) {
+            ESP_LOGE(TAG, "AUTONOMOUS CRASH DETECTED (peak=%.2fg, lean=%.1f deg) -> CH1 eCall 0xFF + Cam Lock!",
+                     ekf_guard.peak_accel_g, ekf_guard.lean_angle_deg);
+            sx1262_lora_send_emergency_ecall(0x01, s_last_lat, s_last_lon, 30000);
+            action_cam_trigger_hilight_tag("ECALL_CRASH");
+            sdio_track_lock_incident("ECALL_CRASH");
+            adr_ekf_clear_safety_alerts(true, false);
+        }
+        if (ekf_guard.park_shock_detected && !s_ignition_active && bike_armed) {
+            static uint32_t s_last_imu_alarm_s = 0;
+            uint32_t now_s = (uint32_t)(esp_timer_get_time() / 1000000ULL);
+            if (now_s - s_last_imu_alarm_s >= 15u) {
+                s_last_imu_alarm_s = now_s;
+                omm_broadcast_bike_alarm(0x02 /* IMU shock */, (float)s_last_lat, (float)s_last_lon);
+            }
+            adr_ekf_clear_safety_alerts(false, true);
+        }
+
+        // Update Smart Docking state on ignition changes even if Front-Node telemetry is paused
+        ble_smart_dock_update_front_power(ble_smart_dock_get_state().dock_power_active, s_ignition_active);
 
         // Update Central BLE Action-Cam Manager (Auto-Record > 10 km/h, Fuel-Stop Filter, Auto Event-Tagging)
         RadarOverview_t rad_ov = uwb_radar_get_overview();
@@ -445,6 +475,16 @@ void task_power_supervisor(void *pvParameters) {
         HardwareInventoryState_t hw_st = hw_inventory_get_state();
         CartridgeBayState_t bay1 = uwb_cartridge_get_bay_state(USB_NODE_POD_BAY1);
         CartridgeBayState_t bay2 = uwb_cartridge_get_bay_state(USB_NODE_POD_BAY2);
+
+        // Armed Intercom-Pod Tamper / Unexpected Ejection Alarm (0x03, suppressed if Keyfob present)
+        static bool s_prev_bay1_active = false;
+        static bool s_prev_bay2_active = false;
+        if (!s_ignition_active && bike_armed && ((s_prev_bay1_active && !bay1.active) || (s_prev_bay2_active && !bay2.active))) {
+            omm_broadcast_bike_alarm(0x03 /* Pod tamper */, (float)s_last_lat, (float)s_last_lon);
+        }
+        s_prev_bay1_active = bay1.active;
+        s_prev_bay2_active = bay2.active;
+
         group_split_report_intercom_contact(bay1.active || bay2.active);
         AdrEkfState_t ekf_st = adr_ekf_get_state();
 
@@ -519,6 +559,7 @@ extern "C" void app_main(void) {
     radar_processor_init();
     ble_server_init();
     tpms_ble_scanner_init();
+    ble_obd2_client_init();
     bluetooth_audio_manager_init(); // Feasycom FSC-BT802 Triple BT 5.1 Hub (U9/U13/U14)
     baro_weather_init();
 

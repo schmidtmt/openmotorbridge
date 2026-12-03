@@ -12,6 +12,7 @@
 #include "esp_timer.h"
 #include "adr_ekf_filter.h"
 #include "gnss_omm_bridge.h"
+#include "bluetooth_audio_manager.h"
 
 static const char *TAG = "CAN_MGR";
 
@@ -188,8 +189,14 @@ static void load_builtin_profile(const char *profile_id) {
         strncpy(s_signals[13].name, "bcm_alarm_triggered", CAN_PROFILE_MAX_NAME_LEN);
         s_signals[13].can_id = 0x390; s_signals[13].start_bit = 0; s_signals[13].length_bits = 1; s_signals[13].scale = 1.0f;
 
-        s_num_signals = 14;
-        ESP_LOGI(TAG, "Loaded built-in profile: Harley-Davidson Skyline OS (14 signals configured).");
+        strncpy(s_signals[14].name, "lhcm_vol_up", CAN_PROFILE_MAX_NAME_LEN);
+        s_signals[14].can_id = 0x290; s_signals[14].start_bit = 20; s_signals[14].length_bits = 1; s_signals[14].scale = 1.0f;
+
+        strncpy(s_signals[15].name, "lhcm_vol_down", CAN_PROFILE_MAX_NAME_LEN);
+        s_signals[15].can_id = 0x290; s_signals[15].start_bit = 21; s_signals[15].length_bits = 1; s_signals[15].scale = 1.0f;
+
+        s_num_signals = 16;
+        ESP_LOGI(TAG, "Loaded built-in profile: Harley-Davidson Skyline OS (16 signals configured).");
     }
 }
 
@@ -282,6 +289,7 @@ bool can_bus_get_signal(const char *signal_name, float *out_value) {
 
 static CanSourceType_t s_active_source = CAN_SOURCE_NONE;
 static uint32_t s_last_local_rx_ms = 0;
+static uint32_t s_last_obd2_rx_ms = 0;
 
 static void process_can_frame_payload(uint32_t identifier, uint8_t dlc, const uint8_t *data, uint32_t now_ms) {
     if (!data || dlc == 0) return;
@@ -310,6 +318,7 @@ static void process_can_frame_payload(uint32_t identifier, uint8_t dlc, const ui
                 s_signals[i].length_bits,
                 s_signals[i].is_big_endian
             );
+            float prev_val = s_signals[i].valid ? s_signals[i].current_val : 0.0f;
             float val = ((float)raw * s_signals[i].scale) + s_signals[i].offset;
             s_signals[i].current_val = val;
             s_signals[i].last_update_ms = now_ms;
@@ -320,6 +329,43 @@ static void process_can_frame_payload(uint32_t identifier, uint8_t dlc, const ui
                 strcmp(s_signals[i].name, "wheel_speed_rear") == 0) {
                 s_last_vehicle_speed_kmh = val;
                 adr_ekf_update_can_wheel_speed(val);
+            }
+
+            // Source-Aware CAN Gating (Harley 0x388: 0 = BT/OMB Media, >0 = FM/AM/Factory)
+            static uint8_t s_infotainment_src = 0;
+            if (strcmp(s_signals[i].name, "infotainment_source_active") == 0) {
+                s_infotainment_src = (uint8_t)val;
+            }
+
+            // OEM Handlebar Button -> FSC-BT802 (U9) AVRCP 1.6 & HFP 1.8 Dispatch (REQ-34)
+            bool rising = (val > 0.5f && prev_val <= 0.5f);
+            if (rising) {
+                if (strcmp(s_signals[i].name, "handlebar_voice_btn") == 0) {
+                    bt_audio_handle_ptt_event(1);
+                } else if (strcmp(s_signals[i].name, "handlebar_joystick_click") == 0) {
+                    if (!bt_audio_handle_ptt_event(1) && s_infotainment_src == 0) {
+                        bt_audio_avrcp_cmd(BT_AVRCP_PLAY_PAUSE);
+                    }
+                } else if (s_infotainment_src == 0) {
+                    if (strcmp(s_signals[i].name, "handlebar_joystick_right") == 0 ||
+                        strcmp(s_signals[i].name, "wonderwheel_tilt_right") == 0) {
+                        bt_audio_avrcp_cmd(BT_AVRCP_NEXT);
+                    } else if (strcmp(s_signals[i].name, "handlebar_joystick_left") == 0 ||
+                               strcmp(s_signals[i].name, "wonderwheel_tilt_left") == 0) {
+                        bt_audio_avrcp_cmd(BT_AVRCP_PREV);
+                    } else if (strcmp(s_signals[i].name, "lhcm_vol_up") == 0) {
+                        bt_audio_avrcp_cmd(BT_AVRCP_VOL_UP);
+                    } else if (strcmp(s_signals[i].name, "lhcm_vol_down") == 0) {
+                        bt_audio_avrcp_cmd(BT_AVRCP_VOL_DOWN);
+                    }
+                }
+            } else if (strcmp(s_signals[i].name, "wonderwheel_scroll") == 0 && s_infotainment_src == 0) {
+                int delta = (int)val - (int)prev_val;
+                if (delta > 0 && delta < 128) {
+                    bt_audio_avrcp_cmd(BT_AVRCP_VOL_UP);
+                } else if (delta < 0 && delta > -128) {
+                    bt_audio_avrcp_cmd(BT_AVRCP_VOL_DOWN);
+                }
             }
 
             // BCM / DWA Werksalarmanlagen-Überwachung
@@ -402,9 +448,36 @@ void task_can_bus_manager(void *pvParameters) {
     }
 }
 
+void can_bus_update_ble_obd2_telemetry(float speed_kmh, float engine_rpm, float coolant_temp_c, float fuel_level_pct) {
+    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
+    s_last_obd2_rx_ms = now_ms;
+    s_last_vehicle_speed_kmh = speed_kmh;
+    s_rx_msg_count++;
+    s_can_traffic_active = true;
+    adr_ekf_update_can_wheel_speed(speed_kmh);
+
+    if (s_last_local_rx_ms == 0 || (now_ms - s_last_local_rx_ms) > 3000U) {
+        s_active_source = CAN_SOURCE_BLE_OBD2;
+    }
+
+    for (size_t i = 0; i < s_num_signals; i++) {
+        if (strcmp(s_signals[i].name, "speed_kmh") == 0) {
+            s_signals[i].current_val = speed_kmh; s_signals[i].last_update_ms = now_ms; s_signals[i].valid = true;
+        } else if (strcmp(s_signals[i].name, "engine_rpm") == 0) {
+            s_signals[i].current_val = engine_rpm; s_signals[i].last_update_ms = now_ms; s_signals[i].valid = true;
+        } else if (strcmp(s_signals[i].name, "engine_temp_c") == 0) {
+            s_signals[i].current_val = coolant_temp_c; s_signals[i].last_update_ms = now_ms; s_signals[i].valid = true;
+        } else if (strcmp(s_signals[i].name, "fuel_remaining_liters") == 0) {
+            s_signals[i].current_val = fuel_level_pct; s_signals[i].last_update_ms = now_ms; s_signals[i].valid = true;
+        }
+    }
+}
+
 bool can_bus_is_connected(void) {
     uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-    return (s_last_local_rx_ms > 0 && (now_ms - s_last_local_rx_ms < 3000));
+    bool local_ok = (s_last_local_rx_ms > 0 && (now_ms - s_last_local_rx_ms < 3000));
+    bool obd2_ok  = (s_last_obd2_rx_ms  > 0 && (now_ms - s_last_obd2_rx_ms  < 5000));
+    return (local_ok || obd2_ok);
 }
 
 CanSourceType_t can_bus_get_active_source(void) {

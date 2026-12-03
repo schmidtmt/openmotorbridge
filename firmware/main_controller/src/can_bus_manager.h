@@ -107,8 +107,14 @@ bool can_bus_is_fingerprint_scan_running(void);
  */
 typedef enum {
     CAN_SOURCE_NONE              = 0,
-    CAN_SOURCE_LOCAL_CENTRAL_BOX = 1  // Wired via J1 DTM-6 -> TI TCAN334G (U6) on PCBA 01
+    CAN_SOURCE_LOCAL_CENTRAL_BOX = 1, // Wired via J1 DTM-6 -> TI TCAN334G (U6) on PCBA 01
+    CAN_SOURCE_BLE_OBD2          = 2  // Wireless Support-Van BLE OBD2 Dongle (vGate / OBDLink CX)
 } CanSourceType_t;
+
+/**
+ * @brief Feed passive read-only Mode 01 telemetry decoded by the optional Support-Van BLE OBD2 client.
+ */
+void can_bus_update_ble_obd2_telemetry(float speed_kmh, float engine_rpm, float coolant_temp_c, float fuel_level_pct);
 
 /**
  * @brief Get the currently active CAN ingress source.

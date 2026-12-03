@@ -1,4 +1,5 @@
 #include "baro_weather_trend.h"
+#include "audio_dsp_pipeline.h"
 #include <math.h>
 #include <string.h>
 #include "esp_timer.h"
@@ -29,6 +30,7 @@ static BaroWeatherStatus_t s_status = {
     .temp_change_15m_celsius = 0.0f,
     .trend = WEATHER_TREND_STABLE,
     .storm_warning_active = false,
+    .black_ice_warning_active = false,
     .should_display_on_dash = false
 };
 
@@ -112,8 +114,23 @@ void baro_weather_update(float pressure_hpa, float altitude_m, float temp_celsiu
         s_status.storm_warning_active = false;
     }
 
-    // Standstill gating: Only display warnings on the dash/display when stopped (v < 1.0 km/h)
-    s_status.should_display_on_dash = (speed_kmh < 1.0f && s_status.trend != WEATHER_TREND_STABLE);
+    // Black Ice Guard (Ch 01 §5.3.3): TI TMP117 <= +3.0 C triggers discrete 440->330 Hz helmet chime once;
+    // stays active until temperature sustainably exceeds +4.5 C (1.5 C hysteresis deadband).
+    if (temp_celsius > -50.0f && temp_celsius < 85.0f) {
+        if (!s_status.black_ice_warning_active && temp_celsius <= 3.0f) {
+            s_status.black_ice_warning_active = true;
+            audio_trigger_local_chime(4u);
+            ESP_LOGW(TAG, "BLACK ICE GUARD ACTIVE (TMP117 = %.2f C <= +3.0 C) -> Helmet chime triggered!", temp_celsius);
+        } else if (s_status.black_ice_warning_active && temp_celsius > 4.5f) {
+            s_status.black_ice_warning_active = false;
+            ESP_LOGI(TAG, "Black Ice Guard cleared (TMP117 = %.2f C > +4.5 C).", temp_celsius);
+        }
+    }
+
+    // Standstill gating: Only display general weather trend warnings when stopped (v < 1.0 km/h);
+    // safety-critical Black Ice warning stays visible regardless of speed.
+    s_status.should_display_on_dash = s_status.black_ice_warning_active ||
+                                      (speed_kmh < 1.0f && s_status.trend != WEATHER_TREND_STABLE);
 }
 
 BaroWeatherStatus_t baro_weather_get_status(void) {

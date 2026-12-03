@@ -13,6 +13,7 @@ idf_component_register(
         "can_bus_manager.cpp"
         "radar_processor.cpp"
         "tpms_ble_scanner.cpp"
+        "ble_obd2_client.cpp"
         "bluetooth_audio_manager.cpp"
         "solar_position.cpp"
         "baro_weather_trend.cpp"

@@ -28,6 +28,7 @@ typedef struct {
     float temp_change_15m_celsius;          // dT/dt in °C / 15 min
     BaroWeatherTrend_t trend;
     bool storm_warning_active;
+    bool black_ice_warning_active;          // TI TMP117 Black Ice Guard: <= +3.0 C active, > +4.5 C release
     bool should_display_on_dash;            // Gated: true only at standstill (v == 0 km/h)
 } BaroWeatherStatus_t;
 

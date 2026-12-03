@@ -63,7 +63,7 @@ void audio_trigger_radar_alert(uint8_t threat_level);
 
 /**
  * @brief Discrete local helmet dual-tone chime (Ch 04 §2.8 Anti-TTS — NEVER injected into mesh!)
- * @param pattern 1=Flyby Candidate, 2=Doubt-Timer Warning, 3=CH4 Split-Rescue Alert
+ * @param pattern 1=Flyby Candidate, 2=Doubt-Timer Warning, 3=CH4 Split-Rescue Alert, 4=Black Ice Guard (440->330 Hz), 5=Phone-Forgotten Alert
  */
 void audio_trigger_local_chime(uint8_t pattern);
 

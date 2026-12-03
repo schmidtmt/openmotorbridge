@@ -415,6 +415,20 @@ void bt_audio_set_volume(uint8_t role, uint8_t volume_pct) {
     ESP_LOGI(TAG, "FSC-BT802 [%s]: Volume set to %d%% via AVRCP", s_bt802_chips[chip].label, volume_pct);
 }
 
+void bt_audio_avrcp_cmd(BtAvrcpCmd_t cmd) {
+    const char *at = NULL;
+    switch (cmd) {
+        case BT_AVRCP_PLAY_PAUSE: at = "AT+AVRCP_PLAY";     break;
+        case BT_AVRCP_NEXT:       at = "AT+AVRCP_NEXT";     break;
+        case BT_AVRCP_PREV:       at = "AT+AVRCP_PREV";     break;
+        case BT_AVRCP_VOL_UP:     at = "AT+AVRCP_VOL_UP";   break;
+        case BT_AVRCP_VOL_DOWN:   at = "AT+AVRCP_VOL_DOWN"; break;
+        default: return;
+    }
+    bt802_send_cmd_to_chip(BT802_CHIP_PHONE, at);
+    ESP_LOGI(TAG, "FSC-BT802 [U9 Phone]: AVRCP 1.6 command dispatched -> %s", at);
+}
+
 void bt_audio_set_aptx_mode(uint8_t role, bool low_latency) {
     int chip = role_to_chip(role);
     char cmd[48];

@@ -308,6 +308,12 @@ void audio_trigger_local_chime(uint8_t pattern) {
     } else if (pattern == 2u) {
         s_radar_f1 = 659.25f;  // E5 -> C5 (Doubt-Timer gentle two-tone)
         s_radar_f2 = 523.25f;
+    } else if (pattern == 4u) {
+        s_radar_f1 = 440.00f;  // A4 -> E4 (Ch 01 §5.3.3 Black Ice Guard <= +3.0 C)
+        s_radar_f2 = 330.00f;
+    } else if (pattern == 5u) {
+        s_radar_f1 = 880.00f;  // A5 -> A4 (Ch 01 §5.11 Phone-Forgotten Alert)
+        s_radar_f2 = 440.00f;
     } else {
         s_radar_f1 = 783.99f;  // G5 -> D6 (Split-Rescue urgent local chime)
         s_radar_f2 = 1174.66f;

@@ -115,10 +115,23 @@ bool bt_audio_is_connected(uint8_t role);
  */
 void bt_audio_get_headset_info(uint8_t role, BtHeadsetInfo_t *out_info);
 
+typedef enum {
+    BT_AVRCP_PLAY_PAUSE = 0,
+    BT_AVRCP_NEXT       = 1,
+    BT_AVRCP_PREV       = 2,
+    BT_AVRCP_VOL_UP     = 3,
+    BT_AVRCP_VOL_DOWN   = 4
+} BtAvrcpCmd_t;
+
 /**
  * @brief Set independent volume level for a headset role (0..100 %) via AVRCP
  */
 void bt_audio_set_volume(uint8_t role, uint8_t volume_pct);
+
+/**
+ * @brief Dispatch an AVRCP 1.6 media control command to U9 (Phone Link FSC-BT802)
+ */
+void bt_audio_avrcp_cmd(BtAvrcpCmd_t cmd);
 
 /**
  * @brief Configure aptX mode (High-Quality 24-bit/48kHz vs. Ultra Low-Latency < 20 ms)
