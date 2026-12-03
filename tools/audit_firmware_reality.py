@@ -133,6 +133,7 @@ def main():
     print(f"    🟡 Implemented (build-tested)    : {counts['implemented_untested']}")
     print(f"    🟠 Partial                       : {counts['partial']}")
     print(f"    🔴 Stub / Simulated              : {counts['stub']}")
+    print(f"    ⬜ Planned / Not Yet Implemented : {counts['missing']}")
     print(f"    ⚪ Deprecated (cleanup pending)  : {counts['deprecated']}")
 
     open_reqs = [r for r in reqs if r["status"] in ("partial", "stub", "missing")]

@@ -13,7 +13,11 @@
     "v2x_5g9_pcba08": "PCBA 08 ESP32-C5 retains passive 5.9 GHz ETSI ITS-G5 (802.11p) RX sniffing via Espressif PHY 11p APIs + promiscuous mode (RX-only, legal; TX forbidden).",
     "anti_tts_policy": "Strict Anti-TTS Human-in-the-Loop policy everywhere (no synthesized TTS in mesh or PMR446; discrete local dual-tone chime + Keyfob haptic + HUD/PWA).",
     "split_rescue_timeline": "After configurable Doubt-Timer (15-30 s), escalate directly to LoRa CH4 (869.525 MHz, +22 dBm) Split-Rescue Beacon (0x41) + discrete CH4 Codec2 PTT Voice Bursts (0x40); no 120 s PMR446 analog-TTS broadcast.",
-    "rundown_coffee_break_power": "3-tier power timing: 0-15 min (900 s) active rundown (fuel stops, 10-min action-cam hold, WebDAV sync) -> 15 min-72 h Deep Sleep + SX1262 CH3 Sentry with 60-min NVS/RTC coffee-break instant group resume (< 50 ms) -> >72 h Long-Term Storage Hibernate (Langzeit-Standzeit, summer rain or winter) with periodic KL30 CH3 health beacons."
+    "rundown_coffee_break_power": "3-tier power timing: 0-15 min (900 s) active rundown (fuel stops, 10-min action-cam hold, WebDAV sync) -> 15 min-72 h Deep Sleep + SX1262 CH3 Sentry with 60-min NVS/RTC coffee-break instant group resume (< 50 ms) -> >72 h Long-Term Storage Hibernate (Langzeit-Standzeit, summer rain or winter) with periodic KL30 CH3 health beacons.",
+    "pod_terminology": "Standardize PCBA 03 vehicle-agnostic module naming to 'Intercom-Pod' (DE) / 'Intercom Pod' (EN), short 'Pod 1' / 'Pod 2' — never assume saddlebags ('Koffer-Pod') or legacy plastic cartridges ('Kassette').",
+    "can_listen_only_policy": "Vehicle CAN-Bus on PCBA 01 (TCAN334G U6) is strictly Listen-Only (no active CAN TX / no OEM TFT write injection).",
+    "carplay_aa_removed": "Apple CarPlay / Android Auto screen mirroring, USB hubs (PCBA 05B), and CP2AA/AAWireless dongles are definitively removed from all vehicle topologies.",
+    "support_van_obd2": "Support-Van / Car telemetry supports either a flat right-angle OBD2 extension cable routed safely under the door sill carpet to PCBA 01 J1 CAN (zero cables in pedal footwell) OR an optional BLE OBD2 dongle (vGate/OBDLink) via ESP32-S31 NimBLE client."
   },
   "pending_pcb_revisions_before_freeze": [
     "PCBA 01: Route J2 MicroSD DAT1..DAT3 to U2 Pads 58/59/60 (GPIO 50/51/52) for 4-Bit SDIO.",

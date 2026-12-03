@@ -16,62 +16,59 @@ Classic motorcycle communication systems are historically fragmented:
 > 1. **Triple-FSC-BT802 Bluetooth 5.1 Audio Hub on Central Box (`PCBA 01`):** Three identical Feasycom `FSC-BT802` (Qualcomm CSR8670, Bluetooth 5.1) modules over pure digital I2S (no analog `ES8388` codec on `PCBA 01`): `U9` (Smartphone Link with A2DP Sink, HFP 1.8 low-latency voice return, AVRCP 1.6), `U13` (Rider Helmet), and `U14` (Pillion Helmet).
 > 2. **Universal Front Node (`PCBA 05`):** `ESP32-S31` host controller + `ESP32-C5` (`U9`, 2.4/5 GHz Wi-Fi 6 TCU uplink) + `FSC-BT802` (`U2`, Qualcomm CSR8670) Bluetooth bridge for seamless factory infotainment/headunit navigation audio capture, Knowles MEMS wind noise tracking, and discrete/CAN handlebar controls.
 > 3. **Modular Radar Node (`PCBA 08`) is 100% OPTIONAL (Stage 2):** Pure radar and safety upgrade providing 77 GHz mmWave radar (Wheeltec MR20), 36x halo-RGB warning LEDs, and passive 5.9 GHz ETSI ITS-G5 (`802.11p`) V2X RX sniffing (`ESP32-C5`) — completely free of Bluetooth audio chips.
-> 4. **Dual-Mode Bag Pods (`PCBA 03`) & Phone 1 Role:** Unified "Phone 1" pairing role for Sena and Cardo. Mechatronics (KL15 solenoid cold-start pulse, 5s auto-pairing, cradles, pogo pins) remain 100% identical. Carries onboard `FSC-BT802` (`U8`) + `pSemi PE4312` 6-bit DSA (`U9`, 0..31.5 dB SPI attenuation) on `B.Cu` for near-field wireless cartridge coupling, plus local `ES8388` (`U3`) + `CH554E` (`U7`) for wired audio / OMM.
-> 5. **Cockpit/Glovebox Charging Infrastructure & Removal of CP/AA:** The 5-port hub (`PCBA 05B`) and fragile wireless CarPlay/Android Auto video streaming stacks have been removed. Replaced by an automotive 30W dual-mode fast-charger (`SW3526` on Front Node `PCBA 05`) driving either modular wireless Qi charging (15W QuadLock / MagSafe) or direct wired fast-charging and 5V legacy accessories.
+> 4. **Dual-Mode Intercom Pods (`PCBA 03`) & Phone 1 Role:** Unified "Phone 1" pairing role for Sena and Cardo — **mounting-agnostic** (e.g., saddlebags on Touring bikes, crash bars/frame tubes on Adventure bikes, or sun visors in support vehicles). Mechatronics (KL15 solenoid cold-start pulse, 5s auto-pairing, universal slide rails — no pogo pins, no model-specific rigid cartridges) remain 100% identical and hands-free. Carries onboard `FSC-BT802` (`U8`) + `pSemi PE4312` 6-bit DSA (`U9`, 0..31.5 dB SPI attenuation) on `B.Cu` for near-field wireless coupling, plus local `ES8388` (`U3`) and native `ESP32-C6` USB 2.0 for wired PTT / OMM.
+> 5. **Cockpit/Glovebox Charging Infrastructure & Final Removal of CarPlay/AA:** The 5-port glovebox hub (`PCBA 05B`) and fragile Apple CarPlay / Android Auto screen mirroring have been definitively removed. Replaced by the automotive 30W dual-mode fast-charger (`SW3526` on Front Node `PCBA 05`) driving either modular 15W wireless Qi charging (QuadLock / MagSafe) or direct wired USB-PD / 5V charging.
 
-**OpenMotorBridge v10.0** resolves these bottlenecks via a modular, decoupled **Satellite Topology**, interconnected via a **ruggedized 4-wire Automotive USB-PD & USB 2.0 bus (`VBUS`, `GND`, `D+`, `D-`)**, combined with the **`ESP32-S31`** (Edge-AI Audio DSP) and **3× Feasycom `FSC-BT802`** Bluetooth 5.1 audio transceivers:
+**OpenMotorBridge v10.1** resolves these bottlenecks via a modular, decoupled **Satellite Topology**, interconnected via a **ruggedized 4-wire Automotive USB 2.0 & 12V Power Backbone (`VBUS`, `GND`, `D+`, `D-`)**, combined with the **`ESP32-S31`** (purely digital Audio DSP) and **3× Feasycom `FSC-BT802`** Bluetooth 5.1 audio transceivers:
 
 ```
-                                  SYSTEM TOPOLOGY OVERVIEW (v10.0)
+                                  SYSTEM TOPOLOGY OVERVIEW (v10.1)
 +---------------------------------------------------------------------------------------------+
 | 1. COCKPIT / HANDLEBAR & KEYFOB:                                                            |
-|    * Front Node (PCBA 05): 60W USB-PD Engine, FSC-BT802 Headunit Bridge, Sensor-Puck       |
-|    * Symmetrical Dual Under-Perch Switches (Left: PTT & BSD | Right: Cam-Tag & BSD)        |
-|    * Cockpit/Glovebox: 30W Dual-Mode Charging Port (Modular 15W Qi Puck or Direct USB-PD/5V)|
-|    * Smart Keyfob (PCBA 07): 868 MHz LoRa Pager (24/7 Anti-Theft Sentry & Emergency Beacon) |
-|    * PWA Dashboard on Smartphone / TFT display via Web Bluetooth (WebBLE)                   |
+|    * Front Node (PCBA 05): ESP32-S31, ESP32-C5 (5 GHz Wi-Fi 6 TCU), FSC-BT802 (Bike Bridge) |
+|    * Modular Sensor-Puck (PCBA 05D): SAM-M10Q GNSS, TMP117, OPT3001, BMP390, Knowles MEMS   |
+|    * Symmetrical Dual Under-Perch Switches (PCBA 05C: Left PTT & BSD | Right Cam-Tag & BSD) |
+|    * Charging Port (J4 / SW3526): 30W Dual-Mode Fast-Charge (15W Qi Puck or USB-PD / 5V)    |
+|    * Smart Keyfob (PCBA 07): ESP32-C3FH4 + SX1262 LoRa CH3 868.000 MHz (24/7 Alarm Pager)   |
+|    * Cockpit HUD: Dual OLEDs (0x3C/0x3D) & PWA / Companion App via WebBLE (COMM_48)         |
 +---------------------------------------------------------------------------------------------+
 | 2. CENTRAL CONTROL BOX (Under-Seat / over battery bridge, IP67 Sealed):                     |
-|    * ESP32-S31 Dual-Core RISC-V (320 MHz, 128-bit SIMD AI Accelerator for Audio Modeling)  |
-|    * 3x Feasycom FSC-BT802 BT 5.1 (U9 Phone-Link, U13 Rider Helmet, U14 Pillion Helmet)      |
-|    * Semtech SX1262 LoRa (868 MHz) on UPS rail * Taoglas FXP895 flex antenna in bridge       |
-|    * Multi-Port Automotive USB-PD Power-Engine & High-Speed USB 2.0 Hub                     |
-|    * Dual-Power Input: 12V Vehicle OR USB-PD Sink (5V-20V USB-C for Bench/Desk)             |
-|    * LM5164-Q1 72V Step-Down * Dual Ideal-Diode OR-ing * BQ24075 UPS & 2200mAh LiPo Backup   |
-|    * Two-Cable Architecture: 6-Pin DTM (Bordnetz/CAN) + 16-Pin Periphery Bus (4 Branches)   |
+|    * ESP32-S31 Dual-Core RISC-V (320 MHz, purely digital Audio DSP — no ES8388 on PCBA 01)  |
+|    * 3x Feasycom FSC-BT802 BT 5.1 (U9 Phone-Link, U13 Rider Helmet, U14 Pillion Helmet)     |
+|    * Semtech SX1262 LoRa (4-Channel 868/869 MHz) on UPS rail * Taoglas FXP895 (ANT1)        |
+|    * USB2517I 7-Port USB 2.0 Hub (U8) * Quad-eFuse TPS4H160-Q1 (U12) * 4-Bit SDIO (J2)      |
+|    * Dual-Power Input: 12V Vehicle OR 5V USB-C Service (J3 w/ LM66100 for Bench/Desk)       |
+|    * LM5164-Q1 72V Step-Down * BQ24075 UPS & 2,200 mAh LiPo Backup * TCAN334G Listen-Only   |
+|    * Two-Cable Architecture: 6-Pin DTM (Vehicle/CAN) + 16-Pin Periphery Bus (4 Branches)    |
 +--+---------------------------------------------------------------------------------------+--+
    |                                                                                       |
-   v 16-Pin Automotive Peripherie Bus (Splits externally into 4 independent 4-wire branches)   |
+   v 16-Pin Automotive Periphery Bus (Splits externally into 4 independent 4-wire branches)|
 +-----------------------------------------+-----------------------------------------------+
-| 3. SATELLITE POD 1 (Saddlebag L, 30W):  | 4. SATELLITE POD 2 (Saddlebag R, 30W):        |
-| * Slide-in Lid with FOB Magnetic Lock   | * Slide-in Lid with FOB Magnetic Lock         |
-| * Intermediate Dry-Flap Guard           | * Intermediate Dry-Flap Guard                 |
-| * Dual Mechatronic Pushers on Universal | * Dual Mechatronic Pushers on Universal       |
-|   Slide Rails ("One Size Fits All",     |   Slide Rails ("One Size Fits All",           |
-|   2.0s Cold-Start Pulse on KL15)        |   2.0s Cold-Start Pulse on KL15)              |
-| * In-Bag USB Charging Port (30W USB-PD) | * In-Bag USB Charging Port (30W USB-PD)       |
-| * Weatherproof Outdoor USB Port (GS/ST) | * Weatherproof Outdoor USB Port (GS/ST)       |
-| * 4-Pin Magnetic Breakaway Coupling IP68| * 4-Pin Magnetic Breakaway Coupling IP68     |
+| 3. INTERCOM POD 1 (PCBA 03, Flank L):   | 4. INTERCOM POD 2 (PCBA 03, Flank R):         |
+| * Mounting-agnostic (Bag / Frame /      | * Mounting-agnostic (Bag / Frame /            |
+|   Sun Visor), universal slide rails     |   Sun Visor), universal slide rails           |
+| * Mechatronics (KL15 cold-start, 5s)    | * Mechatronics (KL15 cold-start, 5s)          |
+| * B.Cu: FSC-BT802 (U8) + PE4312 DSA (U9)| * B.Cu: FSC-BT802 (U8) + PE4312 DSA (U9)      |
+| * ES8388 Codec (U3) for Wired PTT / OMM | * ES8388 Codec (U3) for Wired PTT / OMM       |
 +-----------------------------------------+-----------------------------------------------+
    |                                                                                       |
    +-> 5. VEHICLE POWER & CAN (Cable 1): 6-Pin Deutsch DTM (KL30, KL15, GND, CAN_H, CAN_L, Shield)
-   +-> 6. REAR RADAR (Branch 4): 4-Wire 12V Power & High-Speed CAN / Serial                |
-   |      Wheeltec MR20 77-GHz mmWave (PCBA 08) * 36x Alert LEDs * Drip-Loop & Roost Defl. |
+   +-> 6. REAR RADAR (Branch 4 - OPTIONAL): 4-Wire 12V Power & USB 2.0 Backbone            |
+   |      Wheeltec MR20 77-GHz mmWave (PCBA 08, ESP32-C5) + 36x Halo RGB + 5.9 GHz V2X RX  |
    |                                                                                       |
-   v Branch 1: 4-Wire Automotive Backbone (60W Power & High-Speed Bus through Frame Tunnel) |
+   v Branch 1: 4-Wire Automotive Backbone (12V Power & 480 Mbps USB 2.0 through Frame Tunnel)
 +-----------------------------------------------------------------------------------------+
-| 7. FRONT NODE & COCKPIT HUB (PCBA 05 at Riser / Triple Tree, 60W Power Budget):         |
-| * Modular Sensor-Puck ("Basket"): SAM-M10Q GNSS, TMP117, OPT3001, Knowles MEMS           |
-| * 60W USB-PD Power: 27W Phone + 15W Navi + 10W Action-Cam + Dual Cockpit OLED Displays   |
-| * Feeds Dual Cockpit Speaker Corner Pods (2x OLED displays inside Rockford speaker grilles) |
-| * Feeds 4-Port Glovebox Hub & provides Harley Headset Emulation via USB                 |
-| * Direct interface to Symmetrical Dual Under-Perch Mirror Pods (Left PTT, Right Cam-Tag)|
+| 7. FRONT NODE (PCBA 05 at Riser / Triple Tree):                                         |
+| * ESP32-S31 (2.4 GHz Navi SoftAP) + ESP32-C5 (U9, 5 GHz Wi-Fi 6 TCU Uplink via SDIO)    |
+| * FSC-BT802 (U2): Wireless Factory Navi Audio Bridge (SkylineOS / Boom! Box / BMW TFT)  |
+| * SW3526 (U5): Autonomous 30W USB-PD & 15W Qi Fast-Charge (no USB hub, no CarPlay/AA)   |
+| * Modular Sensor-Puck (PCBA 05D), Dual Cockpit OLEDs (0x3C/0x3D) & Mirror Pods (05C)    |
 +-----------------------------------------------------------------------------------------+
 | 8. SUPPORT VEHICLE TOPOLOGY (Car / Support-Van / Rally Sweep Vehicle / RV):             |
-| * All-in-One Car Support Core Unit: Central Box & Front Node consolidated               |
-| * Detachable Sensor-Puck ("Basket") docked to windshield/dashboard via 1.5m lead       |
-| * 4-Port Media Hub & CarPlay Clean Power-Injection with OEM Media-USB Passthrough        |
-| * 2 Pods on Sun Visors: Driver Pod 1, Passenger Pod 2 (Sena/Cardo or OMM/Midland)       |
+| * All-in-One Car Support Core Unit: Central Box (PCBA 01) & Front Node (PCBA 05) unified|
+| * Detachable Sensor-Puck (PCBA 05D) docked to windshield via 1.5m lead                  |
+| * 2 Intercom Pods on Sun Visors (Driver Pod 1, Passenger Pod 2: Sena/Cardo/OMM)         |
+| * Car OBD2 (Listen-Only): Flat right-angle cable under sill/carpet OR optional BLE OBD2 |
 | * External 868 MHz Magnetic Roof Antenna standard (15-25 km LoRa range to bike group)   |
 +-----------------------------------------------------------------------------------------+
 ```
@@ -95,8 +92,8 @@ Traditional telematics and motorcycle rider assistance systems tend toward digit
 
 OpenMotorBridge v10.0 defines the platform across **standardized functional nodes** without redundant pods or wiring bloat:
 1. **Central Control Box (Main ECU * PCBA 01):** Computational core (**`ESP32-S31`** Dual-Core RISC-V @ 320 MHz with 128-bit SIMD AI accelerator, purely digital audio DSP — no analog codec on `PCBA 01`), **3× Feasycom `FSC-BT802`** Bluetooth 5.1 Audio Modules (`U9` Phone Link, `U13` Rider Helmet, `U14` Pillion Helmet as 100% identical CSR8670 modules), multi-port automotive power engine (`U12 TPS4H160-Q1`), 100V automotive step-down (`LM5164-Q1`), and LiPo UPS (integrated `BQ24075` charger & power-path PMIC with 2,200 mAh flat cell on `J5`: charges automatically during riding and via 5V USB-C, buffers engine starter dips glitch-free, and powers Central Box & `SX1262` LoRa during clean rundown and standby). **Dual-Power Input:** In addition to 12V vehicle power, the Central Box supports a **5V USB-C Service input (`J3`)** with ideal-diode OR-ing (`LM66100`) — enabling benchtop flashing, testing, and sensor calibration using any standard USB-C charger without requiring a 12V bench power supply. **Two-Cable Architecture:** Cable 1 (6-Pin Deutsch DTM) for vehicle net & CAN; Cable 2 (16-Pin Automotive Connector) for the 4 autonomous system branches (Front Node 60W, Pod 1 30W, Pod 2 30W, Radar MR20 12V). Houses the **Semtech `SX1262` LoRa transceiver (868/869 MHz)** directly on the UPS rail for 24/7 theft sentry and periodic Long-Term Storage (`> 72 h` summer rain weeks or winter storage) health bursts (`PKT_BATTERY_HEALTH 0x33` on CH3 `868.000 MHz`, max `+14 dBm` ETSI `h1.4`). *(Mounted centrally under seat over battery bridge).*
-2. **Satellite Pod 1 (Saddlebag Left, 30W Budget):** Universal saddlebag pod featuring a **slide-in lid**, captive **FOB magnetic latch** (proximity release using the smart keyfob), internal **intermediate dry-flap splash guard**, **integrated in-bag USB charging port (30W USB-PD)**, and weatherproof outdoor port (IP68 cap & rain charging gasket collar). Houses `PCBA 03` interface board for Sena SPIDER X, Cardo Packtalk Edge, UCS standard, OMM 2.4 GHz, or Midland PMR446. **Mechatronic Cold-Start:** Dual mechatronic pushers (mini-solenoids) on universal slide rails (`012_universal_actuator_slide_bracket.scad`) fire a simultaneous 2.0s push impulse on KL15 ignition ON ("One Size Fits All" – no standby battery drain during weeks of downtime, no soldering, no pod disassembly). Interconnected via 4-wire bus with 4-pin IP68 magnetic breakaway coupling.
-3. **Satellite Pod 2 (Saddlebag Right, 30W Budget):** Fully symmetrical universal saddlebag pod with slide-in lid, FOB magnetic latch, dry-flap, internal 30W USB charging port, outdoor port, and mechatronic dual pushers (dual identical intercoms supported, e.g. 2x Cardo or 2x Sena in separate mesh channels).
+2. **Intercom Pod 1 (`PCBA 03`, Left Flank, 30W Budget):** Mounting-agnostic universal Intercom Pod (e.g. touring saddlebag, adventure frame tube/rack, or support-vehicle sun visor) featuring a **slide-in lid**, captive **FOB magnetic latch**, internal **intermediate dry-flap splash guard**, **integrated 30W USB-PD charging**, and weatherproof outdoor port. Houses `PCBA 03` (`ESP32-C6` native USB 2.0, `FSC-BT802 U8` + `PE4312 DSA U9`, `ES8388 U3`) for Sena SPIDER X, Cardo Packtalk Edge, UCS standard, OMM 2.4 GHz, or OMM 446. **Mechatronic Cold-Start:** Dual mechatronic pushers on universal slide rails (`012_universal_actuator_slide_bracket.scad`) fire a 2.0s push impulse on KL15 ignition ON ("One Size Fits All" — zero pogo pins, zero soldering). Connected via 4-wire USB 2.0 bus with 4-pin IP68 magnetic breakaway coupling.
+3. **Intercom Pod 2 (`PCBA 03`, Right Flank, 30W Budget):** Fully symmetrical universal Intercom Pod (supports dual-brand bridging or dual identical intercoms on separate mesh channels).
 4. **Front Node & Cockpit Hub (PCBA 05 at Riser, 60W Power Budget):** Mounted on handlebar riser / triple tree. **60W USB-PD Power Engine** (Southchip SC8721/SC8102 Synchronous Buck-Boost) reliably feeds driver phone fast-charging (up to 27W), dedicated motorcycle GPS (15W for Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride), action-cam continuous power (10W via weather-sealed USB-C lead), dual cockpit OLED displays (2W in Speaker Corner Pods), and sensors/host MCU/hub (3.5W). **Modular Sensor-Puck ("Basket"):** Integrates **u-blox SAM-M10Q Multi-GNSS**, **TI TMP117** thermometer, **OPT3001** light sensor, and **Knowles MEMS wind microphone**; snaps directly onto Front Node on bikes, or docks to car windshield via 1.5m extension lead. Directly interfaces to symmetrical dual under-perch mirror pods. Connected to Central Box via 4-wire backbone through Harley frame tunnel (**ZERO tank lifting required!**).
 5. **Symmetrical Dual Under-Perch Mirror Pods (Left & Right):** Form-fitted and aerodynamic brackets clamped directly under both mirror perch studs.
    * **Left Mirror Pod:** Tactile thumb button (Factory default: PTT intercom/radio & voice assistant) + left directed amber blind-spot warning LED (BSD) aimed at left mirror reflection.
@@ -124,10 +121,10 @@ OpenMotorBridge v10.0 defines the platform across **standardized functional node
 |    SX1262 LoRa 868/869MHz, Multi-Port Power Engine, UPS, Two-Cable Port     |
 |    Dual-Power Input: 12V Vehicle OR 5V USB-C Service (Bench/Desk)           |
 +------------------------------+----------------------------------------------+
-| 5. POD 1 (Saddlebag Left):   | 6. POD 2 (Saddlebag Right):                  |
+| 5. INTERCOM POD 1 (Flank L):   | 6. INTERCOM POD 2 (Flank R):                 |
 | * Slide-in Lid & FOB Lock    | * Slide-in Lid & FOB Lock                    |
-| * Intermediate Dry-Flap      | * Intermediate Dry-Flap                      |
-| * In-Bag USB Charging Port   | * In-Bag USB Charging Port                   |
+| * Wired Audio: ES8388 + USB  | * Wired Audio: ES8388 + USB                  |
+| * Wireless: FSC-BT802 + DSA  | * Wireless: FSC-BT802 + DSA                  |
 | * 4-Pin Magnetic Breakaway   | * 4-Pin Magnetic Breakaway                   |
 +------------------------------+----------------------------------------------+
 | 7. REAR RADAR 2.0 (License Plate): Wheeltec MR20 77-GHz, 36x Alert LEDs     |
@@ -149,7 +146,7 @@ OpenMotorBridge v10.0 defines the platform across **standardized functional node
 > * **Reference Kit 2 (Harley-Davidson Road King Special / FLHRXS):** Pods 1 & 2 in saddlebags, Front Node at riser clamp / headlight nacelle, Central Box under seat.
 > * **Reference Kit 3 (Classic Bagger & Cruiser - Street Glide / Electra Glide):** Pods 1 & 2 in saddlebags, Front Node at riser / batwing handlebar mount, Central Box under seat.
 > * **Reference Kit 4 (Adventure & Touring Enduros - BMW GS, KTM Adventure, Africa Twin):** Pods 1 & 2 mounted strictly vehicle-fixed on crash bars / luggage rack (never inside aluminum cases!). Front Node on nav crossbar above TFT. Radar on rear luggage rack.
-> * **Reference Kit 5 (Car / Support-Van / Rally Sweep Vehicle / RV):** All-in-One Car Support Core Unit (Central Box + Front Node consolidated), AAWireless Power Bypass (5V 3A clean power injection, pure data link to car head unit), 2 Pods on sun visors via quick-release clips, external roof magnetic LoRa antenna.
+> * **Reference Kit 5 (Car / Support-Van / Rally Sweep Vehicle / RV):** All-in-One Car Support Core Unit (Central Box + Front Node consolidated), 2 Intercom Pods on sun visors via quick-release clips, car OBD2 Listen-Only (flat right-angle extension cable routed under door sill carpet OR optional BLE OBD2 dongle), external roof magnetic LoRa antenna.
 
 ### 2.1 Whitepaper Design Rationale: Decentralized Satellite Topology vs. Monolithic Single-Box
 
@@ -302,9 +299,9 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
   * Low-ESR buffer capacitors keep the controller alive for $\approx 1\dots 2\,\text{s}$ upon ignition off, cleanly closing all open files.
 * **Automotive Power Supply:** Fully supplied via Branch 1 of the OMB periphery bus (60W USB-PD); onboard TI TPS63070 buck-boost provides full ISO 7637-2 cold-cranking compliance.
 
-### 5.2 BMW Motorrad ConnectedRide & CAN-Bus Integration
-* **Real-time Telemetry:** Via the TCAN334G transceiver in listen-only mode, the bridge captures wheel speeds, lean angles, and turn indicators.
-* **TFT Display Notifications:** System alerts can be rendered directly on the motorcycle TFT dashboard.
+### 5.2 BMW Motorrad ConnectedRide & CAN-Bus Integration (Strictly Listen-Only)
+* **Real-Time Telemetry (100% Passive):** Via the onboard `TCAN334G` CAN transceiver (`U6`) in **strict Listen-Only mode** (zero active CAN TX, zero interference with vehicle ECUs or factory TFT), the bridge captures wheel speeds, lean angles, turn indicators, and Wonderwheel inputs.
+* **Alert Delivery:** All OMB status and safety warnings are delivered non-invasively via helmet audio chimes, Cockpit OLEDs (`PCBA 05`), mirror LEDs (`PCBA 05C`), and the PWA / Companion App — never by writing onto the vehicle CAN bus.
 
 ### 5.3 Rear Radar 2.0 & Blind-Spot Assistant (Wheeltec MR20 77 GHz mmWave & Garmin Varia) on Dedicated Standalone Mount
 * **Rear Mounting & Leveling (Zero Pod 3):** The rear radar module mounts completely autonomously without requiring an extra satellite enclosure, seated on a minimal dedicated bracket (e.g. [`adventure_rack_radar_mount.stl`](../../hardware/cad/stl/02_pod_base/adventure_rack_radar_mount.stl) under the luggage bridge or model-specific plate adapters). Connection is routed via Branch 4 of the 16-Pin Automotive harness (Pins: 12V switched, GND; telemetry streams via shielded high-speed CAN / Serial). A bionic 36-tooth Hirth coupling ensures distortion-free, 100% horizontal leveling.
@@ -336,10 +333,9 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
 #### 5.3.2 Emergency Stop Signal (ESS) Brake Flashing via Rear Radar & Aux Power Port
 * **100% CAN Listen-Only Compliant Operation:**
   * When the Central Box 6-DOF IMU detects acute emergency deceleration ($a_x < -6.0\,\text{m/s}^2$ or $> 0.6\,\text{g}$ from speed):
-  * OpenMotorBridge dispatches serial macro commands over UART:
-    - On Radar 2.0 (Wheeltec MR20): Triggers the dual 18-LED Neopixel warning wings (36 LEDs total) into an ultra-bright, synchronized $4.5\,\text{Hz}$ emergency brake strobe.
-    - On Garmin Varia: Transmits `SET_LIGHT_MODE: STROBE_4HZ`.
-  * **Result:** Maximum warning conspicuity for trailing drivers with **zero splicing into factory motorcycle hydraulic lines or wiring**.
+  * OpenMotorBridge dispatches macro commands over the 4-wire USB backbone to Rear Radar 2.0 (`PCBA 08` / Wheeltec MR20):
+    - Triggers the dual 18-LED Neopixel warning wings (36 LEDs total) into an ultra-bright, synchronized $4.5\,\text{Hz}$ emergency brake strobe.
+  * **Result:** Maximum warning conspicuity for trailing drivers with **zero splicing into factory motorcycle brake lines or CAN TX**.
 
 #### 5.3.3 TI TMP117 High-Precision Road & Ambient Temperature Safety (Port J12 on Front Node)
 * **Mounting Location & Cockpit Integration:**
@@ -356,13 +352,13 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
 * **The Limitation of Traditional Bike Alarms:** When parked at a hotel or mountain pass café, the bike's audible horn alarm cannot be heard from $> 50\dots 100\,\text{m}$ away.
 * **OpenMotorBridge as Long-Range LoRa Pager:**
   1. **OEM Alarm Integration (e.g. Harley Smart Security / BMW DWA):**
-     * OMB monitors the CAN bus in low-power standby (buffered by the onboard 18650 UPS cell).
+     * OMB monitors the CAN bus strictly Listen-Only in low-power standby (buffered by the onboard `2,200 mAh` LiPo UPS cell on `J5`).
      * If the factory BCM triggers the vehicle alarm (`bcm_alarm_triggered == 1`), OMB immediately detects the broadcast.
-  2. **Autonomous Protection (for bikes without OEM alarm or luggage tamper):**
-     * Internal 6-DOF IMU detects attitude changes (lifting off sidestand, impact shocks).
-     * Reed switches on pod slide-in lids detect unauthorized pod tampering.
-  3. **LoRa 868 MHz Long-Range Alert (Packet Type `0xFE`):**
-     * OMB transmits an instant emergency packet with $1\dots 5\,\text{km}$ penetration through concrete hotel walls to the rider's pocket receiver or group bikes:
+  2. **Autonomous Protection (for bikes without OEM alarm or Intercom Pod tamper):**
+     * Internal 6-DOF IMU (`BMI270 U5`) detects attitude changes (lifting off sidestand, impact shocks).
+     * Reed switches on Intercom Pod slide-in lids detect unauthorized pod tampering.
+  3. **LoRa CH3 `868.000 MHz` Long-Range Alert (`0xAB` Header, `PKT_BIKE_ALARM = 0x32`, AES-128-GCM):**
+     * OMB transmits an encrypted emergency packet (max `+14 dBm` ETSI `h1.4`, $1\dots 4.5\,\text{km}$ penetration through concrete hotel walls) to the rider's Smart Keyfob (`PCBA 07`) and optional smart-home gateway:
        > *"🚨 THEFT ALERT: Your motorcycle is being moved! (Distance: 180 m)"*
 
 ### 5.5 Universal BLE Tire Pressure Monitoring (TPMS) for Non-CAN Bikes
@@ -403,7 +399,7 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
 ### 5.9 Active Safety Light Management (ESS Hazard Strobe & Aux Light J11)
 * **Emergency Stop Signal (ESS):**
   * Monitors longitudinal deceleration $a_x$ via the 6-axis IMU (default threshold $a_x < -0{,}60\,\text{g}$).
-  * On emergency hard braking, OMB pulses the Garmin Varia taillight and auxiliary indicators with high-frequency **4.5 Hz stroboscopic hazard flashing** to alert trailing traffic.
+  * On emergency hard braking, OMB pulses the 36× Halo warning LEDs on Rear Radar 2.0 (`PCBA 08`) over the USB backbone and optionally the front auxiliary headlights (`PCBA 05` `Q2` `TPS1H100`) with high-frequency **4.5 Hz stroboscopic hazard flashing** to alert trailing traffic.
 * **Auxiliary Headlights (Front Node J11 via TPS1H100):**
   * The 4.5A smart high-side switch drives auxiliary LED fog/driving lights across three modes: `[OFF]`, `[ALWAYS-ON]`, or `[AUTO-STROBE ON ESS]`.
 
@@ -449,28 +445,28 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
   * During alpine tours, guided motorcycle adventures, desert rallies, or riding academies, a support vehicle (van, transporter, motorhome/RV) often follows the convoy as a luggage carrier, tool transport, mobile workshop, or sweep vehicle.
   * Conventional motorcycle electronics fail in automobiles because the closed sheet-metal chassis acts as a heavily attenuating Faraday cage, and motorcycle intercoms lack RF penetration into an enclosed car cabin.
 * **OpenMotorBridge Support-Van Kit (Reference Kit 5):**
-  * **2 Pods on 2 Sun Visors (Driver & Passenger Sides):**
-    * Pod 1 (driver side) and Pod 2 (passenger side) snap onto the sun visors using tool-free visor clips ([`car_sun_visor_pod_clip.stl`](../../hardware/cad/stl/05_accessories/car_sun_visor_pod_clip.stl)).
+  * **2 Intercom Pods on 2 Sun Visors (Driver & Passenger Sides):**
+    * Intercom Pod 1 (driver side) and Intercom Pod 2 (passenger side) snap onto the sun visors using tool-free visor clips ([`car_sun_visor_pod_clip.stl`](../../hardware/cad/stl/05_accessories/car_sun_visor_pod_clip.stl)).
     * **RF Physics Advantage:** Antennas radiate forward and laterally through the glass automotive windshield -- **100% free of metallic chassis attenuation and Faraday shielding**, fully concealed with zero external vehicle antennas.
     * **Versatile Convoy Modes:**
-      - **Mode A (Chase vehicle for mixed motorcycle group):** Pod 1 with Sena SPIDER X Slim (Mesh 3.0/2.0), Pod 2 with Cardo Packtalk Edge (DMC Gen 2). Enables simultaneous full-duplex communication into both major motorcycle mesh ecosystems!
-      - **Mode B (Pure Car/Camper Convoy):** Pod 1 with OMM 2.4 GHz Module (OpenMotorMesh), Pod 2 with Midland PMR446 Radio for universal public radio.
+      - **Mode A (Chase vehicle for mixed motorcycle group):** Intercom Pod 1 with Sena SPIDER X Slim (Mesh 3.0/2.0), Intercom Pod 2 with Cardo Packtalk Edge (DMC Gen 2). Enables simultaneous full-duplex communication into both major motorcycle mesh ecosystems!
+      - **Mode B (Pure Car/Camper Convoy):** Intercom Pod 1 with OMM 2.4 GHz Module (OpenMotorMesh), Intercom Pod 2 with Midland PMR446 Radio for universal public radio.
   * **All-in-One Car Support Core Unit (Zero UWB & Thermal Safety):**
     * **Central Box (`PCBA 01`) and Front Node (`PCBA 05`) Consolidated:** With UWB completely replaced in v10.0 by the 4-wire automotive bus, near-field de-sensing is eliminated. Both boards are mounted together as a compact dual unit ("All-in-One Car Support Core Unit") under the passenger seat or in the center console.
     * **Single 12V Power Cable:** A single automotive 12V connection to the cigarette lighter or fuse tap powers the entire core unit -- eliminating cross-cabin Y-harness clutter.
     * **SAM-M10Q GNSS Puck:** Positioned unobtrusively at windshield corner connected via a slim sensor wire.
-  * **Audio Integration & AAWireless / CarPlay Clean Power Injection:**
-    * **Option 1 (Vehicle Handsfree via `FSC-BT802` `U9`):** Central Box pairs via Bluetooth 5.1 (HFP 1.8 / A2DP) to the car's handsfree system. Convoy radio audio plays over car speakers, driver speaks through the car roof mic.
-    * **Option 2 (AAWireless / CarPlay Clean Power Injection & OEM Media Passthrough):** Factory car USB media sockets are often limited to strict legacy USB 2.0 specs ($500\,\text{mA} / 2.5\,\text{W}$) or fluctuate under load. When running Wireless Android Auto / Apple CarPlay (AAWireless, Ottocast, Carlinkit), 5 GHz Wi-Fi transceivers cause peak draws of $1.2\dots 1.8\,\text{A}$, causing endless bootloops and dropouts. **OMB Solution:** The AAWireless adapter plugs directly into OMB's dedicated 5V 3A ($15\,\text{W}$) buck regulator port for rock-solid power. A pure USB 2.0 data cable (`D+`, `D-`, `GND` with isolated/blocked `VBUS`) connects to the car's OEM Media USB socket. The car Head Unit receives high-speed data without supplying current -- completely eliminating bootloops!
-    * **Option 3 (Autonomous OMM Handset / Desk Mic):** An autonomous OMM 2.4 GHz module with gooseneck microphone or PTT button rests in the center console for the passenger/guide.
+  * **In-Cabin Audio Reality (Mandatory Physical PTT):**
+    * Because cabin audio/radio runs independently on the car speakers, open VOX microphones would transmit road noise and music into the motorcycle group. Therefore, **a physical PTT button** (gear lever, center console, or hand mic) is mandatory for speech uplink, while incoming group audio plays through a dedicated 12V speaker-mic, vehicle handsfree (`FSC-BT802 U9`), or an autonomous OMM desk handset on the center console.
   * **External 868 MHz Magnetic Roof Antenna as Default (15–25 km LoRa Range):**
     * In an automotive steel cabin, the Faraday body attenuates RF signals by $20\dots 30\,\text{dB}$.
     * Reference Kit 5 therefore standardizes on a miniature $\varnothing 30\,\text{mm}$ magnetic roof mount antenna with $2.5\,\text{m}$ thin RG-174 coaxial cable routed through the elastic tailgate weatherstrip seal.
     * The metallic vehicle roof acts as a $360^\circ$ ground plane ($+3\,\text{dBi}$ gain), ensuring $15\dots 25\,\text{km}$ real-world LoRa range to the motorcycle group across valleys and mountain passes.
   * **Concealed Wiring:**
     * Ultra-flat USB-C ribbon cables route invisibly behind A-pillar weatherstrips directly to the two sun visors.
-  * **Automotive Telemetry:**
-    * Autonomous wireless coupling via Bluetooth 5.0 (BLE) to an OBD2 dongle (vGate / OBDLink) or hardwired 16-pin OBD2 right-angle cable from the 12-pin Vehicle Satellite.
+  * **Automotive OBD2 Telemetry (Strictly Listen-Only & Zero Pedal-Footwell Hazards):**
+    * Because passenger-car OBD2 sockets typically sit on the left side of the driver's footwell, **loose cables must NEVER cross the pedal area (clutch, brake, throttle)**. Two safe, strictly passive options are supported:
+      1. **Hardwired (Default, works out-of-the-box with `PCBA 01` `TCAN334G`):** Ultra-low-profile **90° right-angle OBD2 ribbon extension cable** routed immediately behind the left kick panel, beneath the door sill trim and under-seat carpet directly to `PCBA 01` `J1` (`CAN_H`/`CAN_L`, Listen-Only) — 100% clear of the pedals.
+      2. **Wireless (Optional, tracked as `REQ-37` in RTM):** Compact **BLE OBD2 dongle** (e.g., vGate / OBDLink CX) plugged flush into the OBD2 port with zero footwell wiring, paired to the Central Box `ESP32-S31` NimBLE client.
     * Vehicle telemetry (speed, RPM, fuel level %, coolant temperature) broadcasts autonomously into the 868 MHz LoRa mesh -- zero smartphone dependency.
 * **Real-Time Fleet Telemetry without Cellular Service (PWA Fleet Dashboard):**
   * An iPad or Android tablet mounted in the car runs the OpenMotorBridge PWA dashboard in offline vector map mode.
@@ -482,9 +478,9 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
 
 OpenMotorBridge incorporates a dedicated **Internet Uplink via the Android Companion App** (`bar.f0o.omb`) for extended telematics, C-ITS integration, and community mapping, while keeping all core riding-critical and life-safety functions 100% autonomous and offline-capable:
 
-### 6.1 Physical Transmission Path: Why BLE / USB is Used Instead of Wi-Fi
-* **Physical Wi-Fi Exclusivity:** While running wireless Android Auto or Apple CarPlay, the smartphone's Wi-Fi modem is bound exclusively to the 5 GHz Wi-Fi link of the COTS CP2AA dongle. Standard smartphones cannot connect concurrently to a 2.4 GHz ESP32 hotspot without dropping CarPlay / Android Auto.
-* **Deterministic Data Link:** Telemetry and control data between OpenMotorBridge (ESP32-S31) and the smartphone transfer **strictly via Bluetooth Low Energy (WebBLE / RFCOMM)** or hardwired USB at the Front Node. Bluetooth and Wi-Fi operate on separated stacks with zero mutual packet blocking.
+### 6.1 Physical Transmission Path: BLE for Control & 5 GHz Wi-Fi 6 for High-Speed Sync
+* **Clean Separation of Control & Bulk Data:** Continuous live telemetry, PWA/companion control, and event triggers between Central Box (`ESP32-S31`) and smartphone run **deterministically and at minimal power over Bluetooth Low Energy (WebBLE / NimBLE)**, preserving phone battery and leaving the phone's Wi-Fi free.
+* **On-Demand 5 GHz Wi-Fi 6 TCU Uplink (`PCBA 05` `ESP32-C5`):** For bulk transfers (post-ride WebDAV GPX sync, AssistNow A-GPS, NAPT live traffic to cockpit navis), the Front Node connects on demand to the smartphone's 5 GHz hotspot or home garage Wi-Fi.
 
 ### 6.2 Android Internet Uplink: Layer-5 SOCKS5 Relay, C-ITS / OpenTrafficMap & Waze "Auto-Click"
 On Android devices, the background companion app (`bar.f0o.omb`) delivers powerful integration options:
@@ -496,7 +492,7 @@ On Android devices, the background companion app (`bar.f0o.omb`) delivers powerf
      - On the rear Radar Node (PCBA 08), the **ESP32-C5** serves as an autonomous C-ITS / ITS-G5 receiver. Operating in 802.11p OCB mode (*Outside the Context of a BSS*) with modified PHY promiscuous capture, it sniffs unencrypted Car-to-X broadcasts across the European 5.9 GHz ITS band (5855–5925 MHz, primarily channel 180 / 5900 MHz and channel 176 / 5880 MHz).
      - This leverages the open-source receiver design established by **OpenTrafficMap** and the community project **`cits-to-go`** (Codeberg `sascha8a/cits-to-go`, featured in c't Magazine 23/2026 and heise+).
    * **Broadcast Formats & Cockpit Capabilities:**
-     - **SPATEM / SPaT (*Signal Phase and Timing*):** Second-by-second traffic light phase countdown (remaining red/green time in seconds) and **GLOSA** (*Green Light Optimal Speed Advisory* – recommended speed for green-wave cruising, e.g. *"Reduce to 42 km/h for green pass-through"*). Visualized on the Cockpit Speaker Corner Pod OLEDs, PWA Head-Up Display (HUD), or Android Auto / CarPlay.
+     - **SPATEM / SPaT (*Signal Phase and Timing*):** Second-by-second traffic light phase countdown (remaining red/green time in seconds) and **GLOSA** (*Green Light Optimal Speed Advisory* – recommended speed for green-wave cruising, e.g. *"Reduce to 42 km/h for green pass-through"*). Visualized on the Cockpit Speaker Corner Pod OLEDs, PWA Head-Up Display (HUD), or the OMB Companion App.
      - **MAPEM / MAP (*Intersection Topology*):** Lane-level intersection geometry, enabling direction-selective filtering so the rider is only alerted to the traffic light phase of their own turning lane (e.g. left-turn vs. straight).
      - **CAM (*Cooperative Awareness Messages*):** Real-time telemetry of surrounding vehicles, warning early of approaching emergency vehicles (siren priority), public transit (trams/buses), and connected passenger cars (e.g. VW Car2X).
      - **DENM (*Decentralized Environmental Notification Messages*):** Direct road hazard alerts (queue tails hidden behind bends, broken-down vehicles, emergency hard-braking ahead, black ice/aquaplaning, wrong-way drivers).

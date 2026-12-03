@@ -626,6 +626,169 @@
       "verification_test": "tools/audit_lora_protocol.py + tools/tests/test_lora_virtual_ether.cpp",
       "status": "verified",
       "honest_notes": "Enforces Ch 04 §3.4 strict one-way rule (rejects remote mesh & pillion whisper), compresses local driver mic into 2x<=225B CH4 fragments, and decodes RX into DSP helmet playback."
+    },
+    {
+      "id": "REQ-28-BARO-WEATHER-TREND",
+      "doc_chapter": "01 / 06",
+      "title": "Autonomous Barometric Weather Trend & Storm Warning (BMP390 + GNSS Altitude Normalization)",
+      "target_pcba": "PCBA 01 / PCBA 05D",
+      "firmware_files": [
+        "firmware/main_controller/src/baro_weather_trend.cpp"
+      ],
+      "required_symbols": [
+        "baro_weather_update",
+        "baro_weather_get_status"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Sea-level pressure normalization, dP/dt <= -2.0 hPa/h & dT/dt <= -3.0 C/15m storm detection, and standstill dash gating implemented and wired into main.cpp & BLE diagnostics."
+    },
+    {
+      "id": "REQ-29-ESS-EMERGENCY-STOP-SIGNAL",
+      "doc_chapter": "01 / 07",
+      "title": "Emergency Stop Signal (ESS) Hard-Braking Strobe (a_x < -0.60 g -> PCBA 08 4.5 Hz Halo + Aux Light)",
+      "target_pcba": "PCBA 01 / PCBA 08",
+      "firmware_files": [
+        "firmware/main_controller/src/radar_processor.cpp",
+        "firmware/main_controller/src/main.cpp"
+      ],
+      "required_symbols": [
+        "radar_notify_vehicle_dynamics",
+        "radar_is_ess_active"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "build_firmware.sh main_controller",
+      "status": "implemented_untested",
+      "honest_notes": "Deceleration monitoring and 100% CAN Listen-Only ESS strobe dispatch wired in main.cpp & radar_processor.cpp."
+    },
+    {
+      "id": "REQ-30-PROXIMITY-PRIVACY-MUTE",
+      "doc_chapter": "01 / 02",
+      "title": "Proximity & Standstill Privacy Mute (v == 0 km/h & Partner RSSI > -45 dBm)",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/audio_dsp_pipeline.cpp",
+        "firmware/main_controller/src/main.cpp"
+      ],
+      "required_symbols": [
+        "audio_update_standstill_proximity"
+      ],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "partial",
+      "honest_notes": "DSP standstill/RSSI hysteresis gate is implemented in audio_dsp_pipeline.cpp, but main.cpp still passes a placeholder RSSI (-40 dBm) instead of live partner-bike 2.4 GHz RSSI."
+    },
+    {
+      "id": "REQ-31-TMP117-BLACK-ICE-GUARD",
+      "doc_chapter": "01 / 06",
+      "title": "TI TMP117 Black Ice Guard (T <= +3.0 C Warning Chime, +4.5 C Hysteresis & Visual Flag)",
+      "target_pcba": "PCBA 01 / PCBA 05D",
+      "firmware_files": [
+        "firmware/front_node/src/front_sensor_hub.cpp"
+      ],
+      "required_symbols": [],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "missing",
+      "honest_notes": "TMP117 temperature sensor polling is implemented on PCBA 05, but the <= +3.0 C / +4.5 C Black Ice warning state machine, helmet chime, and visual indicator are not yet implemented."
+    },
+    {
+      "id": "REQ-32-IMU-CRASH-ECALL-AND-PARK-ALARM",
+      "doc_chapter": "01 / 04",
+      "title": "Autonomous IMU Crash Detector (> 6.5 g & > 70 deg -> CH1 eCall 0xFF) & Park Vibration / Pod-Reed Alarm (CH3 0x32)",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/adr_ekf_filter.cpp",
+        "firmware/main_controller/src/sx1262_lora_engine.cpp"
+      ],
+      "required_symbols": [],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "missing",
+      "honest_notes": "LoRa CH1 eCall (0xFF) and CH3 Bike Alarm (0x32) TX/RX are verified (REQ-06), and CAN bcm_alarm_triggered is wired, but autonomous BMI270 crash detection (> 6.5 g + > 70 deg + motionless) and park-vibration / pod-reed triggers are not yet implemented."
+    },
+    {
+      "id": "REQ-33-FIND-MY-DUAL-BEACONING",
+      "doc_chapter": "01 / 05",
+      "title": "Apple Find My (FMNP) & Google Find My Device (FMDN) Standby BLE Dual-Beaconing",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/action_cam_ble_manager.cpp"
+      ],
+      "required_symbols": [],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "stub",
+      "honest_notes": "find_my_set_dual_beacon() currently only toggles a boolean status flag; actual FMNP/FMDN BLE advertisement payload rotation in standby is not yet implemented."
+    },
+    {
+      "id": "REQ-34-HARLEY-CAN-LHCM-AVRCP-HFP",
+      "doc_chapter": "01 / 12",
+      "title": "OEM Handlebar CAN Button Mapping (Harley LHCM/RHCM & BMW Wonderwheel -> FSC-BT802 AVRCP/HFP)",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/can_bus_manager.cpp",
+        "firmware/main_controller/src/bluetooth_audio_manager.cpp"
+      ],
+      "required_symbols": [],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "partial",
+      "honest_notes": "CAN Listen-Only bitfield extraction (REQ-16) and FSC-BT802 AVRCP/HFP AT commands (REQ-03) exist, but event routing from decoded LHCM/RHCM/Wonderwheel signals to bt_audio_* is not yet wired."
+    },
+    {
+      "id": "REQ-35-SMART-DOCKING-FORGET-PHONE",
+      "doc_chapter": "01 / 10",
+      "title": "Smart Docking Correlation (BLE chargingchange + 3-Tier Device Detection) & Phone-Forgotten Alert",
+      "target_pcba": "PCBA 01 / PCBA 05 / PWA",
+      "firmware_files": [
+        "webapp_pwa/js/app.js"
+      ],
+      "required_symbols": [],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "partial",
+      "honest_notes": "PWA UI strings and modal exist in webapp_pwa/js/app.js, but firmware-side BLE chargingchange correlation and 3-tier load classification are not yet implemented."
+    },
+    {
+      "id": "REQ-36-COMPANION-SOCKS5-WAZE-OTM",
+      "doc_chapter": "01 / 06",
+      "title": "Android Companion (bar.f0o.omb): L5 SOCKS5 Cellular Relay, AssistNow A-GPS, OpenTrafficMap Uplink & Waze Auto-Click",
+      "target_pcba": "Android Companion",
+      "firmware_files": [
+        "apps/omb_companion/lib/services/proxy_service.dart",
+        "apps/omb_companion/lib/services/assistnow_service.dart"
+      ],
+      "required_symbols": [],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "partial",
+      "honest_notes": "L5 SOCKS5 cellular proxy (ProxyService) and u-blox AssistNow Online (AssistNowService) are implemented; Waze Auto-Click (Android AccessibilityService) and OpenTrafficMap C-ITS cloud uplink are planned and not yet implemented."
+    },
+    {
+      "id": "REQ-37-CAR-BLE-OBD2-CLIENT",
+      "doc_chapter": "01 / 12",
+      "title": "Support-Van Optional BLE OBD2 Client (vGate / OBDLink) as Wireless Alternative to Under-Sill OBD2 CAN Cable",
+      "target_pcba": "PCBA 01",
+      "firmware_files": [
+        "firmware/main_controller/src/can_bus_manager.cpp"
+      ],
+      "required_symbols": [],
+      "forbidden_stub_patterns": [],
+      "comm_ids": [],
+      "verification_test": "NONE",
+      "status": "missing",
+      "honest_notes": "Wired flat right-angle OBD2-to-J1 CAN Listen-Only cable works via REQ-16; optional BLE OBD2 dongle GATT client (ELM327/STN over NimBLE) is not yet implemented."
     }
   ]
 }
