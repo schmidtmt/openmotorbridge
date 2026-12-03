@@ -207,7 +207,7 @@ static void audio_dsp_task(void* pvParameters) {
                                  (FrontSensorHub::instance().is_time_valid() ? FRONT_STAT_GNSS_TIME_VALID : 0) |
                                  (OttocastPowerManager::instance().is_power_on() ? FRONT_STAT_CP2AA_PWR_ACTIVE : 0) |
                                  (OttocastPowerManager::instance().has_fault() ? FRONT_STAT_CP2AA_FAULT : 0) |
-                                 (CockpitSwitchesManager::instance().is_e22_wifi6e_enabled() ? FRONT_STAT_E22_WIFI6E_OK : 0) |
+                                 (CockpitSwitchesManager::instance().is_c5_wifi5g_enabled() ? FRONT_STAT_C5_WIFI6_OK : 0) |
                                  (CockpitOledDisplay::instance().is_initialized() ? FRONT_STAT_DUAL_OLED_OK : 0) |
                                  (CockpitSwitchesManager::instance().is_aux_light_on() ? FRONT_STAT_AUX_LIGHT_ON : 0);
 
@@ -282,7 +282,7 @@ static void supervisor_task(void* pvParameters) {
         }
         rgb.update(100);
 
-        // 7. Update USB CDC-NCM Ethernet Tethering, E22 Wi-Fi 6E Uplink, FSC-BT802 Bridge & OTA
+        // 7. Update Cockpit SoftAP / ESP32-C5 5 GHz Wi-Fi 6 Uplink, FSC-BT802 Bridge & OTA
         usb_ethernet_update(100);
         E22WifiUplinkManager::instance().update(100);
         fsc_bt802_bridge_update_tick();
@@ -295,8 +295,8 @@ static void supervisor_task(void* pvParameters) {
 extern "C" void app_main(void) {
     ESP_LOGI(TAG, "==================================================================");
     ESP_LOGI(TAG, "   OPENMOTORBRIDGE v10.0 FRONT-NODE FIRMWARE (PCBA 05)            ");
-    ESP_LOGI(TAG, "   Core: U1 ESP32-S31 (2.4G SoftAP) + U9 ESP32-E22 (Wi-Fi 6E 5/6GHz)  ");
-    ESP_LOGI(TAG, "   Hub:  U2 USB2514Bi 4-Port HS USB + U5 SW3526 30W USB-PD / Qi   ");
+    ESP_LOGI(TAG, "   Core: U1 ESP32-S31 (2.4G SoftAP) + U9 ESP32-C5 (5 GHz Wi-Fi 6) ");
+    ESP_LOGI(TAG, "   Power: U5 SW3526 30W USB-PD / 15W Qi + J1 Direct USB Backbone  ");
     ESP_LOGI(TAG, "   BT:   U2 FSC-BT802 Infotainment Bridge (Headset / Bike Speakers)");
     ESP_LOGI(TAG, "   HUD:  Dual Speaker-Corner OLEDs (J_DISP_L 0x3C / J_DISP_R 0x3D)");
     ESP_LOGI(TAG, "==================================================================");
@@ -323,12 +323,12 @@ extern "C" void app_main(void) {
     FrontSensorHub::instance().init();       // J_SENSOR_EXT (Pad 17/18: SAM-M10Q, TMP117, OPT3001)
     CockpitOledDisplay::instance().init();   // J_DISP_L (0x3C) & J_DISP_R (0x3D)
 
-    // 3. Initialize U9 ESP32-E22 Wi-Fi 6E (5/6 GHz) Uplink & U1 2.4G SoftAP
+    // 3. Initialize U9 ESP32-C5 5 GHz Wi-Fi 6 Uplink & U1 2.4G SoftAP
     E22WifiUplinkManager::instance().init();
     cockpit_wifi_fallback_init();
     usb_ethernet_tethering_init();
 
-    // 4. Initialize Unified 4-Wire USB 2.0 Backbone (U1 Pad 13/14 -> U2 USB2514Bi Port 4 -> J1)
+    // 4. Initialize Unified 4-Wire USB 2.0 Backbone (U1 GPIO19/20 -> J1 -> PCBA 01 U8 USB2517I)
     UsbVehicleBackbone::instance().init(USB_NODE_FRONT_NODE);
     UsbVehicleBackbone::instance().set_cockpit_hud_callback([](const UsbCockpitHudStatePkt &hud) {
         CockpitOledDisplay::instance().update_hud_state(hud);

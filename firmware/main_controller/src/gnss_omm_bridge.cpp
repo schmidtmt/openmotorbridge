@@ -12,12 +12,10 @@
 #include "can_bus_manager.h"
 #include "radar_processor.h"
 #include "baro_weather_trend.h"
+#include "adr_ekf_filter.h"
 #include "usb_vehicle_backbone.h"
 
 static const char *TAG = "GNSS_BRIDGE";
-
-static bool s_pod3_connected = false;
-static uint32_t s_last_pod3_rx_ms = 0;
 
 static GnssData_t s_latest_gnss = {
     .latitude = 0.0,
@@ -32,17 +30,12 @@ static GnssData_t s_latest_gnss = {
 };
 
 esp_err_t gnss_omm_bridge_init(void) {
-    ESP_LOGI(TAG, "Initializing GNSS & OMM Bridge Engine (v9.6 Clean UWB Telemetry Architecture)...");
+    ESP_LOGI(TAG, "Initializing GNSS & OMM Bridge Engine (v10.1 USB 2.0 Telemetry Architecture)...");
     s_latest_gnss.has_3d_fix = false;
-    s_pod3_connected = false;
     return ESP_OK;
 }
 
 void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float speed, float heading, uint8_t sats, bool fix, uint32_t utc_epoch, uint16_t utc_ms, float pressure_hpa, float temp_c) {
-    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-    s_last_pod3_rx_ms = now_ms;
-    s_pod3_connected = fix;
-
     s_latest_gnss.latitude = lat;
     s_latest_gnss.longitude = lon;
     s_latest_gnss.altitude = alt;
@@ -61,8 +54,9 @@ void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float 
     }
 
     if (fix) {
-        // SDIO Blackbox GPX Track Logging
-        sdio_track_append_point(lat, lon, alt, speed, 0.0f, s_latest_gnss.utc_time);
+        // SDIO Blackbox GPX Track Logging with real ADR-EKF lean angle
+        AdrEkfState_t ekf = adr_ekf_get_state();
+        sdio_track_append_point(lat, lon, alt, speed, ekf.lean_angle_deg, s_latest_gnss.utc_time);
 
         // Feed GNSS context to Astronomical Solar/Tunnel Dimmer
         radar_update_gnss_context((float)lat, (float)lon, (uint32_t)now_sec, true);
@@ -74,11 +68,6 @@ void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float 
 
 GnssData_t gnss_bridge_get_latest_data(void) {
     return s_latest_gnss;
-}
-
-bool gnss_bridge_is_pod3_connected(void) {
-    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-    return (s_pod3_connected && (now_ms - s_last_pod3_rx_ms < 3000));
 }
 
 esp_err_t gnss_bridge_send_omm_packet(const uint8_t *payload, size_t length) {

@@ -59,16 +59,6 @@ esp_err_t usb_bus_dfu_flash_node_buffer(UsbNodeType target_node, const uint8_t *
 esp_err_t usb_bus_dfu_enter_rom_bootloader(UsbNodeType target_node);
 
 /**
- * @brief Legacy-Wrapper: Flasht ein gedocktes OMM Tri-Band Modul (oder Broadcast an alle OMM-Pods)
- */
-esp_err_t omm_flasher_push_file(const char *bin_file_path);
-
-/**
- * @brief Legacy-Wrapper: Flasht Puffer an OMM Tri-Band Modul
- */
-esp_err_t omm_flasher_push_buffer(const uint8_t *data, size_t length);
-
-/**
  * @brief Gibt den aktuellen Status und Fortschritt des USB-Bus-Flashvorgangs zurück
  */
 OmmFlashStatus_t omm_flasher_get_status(void);

@@ -33,7 +33,7 @@ typedef struct {
 } CanDecodedSignal_t;
 
 /**
- * @brief Initialize the TI TCAN334G TWAI (CAN-Bus) Driver on GPIO 19 (TX) and GPIO 20 (RX).
+ * @brief Initialize the TI TCAN334G TWAI (CAN-FD) Driver on GPIO 36 (TX) and GPIO 37 (RX).
  * Configured in Listen-Only mode by default to ensure zero interference with vehicle ECUs.
  */
 esp_err_t can_bus_manager_init(void);
@@ -66,12 +66,6 @@ bool can_bus_has_signal(const char *signal_name);
  * @return true if signal exists and has been received within valid timeout, false otherwise
  */
 bool can_bus_get_signal(const char *signal_name, float *out_value);
-
-/**
- * @brief Transmit low battery alert frame for Handlebar Remote to motorcycle TFT display.
- * @param battery_pct Current battery percentage of CR2032 button cell.
- */
-void can_bus_send_remote_battery_warning(uint8_t battery_pct);
 
 /**
  * @brief Check if active CAN-bus traffic is being received.
@@ -113,14 +107,8 @@ bool can_bus_is_fingerprint_scan_running(void);
  */
 typedef enum {
     CAN_SOURCE_NONE              = 0,
-    CAN_SOURCE_LOCAL_CENTRAL_BOX = 1, // Wired via HD26 pins 17/18 under seat (Road King / BMW)
-    CAN_SOURCE_REMOTE_FRONT_NODE = 2  // Wireless via Front Node J2 + ESP-NOW (Street Glide / Road Glide)
+    CAN_SOURCE_LOCAL_CENTRAL_BOX = 1  // Wired via J1 DTM-6 -> TI TCAN334G (U6) on PCBA 01
 } CanSourceType_t;
-
-/**
- * @brief Inject remote CAN frame received from Front Node via ESP-NOW.
- */
-void can_bus_inject_remote_frame(uint32_t can_id, uint8_t dlc, const uint8_t *data, bool is_extended);
 
 /**
  * @brief Get the currently active CAN ingress source.

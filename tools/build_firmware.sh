@@ -63,35 +63,35 @@ fi
 case "$TARGET" in
     main|main_controller)
         TARGET_DIR="$FIRMWARE_DIR/main_controller"
-        TARGET_NAME="Main Controller v10.0 (PCBA 01: ESP32-S31 + Triple QCC3086 + SX1262)"
+        TARGET_NAME="Main Controller v10.1 (PCBA 01: ESP32-S31 + Triple FSC-BT802 + SX1262)"
         ;;
     front|front_node)
         TARGET_DIR="$FIRMWARE_DIR/front_node"
-        TARGET_NAME="Front Node v10.0 (PCBA 05: ESP32-S31 + ESP32-E22 + Dual OLEDs)"
+        TARGET_NAME="Front Node v10.1 (PCBA 05: ESP32-S31 + ESP32-C5 + Dual OLEDs)"
         ;;
     front_c3|front_node_c3)
         TARGET_DIR="$FIRMWARE_DIR/front_node_c3"
-        TARGET_NAME="Front Node Chip 2 Infotainment Bridge v10.0 (PCBA 05 U10: ESP32-C3FH4 + WHIM Bypass)"
+        TARGET_NAME="Front Node Chip 2 Infotainment Bridge (Legacy Archived)"
         ;;
     cartridge|smart_cartridge)
         TARGET_DIR="$FIRMWARE_DIR/smart_cartridge"
-        TARGET_NAME="Satellite Pod Interface v10.0 (PCBA 03: ESP32-C6 + SW3516 + U4)"
+        TARGET_NAME="Satellite Pod Interface v10.1 (PCBA 03: ESP32-C6 + ES8388 + FSC-BT802)"
         ;;
     radar|radar_submcu)
         TARGET_DIR="$FIRMWARE_DIR/radar_submcu"
-        TARGET_NAME="Radar 2.0 & 5.9 GHz V2X v10.0 (PCBA 08: ESP32-C5 + MR20)"
+        TARGET_NAME="Radar 2.0 & 5.9 GHz V2X v10.1 (PCBA 08: ESP32-C5 + MR20)"
         ;;
     omm|omm_module)
         TARGET_DIR="$FIRMWARE_DIR/omm_module"
-        TARGET_NAME="OMM Unified Tri-Band v10.0 (PCBA 09/10: ESP32-C6 + SA818 + PICO)"
+        TARGET_NAME="OMM Unified Tri-Band v10.1 (PCBA 09/10: ESP32-C6 + SX1262 + DMR818S-U)"
         ;;
     omm446|omm446_module)
         TARGET_DIR="$FIRMWARE_DIR/omm446_module"
-        TARGET_NAME="OMM 446 MHz PMR/DMR v10.0 (PCBA 10: ESP32-C6 + SA818-DMR)"
+        TARGET_NAME="OMM 446 MHz PMR/DMR v10.1 (PCBA 10: ESP32-C6 + NiceRF DMR818S-U)"
         ;;
     keyfob|smart_keyfob)
         TARGET_DIR="$FIRMWARE_DIR/smart_keyfob"
-        TARGET_NAME="Smart Keyfob & Pager v10.0 (PCBA 07: ESP32-C3FH4 + SX1262 + BQ51050B)"
+        TARGET_NAME="Smart Keyfob & Pager v10.1 (PCBA 07: ESP32-C3FH4 + SX1262 + BQ51050B)"
         ;;
     all)
         echo "========================================================================"

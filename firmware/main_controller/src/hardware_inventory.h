@@ -17,10 +17,10 @@ typedef enum {
     HW_INV_POD1         = (1 << 0),  // Satelliten-Pod 1 (USB2517I Port 3 / PCBA 03 / OMM)
     HW_INV_POD2         = (1 << 1),  // Satelliten-Pod 2 (USB2517I Port 4 / PCBA 03 / OMM)
     HW_INV_LORA_SX1262  = (1 << 2),  // Onboard Semtech SX1262 868 MHz LoRa (U10 auf PCBA 01)
-    HW_INV_FRONT_NODE   = (1 << 3),  // Front-Node Cockpit (USB2517I Port 2 / PCBA 05 ESP32-S31 + E22)
+    HW_INV_FRONT_NODE   = (1 << 3),  // Front-Node Cockpit (USB2517I Port 2 / PCBA 05 ESP32-S31 + ESP32-C5)
     HW_INV_RADAR        = (1 << 4),  // Radar 2.0 & 5.9 GHz C-ITS V2X (USB2517I Port 5 / PCBA 08 ESP32-C5)
     HW_INV_ACTION_CAM   = (1 << 5),  // Action-Cam BLE Master (Central Box PCBA 01)
-    HW_INV_QCC3086_BT   = (1 << 6),  // Qualcomm QCC3086 BT 5.4 Hub (U9/U13/U14 auf PCBA 01)
+    HW_INV_FSC_BT802    = (1 << 6),  // Feasycom FSC-BT802 BT 5.1 Triple Hub (U9/U13/U14 auf PCBA 01)
     HW_INV_TPMS_FRONT   = (1 << 7),  // TPMS Vorderrad BLE
     HW_INV_TPMS_REAR    = (1 << 8),  // TPMS Hinterrad BLE
     HW_INV_KEYFOB       = (1 << 9),  // Smart-Keyfob LoRa Pager (PCBA 07)
@@ -31,8 +31,7 @@ typedef enum {
 
 // Legacy bit aliases for backward compatibility
 #define HW_INV_POD3     HW_INV_LORA_SX1262
-#define HW_INV_QCC3084_BT HW_INV_QCC3086_BT
-#define HW_INV_OBD2     HW_INV_QCC3086_BT
+#define HW_INV_OBD2     HW_INV_FSC_BT802
 #define HW_INV_DS18B20  HW_INV_SENSOR_PUCK
 
 typedef enum {

@@ -674,11 +674,32 @@ void task_audio_dsp(void *pvParameters) {
         int16_t music_l_sub[UWB_AUDIO_DOWN_MUSIC_SAMPLES];
         int16_t music_r_sub[UWB_AUDIO_DOWN_MUSIC_SAMPLES];
 
-        bool hfp_call_mute = group_split_get_status().hfp_call_active;
+        GroupStatus_t grp_snap = group_split_get_status();
+        bool hfp_call_mute = grp_snap.hfp_call_active;
+        static bool s_frw_lock_held = false;
         bool frw_bridge_ok = true;
         if (s_cross_bridge_enabled && s_vox_active) {
             frw_bridge_ok = audio_dsp_request_bridge_translation(0 /* SENA */, 1 /* CARDO */, false);
+            s_frw_lock_held = frw_bridge_ok;
+        } else if (s_frw_lock_held) {
+            sx1262_lora_frw_release_translation(0 /* SENA */, 1 /* CARDO */);
+            s_frw_lock_held = false;
         }
+
+        // Strict Ch 04 §3.4 One-Way CH4 Split-Rescue PTT Voice Burst (local driver mic ONLY)
+        if (s_driver_ptt_active && !hfp_call_mute && grp_snap.rescue_level == RESCUE_LEVEL_2_LORA_CH4) {
+            static int16_t s_ch4_pcm_8k[160];
+            static size_t  s_ch4_pcm_idx = 0;
+            // Decimate 48 kHz local driver mic (left channel rx_buffer) by 6 -> 8 kHz
+            for (int s = 0; s < samples_count; s += 6) {
+                s_ch4_pcm_8k[s_ch4_pcm_idx++] = rx_buffer[s * 2];
+                if (s_ch4_pcm_idx >= 160) {
+                    sx1262_lora_tx_local_voice_burst(s_ch4_pcm_8k, 160);
+                    s_ch4_pcm_idx = 0;
+                }
+            }
+        }
+
         bool mute_mic_to_mesh = (s_privacy_mute_active || hfp_call_mute || s_pillion_whisper_active || !frw_bridge_ok);
         for (int v = 0; v < UWB_AUDIO_DOWN_VOICE_SAMPLES; v++) {
             voice_sub[v] = mute_mic_to_mesh ? 0 : (int16_t)(rx_buffer[v * 2] * s_port1_gain);

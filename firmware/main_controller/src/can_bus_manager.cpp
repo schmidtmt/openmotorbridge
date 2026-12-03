@@ -15,9 +15,9 @@
 
 static const char *TAG = "CAN_MGR";
 
-// GPIO Pin-Definitionen für TI TCAN334G Transceiver (v10.0 PCBA 01 KiCad Pinout: U2 Pad 21/22 -> U6 Pin 1/4)
-#define PIN_CAN_TX          PIN_MAIN_CAN_TX     // GPIO 5
-#define PIN_CAN_RX          PIN_MAIN_CAN_RX     // GPIO 6
+// GPIO Pin-Definitionen für TI TCAN334G Transceiver (PCBA 01 U6: GPIO 36 TX / GPIO 37 RX)
+#define PIN_CAN_TX          PIN_MAIN_CAN_TX     // GPIO 36
+#define PIN_CAN_RX          PIN_MAIN_CAN_RX     // GPIO 37
 
 typedef struct {
     uint32_t id;
@@ -282,7 +282,6 @@ bool can_bus_get_signal(const char *signal_name, float *out_value) {
 
 static CanSourceType_t s_active_source = CAN_SOURCE_NONE;
 static uint32_t s_last_local_rx_ms = 0;
-static uint32_t s_last_remote_rx_ms = 0;
 
 static void process_can_frame_payload(uint32_t identifier, uint8_t dlc, const uint8_t *data, uint32_t now_ms) {
     if (!data || dlc == 0) return;
@@ -334,24 +333,6 @@ static void process_can_frame_payload(uint32_t identifier, uint8_t dlc, const ui
             }
         }
     }
-}
-
-void can_bus_inject_remote_frame(uint32_t can_id, uint8_t dlc, const uint8_t *data, bool is_extended) {
-    if (!data || dlc == 0) return;
-    uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-    s_last_remote_rx_ms = now_ms;
-    s_rx_msg_count++;
-    s_can_traffic_active = true;
-
-    // Falls lokaler CAN-Port (HD26) keine Frames empfängt, Front Node als primäre Quelle setzen
-    if (now_ms - s_last_local_rx_ms > 2000) {
-        if (s_active_source != CAN_SOURCE_REMOTE_FRONT_NODE) {
-            ESP_LOGI(TAG, "CAN Ingress: Front Node (ESP-NOW) designated as PRIMARY CAN source.");
-            s_active_source = CAN_SOURCE_REMOTE_FRONT_NODE;
-        }
-    }
-
-    process_can_frame_payload(can_id, dlc, data, now_ms);
 }
 
 void task_can_bus_manager(void *pvParameters) {
@@ -421,32 +402,9 @@ void task_can_bus_manager(void *pvParameters) {
     }
 }
 
-void can_bus_send_remote_battery_warning(uint8_t battery_pct) {
-    if (!s_can_initialized || s_listen_only_mode || !s_twai_node) return;
-
-    uint8_t tx_buf[4] = { 0x01, battery_pct, 0x00, 0xAA };
-    twai_frame_t tx_frame = {
-        .header = {
-            .id = 0x5F0,
-            .dlc = 4,
-            .ide = 0,
-            .rtr = 0,
-        },
-        .buffer = tx_buf,
-        .buffer_len = sizeof(tx_buf),
-    };
-
-    esp_err_t ret = twai_node_transmit(s_twai_node, &tx_frame, 50);
-    if (ret == ESP_OK) {
-        ESP_LOGI(TAG, "Transmitted Handlebar Remote Low-Battery Warning (%d%%) to CAN-Bus.", battery_pct);
-    }
-}
-
 bool can_bus_is_connected(void) {
     uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
-    bool local_alive = (s_last_local_rx_ms > 0 && (now_ms - s_last_local_rx_ms < 3000));
-    bool remote_alive = (s_last_remote_rx_ms > 0 && (now_ms - s_last_remote_rx_ms < 3000));
-    return (local_alive || remote_alive);
+    return (s_last_local_rx_ms > 0 && (now_ms - s_last_local_rx_ms < 3000));
 }
 
 CanSourceType_t can_bus_get_active_source(void) {

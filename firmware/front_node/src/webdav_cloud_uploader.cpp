@@ -66,7 +66,7 @@ void WebdavCloudUploader::set_config(const WebdavCloudConfig_t *cfg) {
 void WebdavCloudUploader::handle_ignition_off_sync_trigger() {
     ESP_LOGI(TAG, "⚡ KL15 OFF: Initiating Internet Uplink Reachability Check (Phone Hotspot -> Home Wi-Fi)...");
 
-    // Cascade check: 1. Phone Hotspot (5/6 GHz Wi-Fi 6E) -> 2. Home/Garage Wi-Fi -> 3. Offline
+    // Cascade check: 1. Phone Hotspot (5 GHz Wi-Fi 6 via ESP32-C5) -> 2. Home/Garage Wi-Fi -> 3. Offline
     CloudUplinkState uplink_state = E22WifiUplinkManager::instance().check_and_connect_for_sync(4000);
 
     UsbCloudUplinkStatusPkt status_pkt = {};

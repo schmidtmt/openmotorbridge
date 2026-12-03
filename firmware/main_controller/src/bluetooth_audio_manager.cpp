@@ -18,19 +18,19 @@
 #include "host/ble_store.h"
 #endif
 
-static const char* TAG = "QCC3086_AUDIO";
+static const char* TAG = "FSC_BT802_AUDIO";
 
 #define NVS_NAMESPACE "bt_audio"
 #define UART_BUF_SIZE 1024
 
 // =============================================================================
-// Qualcomm QCC3086 Triple-SoC Controller Definitions (PCBA 01)
+// Feasycom FSC-BT802 (CSR8670, BT 5.1) Triple-Module Controller Definitions (PCBA 01)
 // =============================================================================
 enum {
-    QCC_CHIP_PHONE = 0, // U9:  Smartphone Link (A2DP Sink, HFP 1.8 Gateway)
-    QCC_CHIP_HELM1 = 1, // U13: Sozius Helm 1 (A2DP Source, aptX/LC3, Mic Return)
-    QCC_CHIP_HELM2 = 2, // U14: Fahrer Helm 2 (A2DP Source, aptX HD/Adaptive, Mic Return)
-    QCC_CHIP_COUNT = 3
+    BT802_CHIP_PHONE = 0, // U9:  Smartphone Link (A2DP Sink, HFP 1.8 Gateway)
+    BT802_CHIP_HELM1 = 1, // U13: Rider Helm 1 (A2DP Source, aptX/AAC/SBC, HFP Mic Return)
+    BT802_CHIP_HELM2 = 2, // U14: Pillion Helm 2 (A2DP Source, aptX/AAC/SBC, HFP Mic Return)
+    BT802_CHIP_COUNT = 3
 };
 
 typedef struct {
@@ -40,9 +40,9 @@ typedef struct {
     gpio_num_t    pin_en;
     QueueHandle_t uart_queue;
     const char   *label;
-} QccController_t;
+} Bt802Controller_t;
 
-static QccController_t s_qcc_chips[QCC_CHIP_COUNT] = {
+static Bt802Controller_t s_bt802_chips[BT802_CHIP_COUNT] = {
     {
         .uart_port  = BT802_PHONE_UART_PORT,  // UART_NUM_1
         .pin_tx     = PIN_MAIN_BT_UART_TX,    // GPIO 7 (U2.11 -> U9.17)
@@ -69,10 +69,10 @@ static QccController_t s_qcc_chips[QCC_CHIP_COUNT] = {
     }
 };
 
-static QueueSetHandle_t s_qcc_queue_set = NULL;
+static QueueSetHandle_t s_bt802_queue_set = NULL;
 
 static inline int role_to_chip(uint8_t role) {
-    return (role == BT_ROLE_PAX) ? QCC_CHIP_HELM2 : QCC_CHIP_HELM1;
+    return (role == BT_ROLE_PAX) ? BT802_CHIP_HELM2 : BT802_CHIP_HELM1;
 }
 
 static inline uint8_t role_to_headset_idx(uint8_t role) {
@@ -84,11 +84,11 @@ static BtHeadsetInfo_t s_headsets[2] = {
         .role = BT_ROLE_RIDER,
         .state = BT_STATE_DISCONNECTED,
         .mac = {0x00, 0x1A, 0x7D, 0xDA, 0x71, 0x13},
-        .name = "Rider Helmet (aptX HD)",
+        .name = "Rider Helmet (aptX LL)",
         .battery_pct = 90,
         .rssi_dbm = -52,
         .latency_ms = 18,
-        .codec = BT_CODEC_APTX_ADAPTIVE,
+        .codec = BT_CODEC_APTX_LL,
         .volume_pct = 85,
         .is_mic_active = true
     },
@@ -96,36 +96,30 @@ static BtHeadsetInfo_t s_headsets[2] = {
         .role = BT_ROLE_PAX,
         .state = BT_STATE_DISCONNECTED,
         .mac = {0x00, 0x1B, 0xDC, 0x44, 0x90, 0x2A},
-        .name = "Passenger Helmet (A2DP / LC3)",
+        .name = "Passenger Helmet (aptX / AAC)",
         .battery_pct = 95,
         .rssi_dbm = -56,
-        .latency_ms = 19,
-        .codec = BT_CODEC_LC3,
+        .latency_ms = 24,
+        .codec = BT_CODEC_APTX_HD,
         .volume_pct = 80,
         .is_mic_active = true
     }
 };
 
 static HfpCallState_t s_hfp_state = HFP_STATE_IDLE;
-static bool s_auracast_enabled = false;
 static uint32_t s_scan_timer_ms[2] = {0, 0};
 
-static void qcc_send_cmd_to_chip(int chip_idx, const char *cmd) {
-    if (!cmd || chip_idx < 0 || chip_idx >= QCC_CHIP_COUNT) return;
-    ESP_LOGD(TAG, "[%s] TX: %s", s_qcc_chips[chip_idx].label, cmd);
-    uart_write_bytes(s_qcc_chips[chip_idx].uart_port, cmd, strlen(cmd));
-    uart_write_bytes(s_qcc_chips[chip_idx].uart_port, "\r\n", 2);
+static void bt802_send_cmd_to_chip(int chip_idx, const char *cmd) {
+    if (!cmd || chip_idx < 0 || chip_idx >= BT802_CHIP_COUNT) return;
+    ESP_LOGD(TAG, "[%s] TX: %s", s_bt802_chips[chip_idx].label, cmd);
+    uart_write_bytes(s_bt802_chips[chip_idx].uart_port, cmd, strlen(cmd));
+    uart_write_bytes(s_bt802_chips[chip_idx].uart_port, "\r\n", 2);
 }
 
-static void qcc_send_cmd(const char *cmd) {
-    // Standardbefehle an Phone Link (U9)
-    qcc_send_cmd_to_chip(QCC_CHIP_PHONE, cmd);
-}
+static void parse_bt802_response(int chip_idx, const char *line) {
+    ESP_LOGD(TAG, "[%s] RX: %s", s_bt802_chips[chip_idx].label, line);
 
-static void parse_qcc_response(int chip_idx, const char *line) {
-    ESP_LOGD(TAG, "[%s] RX: %s", s_qcc_chips[chip_idx].label, line);
-
-    if (chip_idx == QCC_CHIP_PHONE) {
+    if (chip_idx == BT802_CHIP_PHONE) {
         // U9: Smartphone HFP / Call States & A2DP Sink Status
         if (strncmp(line, "+HFP_STATUS:", 12) == 0) {
             int state = 0;
@@ -140,9 +134,9 @@ static void parse_qcc_response(int chip_idx, const char *line) {
         return;
     }
 
-    // U13 (Helm 1 / Sozius) oder U14 (Helm 2 / Fahrer)
-    uint8_t idx = (chip_idx == QCC_CHIP_HELM1) ? 1 : 0;
-    const char *role_str = (idx == 0) ? "Rider (U14)" : "Passenger (U13)";
+    // U13 (Helm 1 / Fahrer) oder U14 (Helm 2 / Sozius)
+    uint8_t idx = (chip_idx == BT802_CHIP_HELM2) ? 1 : 0;
+    const char *role_str = (idx == 0) ? "Rider (U13)" : "Passenger (U14)";
 
     if (strncmp(line, "+BATTERY:", 9) == 0) {
         int pct = 0;
@@ -156,7 +150,6 @@ static void parse_qcc_response(int chip_idx, const char *line) {
             if (strstr(codec_str, "APTX_ADAPTIVE")) s_headsets[idx].codec = BT_CODEC_APTX_ADAPTIVE;
             else if (strstr(codec_str, "APTX_HD")) s_headsets[idx].codec = BT_CODEC_APTX_HD;
             else if (strstr(codec_str, "APTX_LL")) s_headsets[idx].codec = BT_CODEC_APTX_LL;
-            else if (strstr(codec_str, "LC3"))     s_headsets[idx].codec = BT_CODEC_LC3;
             else if (strstr(codec_str, "AAC"))     s_headsets[idx].codec = BT_CODEC_AAC;
             else                                   s_headsets[idx].codec = BT_CODEC_SBC;
             ESP_LOGI(TAG, "🎧 [%s] Codec negotiated: %s", role_str, codec_str);
@@ -168,7 +161,7 @@ static void parse_qcc_response(int chip_idx, const char *line) {
         s_headsets[idx].state = BT_STATE_DISCONNECTED;
         ESP_LOGW(TAG, "⚠️ [%s] Disconnected.", role_str);
     } else if (strncmp(line, "+LINKKEY:", 9) == 0 || strncmp(line, "+PAIRED:", 8) == 0) {
-        // Intercept 128-bit Link Key (LK) from Qualcomm controller for Phone 1 CTKD
+        // Intercept 128-bit Link Key (LK) from FSC-BT802 controller for Phone 1 CTKD
         const char *data_start = (line[1] == 'L') ? (line + 9) : (line + 8);
         uint8_t mac[6] = {0};
         uint8_t lk[16] = {0};
@@ -184,41 +177,41 @@ static void parse_qcc_response(int chip_idx, const char *line) {
                         lk[k] = (uint8_t)byte_val;
                     }
                 }
-                uint8_t pod_id = (chip_idx == QCC_CHIP_HELM1) ? 2 : 1;
+                uint8_t pod_id = (chip_idx == BT802_CHIP_HELM2) ? 2 : 1;
                 bt_audio_set_pod_link_key(pod_id, mac, lk);
             }
         }
     }
 }
 
-void task_qcc3086_hub(void *pvParameters) {
-    ESP_LOGI(TAG, "Qualcomm QCC3086 Triple-SoC Supervisor Task started on Core 1.");
+static void task_fsc_bt802_hub(void *pvParameters) {
+    ESP_LOGI(TAG, "Feasycom FSC-BT802 Triple-Module Supervisor Task started on Core 1.");
 
-    char line_buffers[QCC_CHIP_COUNT][128];
-    size_t line_indices[QCC_CHIP_COUNT] = {0, 0, 0};
+    char line_buffers[BT802_CHIP_COUNT][128];
+    size_t line_indices[BT802_CHIP_COUNT] = {0, 0, 0};
     uint8_t dtmp[128];
 
     while (1) {
-        if (!s_qcc_queue_set) {
+        if (!s_bt802_queue_set) {
             vTaskDelay(pdMS_TO_TICKS(100));
             continue;
         }
 
-        QueueSetMemberHandle_t active_q = xQueueSelectFromSet(s_qcc_queue_set, portMAX_DELAY);
+        QueueSetMemberHandle_t active_q = xQueueSelectFromSet(s_bt802_queue_set, portMAX_DELAY);
         if (!active_q) continue;
 
-        for (int c = 0; c < QCC_CHIP_COUNT; c++) {
-            if (active_q == s_qcc_chips[c].uart_queue) {
+        for (int c = 0; c < BT802_CHIP_COUNT; c++) {
+            if (active_q == s_bt802_chips[c].uart_queue) {
                 uart_event_t event;
-                if (xQueueReceive(s_qcc_chips[c].uart_queue, &event, 0)) {
+                if (xQueueReceive(s_bt802_chips[c].uart_queue, &event, 0)) {
                     if (event.type == UART_DATA) {
-                        int len = uart_read_bytes(s_qcc_chips[c].uart_port, dtmp, event.size, pdMS_TO_TICKS(10));
+                        int len = uart_read_bytes(s_bt802_chips[c].uart_port, dtmp, event.size, pdMS_TO_TICKS(10));
                         for (int i = 0; i < len; i++) {
                             char ch = (char)dtmp[i];
                             if (ch == '\r' || ch == '\n') {
                                 if (line_indices[c] > 0) {
                                     line_buffers[c][line_indices[c]] = '\0';
-                                    parse_qcc_response(c, line_buffers[c]);
+                                    parse_bt802_response(c, line_buffers[c]);
                                     line_indices[c] = 0;
                                 }
                             } else if (line_indices[c] < sizeof(line_buffers[c]) - 1) {
@@ -226,8 +219,8 @@ void task_qcc3086_hub(void *pvParameters) {
                             }
                         }
                     } else if (event.type == UART_FIFO_OVF || event.type == UART_BUFFER_FULL) {
-                        uart_flush_input(s_qcc_chips[c].uart_port);
-                        xQueueReset(s_qcc_chips[c].uart_queue);
+                        uart_flush_input(s_bt802_chips[c].uart_port);
+                        xQueueReset(s_bt802_chips[c].uart_queue);
                     }
                 }
                 break;
@@ -237,9 +230,9 @@ void task_qcc3086_hub(void *pvParameters) {
 }
 
 esp_err_t bluetooth_audio_manager_init(void) {
-    ESP_LOGI(TAG, "Initializing Qualcomm QCC3086 Bluetooth 5.4 Triple-SoC Audio Engine (U9 Phone, U13 Helm 1, U14 Helm 2)...");
+    ESP_LOGI(TAG, "Initializing Feasycom FSC-BT802 (CSR8670, BT 5.1) Triple Audio Engine (U9 Phone, U13 Helm 1, U14 Helm 2)...");
 
-    // 1. Hardware Reset / Enable Sequence für alle drei QCC3086
+    // 1. Hardware Reset / Enable Sequence für alle drei FSC-BT802 Module
     uint64_t en_pin_mask = (1ULL << PIN_MAIN_BT_EN) |
                            (1ULL << PIN_MAIN_HELM1_EN) |
                            (1ULL << PIN_MAIN_HELM2_EN);
@@ -263,7 +256,7 @@ esp_err_t bluetooth_audio_manager_init(void) {
     vTaskDelay(pdMS_TO_TICKS(100)); // Boot-ROM Initialisierung abwarten
 
     // 2. QueueSet für 3 parallele UARTs anlegen
-    s_qcc_queue_set = xQueueCreateSet(60);
+    s_bt802_queue_set = xQueueCreateSet(60);
 
     // 3. Konfiguriere alle drei Hardware-UARTs (UART1, UART2, UART0)
     uart_config_t uart_config = {
@@ -275,17 +268,17 @@ esp_err_t bluetooth_audio_manager_init(void) {
         .source_clk = UART_SCLK_DEFAULT,
     };
 
-    for (int c = 0; c < QCC_CHIP_COUNT; c++) {
-        ESP_ERROR_CHECK(uart_param_config(s_qcc_chips[c].uart_port, &uart_config));
-        ESP_ERROR_CHECK(uart_set_pin(s_qcc_chips[c].uart_port,
-                                     s_qcc_chips[c].pin_tx, s_qcc_chips[c].pin_rx,
+    for (int c = 0; c < BT802_CHIP_COUNT; c++) {
+        ESP_ERROR_CHECK(uart_param_config(s_bt802_chips[c].uart_port, &uart_config));
+        ESP_ERROR_CHECK(uart_set_pin(s_bt802_chips[c].uart_port,
+                                     s_bt802_chips[c].pin_tx, s_bt802_chips[c].pin_rx,
                                      UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
-        ESP_ERROR_CHECK(uart_driver_install(s_qcc_chips[c].uart_port, UART_BUF_SIZE * 2,
-                                            UART_BUF_SIZE * 2, 20, &s_qcc_chips[c].uart_queue, 0));
-        xQueueAddToSet(s_qcc_chips[c].uart_queue, s_qcc_queue_set);
+        ESP_ERROR_CHECK(uart_driver_install(s_bt802_chips[c].uart_port, UART_BUF_SIZE * 2,
+                                            UART_BUF_SIZE * 2, 20, &s_bt802_chips[c].uart_queue, 0));
+        xQueueAddToSet(s_bt802_chips[c].uart_queue, s_bt802_queue_set);
         ESP_LOGI(TAG, "  ✓ %s initialisiert auf UART %d (TX GPIO %d, RX GPIO %d, EN GPIO %d)",
-                 s_qcc_chips[c].label, s_qcc_chips[c].uart_port,
-                 s_qcc_chips[c].pin_tx, s_qcc_chips[c].pin_rx, s_qcc_chips[c].pin_en);
+                 s_bt802_chips[c].label, s_bt802_chips[c].uart_port,
+                 s_bt802_chips[c].pin_tx, s_bt802_chips[c].pin_rx, s_bt802_chips[c].pin_en);
     }
 
     // 4. Gespeicherte NVS-Pairings laden
@@ -310,45 +303,45 @@ esp_err_t bluetooth_audio_manager_init(void) {
 
     // 5. Hardware-Initialisierungsbefehle senden:
     // U9: Phone Link (A2DP Sink, HFP 1.8 Gateway)
-    qcc_send_cmd_to_chip(QCC_CHIP_PHONE, "AT+INIT");
-    qcc_send_cmd_to_chip(QCC_CHIP_PHONE, "AT+A2DP_SINK=1");
-    qcc_send_cmd_to_chip(QCC_CHIP_PHONE, "AT+HFP_CFG=1,WIDEBAND");
-    qcc_send_cmd_to_chip(QCC_CHIP_PHONE, "AT+I2S_CFG=SLAVE,48000,24");
+    bt802_send_cmd_to_chip(BT802_CHIP_PHONE, "AT+INIT");
+    bt802_send_cmd_to_chip(BT802_CHIP_PHONE, "AT+A2DP_SINK=1");
+    bt802_send_cmd_to_chip(BT802_CHIP_PHONE, "AT+HFP_CFG=1,WIDEBAND");
+    bt802_send_cmd_to_chip(BT802_CHIP_PHONE, "AT+I2S_CFG=SLAVE,48000,24");
 
-    // U13: Helm 1 / Sozius (A2DP Source, aptX/LC3, Mic Return)
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM1, "AT+INIT");
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM1, "AT+A2DP_SOURCE=1");
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM1, "AT+APTX_MODE=ADAPTIVE_LL");
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM1, "AT+HFP_MIC=1");
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM1, "AT+I2S_CFG=SLAVE,48000,24");
+    // U13: Helm 1 / Fahrer (A2DP Source, aptX/AAC/SBC, HFP Mic Return)
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM1, "AT+INIT");
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM1, "AT+A2DP_SOURCE=1");
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM1, "AT+APTX_MODE=LL");
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM1, "AT+HFP_MIC=1");
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM1, "AT+I2S_CFG=SLAVE,48000,24");
 
-    // U14: Helm 2 / Fahrer (A2DP Source, aptX HD/Adaptive, Mic Return)
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM2, "AT+INIT");
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM2, "AT+A2DP_SOURCE=1");
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM2, "AT+APTX_MODE=ADAPTIVE_LL");
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM2, "AT+HFP_MIC=1");
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM2, "AT+I2S_CFG=SLAVE,48000,24");
+    // U14: Helm 2 / Sozius (A2DP Source, aptX/AAC/SBC, HFP Mic Return)
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM2, "AT+INIT");
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM2, "AT+A2DP_SOURCE=1");
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM2, "AT+APTX_MODE=LL");
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM2, "AT+HFP_MIC=1");
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM2, "AT+I2S_CFG=SLAVE,48000,24");
 
     // Automatischer Reconnect bei gespeicherten MAC-Adressen
     char cmd[64];
     snprintf(cmd, sizeof(cmd), "AT+A2DP_CONNECT=1,%02X%02X%02X%02X%02X%02X",
              s_headsets[0].mac[0], s_headsets[0].mac[1], s_headsets[0].mac[2],
              s_headsets[0].mac[3], s_headsets[0].mac[4], s_headsets[0].mac[5]);
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM2, cmd);
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM1, cmd);
 
     snprintf(cmd, sizeof(cmd), "AT+A2DP_CONNECT=1,%02X%02X%02X%02X%02X%02X",
              s_headsets[1].mac[0], s_headsets[1].mac[1], s_headsets[1].mac[2],
              s_headsets[1].mac[3], s_headsets[1].mac[4], s_headsets[1].mac[5]);
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM1, cmd);
+    bt802_send_cmd_to_chip(BT802_CHIP_HELM2, cmd);
 
     // 6. UART Supervisor Task auf Core 1 starten
-    xTaskCreatePinnedToCore(task_qcc3086_hub, "qcc3086_hub_task", 4096, NULL, 21, NULL, 1);
+    xTaskCreatePinnedToCore(task_fsc_bt802_hub, "fsc_bt802_hub", 4096, NULL, 21, NULL, 1);
 
     // 7. Inject stored Pod 1 & Pod 2 Phone 1 bonding secrets into NimBLE Security Store
     bt_audio_inject_ble_bonding_key(1);
     bt_audio_inject_ble_bonding_key(2);
 
-    ESP_LOGI(TAG, "Qualcomm QCC3086 Triple-SoC Hub initialized successfully (Dual-Helm aptX HD + Phone Link).");
+    ESP_LOGI(TAG, "Feasycom FSC-BT802 Triple Audio Hub initialized successfully (Dual-Helm aptX/AAC + Phone Link).");
     return ESP_OK;
 }
 
@@ -360,9 +353,9 @@ void bt_audio_start_scan(uint8_t role, uint32_t duration_s) {
 
     char cmd[32];
     snprintf(cmd, sizeof(cmd), "AT+INQUIRY=1,%lu", duration_s);
-    qcc_send_cmd_to_chip(chip, cmd);
-    ESP_LOGI(TAG, "Sent QCC3086 Inquiry Scan to %s for Role %d (Duration: %lu s)",
-             s_qcc_chips[chip].label, role, duration_s);
+    bt802_send_cmd_to_chip(chip, cmd);
+    ESP_LOGI(TAG, "Sent FSC-BT802 Inquiry Scan to %s for Role %d (Duration: %lu s)",
+             s_bt802_chips[chip].label, role, duration_s);
 }
 
 bool bt_audio_pair_device(uint8_t role, const uint8_t *mac) {
@@ -372,11 +365,11 @@ bool bt_audio_pair_device(uint8_t role, const uint8_t *mac) {
     memcpy(s_headsets[idx].mac, mac, 6);
     s_headsets[idx].state = BT_STATE_CONNECTING;
 
-    // Sende Connect-Befehl an den zuständigen Helm-QCC-Controller
+    // Sende Connect-Befehl an den zuständigen Helm-FSC-BT802-Controller
     char cmd[64];
     snprintf(cmd, sizeof(cmd), "AT+A2DP_CONNECT=1,%02X%02X%02X%02X%02X%02X",
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-    qcc_send_cmd_to_chip(chip, cmd);
+    bt802_send_cmd_to_chip(chip, cmd);
 
     // In NVS persistieren
     nvs_handle_t nvs;
@@ -395,8 +388,8 @@ void bt_audio_disconnect(uint8_t role) {
     int chip = role_to_chip(role);
     s_headsets[idx].state = BT_STATE_DISCONNECTED;
 
-    qcc_send_cmd_to_chip(chip, "AT+A2DP_DISCONNECT=1");
-    ESP_LOGI(TAG, "Sent QCC3086 Disconnect to %s for Role %d.", s_qcc_chips[chip].label, role);
+    bt802_send_cmd_to_chip(chip, "AT+A2DP_DISCONNECT=1");
+    ESP_LOGI(TAG, "Sent FSC-BT802 Disconnect to %s for Role %d.", s_bt802_chips[chip].label, role);
 }
 
 bool bt_audio_is_connected(uint8_t role) {
@@ -418,35 +411,17 @@ void bt_audio_set_volume(uint8_t role, uint8_t volume_pct) {
 
     char cmd[32];
     snprintf(cmd, sizeof(cmd), "AT+AVRCP_VOL=1,%d", volume_pct);
-    qcc_send_cmd_to_chip(chip, cmd);
-    ESP_LOGI(TAG, "QCC3086 [%s]: Volume set to %d%% via AVRCP", s_qcc_chips[chip].label, volume_pct);
+    bt802_send_cmd_to_chip(chip, cmd);
+    ESP_LOGI(TAG, "FSC-BT802 [%s]: Volume set to %d%% via AVRCP", s_bt802_chips[chip].label, volume_pct);
 }
 
 void bt_audio_set_aptx_mode(uint8_t role, bool low_latency) {
     int chip = role_to_chip(role);
     char cmd[48];
-    snprintf(cmd, sizeof(cmd), "AT+APTX_MODE=1,%s", low_latency ? "ADAPTIVE_LL" : "HD_HIFI");
-    qcc_send_cmd_to_chip(chip, cmd);
-    ESP_LOGI(TAG, "QCC3086 [%s]: aptX mode configured: %s",
-             s_qcc_chips[chip].label, low_latency ? "Low Latency (<20ms)" : "HD 24-bit/48kHz");
-}
-
-void bt_audio_enable_auracast(bool enable, const char *broadcast_name) {
-    s_auracast_enabled = enable;
-    char cmd[80];
-    if (enable) {
-        snprintf(cmd, sizeof(cmd), "AT+AURACAST=1,\"%s\"", broadcast_name ? broadcast_name : "OpenMotorBridge_Live");
-    } else {
-        snprintf(cmd, sizeof(cmd), "AT+AURACAST=0");
-    }
-    // Auracast auf beiden Helm-Transmittern (U13 und U14) aktivieren
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM1, cmd);
-    qcc_send_cmd_to_chip(QCC_CHIP_HELM2, cmd);
-    ESP_LOGI(TAG, "QCC3086: LE Audio Auracast broadcast %s on both helmet transceivers", enable ? "ENABLED" : "DISABLED");
-}
-
-bool bt_audio_is_auracast_active(void) {
-    return s_auracast_enabled;
+    snprintf(cmd, sizeof(cmd), "AT+APTX_MODE=1,%s", low_latency ? "LL" : "HD");
+    bt802_send_cmd_to_chip(chip, cmd);
+    ESP_LOGI(TAG, "FSC-BT802 [%s]: aptX mode configured: %s",
+             s_bt802_chips[chip].label, low_latency ? "Low Latency (<32ms)" : "HD 24-bit/48kHz");
 }
 
 void bt_audio_request_front_speaker_mode(FscBt802OperatingMode mode) {
@@ -462,15 +437,15 @@ void bt_audio_request_front_speaker_mode(FscBt802OperatingMode mode) {
 }
 
 void bt_audio_hfp_answer(void) {
-    ESP_LOGI(TAG, "📞 QCC3086 U9 HFP: Answering incoming phone call (ATA)...");
-    qcc_send_cmd_to_chip(QCC_CHIP_PHONE, "AT+ATA");
+    ESP_LOGI(TAG, "📞 FSC-BT802 U9 HFP: Answering incoming phone call (ATA)...");
+    bt802_send_cmd_to_chip(BT802_CHIP_PHONE, "AT+ATA");
     s_hfp_state = HFP_STATE_CALL_ACTIVE;
     group_split_set_hfp_call_state(true);
 }
 
 void bt_audio_hfp_hangup(void) {
-    ESP_LOGI(TAG, "📞 QCC3086 U9 HFP: Terminating / rejecting phone call (ATH)...");
-    qcc_send_cmd_to_chip(QCC_CHIP_PHONE, "AT+ATH");
+    ESP_LOGI(TAG, "📞 FSC-BT802 U9 HFP: Terminating / rejecting phone call (ATH)...");
+    bt802_send_cmd_to_chip(BT802_CHIP_PHONE, "AT+ATH");
     s_hfp_state = HFP_STATE_IDLE;
     group_split_set_hfp_call_state(false);
 }
@@ -492,20 +467,11 @@ bool bt_audio_handle_ptt_event(uint8_t click_type) {
         if (click_type == 3) { // Long press: Auflegen
             bt_audio_hfp_hangup();
         } else if (click_type == 1) { // Single click: Mikrofon-Mute toggeln
-            qcc_send_cmd_to_chip(QCC_CHIP_PHONE, "AT+HFP_MIC_TOGGLE");
+            bt802_send_cmd_to_chip(BT802_CHIP_PHONE, "AT+HFP_MIC_TOGGLE");
         }
         return true; // Modal konsumiert
     }
     return false; // Normalbetrieb, PTT passiert durch zu Funk / Action-Cam
-}
-
-size_t bt_audio_write_stream_samples(uint8_t role, const int16_t *samples, size_t count) {
-    if (!samples || count == 0) return 0;
-    uint8_t idx = role_to_headset_idx(role);
-    if (s_headsets[idx].state == BT_STATE_CONNECTED) {
-        s_headsets[idx].state = BT_STATE_STREAMING;
-    }
-    return count;
 }
 
 void bt_audio_update(uint32_t delta_ms) {
@@ -572,7 +538,7 @@ void bt_audio_set_pod_link_key(uint8_t pod_id, const uint8_t *mac, const uint8_t
     bt_audio_derive_ctkd_ltk(link_key, s_pod_secrets[idx].ble_ltk);
     s_pod_secrets[idx].valid = true;
 
-    ESP_LOGI(TAG, "🔑 [Pod %d] Phone 1 Credentials imported from Qualcomm QCC3086!", pod_id);
+    ESP_LOGI(TAG, "🔑 [Pod %d] Phone 1 Credentials imported from Feasycom FSC-BT802!", pod_id);
     ESP_LOGI(TAG, "   MAC: %02X:%02X:%02X:%02X:%02X:%02X",
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     ESP_LOGI(TAG, "   Derived BLE LTK: %02X%02X%02X%02X...%02X%02X (Ready for Cardo/Sena GATT auth)",

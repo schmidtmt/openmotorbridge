@@ -80,10 +80,6 @@ esp_err_t sx1262_lora_send_battery_warning(uint16_t vehicle_batt_mv, uint8_t ups
 
 // CH4 (869.525 MHz, +22 dBm / 10% DC, AES-128-GCM K_group) - Split Rescue & PTT Voice Bursts
 esp_err_t sx1262_lora_send_split_rescue(const OmbSplitRescuePayload_t *split);
-esp_err_t sx1262_lora_send_convoy_status(LoRaHumanLoopStatus_t status, double lat, double lon,
-                                         float speed_kmh, float heading_deg);
-esp_err_t sx1262_lora_send_voice_burst(uint8_t codec_id, uint8_t talk_burst_id,
-                                       const uint8_t *codec_data, size_t total_len);
 // Strict Ch 04 §3.4 One-Way Rule: compresses & transmits ONLY local driver mic PCM over CH4!
 esp_err_t sx1262_lora_tx_local_voice_burst(const int16_t *pcm_8k, size_t sample_count);
 
@@ -94,6 +90,7 @@ void sx1262_lora_frw_release_translation(uint8_t src_net, uint8_t dst_net);
 // Mode-Aware RX Channel Scheduler + Full RX Dispatch (all 9 Bike/Fob packet types)
 void      sx1262_lora_poll_rx(void);
 void      sx1262_lora_set_ignition_state(bool ignition_on);
+void      sx1262_lora_set_bike_armed(bool armed);
 bool      sx1262_lora_is_bike_armed(void);
 esp_err_t sx1262_lora_enter_sentry_mode(void);
 

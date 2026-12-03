@@ -79,7 +79,7 @@ typedef struct {
 } BtHeadsetInfo_t;
 
 /**
- * @brief Initialize Qualcomm QCC3086 UART driver, hardware enable pin, and NVS pairings
+ * @brief Initialize Feasycom FSC-BT802 (CSR8670, BT 5.1) triple UART drivers, hardware enable pins, and NVS pairings
  * @return ESP_OK on success
  */
 esp_err_t bluetooth_audio_manager_init(void);
@@ -126,22 +126,12 @@ void bt_audio_set_volume(uint8_t role, uint8_t volume_pct);
 void bt_audio_set_aptx_mode(uint8_t role, bool low_latency);
 
 /**
- * @brief Enable or disable LE Audio Auracast broadcast to unlimited headsets
- */
-void bt_audio_enable_auracast(bool enable, const char *broadcast_name);
-
-/**
- * @brief Query if Auracast broadcast is active
- */
-bool bt_audio_is_auracast_active(void);
-
-/**
- * @brief Answer an incoming telephone call via QCC3086 HFP 1.8 engine (ATA)
+ * @brief Answer an incoming telephone call via FSC-BT802 (U9) HFP 1.8 engine (ATA)
  */
 void bt_audio_hfp_answer(void);
 
 /**
- * @brief Reject or terminate an active telephone call via QCC3086 HFP 1.8 engine (ATH)
+ * @brief Reject or terminate an active telephone call via FSC-BT802 (U9) HFP 1.8 engine (ATH)
  */
 void bt_audio_hfp_hangup(void);
 
@@ -164,29 +154,17 @@ void bt_audio_request_front_speaker_mode(FscBt802OperatingMode mode);
 bool bt_audio_handle_ptt_event(uint8_t click_type);
 
 /**
- * @brief Push stereo PCM audio samples to the headset transmit ringbuffer
- * @return Number of samples written
- */
-size_t bt_audio_write_stream_samples(uint8_t role, const int16_t *samples, size_t count);
-
-/**
  * @brief Periodic driver maintenance task called from FreeRTOS supervisor
  * @param delta_ms Time elapsed in milliseconds
  */
 void bt_audio_update(uint32_t delta_ms);
-
-/**
- * @brief FreeRTOS background task handling UART telemetry from Qualcomm QCC3086
- */
-void task_qcc3086_hub(void *pvParameters);
-#define task_qcc3084_hub task_qcc3086_hub
 
 // =============================================================================
 // Phone 1 Cryptographic Identity & CTKD Link-Key Bridge (Cardo & Sena BLE GATT)
 // =============================================================================
 typedef struct {
     uint8_t mac[6];         // Intercom BD_ADDR
-    uint8_t link_key[16];   // Raw 128-bit Link Key (LK) from QCC3086 UART
+    uint8_t link_key[16];   // Raw 128-bit Link Key (LK) from FSC-BT802 UART
     uint8_t ble_ltk[16];    // Derived BLE LTK = h6(LK, "tmp1")
     bool    valid;          // True if valid keys are present
 } PodBondingSecrets_t;
@@ -199,7 +177,7 @@ typedef struct {
 void bt_audio_derive_ctkd_ltk(const uint8_t *link_key, uint8_t *out_ble_ltk);
 
 /**
- * @brief Set or update raw Link Key for a Koffer-Pod (from QCC3086 UART or CAN/USB)
+ * @brief Set or update raw Link Key for a Koffer-Pod (from FSC-BT802 UART or CAN/USB)
  * @param pod_id 1 = Left Pod, 2 = Right Pod
  * @param mac 6-byte Intercom BD_ADDR
  * @param link_key 16-byte raw Classic Link Key

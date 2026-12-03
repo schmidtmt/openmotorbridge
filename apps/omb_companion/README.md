@@ -20,7 +20,7 @@ Offizielle plattformübergreifende Begleit-App für das OpenMotorBridge Motorrad
 
 ### 3. Cross-Platform BLE-Brücke (Native CoreBluetooth auf iOS)
 * Basiert auf `flutter_blue_plus` und spricht auf iOS direkt mit Apples nativem `CoreBluetooth` C-Stack (keine WebBLE-/Bluefy-Einschränkungen!).
-* Automatischer Reconnect zum ESP32-S3 (`OMB-CENTRAL-*`).
+* Automatischer Reconnect zum ESP32-S31 (`OMB-CENTRAL-*`).
 * Live-Telemetrie im Glassmorphism Dashboard: Bordnetzspannung, IMU-Schräglage, Zündungsstatus (KL15) und 77-GHz-Heckradar-Warnungen.
 
 ### 4. u-blox AssistNow Online A-GPS Injection
@@ -30,11 +30,11 @@ Offizielle plattformübergreifende Begleit-App für das OpenMotorBridge Motorrad
 
 ### 5. Nativer Smart Firmware & Node-OTA Hub
 * **Keine WebBLE-Abbrüche:** Im Gegensatz zur PWA kein Verbindungsabriss bei gesperrtem Bildschirm oder Ruhezustand (Foreground-Service mit WakeLock).
-* **Multi-Node Unterstützung:**
-  * **Central Controller (ESP32-S3):** `openmotorbridge_central.bin`
-  * **OMM UCS Intercom (PCBA 09 / ESP32-C3):** High-Speed UART Push (460.800 Baud SLIP)
-  * **Front-Node Cockpit (PCBA 05):** ESP-NOW & Ottocast Flasher
-  * **Radar Sub-MCU (PCBA 02):** 77 GHz Transceiver-Coprozessor
+* **Multi-Node Unterstützung (Zero-Disassembly Bus-DFU über USB 2.0 Backbone):**
+  * **Central Controller (PCBA 01 / ESP32-S31):** `openmotorbridge_central.bin`
+  * **OMM UCS Intercom (PCBA 09/10 / ESP32-C6):** USB-Bus-DFU (`0x50`/`0x51`)
+  * **Front-Node Cockpit (PCBA 05 / ESP32-S31 + ESP32-C5):** USB-Bus-DFU (`0x50`/`0x51`)
+  * **Radar Sub-MCU (PCBA 08 / ESP32-C5):** 77 GHz MR20 & 5.9 GHz V2X Coprozessor
 * **Offline-Caching für die Garage:** Binärdateien können vorab im heimischen WLAN auf das Smartphone geladen werden – das Motorrad kann draußen in der Tiefgarage völlig offline geflasht werden.
 * **Eigene Test-Firmware:** Beliebige `.bin`-Dateien können direkt über den nativen Dateimanager ausgewählt und geflasht werden.
 * **Live-Diagnoselog:** Scrollbare Terminalkonsole mit detailliertem Übertragungsprotokoll und Fehlerüberwachung.

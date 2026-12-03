@@ -28,6 +28,9 @@
 #ifndef GPIO_NUM_60
 #define GPIO_NUM_60 ((gpio_num_t)60)
 #endif
+#ifndef GPIO_NUM_61
+#define GPIO_NUM_61 ((gpio_num_t)61)
+#endif
 
 // =============================================================================
 // OpenMotorBridge v10.0 - Universal Front-Node (PCBA 05) Ground-Truth Pinout
@@ -48,7 +51,7 @@
 #define FRONT_NODE_HW_REV_MINOR         0
 
 // --- 1. U1 (ESP32-S31-WROOM-1U) Exact KiCad Pad & GPIO Assignments on PCBA 05 ---
-#define PIN_BOOT_BUTTON         GPIO_NUM_0   // Boot / Service Mode Sense
+#define PIN_BOOT_BUTTON         GPIO_NUM_61  // U1 Pad 27 (GPIO 61 / ESP_BOOT -> SW2 Boot / Service Mode Sense)
 
 // U5 (Ismartware SW3526) 30W USB-PD & 15W Qi-Puck Fast Charger at J4 (Glovebox)
 // SW3526 runs autonomously on +12V_PROT (no GPIO EN/FAULT or I2C bus on U1)

@@ -24,6 +24,11 @@
 #include "nvs.h"
 #include "group_split_rescue_engine.h"
 #include "sx1262_lora_engine.h"
+#include "can_bus_manager.h"
+#include "power_sequencer.h"
+#include "baro_weather_trend.h"
+#include "gpx_sync_manager.h"
+#include "adr_ekf_filter.h"
 
 static const char *TAG = "BLE_SERVER";
 
@@ -101,8 +106,14 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
             audio_cmd.pod_id = cmd[1];
             audio_cmd.audio_mode = cmd[2];
             UsbVehicleBackbone::instance().send_pod_audio_routing(audio_cmd);
-            ESP_LOGI(TAG, "🎧 Set Pod %d Audio Routing Mode: %s -> Dispatched to Radar Node (PCBA 08)",
-                     cmd[1], cmd[2] == 0 ? "Hi-Fi Wireless (QCC3086)" : "Zero-Delay Wired (ES8388)");
+            ESP_LOGI(TAG, "🎧 Set Pod %d Audio Routing Mode: %s -> Dispatched to Pod (PCBA 03)",
+                     cmd[1], cmd[2] == 0 ? "Hi-Fi Wireless (FSC-BT802)" : "Zero-Delay Wired (ES8388)");
+        } else if (cmd[0] == 0x0B) { // Hardware-Unbrick / Enter ROM DFU Bootloader (cmd[1] = UsbNodeType)
+            UsbNodeType dfu_target = (len >= 2 && cmd[1] > 0) ? (UsbNodeType)cmd[1] : USB_NODE_FRONT_NODE;
+            if (dfu_target == USB_NODE_REAR_RADAR) {
+                radar_trigger_submcu_bootloader();
+            }
+            usb_bus_dfu_enter_rom_bootloader(dfu_target);
         } else if (cmd[0] == 0x10) { // Action-Cam (Central BLE Master): REC Start/Stop Toggle
             action_cam_toggle_rec();
         } else if (cmd[0] == 0x11) { // Action-Cam (Central BLE Master): HiLight Bookmark Tag
@@ -128,6 +139,7 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
             ESP_LOGI(TAG, "USB Node / Roaming slot unbind requested.");
         } else if (cmd[0] == 0x20) { // Bike Alarm: Arm / Disarm
             bool arm = (cmd[1] != 0);
+            sx1262_lora_set_bike_armed(arm);
             ESP_LOGI(TAG, "Bike Alarm Guard set: %s", arm ? "ARMED" : "DISARMED");
         } else if (cmd[0] == 0x21) { // Bike Alarm: Manual Trigger Test Alert
             omm_broadcast_bike_alarm(0x02, 0.0f, 0.0f); // 0x02 = IMU shock
@@ -151,10 +163,15 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
         } else if (cmd[0] == 0x28) { // TPMS Learn Sensor
             tpms_wheel_pos_t pos = (cmd[1] == 1) ? TPMS_WHEEL_REAR : TPMS_WHEEL_FRONT;
             tpms_ble_scanner_start_learn(pos);
-        } else if (cmd[0] == 0x29) { // Radar Power Toggle
+        } else if (cmd[0] == 0x29) { // Radar Power Toggle (U12 TPS4H160-Q1 CH4)
+            power_sequencer_set_radar_power(cmd[1] != 0);
             ESP_LOGI(TAG, "GATT: Radar Power set to %s", (cmd[1] != 0) ? "ACTIVE" : "STANDBY");
-        } else if (cmd[0] == 0x2A) { // Mirror BSD LEDs Toggle & Test Flash
-            ESP_LOGI(TAG, "GATT: Mirror BSD LEDs set to %s (Test: %d)", (cmd[1] != 0) ? "ENABLED" : "DISABLED", cmd[2]);
+        } else if (cmd[0] == 0x2A) { // Radar Audio Alert & Test Flash
+            radar_set_sound_alert_enabled(cmd[1] != 0);
+            if (len >= 3 && cmd[2] > 0) {
+                radar_trigger_test_alert((RadarThreatLevel_t)cmd[2]);
+            }
+            ESP_LOGI(TAG, "GATT: Radar Audio Alerts set to %s (Test: %d)", (cmd[1] != 0) ? "ENABLED" : "DISABLED", cmd[2]);
         } else if (cmd[0] == 0x2B) { // Smart-Keyfob: Pair & Key Exchange
             ESP_LOGI(TAG, "GATT: Smart-Keyfob Pair command received");
             if (len >= 7) {
@@ -176,6 +193,49 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
         } else if (cmd[0] == 0x2F) { // Safety Lighting: Front Aux Light Mode (Q2 TPS1H100 via USB)
             ESP_LOGI(TAG, "GATT: Front Aux Light Mode set to %d", cmd[1]);
             front_node_usb_set_aux_light(cmd[1]);
+        } else if (cmd[0] == 0x30) { // Audio Studio: Port 1/2 Gains (signed dB)
+            audio_set_port_gains((float)(int8_t)cmd[1], (float)(int8_t)cmd[2]);
+        } else if (cmd[0] == 0x31) { // Audio Studio: Nav Ducking Override
+            audio_set_nav_ducking(cmd[1] != 0);
+        } else if (cmd[0] == 0x32) { // Audio Studio: Helmet Acoustic EQ Preset
+            audio_set_helmet_eq_preset((HelmetEqPreset)cmd[1]);
+        } else if (cmd[0] == 0x33) { // Audio Studio: Cross-Intercom Bridge (enable, attenuation dB)
+            audio_set_cross_intercom_bridge(cmd[1] != 0, -(float)cmd[2]);
+        } else if (cmd[0] == 0x34) { // Audio Studio: Pillion Private Cabin Whisper Mode
+            audio_set_pillion_whisper_mode(cmd[1] != 0);
+        } else if (cmd[0] == 0x35) { // Bluetooth Audio: AVRCP Headset Volume (role, pct)
+            bt_audio_set_volume(cmd[1], cmd[2]);
+        } else if (cmd[0] == 0x36) { // Bluetooth Audio: aptX Low-Latency vs HD Mode
+            bt_audio_set_aptx_mode(cmd[1], cmd[2] != 0);
+        } else if (cmd[0] == 0x37) { // Front-Node FSC-BT802 Speaker Mode & Radar Cruise Mode
+            FscBt802OperatingMode mode = (cmd[1] == 1) ? BT802_MODE_BIKE_SPEAKER_SOURCE : BT802_MODE_HEADSET_SINK;
+            bt_audio_request_front_speaker_mode(mode);
+            radar_set_cruise_mode(mode == BT802_MODE_BIKE_SPEAKER_SOURCE);
+        } else if (cmd[0] == 0x38) { // Manual TPS4H160-Q1 eFuse Branch Control (cmd[1]=branch 1..4, cmd[2]=on/off)
+            bool en = (cmd[2] != 0);
+            if (cmd[1] == 1)      power_sequencer_set_front_power(en);
+            else if (cmd[1] == 2) power_sequencer_set_bay1_power(en);
+            else if (cmd[1] == 3) power_sequencer_set_bay2_power(en);
+            else if (cmd[1] == 4) power_sequencer_set_radar_power(en);
+        } else if (cmd[0] == 0x3B) { // LoRa Keyfob Revocation (cmd[1..2] = little-endian key_id)
+            if (len >= 3) {
+                uint16_t kid = (uint16_t)cmd[1] | ((uint16_t)cmd[2] << 8);
+                sx1262_lora_revoke_fob(kid);
+            }
+        } else if (cmd[0] == 0x3C) { // Emergency eCall Broadcast on CH1 (0xFF)
+            GnssData_t g = gnss_bridge_get_latest_data();
+            sx1262_lora_send_emergency_ecall(cmd[1], g.latitude, g.longitude, 30000);
+        } else if (cmd[0] == 0x3D) { // Emergency Vehicle Siren Relay Broadcast
+            omm_broadcast_siren_alert();
+        } else if (cmd[0] == 0x50) { // CAN-Bus Vehicle Profile Load (null-terminated ASCII ID)
+            if (len >= 2) {
+                char prof[32] = {};
+                size_t n = (len - 1 < sizeof(prof) - 1) ? (len - 1) : (sizeof(prof) - 1);
+                memcpy(prof, &cmd[1], n);
+                can_bus_load_profile(prof);
+            }
+        } else if (cmd[0] == 0x51) { // CAN-Bus 500 ms Passive Fingerprint Scan
+            can_bus_start_fingerprint_scan();
         } else if (cmd[0] == 0x40) { // Safety Lighting: Radar 2.0 Macro Configuration (Persistent in NVS)
             if (len >= 3) {
                 uint16_t mask = (uint16_t)cmd[1] | ((uint16_t)cmd[2] << 8);
@@ -288,8 +348,60 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
         } else if (cmd[0] == 0x44) { // OMM PTT Transmit Trigger (Opcode 0x44)
             if (len >= 2) {
                 bool ptt_active = (cmd[1] == 0x01);
+                audio_trigger_driver_ptt(ptt_active, true);
                 ESP_LOGI(TAG, "GATT: OMM PTT Command (Opcode 0x44): %s", ptt_active ? "TRANSMIT (TX ACTIVE)" : "STANDBY (RX)");
             }
+        }
+        return 0;
+    } else if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
+        // Live System Diagnostics Snapshot for PWA Read Requests
+        BtHeadsetInfo_t rider_bt = {}, pax_bt = {};
+        bt_audio_get_headset_info(BT_ROLE_RIDER, &rider_bt);
+        bt_audio_get_headset_info(BT_ROLE_PAX, &pax_bt);
+        OmmFlashStatus_t dfu_st = omm_flasher_get_status();
+        GpxSyncStats_t gpx_st = {};
+        gpx_sync_manager_get_stats(&gpx_st);
+        TpmsData_t tpms = ble_tpms_get_data();
+        BaroWeatherStatus_t wx = baro_weather_get_status();
+
+        char diag_json[384];
+        int n = snprintf(diag_json, sizeof(diag_json),
+            "{\"vox\":%d,\"st\":%.1f,\"xb\":%d,\"pm\":%d,\"wh\":%d,"
+            "\"bt\":[%d,%d,%d,%d],\"can\":[%.1f,%lu,%d,%d,%d],"
+            "\"pwr\":[%d,%d],\"dfu\":[%d,%u],\"gpx\":[%lu,%lu],"
+            "\"tpms\":[%.2f,%.2f],\"wx\":[%d,%d],\"lora\":[%d,%u],"
+            "\"rad\":%u,\"dt\":%u,\"pair\":%u}",
+            audio_get_vox_active() ? 1 : 0,
+            audio_get_sidetone_gain(),
+            audio_get_cross_intercom_bridge() ? 1 : 0,
+            audio_get_privacy_mute_active() ? 1 : 0,
+            audio_get_pillion_whisper_mode() ? 1 : 0,
+            bt_audio_is_connected(BT_ROLE_RIDER) ? 1 : 0,
+            (int)rider_bt.battery_pct,
+            bt_audio_is_connected(BT_ROLE_PAX) ? 1 : 0,
+            (int)bt_audio_hfp_get_state(),
+            can_bus_get_fps(),
+            (unsigned long)can_bus_get_rx_count(),
+            can_bus_is_listen_only() ? 1 : 0,
+            (int)can_bus_get_active_source(),
+            can_bus_is_fingerprint_scan_running() ? 1 : 0,
+            (int)power_sequencer_get_stage(),
+            power_sequencer_is_fully_powered() ? 1 : 0,
+            (int)dfu_st.state,
+            (unsigned)dfu_st.progress_percent,
+            (unsigned long)gpx_st.pending_tracks_count,
+            (unsigned long)gpx_st.uploaded_tracks_count,
+            tpms.front_bar, tpms.rear_bar,
+            (int)wx.trend, wx.storm_warning_active ? 1 : 0,
+            sx1262_lora_is_bike_armed() ? 1 : 0,
+            (unsigned)omm_get_capabilities_vector(),
+            (unsigned)radar_get_macro_config(),
+            (unsigned)group_split_get_doubt_timer_sec(),
+            (unsigned)pairing_mgr_get_window_remaining_sec());
+        if (n > 0) {
+            size_t out_len = ((size_t)n < sizeof(diag_json)) ? (size_t)n : (sizeof(diag_json) - 1);
+            int rc = os_mbuf_append(ctxt->om, diag_json, (uint16_t)out_len);
+            return (rc == 0) ? 0 : BLE_ATT_ERR_INSUFFICIENT_RES;
         }
         return 0;
     }

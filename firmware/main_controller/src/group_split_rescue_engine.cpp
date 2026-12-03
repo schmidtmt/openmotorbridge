@@ -211,13 +211,6 @@ uint16_t group_split_get_doubt_timer_sec(void) {
     return static_cast<uint16_t>(s_engine.doubt_timeout_ms() / 1000u);
 }
 
-void group_split_update_lead_position(double lat, double lon) {
-    OmbGroupRadarPayload_t r = {};
-    r.lat_1e7 = static_cast<int32_t>(lat * 1e7);
-    r.lon_1e7 = static_cast<int32_t>(lon * 1e7);
-    s_engine.on_rx_group_radar(0xFEu, r, now_ms());
-}
-
 bool group_split_handle_human_loop_ptt(uint8_t click_type) {
     OmbLifecycleActions_t act = {};
     if (!s_engine.handle_human_ptt(click_type, now_ms(), &act)) {

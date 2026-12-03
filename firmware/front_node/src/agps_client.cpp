@@ -23,7 +23,7 @@ static AgpsClientConfig_t s_config = {
 };
 
 static void agps_fetch_task(void *pvParameters) {
-    ESP_LOGI(TAG, "Starting AssistNow Online ephemeris download via E22 Wi-Fi 6E uplink...");
+    ESP_LOGI(TAG, "Starting AssistNow Online ephemeris download via ESP32-C5 5 GHz Wi-Fi 6 uplink...");
 
     char dynamic_url[256];
     double lat = 0.0;

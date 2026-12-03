@@ -4,6 +4,7 @@
 #include "omb_ch04_engines.h"
 #include "group_split_rescue_engine.h"
 #include "audio_dsp_pipeline.h"
+#include "gnss_omm_bridge.h"
 
 #include <string.h>
 #include "esp_log.h"
@@ -368,49 +369,6 @@ esp_err_t sx1262_lora_send_split_rescue(const OmbSplitRescuePayload_t *split) {
                          reinterpret_cast<const uint8_t*>(split), sizeof(*split));
 }
 
-esp_err_t sx1262_lora_send_convoy_status(LoRaHumanLoopStatus_t status, double lat, double lon,
-                                         float speed_kmh, float heading_deg) {
-    OmbSplitRescuePayload_t pkt = {};
-    pkt.lat_1e7      = (int32_t)(lat * 1e7);
-    pkt.lon_1e7      = (int32_t)(lon * 1e7);
-    pkt.speed_kmh    = (speed_kmh >= 255.0f) ? 255u : (uint8_t)(speed_kmh > 0.0f ? speed_kmh : 0.0f);
-    pkt.heading_div2 = (uint8_t)(((int)heading_deg % 360) / 2);
-    pkt.v_kl30_mv    = 13800u;
-    pkt.batt_soc_pct = 96u;
-    pkt.split_age_s  = 25u;
-
-    if (status == LORA_STATUS_LEFT_INTENTIONALLY)         pkt.split_reason = OMB_SPLIT_LEFT_INTENTIONAL;
-    else if (status == LORA_STATUS_TECH_STOP_WAIT)        pkt.split_reason = OMB_SPLIT_TECH_STOP_WAIT;
-    else if (status == LORA_STATUS_UNCONFIRMED_EMERGENCY) pkt.split_reason = OMB_SPLIT_DOUBT_EXPIRED;
-    else                                                  pkt.split_reason = OMB_SPLIT_MANUAL_PTT;
-
-    return sx1262_lora_send_split_rescue(&pkt);
-}
-
-esp_err_t sx1262_lora_send_voice_burst(uint8_t codec_id, uint8_t talk_burst_id,
-                                       const uint8_t *codec_data, size_t total_len) {
-    if (!codec_data || total_len == 0) return ESP_ERR_INVALID_ARG;
-    const uint8_t frag_total = (uint8_t)((total_len + OMB_LORA_MAX_VOICE_AUDIO - 1u) / OMB_LORA_MAX_VOICE_AUDIO);
-    size_t offset = 0;
-
-    for (uint8_t idx = 0; idx < frag_total; idx++) {
-        size_t chunk = total_len - offset;
-        if (chunk > OMB_LORA_MAX_VOICE_AUDIO) chunk = OMB_LORA_MAX_VOICE_AUDIO;
-
-        uint8_t payload[sizeof(OmbVoiceBurstHeader_t) + OMB_LORA_MAX_VOICE_AUDIO];
-        OmbVoiceBurstHeader_t vhdr = { codec_id, talk_burst_id, idx, frag_total };
-        memcpy(payload, &vhdr, sizeof(vhdr));
-        memcpy(payload + sizeof(vhdr), codec_data + offset, chunk);
-
-        esp_err_t err = encode_and_tx(OMB_TARGET_GROUP, OMB_LORA_CH4_VOICE_SPLIT,
-                                      OMB_PKT_VOICE_BURST,
-                                      payload, sizeof(vhdr) + chunk);
-        if (err != ESP_OK) return err;
-        offset += chunk;
-    }
-    return ESP_OK;
-}
-
 esp_err_t sx1262_lora_tx_local_voice_burst(const int16_t *pcm_8k, size_t sample_count) {
     OmbVoiceBurstTxPlan_t plan = {};
     if (!s_voice.encode_ptt_voice_burst(OMB_VOICE_SRC_LOCAL_DRIVER_MIC, pcm_8k, sample_count, &plan)) {
@@ -528,6 +486,7 @@ void sx1262_lora_poll_rx(void) {
                 memcpy(&cmd, frame.payload, sizeof(cmd));
                 if (cmd.cmd == OMB_FOB_CMD_ARM)         s_bike_armed = true;
                 else if (cmd.cmd == OMB_FOB_CMD_DISARM) s_bike_armed = false;
+                smart_keyfob_update_presence(true, rssi, cmd.fob_soc_pct);
 
                 OmbKeyfobCmdPayload_t reply = {};
                 reply.cmd              = OMB_FOB_CMD_ACK_REPLY;
@@ -562,6 +521,11 @@ void sx1262_lora_poll_rx(void) {
         default:
             break;
     }
+}
+
+void sx1262_lora_set_bike_armed(bool armed) {
+    s_bike_armed = armed;
+    ESP_LOGI(TAG, "Bike Alarm Guard state updated: %s", s_bike_armed ? "ARMED" : "DISARMED");
 }
 
 bool sx1262_lora_is_bike_armed(void) {

@@ -15,10 +15,10 @@ extern "C" {
 // =============================================================================
 // Hosts a throttled (+2 dBm) 2.4 GHz SoftAP for cockpit devices (BMW Navigator,
 // Garmin Zūmo, Skyline OS). Distributes configurable DNS via DHCP Option 6 and
-// bridges IP traffic transparently to the U9 ESP32-E22 5/6 GHz uplink via NAPT.
+// bridges IP traffic transparently to the U9 ESP32-C5 5 GHz Wi-Fi 6 uplink via NAPT.
 
 typedef enum {
-    WIFI_UPLINK_E22_PHONE_HOTSPOT = 0, // High-Speed 5/6 GHz Wi-Fi 6E Uplink (Primary)
+    WIFI_UPLINK_E22_PHONE_HOTSPOT = 0, // High-Speed 5 GHz Wi-Fi 6 Uplink via ESP32-C5 (Primary)
     WIFI_UPLINK_E22_GARAGE_WLAN   = 1, // Fallback to Home/Workshop Wi-Fi
     WIFI_UPLINK_OFFLINE           = 2  // No internet uplink active
 } WifiUplinkSource_t;
@@ -85,7 +85,7 @@ esp_err_t cockpit_wifi_get_active_dns(char *out_dns_str, size_t max_len);
 bool cockpit_wifi_is_napt_routing_active(void);
 
 /**
- * @brief Callback für Zustandsänderungen des E22 Wi-Fi 6E Uplinks
+ * @brief Callback für Zustandsänderungen des ESP32-C5 5 GHz Wi-Fi 6 Uplinks
  */
 void cockpit_wifi_on_e22_uplink_state_changed(E22UplinkState new_state, const char *ip_addr, const char *gateway_addr);
 

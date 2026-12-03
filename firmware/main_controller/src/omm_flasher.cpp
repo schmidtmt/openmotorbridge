@@ -20,7 +20,7 @@ static OmmFlashStatus_t s_flash_status = {
 
 static const char* node_to_name(UsbNodeType node) {
     switch (node) {
-        case USB_NODE_FRONT_NODE:   return "Front-Node PCBA 05 (ESP32-S31 + E22)";
+        case USB_NODE_FRONT_NODE:   return "Front-Node PCBA 05 (ESP32-S31 + ESP32-C5)";
         case USB_NODE_POD_BAY1:     return "Satellite Pod 1 PCBA 03 (ESP32-C6)";
         case USB_NODE_POD_BAY2:     return "Satellite Pod 2 PCBA 03 (ESP32-C6)";
         case USB_NODE_REAR_RADAR:   return "Rear Radar & V2X PCBA 08 (ESP32-C5)";
@@ -45,13 +45,39 @@ esp_err_t omm_flasher_init(void) {
 }
 
 esp_err_t usb_bus_dfu_enter_rom_bootloader(UsbNodeType target_node) {
-    ESP_LOGW(TAG, "🔧 Switching %s (0x%02X) into Hardware USB-Serial-JTAG / ROM DFU Mode via USB2517I...",
+    ESP_LOGW(TAG, "🔧 Switching %s (0x%02X) into Hardware USB-Serial-JTAG / ROM DFU Mode via USB2517I + TPS4H160-Q1...",
              node_to_name(target_node), (uint8_t)target_node);
 
     UsbFwUpdatePushPkt pkt = {};
     pkt.dfu_op = USB_DFU_OP_ENTER_ROM_DFU;
     pkt.target_node = (uint8_t)target_node;
-    return UsbVehicleBackbone::instance().send_fw_update_push(target_node, pkt);
+    esp_err_t err = UsbVehicleBackbone::instance().send_fw_update_push(target_node, pkt);
+
+    // Hardware-Unbricking Power-Cycle (250 ms via U12 TPS4H160-Q1 eFuse branch) if node is unresponsive
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "Node 0x%02X unresponsive -> executing 250 ms TPS4H160-Q1 eFuse power-cycle recovery",
+                 (uint8_t)target_node);
+        if (target_node == USB_NODE_FRONT_NODE) {
+            power_sequencer_set_front_power(false);
+            vTaskDelay(pdMS_TO_TICKS(250));
+            power_sequencer_set_front_power(true);
+        } else if (target_node == USB_NODE_POD_BAY1 || target_node == USB_NODE_OMM_MODULE_1) {
+            power_sequencer_set_bay1_power(false);
+            vTaskDelay(pdMS_TO_TICKS(250));
+            power_sequencer_set_bay1_power(true);
+        } else if (target_node == USB_NODE_POD_BAY2 || target_node == USB_NODE_OMM_MODULE_2) {
+            power_sequencer_set_bay2_power(false);
+            vTaskDelay(pdMS_TO_TICKS(250));
+            power_sequencer_set_bay2_power(true);
+        } else if (target_node == USB_NODE_REAR_RADAR) {
+            power_sequencer_set_radar_power(false);
+            vTaskDelay(pdMS_TO_TICKS(250));
+            power_sequencer_set_radar_power(true);
+        }
+        vTaskDelay(pdMS_TO_TICKS(150));
+        err = UsbVehicleBackbone::instance().send_fw_update_push(target_node, pkt);
+    }
+    return err;
 }
 
 esp_err_t usb_bus_dfu_flash_node_buffer(UsbNodeType target_node, const uint8_t *data, size_t length) {
@@ -133,10 +159,10 @@ esp_err_t usb_bus_dfu_flash_node_file(UsbNodeType target_node, const char *bin_f
 
     FILE *f = fopen(bin_file_path, "rb");
     if (!f) {
-        ESP_LOGW(TAG, "Firmware file %s not found on filesystem, running simulated 4 KB USB-Bus DFU test push...", bin_file_path);
-        uint8_t dummy_fw[1024];
-        memset(dummy_fw, 0xA5, sizeof(dummy_fw));
-        return usb_bus_dfu_flash_node_buffer(target_node, dummy_fw, sizeof(dummy_fw));
+        s_flash_status.state = OMM_FLASH_FAILED;
+        snprintf(s_flash_status.last_error, sizeof(s_flash_status.last_error), "File not found: %.44s", bin_file_path);
+        ESP_LOGE(TAG, "Firmware file %s not found on filesystem — aborting DFU push safely.", bin_file_path);
+        return ESP_ERR_NOT_FOUND;
     }
 
     fseek(f, 0, SEEK_END);
@@ -164,14 +190,6 @@ esp_err_t usb_bus_dfu_flash_node_file(UsbNodeType target_node, const char *bin_f
     esp_err_t res = usb_bus_dfu_flash_node_buffer(target_node, buf, read_bytes);
     free(buf);
     return res;
-}
-
-esp_err_t omm_flasher_push_file(const char *bin_file_path) {
-    return usb_bus_dfu_flash_node_file(USB_NODE_OMM_MODULE_1, bin_file_path);
-}
-
-esp_err_t omm_flasher_push_buffer(const uint8_t *data, size_t length) {
-    return usb_bus_dfu_flash_node_buffer(USB_NODE_OMM_MODULE_1, data, length);
 }
 
 OmmFlashStatus_t omm_flasher_get_status(void) {

@@ -1832,7 +1832,7 @@ class _UpdateScreenState extends State<UpdateScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Firmware & OTA Hub Screen (ESP32-S3, OMM Intercom, Front-Node)
+// 4. Firmware & OTA Hub Screen (ESP32-S31, OMM Intercom, Front-Node, Radar)
 // ---------------------------------------------------------------------------
 class FirmwareScreen extends StatefulWidget {
   final FirmwareService firmware;

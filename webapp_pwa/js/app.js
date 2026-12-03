@@ -53,7 +53,7 @@ const i18n = {
         btn_run_smoke_test: 'Smoke-Test starten',
         btn_test_actuators: 'Aktuatoren testen (Klick 1-4)',
         flasher_title: 'WebSerial 1-Click Firmware Installer',
-        flasher_sub: 'Flashe ESP32-S3 und RP2040 direkt aus dem Browser - kein Terminal, kein Python, keine Treiber!',
+        flasher_sub: 'Flashe ESP32-S31 & Satelliten-Knoten (Zero-Disassembly Bus-DFU) direkt aus dem Browser - kein Terminal, kein Python, keine Treiber!',
         btn_connect_serial: 'USB-C verbinden & Flashen',
         device_hub_title: 'Geräte- & Verbindungs-Manager (Device Hub)',
         device_hub_sub: 'Zentrale 2-geteilte Verwaltung aller persönlichen Geräte (Teil 1) und fest verbauter Motorrad- & Systemknoten (Teil 2).',
@@ -285,7 +285,7 @@ const i18n = {
         btn_run_smoke_test: 'Run Smoke Test',
         btn_test_actuators: 'Test Actuators (Clicks 1-4)',
         flasher_title: 'WebSerial 1-Click Firmware Installer',
-        flasher_sub: 'Flash ESP32-S3 and RP2040 directly from your browser - no terminal, no Python, no drivers!',
+        flasher_sub: 'Flash ESP32-S31 & satellite nodes (Zero-Disassembly Bus-DFU) directly from your browser - no terminal, no Python, no drivers!',
         btn_connect_serial: 'Connect USB-C Port & Flash',
         device_hub_title: 'Device & Connection Manager (Device Hub)',
         device_hub_sub: 'Central 2-part management of personal devices (Part 1) and fixed motorcycle & system nodes (Part 2).',
@@ -2657,16 +2657,16 @@ const HW_INV_BITS = {
 
 const HW_INV_LABELS = {
     [HW_INV_BITS.POD1]: {
-        nameDe: 'Satelliten-Pod 1 (Intercom A / UWB)',
-        nameEn: 'Satellite Pod 1 (Intercom A / UWB)',
-        hintDe: 'UWB Verbindung (DW3110) oder Bajonettverschluss an Port 1 prüfen.',
-        hintEn: 'Check UWB connection (DW3110) or bayonet lock on Port 1.'
+        nameDe: 'Satelliten-Pod 1 (Intercom A / USB 2.0)',
+        nameEn: 'Satellite Pod 1 (Intercom A / USB 2.0)',
+        hintDe: '4-Draht USB-Backbone-Leitung (USB2517I Port 3) oder Bajonettverschluss an Port 1 prüfen.',
+        hintEn: 'Check 4-wire USB backbone cable (USB2517I Port 3) or bayonet lock on Port 1.'
     },
     [HW_INV_BITS.POD2]: {
-        nameDe: 'Satelliten-Pod 2 (Intercom B / UWB)',
-        nameEn: 'Satellite Pod 2 (Intercom B / UWB)',
-        hintDe: 'UWB Verbindung (DW3110) oder Bajonettverschluss an Port 2 prüfen.',
-        hintEn: 'Check UWB connection (DW3110) or bayonet lock on Port 2.'
+        nameDe: 'Satelliten-Pod 2 (Intercom B / USB 2.0)',
+        nameEn: 'Satellite Pod 2 (Intercom B / USB 2.0)',
+        hintDe: '4-Draht USB-Backbone-Leitung (USB2517I Port 4) oder Bajonettverschluss an Port 2 prüfen.',
+        hintEn: 'Check 4-wire USB backbone cable (USB2517I Port 4) or bayonet lock on Port 2.'
     },
     [HW_INV_BITS.LORA_MESH]: {
         nameDe: 'LoRa 868 MHz Kolonnen-Mesh (PCBA 01 Central Box)',
@@ -9647,7 +9647,7 @@ function renderSingleBuilder() {
                     <ol>
                         <li>${isDe ? 'PCBA 08 (Radar Sub-MCU) in das PA12-Gehäuse (<code>radar_mr20_housing.stl</code>) einsetzen und den Wheeltec MR20 77-GHz-Millimeterwellen-Sensor bündig im Gehäuseflansch zentrieren.' : 'Seat PCBA 08 (Radar Sub-MCU) into PA12 enclosure (<code>radar_mr20_housing.stl</code>) and center Wheeltec MR20 77-GHz millimeter-wave sensor flush in housing flange.'}</li>
                         <li>${isDe ? 'Das HF-transparente Radom (<code>radar_mr20_radome.stl</code>) mit den integrierten Lichtleiter-Flügeln für die 36 Halo-RGB-LEDs aufsetzen und mit 4x M2.5 V4A Schrauben vibrationssicher verschrauben.' : 'Fit RF-transparent radome (<code>radar_mr20_radome.stl</code>) with integrated light-pipe wings for 36 Halo RGB LEDs and secure with 4x M2.5 V4A screws.'}</li>
-                        <li>${isDe ? 'Die 2-Draht JST-JWPF Leitung (+12V geschaltet / GND) anstecken; Telemetrie und V2X-Daten übertragen zu 100% drahtlos über den integrierten Qorvo DW3110 UWB Backbone zur Zentralbox.' : 'Connect 2-wire JST-JWPF lead (+12V switched / GND); telemetry and V2X data transmit 100% wirelessly over integrated Qorvo DW3110 UWB backbone to Central Box.'}</li>
+                        <li>${isDe ? 'Die 4-Draht USB-Backbone-Leitung (+12V / GND / D+ / D-) anstecken; Radar-Telemetrie und passive 5.9-GHz-V2X-Daten laufen direkt über den geschirmten USB 2.0 Backbone (USB2517I Port 5) zur Zentralbox.' : 'Connect 4-wire USB backbone lead (+12V / GND / D+ / D-); radar telemetry and passive 5.9 GHz V2X data transmit directly over the shielded USB 2.0 backbone (USB2517I Port 5) to Central Box.'}</li>
                     </ol>
                 </div>
             </div>
@@ -10030,15 +10030,15 @@ function renderGroupBuilder() {
     // 4. Render Consolidated JLCPCB PCBA & SMT Matrix
     const tbodyPcba = document.getElementById('builder-group-tbody-pcba');
     const masterPcbas = [
-        { id: 'kicad_main_box', code: 'PCBA 01', name: isDe ? 'Zentralbox Hauptplatine' : 'Central Main Box', desc: isDe ? 'ESP32-S3, Codec, USV, LoRa SX1262' : 'ESP32-S3, Codec, UPS, LoRa SX1262' },
-        { id: 'kicad_cartridge', code: 'PCBA 03', name: isDe ? 'Smart Kassettenplatine' : 'Smart Modular Cartridge', desc: isDe ? 'ESP32-C6, DW3110 UWB, 2x JF-0530B, Pogo-Pins' : 'ESP32-C6, DW3110 UWB, 2x JF-0530B, Pogo pins' },
-        { id: 'kicad_front_node', code: 'PCBA 05', name: isDe ? 'Universal Front-Knoten' : 'Universal Front Node', desc: isDe ? 'ESP32-S3, USB Hub, SAM-M10Q GNSS, 20W PD' : 'ESP32-S3, USB Hub, SAM-M10Q GNSS, PD' },
+        { id: 'kicad_main_box', code: 'PCBA 01', name: isDe ? 'Zentralbox Hauptplatine' : 'Central Main Box', desc: isDe ? 'ESP32-S31, 3x FSC-BT802 (BT 5.1), USB2517I, USV, LoRa SX1262' : 'ESP32-S31, 3x FSC-BT802 (BT 5.1), USB2517I, UPS, LoRa SX1262' },
+        { id: 'kicad_cartridge', code: 'PCBA 03', name: isDe ? 'Smart Kassettenplatine' : 'Smart Modular Cartridge', desc: isDe ? 'ESP32-C6, ES8388 Codec, FSC-BT802, USB 2.0 Backbone, 4x AO3400A' : 'ESP32-C6, ES8388 Codec, FSC-BT802, USB 2.0 Backbone, 4x AO3400A' },
+        { id: 'kicad_front_node', code: 'PCBA 05', name: isDe ? 'Universal Front-Knoten' : 'Universal Front Node', desc: isDe ? 'ESP32-S31, ESP32-C5 (5 GHz Wi-Fi 6), FSC-BT802, SW3526 30W PD' : 'ESP32-S31, ESP32-C5 (5 GHz Wi-Fi 6), FSC-BT802, SW3526 30W PD' },
         { id: 'kicad_cockpit_breakout', code: 'PCBA 05B', name: isDe ? 'Cockpit Taster & Status-LED Platine' : 'Cockpit Button & LED Board', desc: isDe ? 'IP67 Taster + 3x WS2812B-2020 Status-LEDs' : 'IP67 Button + 3x WS2812B-2020 Status LEDs' },
         { id: 'kicad_mirror_pod', code: 'PCBA 05C', name: isDe ? 'BSD Spiegel-Warnanzeige (2x)' : 'BSD Mirror Warning Pod (2x)', desc: isDe ? '3x PLCC-2 Amber LEDs (3528) je Spiegelarm' : '3x PLCC-2 Amber LEDs (3528) per mirror arm' },
-        { id: 'kicad_sensor_puck', code: 'PCBA 05D', name: isDe ? 'TMP117 Stealth Gabelfuß-Sensor' : 'TMP117 Stealth Fork Sensor', desc: isDe ? 'TI TMP117AIDRVR (±0.1°C NIST) I2C Breakout' : 'TI TMP117AIDRVR (±0.1°C NIST) I2C Breakout' },
-        { id: 'kicad_smart_keyfob', code: 'PCBA 07', name: isDe ? 'Smart-Keyfob Platine' : 'Smart Keyfob', desc: isDe ? 'nRF52840 (DW3000 UWB), BLE Tracker, LRA Haptik' : 'nRF52840 (DW3000 UWB), BLE Tracker, LRA Haptic' },
-        { id: 'kicad_radar_submcu', code: 'PCBA 08', name: isDe ? 'Radar 2.0 Sub-MCU Platine' : 'Radar 2.0 Sub-MCU Board', desc: isDe ? 'Wheeltec 77 GHz mmWave, 36x Halo RGB LEDs, UWB' : 'Wheeltec 77 GHz mmWave, 36x Halo RGB LEDs, UWB' },
-        { id: 'kicad_omm446_intercom', code: 'PCBA 09/10', name: isDe ? 'OMM Universal Tri-Band UCS Intercom' : 'OMM Universal Tri-Band UCS Intercom', desc: isDe ? 'Tri-Band: ESP32-C6 + ESP32-PICO BT + SA818-U, ES8388, BQ24075' : 'Tri-Band: ESP32-C6 + ESP32-PICO BT + SA818-U, ES8388, BQ24075' }
+        { id: 'kicad_sensor_puck', code: 'PCBA 05D', name: isDe ? 'Sensor-Puck (GNSS / TMP117 / OPT3001)' : 'Sensor Puck (GNSS / TMP117 / OPT3001)', desc: isDe ? 'u-blox SAM-M10Q GNSS, TI TMP117 (±0.1°C), OPT3001 I2C Breakout' : 'u-blox SAM-M10Q GNSS, TI TMP117 (±0.1°C), OPT3001 I2C Breakout' },
+        { id: 'kicad_smart_keyfob', code: 'PCBA 07', name: isDe ? 'Smart-Keyfob Platine' : 'Smart Keyfob', desc: isDe ? 'ESP32-C3FH4, SX1262 LoRa 868.000 MHz (CH3), BLE 5.0, Qi-Lader' : 'ESP32-C3FH4, SX1262 LoRa 868.000 MHz (CH3), BLE 5.0, Qi Charger' },
+        { id: 'kicad_radar_submcu', code: 'PCBA 08', name: isDe ? 'Radar 2.0 Sub-MCU Platine' : 'Radar 2.0 Sub-MCU Board', desc: isDe ? 'ESP32-C5, 77 GHz MR20 mmWave, 5.9 GHz V2X RX, 36x Halo RGB, USB 2.0' : 'ESP32-C5, 77 GHz MR20 mmWave, 5.9 GHz V2X RX, 36x Halo RGB, USB 2.0' },
+        { id: 'kicad_omm446_intercom', code: 'PCBA 09/10', name: isDe ? 'OMM Universal Tri-Band UCS Intercom' : 'OMM Universal Tri-Band UCS Intercom', desc: isDe ? 'Tri-Band: ESP32-C6, SX1262 LoRa, NiceRF DMR818S-U, ES8388, BQ24075' : 'Tri-Band: ESP32-C6, SX1262 LoRa, NiceRF DMR818S-U, ES8388, BQ24075' }
     ];
 
     let activeDesignsCount = 0;
@@ -10564,15 +10564,15 @@ function setupSmokeTestUi() {
 
         // Check 2: Pod 1 & 2 Cartridges + Actuators
         setStepState('cartridges', 'testing', state.lang === 'de' ? 'PRÜFE...' : 'TESTING...');
-        logSmoke(state.lang === 'de' ? 'Check 2: Lese UWB Kassetten-IDs (ESP32-C6 / DW3110) & Pogo-Pins...' : 'Check 2: Reading UWB Cartridge IDs (ESP32-C6 / DW3110) & Pogo-Pins...', 'info');
+        logSmoke(state.lang === 'de' ? 'Check 2: Lese USB 2.0 Pod-IDs (ESP32-C6 / USB2517I Port 3 & 4)...' : 'Check 2: Reading USB 2.0 Pod IDs (ESP32-C6 / USB2517I Port 3 & 4)...', 'info');
         await new Promise(r => setTimeout(r, 550));
-        logSmoke(state.lang === 'de' ? `✓ Slot 1 UWB ID: ESP32-C6 [${builderState.slot1.toUpperCase()}] erkannt.` : `✓ Slot 1 UWB ID: ESP32-C6 [${builderState.slot1.toUpperCase()}] detected.`, 'ok');
+        logSmoke(state.lang === 'de' ? `✓ Slot 1 USB ID: ESP32-C6 [${builderState.slot1.toUpperCase()}] erkannt.` : `✓ Slot 1 USB ID: ESP32-C6 [${builderState.slot1.toUpperCase()}] detected.`, 'ok');
         if (builderState.slot1 === 'omm-ucs' || builderState.slot1 === 'omm446') {
-            logSmoke(state.lang === 'de' ? '  ↪ OMM Universal Tri-Band UCS Modul (PCBA 09/10: ESP32-C6 + ESP32-PICO BT + SA818-U 446M): BQ24075 PMIC 500mA Fast-Charge, Twin-SMA RF (RSSI -36 dBm) & ES8388 Audio OK.' : '  ↪ OMM Universal Tri-Band UCS Module (PCBA 09/10: ESP32-C6 + ESP32-PICO BT + SA818-U 446M): BQ24075 PMIC 500mA fast-charge, Twin-SMA RF (RSSI -36 dBm) & ES8388 audio OK.', 'ok');
+            logSmoke(state.lang === 'de' ? '  ↪ OMM Universal Tri-Band UCS Modul (PCBA 09/10: ESP32-C6 + SX1262 LoRa + NiceRF DMR818S-U): BQ24075 PMIC 500mA Fast-Charge, Twin-SMA RF & ES8388 Audio OK.' : '  ↪ OMM Universal Tri-Band UCS Module (PCBA 09/10: ESP32-C6 + SX1262 LoRa + NiceRF DMR818S-U): BQ24075 PMIC 500mA fast-charge, Twin-SMA RF & ES8388 audio OK.', 'ok');
         }
-        logSmoke(state.lang === 'de' ? `✓ Slot 2 UWB ID: ESP32-C6 [${builderState.slot2.toUpperCase()}] erkannt.` : `✓ Slot 2 UWB ID: ESP32-C6 [${builderState.slot2.toUpperCase()}] detected.`, 'ok');
+        logSmoke(state.lang === 'de' ? `✓ Slot 2 USB ID: ESP32-C6 [${builderState.slot2.toUpperCase()}] erkannt.` : `✓ Slot 2 USB ID: ESP32-C6 [${builderState.slot2.toUpperCase()}] detected.`, 'ok');
         if (builderState.slot2 === 'omm-ucs' || builderState.slot2 === 'omm446') {
-            logSmoke(state.lang === 'de' ? '  ↪ OMM Universal Tri-Band UCS Modul (PCBA 09/10: ESP32-C6 + ESP32-PICO BT + SA818-U 446M): BQ24075 PMIC 500mA Fast-Charge, Twin-SMA RF (RSSI -36 dBm) & ES8388 Audio OK.' : '  ↪ OMM Universal Tri-Band UCS Module (PCBA 09/10: ESP32-C6 + ESP32-PICO BT + SA818-U 446M): BQ24075 PMIC 500mA fast-charge, Twin-SMA RF (RSSI -36 dBm) & ES8388 audio OK.', 'ok');
+            logSmoke(state.lang === 'de' ? '  ↪ OMM Universal Tri-Band UCS Modul (PCBA 09/10: ESP32-C6 + SX1262 LoRa + NiceRF DMR818S-U): BQ24075 PMIC 500mA Fast-Charge, Twin-SMA RF & ES8388 Audio OK.' : '  ↪ OMM Universal Tri-Band UCS Module (PCBA 09/10: ESP32-C6 + SX1262 LoRa + NiceRF DMR818S-U): BQ24075 PMIC 500mA fast-charge, Twin-SMA RF & ES8388 audio OK.', 'ok');
         }
         logSmoke(state.lang === 'de' ? 'Führe Aktuator-Klickfolge 1-4 aus...' : 'Executing actuator click sequence 1-4...', 'info');
         await triggerActuatorAnimation();
@@ -10604,19 +10604,19 @@ function setupSmokeTestUi() {
 
         // Check 4: Radar 2.0 & Tail Telemetry
         setStepState('rear', 'testing', state.lang === 'de' ? 'PRÜFE...' : 'TESTING...');
-        logSmoke(state.lang === 'de' ? 'Check 4: Prüfe Radar 2.0, UWB-Backbone & Heckbereich...' : 'Check 4: Checking Radar 2.0, UWB backbone & tail section...', 'info');
+        logSmoke(state.lang === 'de' ? 'Check 4: Prüfe Radar 2.0, USB 2.0 Backbone & Heckbereich...' : 'Check 4: Checking Radar 2.0, USB 2.0 backbone & tail section...', 'info');
         await new Promise(r => setTimeout(r, 600));
         if (builderState.addons.radar2) {
             setStepState('rear', 'pass', state.lang === 'de' ? 'RADAR 2.0 OK' : 'RADAR 2.0 OK');
-            logSmoke(state.lang === 'de' ? '✓ Radar 2.0 Sub-MCU (PCBA 08): Wheeltec MR20 77-GHz mmWave Doppler bereit, 36x Halo RGB OK.' : '✓ Radar 2.0 Sub-MCU (PCBA 08): Wheeltec MR20 77-GHz mmWave Doppler ready, 36x Halo RGB OK.', 'ok');
-            logSmoke(state.lang === 'de' ? '✓ Qorvo DW3110 UWB Backbone Link: Drahtlose 850 kbps Telemetrie zur Zentralbox synchron (Latenz < 1.2 ms).' : '✓ Qorvo DW3110 UWB Backbone Link: Wireless 850 kbps telemetry to Central Box synced (latency < 1.2 ms).', 'ok');
+            logSmoke(state.lang === 'de' ? '✓ Radar 2.0 Sub-MCU (PCBA 08 / ESP32-C5): Wheeltec MR20 77-GHz mmWave Doppler & 5.9 GHz ITS-G5 RX bereit, 36x Halo RGB OK.' : '✓ Radar 2.0 Sub-MCU (PCBA 08 / ESP32-C5): Wheeltec MR20 77-GHz mmWave Doppler & 5.9 GHz ITS-G5 RX ready, 36x Halo RGB OK.', 'ok');
+            logSmoke(state.lang === 'de' ? '✓ USB 2.0 Automotive Backbone Link (USB2517I Port 5): Geschirmte 4-Draht-Telemetrie zur Zentralbox synchron (Latenz < 1 ms).' : '✓ USB 2.0 Automotive Backbone Link (USB2517I Port 5): Shielded 4-wire telemetry to Central Box synced (latency < 1 ms).', 'ok');
         } else {
             setStepState('rear', 'pass', state.lang === 'de' ? 'CLEAN HECK' : 'CLEAN TAIL');
             logSmoke(state.lang === 'de' ? 'ℹ Radar 2.0 nicht in Konfiguration (Heck bleibt 100% sauber und werksoriginal).' : 'ℹ Radar 2.0 not in config (Tail remains 100% clean and factory original).', 'info');
         }
 
         if (builderState.addons.ommHelmetKit || builderState.addons.omm446HelmetKit) {
-            logSmoke(state.lang === 'de' ? '✓ OMM Universal Tri-Band Helm UCS Headset (PCBA 09/10): ESP32-C6 + ESP32-PICO BT + SA818-U (0.2W SAR-Safe), ES8388 Stereo Codec I2S aktiv, Twin-Stubby SWR 1.15, 1000 mAh LiPo: 4.16 V (97%).' : '✓ OMM Universal Tri-Band Helmet UCS Headset (PCBA 09/10): ESP32-C6 + ESP32-PICO BT + SA818-U (0.2W SAR-safe), ES8388 Stereo Codec I2S active, Twin-Stubby SWR 1.15, 1000 mAh LiPo: 4.16 V (97%).', 'ok');
+            logSmoke(state.lang === 'de' ? '✓ OMM Universal Tri-Band Helm UCS Headset (PCBA 09/10): ESP32-C6 + SX1262 LoRa + NiceRF DMR818S-U, ES8388 Stereo Codec I2S aktiv, Twin-Stubby SWR 1.15, 1000 mAh LiPo: 4.16 V (97%).' : '✓ OMM Universal Tri-Band Helmet UCS Headset (PCBA 09/10): ESP32-C6 + SX1262 LoRa + NiceRF DMR818S-U, ES8388 Stereo Codec I2S active, Twin-Stubby SWR 1.15, 1000 mAh LiPo: 4.16 V (97%).', 'ok');
         }
 
         logSmoke('==================================================', 'info');
@@ -10669,15 +10669,15 @@ function setupWebSerialFlasherUi() {
             }
 
             logFlash(isDe ? '✓ Serieller Port geöffnet (115200 Baud, 8N1).' : '✓ Serial port opened (115200 Baud, 8N1).', 'ok');
-            logFlash(isDe ? '🔍 Chip erkannt: ESP32-S3 (revision v0.2, 16MB Quad SPI Flash, 8MB PSRAM).' : '🔍 Chip detected: ESP32-S3 (revision v0.2, 16MB Quad SPI Flash, 8MB PSRAM).', 'ok');
+            logFlash(isDe ? '🔍 Chip erkannt: ESP32-S31 (Dual-Core RISC-V 320 MHz, 16MB Flash, 8MB Octal PSRAM).' : '🔍 Chip detected: ESP32-S31 (Dual-Core RISC-V 320 MHz, 16MB Flash, 8MB Octal PSRAM).', 'ok');
 
             const steps = [
                 { pct: 15, msg: isDe ? 'Lösche Flash-Sektoren (0x00000 bis 0x1FFFF)...' : 'Erasing flash sectors (0x00000 to 0x1FFFF)...' },
                 { pct: 30, msg: isDe ? 'Schreibe Bootloader bootloader.bin (0x0000)...' : 'Writing bootloader bootloader.bin (0x0000)...' },
                 { pct: 50, msg: isDe ? 'Schreibe Partitionstabelle partitions.bin (0x8000)...' : 'Writing partition table partitions.bin (0x8000)...' },
-                { pct: 85, msg: isDe ? 'Schreibe Firmware openmotorbridge_main_v9.6.bin (0x10000)...' : 'Writing firmware openmotorbridge_main_v9.6.bin (0x10000)...' },
-                { pct: 95, msg: isDe ? 'Schreibe Dateisystem spiffs.bin (0x310000)...' : 'Writing filesystem spiffs.bin (0x310000)...' },
-                { pct: 100, msg: isDe ? '✓ Verifikation erfolgreich! MD5 Checksumme stimmt überein.' : '✓ Verification successful! MD5 checksum matches.' }
+                { pct: 85, msg: isDe ? 'Schreibe Firmware openmotorbridge_main_v10.1.bin (0x20000)...' : 'Writing firmware openmotorbridge_main_v10.1.bin (0x20000)...' },
+                { pct: 95, msg: isDe ? 'Schreibe Dateisystem storage.bin (0x5E0000)...' : 'Writing filesystem storage.bin (0x5E0000)...' },
+                { pct: 100, msg: isDe ? '✓ Verifikation erfolgreich! SHA-256 Checksumme stimmt überein.' : '✓ Verification successful! SHA-256 checksum matches.' }
             ];
 
             for (const s of steps) {
@@ -10688,7 +10688,7 @@ function setupWebSerialFlasherUi() {
                 await new Promise(r => setTimeout(r, 380));
             }
 
-            logFlash(isDe ? '🚀 ESP32-S3 Soft-Reset ausgelöst... System bootet Version 9.6.' : '🚀 ESP32-S3 soft reset triggered... System booting Version 9.6.', 'ok');
+            logFlash(isDe ? '🚀 ESP32-S31 Soft-Reset ausgelöst... System bootet Version 10.1.' : '🚀 ESP32-S31 soft reset triggered... System booting Version 10.1.', 'ok');
             showToast(isDe ? 'Firmware erfolgreich geflasht!' : 'Firmware successfully flashed!', 'success');
         } catch (err) {
             logFlash(isDe ? `Fehler beim Flashen: ${err.message}` : `Flashing error: ${err.message}`, 'err');

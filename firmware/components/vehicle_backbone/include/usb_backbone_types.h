@@ -249,7 +249,8 @@ typedef UsbPttEventPkt UwbPttEventPkt;
 #define FRONT_STAT_SW3526_PD_ACTIVE  (1 << 2) // U5 SW3526 30W USB-PD Active
 #define FRONT_STAT_QI_CHARGING_ACTIVE (1 << 3) // J4 15W Qi-Puck Active Charging
 #define FRONT_STAT_QI_FAULT          (1 << 4) // J4 Foreign Object / Over-Current Fault
-#define FRONT_STAT_E22_WIFI6E_OK     (1 << 5) // U9 ESP32-E22 SDIO 3.0 Wi-Fi 6E Bridge OK
+#define FRONT_STAT_C5_WIFI6_OK       (1 << 5) // U9 ESP32-C5 4-Bit SDIO 5 GHz Wi-Fi 6 Bridge OK
+#define FRONT_STAT_E22_WIFI6E_OK     FRONT_STAT_C5_WIFI6_OK // Legacy alias
 #define FRONT_STAT_DUAL_OLED_OK      (1 << 6) // J_DISP_L & J_DISP_R Cockpit Displays OK
 #define FRONT_STAT_AUX_LIGHT_ON      (1 << 7) // Q2 TPS1H100 Aux Light Active
 #define FRONT_STAT_GNSS_TIME_VALID   (1 << 8) // SAM-M10Q UTC Time & Date fully resolved
@@ -385,7 +386,7 @@ typedef struct __attribute__((packed)) {
 // -----------------------------------------------------------------------------
 typedef enum : uint8_t {
     CLOUD_UPLINK_OFFLINE        = 0x00, // No cellular, no known Wi-Fi reachable (Dead zone / Deep garage)
-    CLOUD_UPLINK_READY_PHONE    = 0x01, // Online via Smartphone Hotspot (5/6 GHz Wi-Fi 6E)
+    CLOUD_UPLINK_READY_PHONE    = 0x01, // Online via Smartphone Hotspot (5 GHz Wi-Fi 6 via ESP32-C5)
     CLOUD_UPLINK_READY_GARAGE   = 0x02  // Online via Home / Garage Wi-Fi
 } CloudUplinkState;
 
@@ -612,7 +613,7 @@ typedef UsbAudioStreamUpPkt UwbAudioStreamUpPkt;
 #define UWB_AUDIO_MEDIA_SAMPLES USB_AUDIO_MEDIA_SAMPLES
 typedef struct __attribute__((packed)) {
     uint16_t frame_seq;
-    uint8_t  source_id;       // 0x01 = ESP32-E22 Wi-Fi 6E CarPlay/AA, 0x02 = USB Dongle
+    uint8_t  source_id;       // 0x01 = ESP32-C5 5 GHz Wi-Fi 6 CarPlay/AA, 0x02 = USB Dongle
     uint8_t  sample_pairs;    // Number of L/R pairs
     int16_t  media_l[USB_AUDIO_MEDIA_SAMPLES];
     int16_t  media_r[USB_AUDIO_MEDIA_SAMPLES];
@@ -666,10 +667,10 @@ typedef struct __attribute__((packed)) {
 
 typedef UsbPodBondingKeyPkt UwbPodBondingKeyPkt;
 
-// Pod Audio Routing Mode (Hi-Fi Wireless QCC3086 vs Zero-Delay Wired ES8388)
+// Pod Audio Routing Mode (Hi-Fi Wireless FSC-BT802 vs Zero-Delay Wired ES8388)
 typedef struct __attribute__((packed)) {
     uint8_t pod_id;         // 1 = Left Pod, 2 = Right Pod, 0xFF = Both
-    uint8_t audio_mode;     // 0 = Hi-Fi Wireless (QCC3086 BT_EN = 1), 1 = Zero-Delay Wired (QCC3086 BT_EN = 0 / Sleep)
+    uint8_t audio_mode;     // 0 = Hi-Fi Wireless (FSC-BT802 BT_EN = 1), 1 = Zero-Delay Wired (FSC-BT802 BT_EN = 0 / Sleep)
 } UsbPodAudioRoutingCmdPkt;
 
 typedef UsbPodAudioRoutingCmdPkt UwbPodAudioRoutingCmdPkt;

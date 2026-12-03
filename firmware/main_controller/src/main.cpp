@@ -168,10 +168,10 @@ static void on_usb_ptt_event(const UsbPttEventPkt &pkt, UsbNodeType source) {
     if (pkt.event_type == USB_PTT_CLICK_DOUBLE) click_type = 2;
     else if (pkt.event_type == USB_PTT_CLICK_LONG) click_type = 3;
 
-    // 1. Priority 1: Modal Smartphone Call Protection (Qualcomm QCC3086 HFP 1.8)
+    // 1. Priority 1: Modal Smartphone Call Protection (Feasycom FSC-BT802 HFP 1.8)
     // Intercepts PTT for AT+ATA / AT+ATH when a phone call is ringing or active!
     if (bt_audio_handle_ptt_event(click_type)) {
-        ESP_LOGI(TAG, "📞 PTT event consumed modally by QCC3086 HFP Call Protection.");
+        ESP_LOGI(TAG, "📞 PTT event consumed modally by FSC-BT802 HFP Call Protection.");
         return;
     }
 
@@ -183,7 +183,14 @@ static void on_usb_ptt_event(const UsbPttEventPkt &pkt, UsbNodeType source) {
 
     // 3. Normal Handlebar / Pod Button Dispatch
     if (pkt.button_id == USB_BTN_INTERCOM_PTT) {
-        uwb_cartridge_toggle_mesh(USB_NODE_POD_BAY1);
+        if (click_type == 3) {
+            // Long-Press on Intercom PTT: toggle local CH4 / Funk PTT TX gate
+            static bool s_local_ptt_latched = false;
+            s_local_ptt_latched = !s_local_ptt_latched;
+            audio_trigger_driver_ptt(s_local_ptt_latched, false);
+        } else {
+            uwb_cartridge_toggle_mesh(USB_NODE_POD_BAY1);
+        }
     } else if (pkt.button_id == USB_BTN_CAM_HIGHLIGHT) {
         set_system_led_state(LED_ACTIONCAM_MARKER_WHITE);
         action_cam_trigger_hilight_tag("HANDLEBAR_PTT");
@@ -317,8 +324,9 @@ void task_power_supervisor(void *pvParameters) {
                 set_system_led_state(LED_NORMAL_PULSE_GREEN);
                 find_my_set_dual_beacon(false);
                 sdio_track_start_new();
-                // Staggered TPS4H160-Q1 4-Branch Smart Switch Power-On (IN1..IN4)
+                // Staggered TPS4H160-Q1 4-Branch Smart Switch Power-On (IN1..IN4) + Pod Boot
                 power_sequencer_trigger_boot();
+                uwb_cartridge_power_on_all();
             } else {
                 // Zuendung AUS: 15-Minuten Tier-1 Aktiver Run-Down (Tankstopp + 10-Min Cam + WebDAV Sync + 60-Min Coffee-Break NVS)
                 ESP_LOGI(TAG, "Initiating Tier-1 Active Rundown (15 min: Fuel Stop / ActionCam / WebDAV / Coffee-Break NVS)...");
@@ -330,9 +338,42 @@ void task_power_supervisor(void *pvParameters) {
             }
         }
 
+        // Fuse CAN wheel speed fallback (e.g. in tunnels) & notify Radar ESS longitudinal deceleration
+        static float s_prev_fused_speed_kmh = 0.0f;
+        float fused_speed_kmh = s_last_speed_kmh;
+        if (fused_speed_kmh < 0.5f && can_bus_is_connected()) {
+            fused_speed_kmh = can_bus_get_vehicle_speed_kmh();
+        }
+        float accel_x_g = (fused_speed_kmh - s_prev_fused_speed_kmh) / (3.6f * 9.81f);
+        s_prev_fused_speed_kmh = fused_speed_kmh;
+        radar_notify_vehicle_dynamics(fused_speed_kmh, accel_x_g);
+
+        // Optional CAN battery cross-check when vehicle profile exposes battery_voltage
+        if (can_bus_has_signal("battery_voltage")) {
+            float can_batt_v = 0.0f;
+            if (can_bus_get_signal("battery_voltage", &can_batt_v) && can_batt_v > 8.0f && s_v_kl30 < 6.0f) {
+                s_v_kl30 = can_batt_v;
+            }
+        }
+
+        // Sync passive BLE TPMS valve cap values into BLE telemetry store
+        tpms_sensor_val_t tpms_f = {}, tpms_r = {};
+        if (tpms_ble_scanner_get_values(&tpms_f, &tpms_r)) {
+            ble_tpms_update(tpms_f.pressure_bar, tpms_r.pressure_bar, tpms_f.temp_c, tpms_r.temp_c);
+        }
+
+        // Check barometric thunderstorm trend & pairing window status LED
+        BaroWeatherStatus_t wx = baro_weather_get_status();
+        if (wx.storm_warning_active && wx.should_display_on_dash) {
+            ESP_LOGW(TAG, "Baro Storm Warning active (dP/dt=%.2f hPa/h)", wx.pressure_change_1h_hpa);
+        }
+        if (pairing_mgr_is_pairing_active()) {
+            set_system_led_state(LED_BLE_PAIRING_BLUE);
+        }
+
         // Update Central BLE Action-Cam Manager (Auto-Record > 10 km/h, Fuel-Stop Filter, Auto Event-Tagging)
         RadarOverview_t rad_ov = uwb_radar_get_overview();
-        action_cam_update_tick(s_last_speed_kmh, s_ignition_active, rad_ov.urgent_alert_active, radar_is_ess_active());
+        action_cam_update_tick(fused_speed_kmh, s_ignition_active, rad_ov.urgent_alert_active, radar_is_ess_active());
         if (rad_ov.urgent_alert_active) {
             sdio_track_lock_incident("RADAR_COLLISION_ALERT");
         }
@@ -359,6 +400,7 @@ void task_power_supervisor(void *pvParameters) {
             if (ignition_off_timer_sec >= RUN_DOWN_TIMEOUT_SEC || hard_cutoff) {
                 ESP_LOGW(TAG, "Entering Tier-2 Park Sentry / Long-Term Storage Deep Sleep (cutoff=%d, KL30=%.2fV)...",
                          hard_cutoff ? 1 : 0, s_v_kl30);
+                uwb_cartridge_power_off_all();
                 power_sequencer_trigger_shutdown();
                 sx1262_lora_enter_sentry_mode();
                 // Wake on KL15 ignition OR 6-hour RTC timer for Long-Term Storage KL30 monitoring (> 72 h)
@@ -403,11 +445,16 @@ void task_power_supervisor(void *pvParameters) {
         HardwareInventoryState_t hw_st = hw_inventory_get_state();
         CartridgeBayState_t bay1 = uwb_cartridge_get_bay_state(USB_NODE_POD_BAY1);
         CartridgeBayState_t bay2 = uwb_cartridge_get_bay_state(USB_NODE_POD_BAY2);
+        group_split_report_intercom_contact(bay1.active || bay2.active);
+        AdrEkfState_t ekf_st = adr_ekf_get_state();
 
         GroupStatus_t grp_st = group_split_get_status();
         uint8_t rescue_byte = (uint8_t)grp_st.rescue_level;
         if (grp_st.doubt_timer_active) {
             rescue_byte |= 0x80;
+        }
+        if (sx1262_lora_is_bike_armed()) {
+            rescue_byte |= 0x40;
         }
 
         SystemTelemetry_t telem = {
@@ -418,7 +465,7 @@ void task_power_supervisor(void *pvParameters) {
             .port1_active = bay1.active,
             .port2_active = bay2.active,
             .pod3_gnss_fix = UsbVehicleBackbone::instance().is_peer_online(USB_NODE_FRONT_NODE),
-            .lean_angle_deg = 0,
+            .lean_angle_deg = (int8_t)ekf_st.lean_angle_deg,
             .spare = { (uint8_t)grp_st.lifecycle_state, rescue_byte },
             .hw_baseline_mask = hw_st.baseline_mask,
             .hw_current_mask = hw_st.current_mask,

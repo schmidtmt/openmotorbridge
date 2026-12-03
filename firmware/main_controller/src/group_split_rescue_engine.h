@@ -55,7 +55,6 @@ esp_err_t group_split_restore_from_nvs(void);
 GroupStatus_t group_split_get_status(void);
 void      group_split_set_doubt_timer_sec(uint16_t seconds);
 uint16_t  group_split_get_doubt_timer_sec(void);
-void      group_split_update_lead_position(double lat, double lon);
 bool      group_split_handle_human_loop_ptt(uint8_t click_type);
 
 // LoRa RX hooks wired from sx1262_lora_poll_rx()

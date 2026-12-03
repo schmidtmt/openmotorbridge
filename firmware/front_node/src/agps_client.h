@@ -25,7 +25,7 @@ esp_err_t agps_client_init(void);
 
 /**
  * @brief Trigger background fetch of u-blox AssistNow MGA ephemeris data
- * over the active E22 Wi-Fi 6E uplink and inject directly into SAM-M10Q via I2C.
+ * over the active ESP32-C5 5 GHz Wi-Fi 6 uplink and inject directly into SAM-M10Q via I2C.
  */
 esp_err_t agps_client_trigger_fetch(void);
 

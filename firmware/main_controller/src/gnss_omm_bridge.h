@@ -37,12 +37,7 @@ GnssData_t gnss_bridge_get_latest_data(void);
 void gnss_bridge_update_from_telemetry(double lat, double lon, float alt, float speed, float heading, uint8_t sats, bool fix, uint32_t utc_epoch = 0, uint16_t utc_ms = 0, float pressure_hpa = 1013.25f, float temp_c = 20.0f);
 
 /**
- * @brief Prüft, ob ein aktiver GNSS-Fix vorliegt (via UWB Front-Node)
- */
-bool gnss_bridge_is_pod3_connected(void);
-
-/**
- * @brief Sendet ein OpenMotorMesh Steuer- oder Audioframe an den Heck-Pod 3 Co-Prozessor
+ * @brief Sendet ein OpenMotorMesh Steuer- oder Audioframe über den Fahrzeug-Backbone
  */
 esp_err_t gnss_bridge_send_omm_packet(const uint8_t *payload, size_t length);
 
@@ -109,11 +104,6 @@ void smart_keyfob_update_presence(bool present, int8_t rssi, uint8_t battery);
  * @brief Liefert den aktuellen Status des gekoppelten Smart-Keyfobs
  */
 smart_keyfob_state_t* smart_keyfob_get_state(void);
-
-/**
- * @brief FreeRTOS Task zur Verarbeitung des UART-Streams von Pod 3 (Core 0)
- */
-void task_rear_pod_bridge(void *pvParameters);
 
 #ifdef __cplusplus
 }

@@ -1,4 +1,5 @@
 #include "uwb_cartridge_dispatcher.h"
+#include "pairing_roaming_mgr.h"
 #include <string.h>
 #include <stdio.h>
 #include "esp_log.h"
@@ -32,6 +33,15 @@ static void on_cartridge_announce(const UwbCartridgeAnnouncePkt &pkt, UwbNodeTyp
     if (bay_idx < 0) return;
 
     CartridgeBayState_t &bay = s_bays[bay_idx];
+    if (!pairing_mgr_is_node_authorized(source, pkt.cartridge_uid)) {
+        if (pairing_mgr_is_pairing_active()) {
+            uint8_t zero_key[16] = {0};
+            pairing_mgr_store_node_binding(source, pkt.cartridge_uid, zero_key);
+        } else {
+            ESP_LOGW(TAG, "Zero-Trust Quarantine: Bay %d UID 0x%016llX not yet paired (activate pairing window to bind)",
+                     bay_idx + 1, (unsigned long long)pkt.cartridge_uid);
+        }
+    }
     bay.active = true;
     bay.hardware_class = pkt.hardware_class;
     bay.model_id = pkt.model_id;

@@ -174,7 +174,7 @@ private:
     bool m_has_cellular_data;
     bool m_phone_bt_connected;              // True when smartphone is paired and active via BLE / BT Classic
 
-    // Primary: Phone Hotspot (5/6 GHz Wi-Fi 6E)
+    // Primary: Phone Hotspot (5 GHz Wi-Fi 6 via ESP32-C5)
     char m_phone_ssid[33];
     char m_phone_pass[65];
 
