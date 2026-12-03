@@ -21,12 +21,28 @@ public:
 
     void update();
 
+    // Internal NimBLE stack callbacks (called from NimBLE host task)
+    void handle_host_sync(uint8_t own_addr_type);
+    void handle_connect(uint16_t conn_handle);
+    void handle_disconnect();
+    void handle_remote_command(uint8_t cmd, uint8_t param);
+    uint8_t get_battery_level() const { return m_battery_pct; }
+    void get_status_snapshot(uint8_t out_4b[4]) const;
+
 private:
     KeyfobBle();
+    void start_advertising_internal();
+    void push_status_notification();
 
     bool m_initialized;
+    bool m_synced;
+    bool m_adv_wanted;
     bool m_connected;
     bool m_is_armed;
     uint8_t m_battery_pct;
+    uint8_t m_last_btn_id;
+    bool m_last_btn_long;
+    uint8_t m_own_addr_type;
+    uint16_t m_conn_handle;
     keyfob_remote_cmd_cb_t m_cmd_cb;
 };

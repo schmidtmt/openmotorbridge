@@ -34,7 +34,7 @@ static void on_squelch_changed(bool carrier_active, void *user_ctx) {
     }
 }
 
-// Remote BLE Command Callback (from Cockpit, CarPlay or Handlebar)
+// Remote BLE Command Callback (from Cockpit, PWA or Handlebar)
 static void on_ble_command_received(uint16_t char_uuid, const uint8_t *data, size_t len) {
     if (!data || len == 0) return;
     Sa818DmrDriver &radio = Sa818DmrDriver::getInstance();
@@ -240,7 +240,7 @@ extern "C" void app_main(void) {
     radio.registerSquelchCallback(on_squelch_changed, nullptr);
     radio.init();
 
-    // 6. Initialize BLE Service for Cockpit / CarPlay Remote Control
+    // 6. Initialize BLE Service for Cockpit / PWA Remote Control
     ESP_ERROR_CHECK(omm446_ble_service_init(on_ble_command_received));
 
     // 7. Launch FreeRTOS Tasks

@@ -52,6 +52,16 @@ static void on_ble_remote_command(uint8_t cmd, uint8_t param) {
         s_is_armed = (param != 0);
         BuzzerDriver::instance().play_pattern(s_is_armed ? BUZZER_PATTERN_CONFIRM_CHIRP : BUZZER_PATTERN_DISARM_CHIRP);
         Ws2812bLed::instance().set_mode(s_is_armed ? KEYFOB_LED_ARMED_CYAN : KEYFOB_LED_STANDBY_BREATHING_GREEN);
+        KeyfobBle::instance().notify_alarm_state(s_is_armed);
+    } else if (cmd == 0x21) { // Pager Alert / Find-Keyfob Trigger
+        s_alarm_triggered = true;
+        BuzzerDriver::instance().play_pattern(BUZZER_PATTERN_ALARM_SIREN);
+        Ws2812bLed::instance().set_mode(KEYFOB_LED_ALARM_STROBE_RED);
+    } else if (cmd == 0x22) { // Acknowledge / Silence active alarm
+        s_alarm_triggered = false;
+        BuzzerDriver::instance().stop();
+        Ws2812bLed::instance().set_mode(s_is_armed ? KEYFOB_LED_ARMED_CYAN : KEYFOB_LED_STANDBY_BREATHING_GREEN);
+        KeyfobBle::instance().notify_alarm_state(s_is_armed);
     }
 }
 
@@ -113,6 +123,7 @@ static void keyfob_main_task(void* pvParameters) {
     int sw2_prev = 1;
     uint32_t sw1_debounce = 0;
     uint32_t sw2_debounce = 0;
+    uint8_t last_reported_batt_pct = 0xFF;
 
     while (1) {
         vTaskDelay(pdMS_TO_TICKS(TICK_MS));
@@ -123,6 +134,12 @@ static void keyfob_main_task(void* pvParameters) {
         KeyfobPowerManager::instance().update(TICK_MS);
         Sx1262LoRa::instance().update();
         KeyfobBle::instance().update();
+
+        uint8_t cur_batt_pct = KeyfobPowerManager::instance().get_battery_percentage();
+        if (cur_batt_pct != last_reported_batt_pct) {
+            last_reported_batt_pct = cur_batt_pct;
+            KeyfobBle::instance().notify_battery_level(cur_batt_pct);
+        }
 
         // 2. Button Debounce & State Machines
         int sw1_cur = gpio_get_level(KEYFOB_PIN_BTN_ARM_N);
@@ -145,9 +162,10 @@ static void keyfob_main_task(void* pvParameters) {
             s_idle_timer_ms = 0;
         }
 
-        // 4. Power Saving: Enter light sleep if idle and no active alarm / buzzer
+        // 4. Power Saving: Enter light sleep if idle and no active alarm / buzzer / BLE link
         s_idle_timer_ms += TICK_MS;
-        if (s_idle_timer_ms >= 30000 && !s_alarm_triggered && !BuzzerDriver::instance().is_playing()) {
+        if (s_idle_timer_ms >= 30000 && !s_alarm_triggered && !BuzzerDriver::instance().is_playing() &&
+            !KeyfobBle::instance().is_connected()) {
             ESP_LOGD(TAG, "Idle timeout reached, entering light sleep");
             Ws2812bLed::instance().set_mode(KEYFOB_LED_OFF);
             KeyfobPowerManager::instance().enter_light_sleep(1000);

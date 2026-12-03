@@ -69,6 +69,10 @@ case "$TARGET" in
         TARGET_DIR="$FIRMWARE_DIR/front_node"
         TARGET_NAME="Front Node v10.1 (PCBA 05: ESP32-S31 + ESP32-C5 + Dual OLEDs)"
         ;;
+    front_c5|front_node_c5)
+        TARGET_DIR="$FIRMWARE_DIR/front_node_c5"
+        TARGET_NAME="Front Node U9 Co-Proc v10.1 (PCBA 05: ESP32-C5 5 GHz Wi-Fi 6 SDIO Slave)"
+        ;;
     front_c3|front_node_c3)
         TARGET_DIR="$FIRMWARE_DIR/front_node_c3"
         TARGET_NAME="Front Node Chip 2 Infotainment Bridge (Legacy Archived)"
@@ -97,7 +101,7 @@ case "$TARGET" in
         echo "========================================================================"
         echo "🏍️  OpenMotorBridge - Building ALL Firmware Targets"
         echo "========================================================================"
-        TARGETS=(main_controller front_node smart_cartridge radar_submcu omm_module omm446_module smart_keyfob)
+        TARGETS=(main_controller front_node front_node_c5 smart_cartridge radar_submcu omm_module omm446_module smart_keyfob)
         FAILED=0
         for t in "${TARGETS[@]}"; do
             echo ""

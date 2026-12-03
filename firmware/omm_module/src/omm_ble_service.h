@@ -12,7 +12,7 @@ extern "C" {
 // OpenMotorMesh (OMM) Proprietary BLE GATT Control & LE Audio LC3 Service
 // -----------------------------------------------------------------------------
 #define OMM_BLE_DEV_NAME                "OMM-UCS-Intercom"
-#define OMM_BLE_SERVICE_UUID            0x00MB // 16-Bit Alias / Base 000000MB-0000-1000-8000-00805F9B34FB
+#define OMM_BLE_SERVICE_UUID            0xFE45 // 16-Bit OMM 2.4 GHz Control Service (paired with 0xFE46 on OMM-446)
 
 // Characteristic UUIDs
 #define OMM_CHAR_UUID_PTT               0x0001 // R/W/N: 0 = Idle, 1 = PTT Active (Mic Open), 2 = VOX Active

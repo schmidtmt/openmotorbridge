@@ -23,6 +23,10 @@ idf_component_register(
         esp_wifi
         esp_netif
         esp_http_client
+        lwip
+        sdmmc
+        esp_driver_sdmmc
+        c5_sdio_link
         driver
         esp_driver_gpio
         esp_driver_i2c

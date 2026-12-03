@@ -146,17 +146,39 @@ public:
     // State change notification
     void set_state_callback(E22UplinkStateCallback cb);
 
+    // Internal SDIO & IP Event handlers (called from SDIO RX task & ESP event loop)
+    esp_err_t sdio_send_eth_frame(const void* buf, size_t len);
+    void sdio_rx_task_loop();
+    void handle_ip_event(int32_t event_id, void* event_data);
+
 private:
     E22WifiUplinkManager();
     ~E22WifiUplinkManager() = default;
     E22WifiUplinkManager(const E22WifiUplinkManager&) = delete;
     E22WifiUplinkManager& operator=(const E22WifiUplinkManager&) = delete;
 
+    bool init_sdio_bus();
+    void deinit_sdio_bus();
+    esp_err_t sdio_tx_packet(uint8_t pkt_type, const void* payload, uint16_t payload_len);
+    esp_err_t send_connect_command(const char* ssid, const char* pass, bool prefer_5ghz, WifiNetworkRole role);
+    esp_err_t send_disconnect_command();
+    esp_err_t send_scan_command();
+    bool probe_internet_tcp(uint32_t timeout_ms = 1200);
+    void load_profiles_from_nvs();
     void advance_state_machine(uint32_t delta_ms);
     void notify_state_change(E22UplinkState new_state);
 
     E22UplinkState m_state;
     bool m_power_enabled;
+    bool m_sdio_ready;
+    bool m_sta_associated;
+    bool m_has_dhcp_ip;
+    bool m_internet_verified;
+    uint32_t m_sdio_rx_byte_cnt;
+    uint16_t m_sdio_tx_seq;
+    uint8_t m_bssid[6];
+    uint32_t m_rx_bytes;
+    uint32_t m_tx_bytes;
     uint32_t m_state_timer_ms;
     uint32_t m_reconnect_backoff_ms;
     uint32_t m_offline_probe_interval_ms;   // Exponential backoff for offline scanning (2s -> 60s)

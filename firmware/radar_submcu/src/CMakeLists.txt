@@ -9,6 +9,8 @@ idf_component_register(
         driver
         esp_driver_gpio
         esp_driver_uart
+        esp_wifi
+        esp_event
         nvs_flash
         vehicle_backbone
     WHOLE_ARCHIVE

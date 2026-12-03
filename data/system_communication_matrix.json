@@ -898,7 +898,7 @@
         "Recommended_Speed"
       ],
       "purpose": "C-ITS Fahrzeug-zu-Fahrzeug und Infrastruktur-Gefahrenmeldungen über 5.9 GHz 802.11p OCB",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_43_RADAR_LED_CMD",
@@ -1210,14 +1210,14 @@
         "Zentralbox_IP_Backbone_Uplink"
       ],
       "purpose": "Primärer Internet-Uplink über das Smartphone (5 GHz Wi-Fi Hotspot) oder Heim-/Werkstatt-WLAN; vollständige Trennung vom 2.4 GHz BT-/Mesh-Band",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_64_FRONT_SDIO_IP_BUS",
       "source": "NODE_FRONT_CHIP1",
       "target": "NODE_FRONT_C5",
       "bus": "BUS_FRONT_SDIO_C5",
-      "protocol": "4-Bit SDIO Bus (ESP-Hosted Host <-> Slave Netif Interface)",
+      "protocol": "4-Bit SDIO Bus (Host <-> Slave L2 Netif Interface)",
       "pkt_type": "Ethernet / Netif Frames",
       "rate": "Bis zu 80 Mbps netto (40 MHz 4-Bit SDIO)",
       "payload": [
@@ -1226,7 +1226,7 @@
         "STA_Connection_Status"
       ],
       "purpose": "Transparente High-Speed IP-Bridge zwischen Front-Node Haupt-MCU (ESP32-S31) und 5 GHz Wi-Fi 6 Co-Prozessor (ESP32-C5-WROOM-1U)",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_65_COCKPIT_WIFI_SOFTAP",
@@ -1257,7 +1257,7 @@
         "NAT_Session_Mapping (192.168.4.X -> C5_STA_IP)"
       ],
       "purpose": "Übersetzt alle ausgehenden IP-Pakete aus dem lokalen Bordnetz (192.168.4.0/24) auf die eine vom Smartphone-Hotspot vergebene ESP32-C5 Uplink-IP. Das Smartphone sieht OMB als einzelnen regulären WLAN-Client, ohne statische Routen oder Subnetzkonflikte.",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_67_AGPS_HTTP_FETCH",
@@ -1272,7 +1272,7 @@
         "UBX_MGA_INI_Time_UTC"
       ],
       "purpose": "Front Node lädt bei Fahrtantritt über den ESP32-C5 5 GHz Uplink die aktuellen u-blox Ephemeriden aus dem Internet und injiziert sie direkt via I2C in den SAM-M10Q (Kaltstart-Fix in < 1.5 s)",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_68_WEBDAV_CLOUD_PUSH",
@@ -1288,7 +1288,7 @@
         "System_Error_Report"
       ],
       "purpose": "Front Node fungiert als zentraler Cloud-Uploader: Empfängt GPX-Dateien von der Zentralbox über den USB-Backbone und lädt sie via WebDAV TLS 1.3 über 5 GHz in die Nextcloud. Bei Verbindungsabbruch zum Phone AP erfolgt automatischer Fallback auf Garagen-WLAN mit Retry.",
-      "fw_status": "partial"
+      "fw_status": "implemented"
     },
     {
       "id": "COMM_69_PHONE_HOTSPOT_ANNOUNCEMENT",

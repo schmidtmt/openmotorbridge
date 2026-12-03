@@ -236,15 +236,16 @@
       ],
       "required_symbols": [
         "ble_gatts_count_cfg",
-        "ble_gap_adv_start"
+        "ble_gap_adv_start",
+        "uart_write_bytes"
       ],
       "forbidden_stub_patterns": [
         "Simulated / Stack configuration"
       ],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "stub",
-      "honest_notes": "Both omm_ble_service.cpp and omm446_ble_service.cpp are log-only stubs without NimBLE registration (s_connected stays false)."
+      "verification_test": "build_firmware.sh omm_module + build_firmware.sh omm446_module",
+      "status": "implemented_untested",
+      "honest_notes": "Real NimBLE 5.3 GATT server (Service 0xFE46, 8 characteristics) on PCBA 10 omm446_module and CoEx-free Dual-Engine 3 Mbps UART0 GATT bridge to U6 ESP32-PICO-V3-02 (plus optional local NimBLE 0xFE45 fallback) on PCBA 09 omm_module; both compile and link cleanly on ESP32-C6."
     },
     {
       "id": "REQ-11-POD-CARTRIDGE-MECH-BLE-BT",
@@ -272,14 +273,18 @@
     {
       "id": "REQ-12-FRONT-C5-5GHZ-SDIO-UPLINK",
       "doc_chapter": "01 / 06 / 07",
-      "title": "Front Node 5 GHz Wi-Fi 6 Co-Processor (U9 ESP32-C5) 4-Bit SDIO / ESP-Hosted Uplink",
+      "title": "Front Node 5 GHz Wi-Fi 6 Co-Processor (U9 ESP32-C5) 4-Bit SDIO Host/Slave L2 Uplink",
       "target_pcba": "PCBA 05",
       "firmware_files": [
-        "firmware/front_node/src/e22_wifi_uplink_manager.cpp"
+        "firmware/front_node/src/e22_wifi_uplink_manager.cpp",
+        "firmware/front_node_c5/src/main.cpp"
       ],
       "required_symbols": [
-        "esp_wifi_remote",
-        "esp_hosted"
+        "sdmmc_card_init",
+        "sdmmc_io_write_blocks",
+        "esp_netif_receive",
+        "sdio_slave_initialize",
+        "esp_wifi_internal_tx"
       ],
       "forbidden_stub_patterns": [
         "192\\.168\\.1\\.142",
@@ -292,9 +297,9 @@
         "COMM_67_AGPS_HTTP_FETCH",
         "COMM_68_WEBDAV_CLOUD_PUSH"
       ],
-      "verification_test": "NONE",
-      "status": "stub",
-      "honest_notes": "SDIO/EN/IRQ GPIOs are configured correctly, but esp_hosted/esp_wifi_remote is NOT integrated yet; state machine assigns hardcoded dummy IPs after 800 ms timer and no ESP32-C5 slave firmware project exists yet."
+      "verification_test": "build_firmware.sh front_node + build_firmware.sh front_node_c5",
+      "status": "implemented_untested",
+      "honest_notes": "Full 4-Bit SDIO Host (U1 ESP32-S31 sdmmc_card_init/sdmmc_io_* + custom lwIP esp_netif L2/DHCP + real TCP reachability probe + NVS profiles) and matching U9 ESP32-C5 5 GHz Wi-Fi 6 SDIO Slave firmware (firmware/front_node_c5, sdio_slave + esp_wifi_internal L2 bridge) implemented and compiled cleanly on ESP-IDF v6.1.1."
     },
     {
       "id": "REQ-13-FRONT-2G4-COCKPIT-SOFTAP",
@@ -438,13 +443,15 @@
       ],
       "required_symbols": [
         "ble_gatts_count_cfg",
-        "ble_gap_adv_start"
+        "ble_gap_adv_start",
+        "provision_home_key",
+        "set_paired_bike_key"
       ],
       "forbidden_stub_patterns": [],
       "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "stub",
-      "honest_notes": "keyfob_ble.cpp is currently a log-only stub (m_connected stays false); needs real NimBLE GATT server + LORA_HOME_KEY_PROVISION characteristic."
+      "verification_test": "build_firmware.sh smart_keyfob",
+      "status": "implemented_untested",
+      "honest_notes": "Real NimBLE GATT server on ESP32-C3FH4 registering Battery Service 0x180F and OMB Security Service 23d113ef-...00a00000 with Status Notify (...0001), Control/Pager Write (...0002), 18-Byte LoRa CH3 Home Key Provisioning (...0003) and Paired Bike Key (...0004)."
     },
     {
       "id": "REQ-20-KEYFOB-HW-UI-POWER",
@@ -496,15 +503,17 @@
       ],
       "required_symbols": [
         "esp_wifi_set_promiscuous",
-        "esp_wifi_set_promiscuous_rx_cb"
+        "esp_wifi_set_promiscuous_rx_cb",
+        "WIFI_BAND_MODE_5G_ONLY",
+        "extract_etsi_its_pdu"
       ],
       "forbidden_stub_patterns": [],
       "comm_ids": [
         "COMM_42_RADAR_V2X_EVENTS"
       ],
-      "verification_test": "NONE",
-      "status": "partial",
-      "honest_notes": "parse_v2x_cits_80211p_frame() parser exists, but no esp_wifi_set_promiscuous() 5.9 GHz RF callback is registered yet."
+      "verification_test": "build_firmware.sh radar_submcu",
+      "status": "implemented_untested",
+      "honest_notes": "Real passive 5.9 GHz ETSI ITS-G5 (802.11p OCB GeoNetworking 0x8947) RX-only promiscuous sniffer on ESP32-C5 (2.4 GHz disabled via WIFI_BAND_MODE_5G_ONLY, zero TX), feeding queued ITS PDUs into parse_v2x_cits_80211p_frame() -> UsbVehicleBackbone."
     },
     {
       "id": "REQ-23-FRONT-LEGACY-USB-ETH-AND-C3",

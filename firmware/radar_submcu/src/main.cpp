@@ -6,6 +6,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
+#include "freertos/queue.h"
 #include "driver/uart.h"
 #include "driver/gpio.h"
 #include "esp_timer.h"
@@ -13,6 +14,9 @@
 #include "esp_system.h"
 #include "esp_cpu.h"
 #include "esp_rom_sys.h"
+#include "esp_event.h"
+#include "esp_wifi.h"
+#include "nvs_flash.h"
 #include "radar_mr20_protocol.h"
 #include "radar_plausibility_tracker.h"
 #include "usb_vehicle_backbone.h"
@@ -264,9 +268,24 @@ static void parse_mr20_frame(const uint8_t *data, size_t len) {
 }
 
 // -----------------------------------------------------------------------------
-// 5.9 GHz ETSI ITS-G5 (IEEE 802.11p OCB Promiscuous) V2X Frame Parser
+// 5.9 GHz ETSI ITS-G5 (IEEE 802.11p OCB Promiscuous RX-Only) V2X Receiver
 // Supports SPATEM (GLOSA Green Wave), MAPEM, CAM (Emergency Vehicle) & DENM
+// Strictly passive RX-only (no TX, no probe, no beacon, 2.4 GHz disabled)
 // -----------------------------------------------------------------------------
+#define V2X_RX_QUEUE_DEPTH          8
+#define V2X_MAX_ITS_PDU_LEN         192
+#define V2X_ETHERTYPE_GEONET_HI     0x89
+#define V2X_ETHERTYPE_GEONET_LO     0x47
+
+typedef struct {
+    uint16_t len;
+    int8_t   rssi_dbm;
+    uint8_t  pdu[V2X_MAX_ITS_PDU_LEN];
+} V2xRxQueueItem_t;
+
+static QueueHandle_t s_v2x_rx_queue = NULL;
+static uint32_t s_v2x_rx_frames_total = 0;
+
 void parse_v2x_cits_80211p_frame(const uint8_t *its_pdu, size_t len) {
     if (!its_pdu || len < 12) return;
 
@@ -294,6 +313,178 @@ void parse_v2x_cits_80211p_frame(const uint8_t *its_pdu, size_t len) {
         v2x_pkt.denm_cause_code       = its_pdu[6]; // 95 = Emergency Vehicle, 91 = Breakdown, 97 = Collision
         v2x_pkt.distance_m            = ((uint16_t)its_pdu[10] << 8) | its_pdu[11];
         UsbVehicleBackbone::instance().send_v2x_cits_event(v2x_pkt);
+    }
+}
+
+// Extract ITS PDU from an IEEE 802.11p OCB Data/QoS-Data frame carrying LLC/SNAP 0x8947 (GeoNetworking)
+static bool extract_etsi_its_pdu(const uint8_t *frame, size_t frame_len,
+                                 const uint8_t **out_pdu, size_t *out_len) {
+    if (!frame || frame_len < 36) return false;
+
+    uint8_t fc0 = frame[0];
+    uint8_t fc1 = frame[1];
+    uint8_t ftype = (fc0 >> 2) & 0x03;
+    uint8_t fsub  = (fc0 >> 4) & 0x0F;
+
+    size_t hdr_len = 24;
+    if (ftype == 2) { // 802.11 Data / QoS Data (OCB uses QoS Data subtype 8)
+        if ((fc1 & 0x03) == 0x03) hdr_len += 6; // 4-address WDS header
+        if (fsub & 0x08) hdr_len += 2;          // QoS Control field
+    } else {
+        return false;
+    }
+
+    // Check LLC/SNAP header (8 bytes): AA AA 03 00 00 00 89 47 (ETSI GeoNetworking)
+    if (hdr_len + 8 + 12 > frame_len) return false;
+    const uint8_t *llc = frame + hdr_len;
+    if (llc[0] != 0xAA || llc[1] != 0xAA || llc[2] != 0x03 ||
+        llc[3] != 0x00 || llc[4] != 0x00 || llc[5] != 0x00 ||
+        llc[6] != V2X_ETHERTYPE_GEONET_HI || llc[7] != V2X_ETHERTYPE_GEONET_LO) {
+        return false;
+    }
+
+    const uint8_t *gn = llc + 8;
+    size_t gn_len = frame_len - (hdr_len + 8);
+
+    // ETSI EN 302 636-4-1 GeoNetworking Basic Header (4 bytes):
+    //   gn[0]: [version:4][next_header:4] (NH=1 Common Header, NH=2 Secured Packet)
+    uint8_t gn_basic_nh = gn[0] & 0x0F;
+    if (gn_basic_nh == 1 && gn_len >= 36) {
+        uint8_t common_nh = (gn[4] >> 4) & 0x0F; // 1=BTP-A, 2=BTP-B
+        uint8_t common_ht = (gn[5] >> 4) & 0x0F; // 5=SHB (CAM), 4=GBC (DENM/SPATEM)
+        size_t ext_len = (common_ht == 4) ? 32 : ((common_ht == 5) ? 16 : 16);
+        size_t btp_off = 4 + 8 + ext_len;
+        if ((common_nh == 1 || common_nh == 2) && gn_len >= btp_off + 4 + 12) {
+            *out_pdu = gn + btp_off + 4;
+            *out_len = gn_len - (btp_off + 4);
+            return true;
+        }
+    }
+
+    // Fallback: direct/compact ITS PDU payload immediately after 0x8947 EtherType
+    if (gn_len >= 12 && gn[0] >= 1 && gn[0] <= 3 &&
+        (gn[1] == ETSI_ITS_MSG_ID_DENM || gn[1] == ETSI_ITS_MSG_ID_CAM ||
+         gn[1] == ETSI_ITS_MSG_ID_SPATEM || gn[1] == ETSI_ITS_MSG_ID_MAPEM)) {
+        *out_pdu = gn;
+        *out_len = gn_len;
+        return true;
+    }
+    return false;
+}
+
+static void v2x_wifi_promiscuous_rx_cb(void *buf, wifi_promiscuous_pkt_type_t type) {
+    if (!buf || !s_v2x_rx_queue) return;
+    if (type != WIFI_PKT_DATA && type != WIFI_PKT_MGMT) return;
+
+    const wifi_promiscuous_pkt_t *pkt = (const wifi_promiscuous_pkt_t *)buf;
+    if (pkt->rx_ctrl.rx_state != 0) return;
+
+    size_t mpdu_len = pkt->rx_ctrl.dump_len;
+    if (mpdu_len == 0) {
+        mpdu_len = (pkt->rx_ctrl.sig_len > 4) ? (pkt->rx_ctrl.sig_len - 4) : 0;
+    }
+
+    const uint8_t *its_pdu = NULL;
+    size_t its_len = 0;
+    if (!extract_etsi_its_pdu(pkt->payload, mpdu_len, &its_pdu, &its_len)) {
+        return;
+    }
+
+    V2xRxQueueItem_t item = {};
+    item.len = (its_len > V2X_MAX_ITS_PDU_LEN) ? V2X_MAX_ITS_PDU_LEN : (uint16_t)its_len;
+    item.rssi_dbm = (int8_t)pkt->rx_ctrl.rssi;
+    memcpy(item.pdu, its_pdu, item.len);
+    s_v2x_rx_frames_total++;
+    (void)xQueueSend(s_v2x_rx_queue, &item, 0);
+}
+
+static void init_v2x_5g9_promiscuous_rx(void) {
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        nvs_flash_erase();
+        ret = nvs_flash_init();
+    }
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "NVS init failed (%s) — V2X RX will proceed with RAM storage", esp_err_to_name(ret));
+    }
+
+    ret = esp_event_loop_create_default();
+    if (ret != ESP_OK && ret != ESP_ERR_INVALID_STATE) {
+        ESP_LOGE(TAG, "esp_event_loop_create_default failed: %s", esp_err_to_name(ret));
+        return;
+    }
+
+    s_v2x_rx_queue = xQueueCreate(V2X_RX_QUEUE_DEPTH, sizeof(V2xRxQueueItem_t));
+    if (!s_v2x_rx_queue) {
+        ESP_LOGE(TAG, "Failed to allocate V2X RX queue");
+        return;
+    }
+
+    wifi_init_config_t wifi_cfg = WIFI_INIT_CONFIG_DEFAULT();
+    ret = esp_wifi_init(&wifi_cfg);
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "esp_wifi_init failed: %s", esp_err_to_name(ret));
+        return;
+    }
+
+    // Strictly passive RX-only setup: RAM storage, STA interface without ever scanning/connecting/transmitting
+    esp_wifi_set_storage(WIFI_STORAGE_RAM);
+    esp_wifi_set_mode(WIFI_MODE_STA);
+    ret = esp_wifi_start();
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "esp_wifi_start failed: %s", esp_err_to_name(ret));
+        return;
+    }
+    esp_wifi_set_ps(WIFI_PS_NONE);
+
+    // HF Hardening: lock ESP32-C5 strictly to 5 GHz band (2.4 GHz completely disabled at vehicle rear)
+#if CONFIG_SOC_WIFI_SUPPORT_5G
+    esp_wifi_set_band_mode(WIFI_BAND_MODE_5G_ONLY);
+
+    wifi_country_t country = {};
+    memcpy(country.cc, "DE ", 3);
+    country.schan = 1;
+    country.nchan = 13;
+    country.policy = WIFI_COUNTRY_POLICY_MANUAL;
+    country.wifi_5g_channel_mask = WIFI_CHANNEL_177;
+    esp_wifi_set_country(&country);
+
+    // Tune to ITS-G5 CCH 5.900 GHz (Ch 180) if supported by PHY/regdb, else upper 5.885 GHz edge (Ch 177)
+    uint8_t active_ch = 180;
+    if (esp_wifi_set_channel(active_ch, WIFI_SECOND_CHAN_NONE) != ESP_OK) {
+        active_ch = 177;
+        ret = esp_wifi_set_channel(active_ch, WIFI_SECOND_CHAN_NONE);
+        if (ret != ESP_OK) {
+            ESP_LOGW(TAG, "esp_wifi_set_channel(177) returned %s", esp_err_to_name(ret));
+        }
+    }
+#else
+    uint8_t active_ch = 1;
+#endif
+
+    wifi_promiscuous_filter_t filter = {
+        .filter_mask = WIFI_PROMIS_FILTER_MASK_DATA | WIFI_PROMIS_FILTER_MASK_MGMT
+    };
+    esp_wifi_set_promiscuous_filter(&filter);
+    esp_wifi_set_promiscuous_rx_cb(v2x_wifi_promiscuous_rx_cb);
+    ret = esp_wifi_set_promiscuous(true);
+
+    ESP_LOGI(TAG, "5.9 GHz V2X C-ITS passive RX-only sniffer %s on Ch %u (2.4 GHz OFF, TX strictly disabled)",
+             (ret == ESP_OK) ? "ACTIVE" : "FAILED", (unsigned)active_ch);
+}
+
+// Task 4: Drain queued 5.9 GHz ETSI ITS-G5 frames and forward to Central Box over USB Backbone
+static void task_v2x_cits_rx(void *arg) {
+    (void)arg;
+    V2xRxQueueItem_t item = {};
+    ESP_LOGI(TAG, "5.9 GHz V2X C-ITS Dispatcher Task running (RX-only)...");
+
+    while (true) {
+        if (s_v2x_rx_queue && xQueueReceive(s_v2x_rx_queue, &item, pdMS_TO_TICKS(100)) == pdTRUE) {
+            ESP_LOGD(TAG, "V2X ITS-G5 RX frame: len=%u rssi=%d dBm (total=%lu)",
+                     (unsigned)item.len, (int)item.rssi_dbm, (unsigned long)s_v2x_rx_frames_total);
+            parse_v2x_cits_80211p_frame(item.pdu, item.len);
+        }
     }
 }
 
@@ -533,9 +724,9 @@ extern "C" void app_main(void) {
     s_post_start_ms = (uint32_t)(esp_timer_get_time() / 1000ULL);
     s_post_running = true;
 
-    // 0. HF Hardening: 2.4 GHz Wi-Fi & BLE are strictly disabled at the vehicle rear.
-    // Only 5.9 GHz ETSI ITS-G5 (IEEE 802.11p OCB Promiscuous RX on Ch 176/180) is active via U.FL patch antenna.
-    ESP_LOGI(TAG, "HF Hardening verified: 2.4 GHz disabled. 5.9 GHz C-ITS V2X OCB RX & 4-Wire USB 2.0 active.");
+    // 0. HF Hardening & 5.9 GHz ETSI ITS-G5 Promiscuous RX-Only Sniffer
+    // 2.4 GHz Wi-Fi & BLE are strictly disabled at the vehicle rear; TX is never invoked.
+    init_v2x_5g9_promiscuous_rx();
 
     // Initialize WS2812B Halo GPIO
     gpio_config_t neo_conf = {};
@@ -601,6 +792,7 @@ extern "C" void app_main(void) {
     xTaskCreate(task_mr20_rx, "mr20_rx", 4096, NULL, 5, NULL);
     xTaskCreate(task_neopixel_halo, "neopixel_halo", 3072, NULL, 4, NULL);
     xTaskCreate(task_usb_radar_bridge, "usb_radar_tx", 4096, NULL, 6, NULL);
+    xTaskCreate(task_v2x_cits_rx, "v2x_cits_rx", 3072, NULL, 5, NULL);
 
     ESP_LOGI(TAG, "Radar 2.0 Sub-MCU v10.0 initialized on USB Node 0x05 (BUS_DM=GPIO13, BUS_DP=GPIO14).");
 }
