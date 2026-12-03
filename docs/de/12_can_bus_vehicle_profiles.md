@@ -45,9 +45,9 @@ Bei der Konzeption der fahrzeugseitigen CAN-Bus-Dekodierung standen drei grundle
    * Er erstellt oder lädt eine 3 KB kleine `.json`-Profildatei aus der Community-Datenbank herunter und schiebt sie per Drag & Drop in die OpenMotorBridge PWA. Die Central Box übernimmt das Profil im laufenden Betrieb.
 2. **Deterministic Bit-Slicing ohne Interpreter-Overhead:**
    * Entgegen der Annahme, JSON-Parsing sei langsam, wird die JSON-Datei nur **einmalig beim Booten oder Profilwechsel** deserialisiert und in eine flache C-Array-Struktur im internen SRAM überführt (`can_signal_descriptor_t`).
-   * Im 500-kbps-Echtzeitbetrieb operiert die Engine mit rein deterministischen Bit-Masken- und Shift-Operationen, die weniger als **$4{,}2\,\mu\text{s}$ pro Frame** auf dem 240-MHz-ESP32-S3 beanspruchen.
+   * Im 500-kbps-Echtzeitbetrieb operiert die Engine mit rein deterministischen Bit-Masken- und Shift-Operationen, die weniger als **$4{,}2\,\mu\text{s}$ pro Frame** auf dem 320-MHz-`ESP32-S31` beanspruchen.
 3. **Listen-Only Sicherheit als Hardware-Garantie:**
-   * Das gewählte Profil erzwingt standardmäßig den `listen_only: true` Modus des ESP32-S3 TWAI-Controllers (Two-Wire Automotive Interface). Es werden physisch keinerlei ACK-Bits oder Frames auf den Fahrzeugbus gesendet - ein Eingriff in die Fahrdynamik oder das Triggern von Fehlerspeichereinträgen (DTCs) ist hardwareseitig ausgeschlossen.
+   * Das gewählte Profil erzwingt standardmäßig den `listen_only: true` Modus des `ESP32-S31` TWAI-Controllers (Two-Wire Automotive Interface). Es werden physisch keinerlei ACK-Bits oder Frames auf den Fahrzeugbus gesendet - ein Eingriff in die Fahrdynamik oder das Triggern von Fehlerspeichereinträgen (DTCs) ist hardwareseitig ausgeschlossen.
 
 ---
 
@@ -283,7 +283,7 @@ Die Firmware liefert ab Werk vorkonfigurierte Profile für die gängigsten Fahrz
 
 ### 3.4 Begleitfahrzeug-, Rallye- & Support-Van-Profil (`support_van_car_obd2.json`)
 * **Einsatzbereich:** Begleitfahrzeuge bei Ausfahrten, Support-Vans, Werkstattwagen, Tour-Guides oder Rallye-Orga-Pkw (Referenz-Kit 5).
-* **Anbindung & Protokoll:** Standardisierter 16-Pin Pkw-OBD2-Port (ISO 15765-4 CAN 500 kbps / 250 kbps mit 11-Bit oder 29-Bit Identifiern). Alternativ drahtlose Bluetooth-OBD2-Kopplung (ELM327 / OBDLink LX) direkt an den ESP32-S3 der Zentralbox.
+* **Anbindung & Protokoll:** Standardisierter 16-Pin Pkw-OBD2-Port (ISO 15765-4 CAN 500 kbps / 250 kbps mit 11-Bit oder 29-Bit Identifiern). Alternativ drahtlose Bluetooth-OBD2-Kopplung (ELM327 / OBDLink LX) direkt an den `ESP32-S31` der Zentralbox.
 * **Erfasste Telemetriewerte:** Fahrzeuggeschwindigkeit (`0x0D`), Kühlmitteltemperatur (`0x05`), Lichtmaschinen-/Bordnetzspannung (`0x42`), Kraftstoffvorrat (`0x2F`) und Gaspedalstellung.
 * **Energieversorgung:** Speisung über standardisierten 12V-Zigarettenanzünderstecker oder Zündungsplus-Abgriff (KL15) im Fahrerfußraum (verhindert Entladen der Autobatterie).
 * **Funktion im Gruppenverbund:** Der Support-Van fungiert als starker LoRa/Mesh-Mobilrouter und "Besenwagen" (Sweep Node). Er empfängt alle Positions- und Split-Meldungen des Motorrad-Konvois in Echtzeit und stellt eine mobile Rettungs- und Funkbrücke bereit.

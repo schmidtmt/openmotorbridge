@@ -11,7 +11,7 @@ Klassische Motorrad-Kommunikationssysteme sind historisch stark fragmentiert:
 * **HF-Übersteuerungen & De-Sensing:** Der gleichzeitige Betrieb mehrerer 2,4-GHz-Mesh-Transceiver an einem einzigen Montagepunkt (z. B. am selben Helm oder in einer gemeinsamen Box) führt zu massiver Empfänger-Desensibilisierung (*De-Sensing*), Intermodulation und Reichweiteneinbrüchen von bis zu $80\,\%$.
 * **Proprietäre Infotainment-Sperren & Überhitzung:** Systeme wie Harley-Davidson Boom! Box GTS / Skyline OS oder BMW ConnectedRide verlangen oft teure, herstellereigene Schnittstellenmodule (z. B. HD WHIM). Versuche, Video-Spiegelungen (Apple CarPlay / Android Auto) über externe Dongles im geschlossenen Handschuhfach zu erzwingen, führen bei Sommerhitze und gleichzeitiger Ladung reproduzierbar zu thermischen Notabschaltungen des Smartphones und instabilen Verbindungsabbrüchen.
 
-**OpenMotorBridge v10.0** löst diese Probleme durch eine modular entkoppelte **Satelliten-Topologie**, angebunden über einen **robusten 4-Draht Automotive Systembus (`VBUS`, `GND`, `CAN_H`/`D+`, `CAN_L`/`D-`)**, kombiniert mit dem **ESP32-S31** (Edge-AI Audio DSP) und der **Qualcomm QCC3086 Triple-Module Architektur** (3x identische QCC3086 für Smartphone, Fahrerhelm und Soziushelm).
+**OpenMotorBridge v10.0** löst diese Probleme durch eine modular entkoppelte **Satelliten-Topologie**, angebunden über einen **robusten 4-Draht Automotive Systembus (`VBUS`, `GND`, `CAN_H`/`D+`, `CAN_L`/`D-`)**, kombiniert mit dem **ESP32-S31** (Edge-AI Audio DSP) und der **Feasycom FSC-BT802 Triple-Module Architektur** (3× identische `FSC-BT802` / Qualcomm CSR8670 Bluetooth 5.1 Module für Smartphone, Fahrerhelm und Soziushelm).
 
 > [!IMPORTANT]
 > **Verbindliche Systemarchitektur & Grundprinzipien:**  
@@ -33,7 +33,7 @@ Klassische Motorrad-Kommunikationssysteme sind historisch stark fragmentiert:
 +---------------------------------------------------------------------------------------------+
 | 2. ZENTRALE STEUERBOX (Unter der Sitzbank auf Batteriebrücke, IP67):                        |
 |    * ESP32-S31 Dual-Core RISC-V (320 MHz, zentraler Audio-DSP & Mischpult)                 |
-|    * Triple-Qualcomm QCC3086: U9 Smartphone (HFP 1.8 Rückkanal), U13 Helm 1, U14 Helm 2     |
+|    * Triple-Feasycom FSC-BT802 (BT 5.1): U9 Smartphone (HFP 1.8), U13 Helm 1, U14 Helm 2      |
 |    * Semtech SX1262 LoRa (868 MHz) an USV-Schiene * Taoglas FXP895 Antenne im Deckel (ANT1)  |
 |    * Taoglas FXP73 Deckelantenne (ANT2) für U9 Smartphone-Link mit maximalem Link-Budget     |
 |    * Multi-Port Automotive Power-Engine & USB 2.0 High-Speed Hub                             |
@@ -96,7 +96,7 @@ Klassische Telematik- und Assistenzsysteme neigen zum digitalen Paternalismus: S
 ## 2. Modulare Systemphilosophie & Montagefreiheit (Die standardisierten Funktionsknoten)
 
 OpenMotorBridge v10.0 definiert die Plattform über **standardisierte Funktionsknoten**:
-1. **Zentralbox (Main ECU * PCBA 01):** Zentraler Rechenkern (**ESP32-S31** Dual-Core RISC-V @ 320 MHz, zentraler Audio-DSP und Mischpult mit deterministischem Raised-Cosine Ducking), **Triple-Qualcomm QCC3086 Bluetooth 5.4 Audio-Architektur** (drei identische WLCSP-99 Transceiver: `U9` für Smartphone-Link mit A2DP Sink und HFP 1.8 Low-Latency Voice-Rückkanal; `U13` für Fahrerhelm A2DP Source + Mic In; `U14` für Soziushelm A2DP Source + Mic In), Multi-Port Automotive Power-Engine, 72V Automotive Step-Down (`LM5164-Q1`) und LiPo-USV (integrierter `BQ24075` PMIC mit 2.200 mAh Flachzelle an `J5`: puffert Startspannungseinbrüche beim Anlassen ab und versorgt Zentralbox & SX1262 LoRa beim sauberen Herunterfahren und im Standby). **Dual-Power Input:** Unterstützt neben dem 12V Bordnetz auch einen **USB-PD Sink Eingang (5V–20V)** über den nativen USB-C Port mit Ideal-Diode OR-ing – ermöglicht vollständiges Flashen, Testen und Kalibrieren auf der Werkbank mit jedem USB-C-Netzteil. **Zwei-Kabel-Architektur:** Kabel 1 (6-Pin Deutsch DTM) für Bordnetz & CAN; Kabel 2 (16-Pin Automotive Connector) für die 4 autarken Systemstränge (Front-Node, Pod 1, Pod 2, Radar MR20). Beherbergt den **Semtech SX1262 LoRa-Transceiver (868 MHz)** direkt an der USV-Schiene an Taoglas FXP895 im Deckel (`ANT1`) für Diebstahlschutz und Keyfob-Pager, sowie die Taoglas FXP73 Deckelantenne (`ANT2`) für maximale Smartphone-Reichweite. *(Montage mittig unter der Sitzbank auf der Batteriebrücke).*
+1. **Zentralbox (Main ECU * PCBA 01):** Zentraler Rechenkern (**ESP32-S31** Dual-Core RISC-V @ 320 MHz, zentraler rein digitaler Audio-DSP und Mischpult mit deterministischem Raised-Cosine Ducking — ohne analogen ES8388 Codec), **Triple-Feasycom FSC-BT802 Bluetooth 5.1 Audio-Architektur** (drei identische `FSC-BT802` / CSR8670 Module: `U9` für Smartphone-Link mit A2DP Sink und HFP 1.8 Low-Latency Voice-Rückkanal; `U13` für Fahrerhelm A2DP Source + Mic In; `U14` für Soziushelm A2DP Source + Mic In), Multi-Port Automotive Power-Engine (`U12 TPS4H160-Q1`), 72V Automotive Step-Down (`LM5164-Q1`) und LiPo-USV (integrierter `BQ24075` PMIC mit 2.200 mAh Flachzelle an `J5`: puffert Startspannungseinbrüche beim Anlassen ab und versorgt Zentralbox & SX1262 LoRa beim sauberen Herunterfahren und im Standby). **Dual-Power Input:** Unterstützt neben dem 12V Bordnetz auch einen **USB-C Service-Eingang (`J3`)** mit Ideal-Diode OR-ing (`LM66100`) – ermöglicht Flashen, Testen und Kalibrieren auf der Werkbank mit jedem USB-C-Netzteil. **Zwei-Kabel-Architektur:** Kabel 1 (6-Pin Deutsch DTM) für Bordnetz & CAN; Kabel 2 (16-Pin Automotive Connector) für die 4 autarken Systemstränge (Front-Node, Pod 1, Pod 2, Radar MR20). Beherbergt den **Semtech SX1262 LoRa-Transceiver (868/869 MHz)** direkt an der USV-Schiene an Taoglas FXP895 im Deckel (`ANT1`) für Diebstahlschutz, Langzeit-Standzeit-Monitoring und Keyfob-Pager, sowie die Taoglas FXP73 Deckelantenne (`ANT2`) für maximale Smartphone-Reichweite. *(Montage mittig unter der Sitzbank auf der Batteriebrücke).*
 2. **Satelliten-Pod 1 & 2 (Koffer Links & Rechts, PCBA 03):** Universal-Koffer-Pods mit Slide-in Deckel und wetterfester 4-Pin Magnet-Abreißkupplung (IP68). Beherbergt die Trägerplatine `PCBA 03` mit `ESP32-C6` (U1), Feasycom `FSC-BT802` (`U8`) + pSemi `PE4312` DSA (`U9`) auf der Unterseite (`B.Cu`) für drahtlose Nahfeld-BT-Kopplung an die OEM-Kassette, `ES8388` Audio-Codec (Kelvin-Masse) und nativer USB-Anbindung (CH554E).
    * **Einheitliche Identität („Phone 1“):** OpenMotorBridge tritt gegenüber beiden OEM-Systemen (Sena SPIDER X Slim und Cardo Packtalk Edge) ausnahmslos als „1. Handy“ (Phone 1) auf. Der Benutzer koppelt immer über das standardmäßige 5s-Phone-Pairing.
    * **Hands-Free Mechatronik (2 Hubmagnete auf Universalschlitten):** Zwei Mini-Hubmagnete (`ACT_1`, `ACT_2`) auf universeller Doppel-Schiebeschlitten-Schiene (`012_universal_actuator_slide_bracket.scad`) lösen prellfrei statische Halte-Impulse aus (Zündung-AN KL15 Kaltstart 1,5–2,0 s; automatisierter Koppelbefehl *Phone Pairing* 5,0 s; Cardo DMC-Grouping 5,0 s). Der Fahrer muss den Koffer zum Koppeln oder Einschalten nie öffnen.
@@ -131,18 +131,17 @@ OpenMotorBridge v10.0 definiert die Plattform über **standardisierte Funktionsk
 |    * Echter USB-C PD 3.0 Zusatz-Schnellladeport (bis 30W für Zubehör)        |
 +-----------------------------------------------------------------------------+
 | 4. ZENTRALBOX (Unter Sitz/Akku): ESP32-S31 AI-Host & DSP-Mischpult,         |
-|    Triple-QCC3086 (U9 Phone mit HFP-Rückkanal, U13 Helm 1, U14 Helm 2),     |
-|    SX1262 LoRa 868MHz, Multi-Port Power Engine, USV, Zwei-Kabel-Anschluss   |
-|    Dual-Power Input: 12V Bordnetz OR USB-PD Sink (5V-20V für Werkbank/Desk) |
+|    Triple-FSC-BT802 (U9 Phone mit HFP-Rückkanal, U13 Helm 1, U14 Helm 2),   |
+|    SX1262 LoRa 868/869MHz, Multi-Port Power Engine, USV, Zwei-Kabel-Port    |
+|    Dual-Power Input: 12V Bordnetz OR 5V USB-C Service (Werkbank/Desk)       |
 +------------------------------+----------------------------------------------+
 | 5. POD 1 (Koffer Links):     | 6. POD 2 (Koffer Rechts):                    |
 | * Mechatronik (KL15) 1:1     | * Mechatronik (KL15) 1:1                     |
-| * Stufe 1: Kabelgeb. AD/DA   | * Stufe 1: Kabelgeb. AD/DA                   |
-| * Stufe 2: Drahtlos via BT   | * Stufe 2: Drahtlos via BT                   |
-|   (Codec im Cold Standby)    |   (Codec im Cold Standby)                    |
+| * Kabel-Audio: ES8388 + USB  | * Kabel-Audio: ES8388 + USB                  |
+| * Wireless: FSC-BT802 + DSA  | * Wireless: FSC-BT802 + DSA                  |
 +------------------------------+----------------------------------------------+
 | 7. HECK-RADAR (PCBA 08 am Heck - REIN OPTIONAL): 77 GHz Radar, 36x Strobe,   |
-|    2x QCC3086 für drahtlose Pod-Audio & synchrones Hi-Fi Music-Sharing       |
+|    ESP32-C5 passiver 5.9 GHz ITS-G5 V2X RX-Sniffer (keine BT-Audio-Chips)   |
 +-----------------------------------------------------------------------------+
 ```
 
@@ -417,10 +416,10 @@ Der Front-Node bündelt sämtliche Front-, Cockpit- und Sensorschnittstellen und
   * Der automatische Wechsel in die Cockpit-Ansicht erfolgt **strikt einmalig auf der steigenden Flanke** des Ladebeginns. Manuelle Navigationen zu anderen Tabs werden respektiert (User Override Protection).
 * **Systemweite Hochfrequenz-Architektur (Die Funkbänder der OpenMotorBridge):**
   1. **Automotive 4-Draht Backbone (Kabelgebunden):** Hochrobuster physischer Bus (`VBUS`, `GND`, `CAN_H`/`D+`, `CAN_L`/`D-`) zwischen Zentralbox, Front-Node und den Koffer-Pods. Keine instabilen Funkstrecken für Kernfunktionen: zuverlässige Stromversorgung, latenzfreie Audio- und Steuerdaten, 100 % immun gegen Funkschatten durch Regenkombis, nasses Gepäck oder Alukoffer.
-  2. **Heck 5 GHz V2X & 77 GHz mmWave (Radar PCBA 08 - OPTIONAL):** ESP32-C5 mit 5 GHz Raw-Packet-Injection (802.11p OCB) für fahrzeugübergreifende V2X-Warnmeldungen (CAM / DENM) plus Wheeltec MR20 mmWave Radar für 360°-Umfeldüberwachung und Notfall-Kollisionsstrobe. Beherbergt 2× QCC3086 (`U4`, `U5`) für drahtlose Pod-Anbindung und Hi-Fi Music-Sharing.
-  3. **Front Bluetooth 5.1 (PCBA 05):** FSC-BT802 Modul (Qualcomm CSR8670) für die Infotainment-Bridge zur Werks-Headunit (Abgriff von SkylineOS / BMW Navigator Sprachansagen) und Kopplung lokaler Cockpit-Bedienelemente.
-  4. **2.4 GHz Audio & BLE-Master (Zentralbox PCBA 01):** Triple-Qualcomm QCC3086 Bluetooth 5.4 Audio-Architektur (`U9` Smartphone mit HFP 1.8 Voice-Rückkanal, `U13` Fahrerhelm, `U14` Soziushelm). Der **ESP32-S31 fungiert als zentraler Audio-DSP und BLE-Master** für Telemetrie (TPMS, IMU, Actioncam, Keyfob, BLE-Pfeilnavigation).
-  5. **LoRa 868 MHz (Semtech SX1262):** 3-Kanal-Langstrecken-Backbone zwischen den Fahrzeugen (Public Announcement, Private Session Group, Micro-Cluster/FOB-Pager) mit kilometerweiter Reichweite direkt an der USV-Schiene an Taoglas FXP895 im Deckel (`ANT1`).
+  2. **Heck 5.9 GHz V2X (RX-only) & 77 GHz mmWave (Radar PCBA 08 - OPTIONAL):** `ESP32-C5` mit passivem 5.9 GHz ETSI ITS-G5 (`802.11p` OCB) Promiscuous-Empfang für Car-to-X Warnmeldungen (CAM / DENM / SPATEM — rein passiver Empfang, kein TX) plus Wheeltec MR20 mmWave Radar für Rückraum-Überwachung und Notfall-Kollisionsstrobe. Vollständig frei von Bluetooth-Audio-Chips.
+  3. **Front Bluetooth 5.1 (PCBA 05):** `FSC-BT802` Modul (Qualcomm CSR8670) für die Infotainment-Bridge zur Werks-Headunit (Abgriff von SkylineOS / BMW Navigator Sprachansagen) sowie `ESP32-C5` (`U9`) 2.4/5 GHz Wi-Fi 6 TCU-Uplink.
+  4. **2.4 GHz Audio & BLE-Master (Zentralbox PCBA 01):** Triple-Feasycom `FSC-BT802` Bluetooth 5.1 Audio-Architektur (`U9` Smartphone mit HFP 1.8 Voice-Rückkanal, `U13` Fahrerhelm, `U14` Soziushelm). Der **ESP32-S31 fungiert als rein digitaler Audio-DSP und BLE-Master** für Telemetrie (TPMS, IMU, Actioncam, Keyfob, BLE-Pfeilnavigation).
+  5. **LoRa 868/869 MHz (Semtech SX1262):** 4-Kanal-Langstrecken-Backbone (CH1 `868.200` Discovery/ECDH/SOS, CH2 `868.450` Group Telemetry/FRW, CH3 `868.000` Private Sentry/Keyfob/Langzeit-Standzeit, CH4 `869.525` `+22 dBm` Split-Rescue & Codec2 PTT Voice) direkt an der USV-Schiene an Taoglas FXP895 im Deckel (`ANT1`).
 
 ### 5.12 Kognitive Cockpit-Entlastung & Stille Absicherung im Hintergrund
 * **Strikte Grenzziehung: Wann Automatisierung eingreift - und wann sie schweigt:**
@@ -499,7 +498,7 @@ Auf Android-Geräten bietet die Companion-App (`bar.f0o.omb`) im Hintergrund mä
      - Die Rohdaten werden von PCBA 08 zu 100 % kabelgebunden über **Kabel 2 Strang 4 (Picoflex High-Speed USB 2.0 @ 480 Mbps)** zur Zentralbox (PCBA 01) übertragen.
      - Der **ESP32-S31** parst die Pakete latenzfrei im FreeRTOS-Task und routet sie:
        1. **Optisch:** An die Cockpit-Displays (Speaker Corner Pod OLEDs / PWA Dashboard).
-       2. **Akustisch via Qualcomm QCC3086:** Diskreter Audio-Chime im Helm 3 Sekunden vor Umschalten auf Grün (Startvorbereitung ohne starren Blick auf die Ampel) sowie akustische Vorwarnung bei Annäherung von Einsatzfahrzeugen.
+       2. **Akustisch via Feasycom FSC-BT802 (`U13`):** Diskreter Audio-Chime im Helm 3 Sekunden vor Umschalten auf Grün (Startvorbereitung ohne starren Blick auf die Ampel) sowie akustische Vorwarnung bei Annäherung von Einsatzfahrzeugen.
        3. **Schwarm-Uplink:** Über BLE / USB an die Android Companion-App (`bar.f0o.omb`), welche die Daten analog zu `CITS-to-go` ins dezentrale OpenTrafficMap-Netzwerk einspeist und lokale Gefahren-Tiles (GeoJSON) nachlädt.
 3. **Waze "Auto-Klick" & Schwarm-Automatisierung:**
    * Um die Community-Warnungen von Waze während der Fahrt ohne gefährliche Touchscreen-Bedienung zu nutzen:
@@ -537,7 +536,7 @@ Zur Vermeidung von Redundanzen und zur Gewährleistung klarer Zuständigkeiten i
 | **Gehäuse, Mechanik & CAD (SSOT)**| **[Kapitel 08](08_enclosures_mechanics_cad.md)** | **Alle CAD-Modelle**, OpenSCAD Parameter, ECE-Normen, unverlierbare Muttern |
 | **Firmware-Architektur** | **[Kapitel 09](09_firmware_architecture.md)** | FreeRTOS Task-Matrix, 4-Draht USB-PD & USB 2.0 Protokoll, 5-Gesten-Engine |
 | **WebApp PWA Dashboard** | **[Kapitel 10](10_webapp_pwa_dashboard.md)** | Ride HUD, WebBLE Protokoll, Pod- & Profil-Konfiguration, Offline-OSM-Vektorkarten |
-| **Smartphone-Integration & Laden** | **[Kapitel 11](11_smartphone_integration_charging_navigation.md)**| QCC3086 Audio/HFP 1.8, 30W Fast-Charging Qi-Puck, Werks-Bordnavi, Lenkertasten |
+| **Smartphone-Integration & Laden** | **[Kapitel 11](11_smartphone_integration_charging_navigation.md)**| FSC-BT802 Audio/HFP 1.8, 30W Fast-Charging Qi-Puck, Werks-Bordnavi, Lenkertasten |
 | **CAN-Bus Fahrzeugprofile** | **[Kapitel 12](12_can_bus_vehicle_profiles.md)** | BMW, KTM, Ducati, Harley CAN-Matrizen, LIN/K-Line Interfaces |
 | **Simulation & Testbench (HIL/SIL)**| **[Kapitel 13](13_simulation_testbench.md)** | Python Netlist Validator, FreeRTOS Timing-Verifikation, Signalintegrität |
 | **EMV & HF-Hardening** | **[Kapitel 14](14_emv_rf_hardening.md)** | CISPR 25 Class 5, 8-Band HF-Matrix, ESD-Schutznetzwerke, Koexistenz |

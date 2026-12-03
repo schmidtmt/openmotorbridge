@@ -1,319 +1,480 @@
-# 04 - Mesh Network, LoRa & GNSS Navigation
+# 04 - LoRa 868/869 MHz Swarm Backbone, Link-State Bridging & Zero-Touch Group Lifecycle
 
-This document specifies the communication and positioning architecture of OpenMotorBridge v10.0 Standardized Node Architecture: the OpenMotorMesh (OMM) protocol with **Dynamic Leader Election (DLE)**, large group convoy partitioning, the **868 MHz LoRa Long-Range fallback**, and the **10 Hz Multi-GNSS engine (u-blox SAM-M10Q)** with dead-reckoning and video telemetry synchronization.
+This document specifies the inter-vehicle long-range and swarm backbone of the OpenMotorBridge v10.0 Standardized Node Architecture: the **ETSI/BAKOM-compliant 4-channel LoRa 868/869 MHz radio network** (SSOT: [`data/lora_rf_plan.json`](../../data/lora_rf_plan.json)), the **per-device AES-128-GCM / HKDF / BLE-ECDH key model**, the **unified `0xAB` packet format**, the **Zero-Touch Group Lifecycle**, the **loop-free Link-State Audio Bridging Graph**, and the tactical **LoRa Voice Fallback Engine** for convoy splits.
+
+> [!NOTE]
+> * The optional **OpenMotorMesh 2.4 GHz HD-Audio Cartridge Module** (UCS-compatible OEM module with dedicated Mesh / ESP-NOW) is detailed in [04b - OMM 2.4 GHz Intercom & OEM Cartridge](04b_omm_intercom_module.md).
+> * Sensor fusion for **Automotive Dead Reckoning (ADR)**, u-blox SAM-M10Q Multi-GNSS, IMU lean-angle estimation, and 1-PPS action-camera synchronization are covered in [06 - Telemetry, Sensor Fusion, Blackbox & WebDAV](06_telemetry_blackbox_webdav.md).
 
 ---
 
-## 1. Dual-PHY Hybrid Mesh Architecture (2.4 GHz HiFi & 868 MHz LoRa)
+## 1. 4-Channel LoRa 868/869 MHz Frequency, Crypto & Spectrum Architecture
 
-To balance wide audio bandwidth with long-range offroad resilience, OpenMotorBridge combines two complementary radio layers:
+To strictly separate open group rendezvous, encrypted swarm telemetry, smart-home / keyfob security (including Waveshare USB dongle compatibility), and legal high-power voice fallback, the Semtech `SX1262` LoRa subsystem on the Central Box (`PCBA 01`, 32 MHz TCXO @ 1.8 V) operates across **four logically and spectrally separated channels** within the European 868/869 MHz SRD band (CEPT ERC Rec 70-03 Annex 1 / ETSI EN 300 220 / BAKOM):
 
 ```
-+------------------------------------------------------------------------+
-|                   HYBRID DUAL-PHY RADIO ARCHITECTURE                   |
-+-----------------------------------+------------------------------------+
-| LAYER 1: 2.4 GHz Proximity Mesh   | LAYER 2: 868 MHz LoRa Backbone     |
-+-----------------------------------+------------------------------------+
-| * Frequency: 2.402 - 2.480 GHz    | * 4-Ch EU/CH: 868.000/200/450 & 869.525 MHz |
-| * Full-Duplex Intercom & OMM Sled | * Modulation: LoRa CSS (BW 125/250 kHz)     |
-| * Codec: Opus 24k / Intercom Mesh | * Codec: Codec2 1200 bps PTT (CH4 +22 dBm)  |
-| * Range: Up to 1.2 km line-of-sight| * Range: Up to 15.0 km non-LOS/Pass         |
-| * Dedicated Pod 1 & 2 RF Flanks   | * Unified 0xAB AES-128-GCM Packet Format    |
-+-----------------------------------+------------------------------------+
++---------------------------------------------------------------------------------------------+
+|                   4-CHANNEL LORA 868/869 MHz SPECTRUM ARCHITECTURE (SSOT v2)                |
++---------------------------------------------------------------------------------------------+
+|                                                                                             |
+|  CHANNEL 1: 868.200 MHz (SF7 / BW 125 kHz / CR 4/5 / +14 dBm / 1% DC / OPEN)                |
+|  * STRICTLY group announcement only (NO GPS, telemetry, or voice!)                          |
+|  * Ephemeral X25519 ECDH key exchange to assign private group channels                      |
+|  * Sole deliberate plaintext exception: open crash/siren emergency eCall (0xFF)             |
+|                                                                                             |
+|  CHANNEL 2: 868.450 MHz (SF8 / BW 250 kHz / CR 4/5 / +14 dBm / 1% DC / AES-128-GCM)         |
+|  * Ephemeral group session key (K_group derived from CH1 ECDH)                              |
+|  * Tactical convoy telemetry, relative radar (0x20) & lifecycle control (0x22)              |
+|  * Link-State bridging status ("First-Receiver-Wins" arbitration 0x21)                      |
+|                                                                                             |
+|  CHANNEL 3: 868.000 MHz (SF9 / BW 125 kHz / CR 4/7 / +14 dBm / 1% DC / AES-128-GCM)         |
+|  * Clean integer MHz (Waveshare USB-TO-LoRa-HF AT+TXCH=18 compatible; 145 dB link budget)   |
+|  * Per-device HKDF keys (Dev->Home) & pairwise BLE-ECDH key (Bike<->Keyfob PCBA 07)         |
+|  * Periodic motion/parked beacons (>= 30 s moving / 15-60 min parked),                      |
+|    Keyfob Arm/Disarm (0x31), Theft Alarm (0x32), Long-Term Storage Battery Health (0x33)    |
+|                                                                                             |
+|  CHANNEL 4: 869.525 MHz (SF7 / BW 250 kHz / CR 4/5 / +22 dBm / 10% DC / AES-128-GCM)        |
+|  * Subband h1.6 / g3 (869.400-869.650 MHz): EU/CH-legal up to +27 dBm (500 mW) & 10% DC!    |
+|  * Ephemeral group session key (K_group)                                                    |
+|  * Discrete Codec2 PTT voice bursts (0x40, 2x<=243 B SX1262 fragments) & Split-Rescue (0x41)|
++---------------------------------------------------------------------------------------------+
 ```
 
-### 1.1 Universal, Clean RF & Spectrum Architecture
-The system cleanly separates all frequency bands to completely prevent receiver desensitization (De-Sensing):
-* **Shielded 4-Wire Automotive Bus (Physical Backbone):** Replaced legacy 6.5 GHz UWB in v10.0. Interconnects Front Node (PCBA 05), Central Box (PCBA 01), and saddlebag pods (PCBA 03) via shielded automotive 4-wire cable (`VCC_BUS` 12V/PD, `GND`, `USB_D-`, `USB_D+`) routed through the Harley frame wire caddy with zero tank lifting, offering $< 0.2\,\text{ms}$ latency and native USB 2.0 WebUSB flashing.
-* **868 MHz LoRa (Central Box PCBA 01):** Integrated directly on the Central Box mainboard and powered by the UPS battery rail for 24/7 theft sentry and emergency group-split fallback. Uses an internal Taoglas FXP895 flex antenna in the enclosure lid.
-* **Multi-GNSS & Cockpit Sensors (Front Node PCBA 05):** u-blox SAM-M10Q (with integrated $15 \times 15\,\text{mm}$ patch antenna), TI TMP117 ($\pm 0.1^\circ\text{C}$ precision temp), and TI OPT3001 ambient light sensor mounted in the cold air scoop via Qwiic port `J12`.
-* **2.4 GHz:** Exclusively reserved for helmet audio links (Pod 1 Sena SPIDER X Slim, Pod 2 Cardo Packtalk Edge) and smartphone BLE. OMM 2.4 GHz operates as an optional swap cartridge in Pod 1 or Pod 2 (never co-located in the same enclosure with Sena/Cardo).
+### 1.1 RF Parameters & ETSI / BAKOM Compliance
 
-### 1.2 4-Channel LoRa 868/869 MHz RF Plan & ETSI / BAKOM Compliance (SSOT v2)
+All four channels rely on the hardware **16-bit LoRa CRC of the SX1262 (`CrcOn = 0x01`)**, Explicit Header, `SyncWord = 0x1424` (Private Network), and **zero** redundant software CRC bytes in the payload.
 
-The Semtech SX1262 transceiver on the Central Box (`PCBA 01`, 32 MHz TCXO @ 1.8 V) and Smart-Keyfob (`PCBA 07`) operates across **four non-overlapping channels** governed by [`data/lora_rf_plan.json`](../../data/lora_rf_plan.json). All four channels use SX1262 **hardware 16-bit LoRa CRC (`CrcOn = 0x01`)**, Explicit Header, `SyncWord = 0x1424`, and **no** redundant software CRC inside the payload:
-
-| Channel | Frequency & Band | Subband (ERC 70-03) | Max TX / DC | SF / BW / CR | Preamble | Protection | Typ. Airtime |
+| Channel | Frequency & Occupied Band | Subband (ERC 70-03) | TX Max / DC | SF / BW / CR | Preamble | Protection | Typ. Airtime |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **CH 1 (Discovery)** | **`868.200 MHz`**<br>`868.138–868.263` | `h1.4` (`868.0–868.6`) | `+14 dBm` / `1 %` | `SF7 / 125 kHz / CR 4/5` | 8 | **Open** *(Announce, X25519 ECDH, eCall `0xFF` only — NO telemetry/GPS/voice)* | `67–118 ms` |
-| **CH 2 (Group Data)** | **`868.450 MHz`**<br>`868.325–868.575` | `h1.4` (`868.0–868.6`) | `+14 dBm` / `1 %` | `SF8 / 250 kHz / CR 4/5` | 8 | **AES-128-GCM** *(Ephemeral `K_group`)* | `37–45 ms` |
-| **CH 3 (Home & Fob)** | **`868.000 MHz`**<br>`867.938–868.063` | `h1.3/h1.4` (`AT+TXCH=18`) | `+14 dBm` / `1 %` | `SF9 / 125 kHz / CR 4/7` | 12 | **AES-128-GCM** *(Per-Device HKDF / BLE-ECDH)* | `243–300 ms` |
-| **CH 4 (Voice & Split)** | **`869.525 MHz`**<br>`869.400–869.650` | **`h1.6 / g3`** (`869.40–869.65`) | **`+22 dBm` / `10 %`** | `SF7 / 250 kHz / CR 4/5` | 8 | **AES-128-GCM** *(Ephemeral `K_group`)* | `31 ms` *(Split)*<br>`185 ms/Frag` *(Voice)* |
+| **CH 1 (Discovery)** | **`868.200 MHz`**<br>`868.138–868.263` | `h1.4` (`868.0–868.6`) | `+14 dBm` / `1 %` | `SF7 / 125 kHz / CR 4/5` | 8 | **Open** *(Announce, ECDH, eCall only)* | `67–118 ms` |
+| **CH 2 (Group Data)** | **`868.450 MHz`**<br>`868.325–868.575` | `h1.4` (`868.0–868.6`) | `+14 dBm` / `1 %` | `SF8 / 250 kHz / CR 4/5` | 8 | **AES-128-GCM** *(K_group)* | `37–45 ms` |
+| **CH 3 (Home & Fob)** | **`868.000 MHz`**<br>`867.938–868.063` | `h1.3/h1.4` (`AT+TXCH=18`) | `+14 dBm` / `1 %` | `SF9 / 125 kHz / CR 4/7` | 12 | **AES-128-GCM** *(HKDF / BLE-ECDH)* | `243–300 ms` |
+| **CH 4 (Voice & Split)** | **`869.525 MHz`**<br>`869.400–869.650` | **`h1.6 / g3`** (`869.40–869.65`) | **`+22 dBm` / `10 %`** | `SF7 / 250 kHz / CR 4/5` | 8 | **AES-128-GCM** *(K_group)* | `31 ms` *(Split)*<br>`185 ms/Frag` *(Voice)* |
 
-* **Per-Device Key Isolation (Zero Manual Hex-Key Entry):** The Waveshare USB-TO-LoRa-HF container (`AT+TXCH=18`, transparent UART↔LoRa modem) holds a single auto-generated 256-bit `HOME_MASTER_KEY` and derives each device key on-the-fly via `K_dev_home = HKDF-SHA256(HOME_MASTER_KEY, "omb-ch3-home", key_id_le)[0..15]`. Each device stores only its own derived key (`K_omb_home`, `K_fob_home`, `K_tag_home`), so a lost keyfob or tag reveals zero other device keys and is revoked via a single `key_id` blacklist entry.
-* **Direct Bike ↔ Keyfob Link (`K_omb_fob`):** Established automatically via one-time BLE X25519 ECDH pairing (up to 4 paired keyfobs per bike, individually revocable, 100 % independent of any Smart-Home system). The `dir` bit (`0` = Dev→Home / Fob→Bike, `1` = Bike→Fob reply/alarm) is authenticated in both AAD and the 12-byte GCM IV, preventing reflection attacks and bidirectional nonce collisions.
-* **Backend-Agnostic 18-Byte BLE-GATT Provisioning (`OmbHomeKeyProvision_t`):** `PCBA 01`, `PCBA 07`, and Wishmesh tags expose one minimal 18-byte BLE-GATT write (`key_id[2] || aes128_key[16]`, writable only in active pairing mode). A rider's smartphone app can act as a live **Proxy-Peering** bridge (fetching `(key_id, K_dev_home)` from the Raspi/Smart-Home server over Wi-Fi/cellular and writing it via BLE at the motorcycle), or any other backend can deliver the same 18 bytes via QR/WebUSB. Wishmesh tags enable BLE briefly for onboarding and disable BLE permanently afterward.
+> [!IMPORTANT]
+> * **Non-Overlapping Guard Bands:** **`75.0 kHz`** between CH 3 (`868.000`) and CH 1 (`868.200`), **`62.5 kHz`** between CH 1 (`868.200`) and CH 2 (`868.450`), and **`25.0 kHz`** to the upper `868.600 MHz` band edge.
+> * **Subband `h1.6` (`869.400–869.650 MHz`):** Under CEPT ERC Rec 70-03 Annex 1, the entire `250 kHz` window may be operated as a single wideband channel (`BW 250 kHz`) at up to **`+27 dBm` (500 mW ERP)** and **`10 %` duty cycle (`360 s/h`)**. This makes the SX1262's `+22 dBm` PA 100 % EU/CH-legal on Channel 4 and completely decoupled from the `1 %` duty-cycle budget of `h1.4`.
+> * **Channel 3 Duty Cycle & Waveshare Compatibility:** At `28 bytes` wire length, airtime at `SF9 / BW 125 kHz / CR 4/7` is exactly **`300.0 ms`**. The `1 %` limit (`36 s/h`) permits up to **120 packets/hour** (`>= 30 s` interval while moving, `15–60 min` parked, plus immediate events for Low-Battery Dying Gasp and tamper/theft alarms).
 
----
+### 1.2 Per-Device Key Model (HKDF + BLE-ECDH) & TX/RX Key Routing
 
-## 2. Layer 2: 802.11s-Light Loop Prevention & Managed Forwarding
+A single shared household key across all devices is prohibited, because losing or extracting a single Keyfob (`PCBA 07`) or Wishmesh tag would otherwise compromise every bike and tag. At the same time, OMB eliminates all manual hex-key copy/pasting:
 
-OpenMotorMesh implements routing and loop-prevention mechanisms adapted from IEEE 802.11s directly on Layer 2:
+1. **Smart-Home Container (`HOME_MASTER_KEY` + HKDF-SHA256):**
+   * The Waveshare / Home Assistant container holds exactly **one** auto-generated 256-bit `HOME_MASTER_KEY` that **never** leaves the container.
+   * During one-time onboarding, every device (bike, fob, Wishmesh tag) receives a random 16-bit `key_id` and **only** its derived 128-bit device key `K_dev_home = HKDF-SHA256(HOME_MASTER_KEY, info="omb-ch3-home", salt=key_id_le)[0..15]`.
+   * The container maintains **no** per-device key database; on RX it derives `K_dev_home` in `O(1)` from `key_id` and checks only a small `revoked_key_ids` blocklist. A lost Keyfob is revoked with one click while all other devices remain 100 % isolated.
+2. **Direct Bike ↔ Keyfob Link (`K_omb_fob` via BLE-ECDH — 100 % Smart-Home Independent):**
+   * During one-time BLE pairing, `PCBA 01` and `PCBA 07` automatically negotiate an independent pairwise 128-bit key `K_omb_fob` (+ random `key_id`) via X25519 ECDH (up to 4 fobs per bike, individually revocable — works completely without any smart home).
+3. **Backend-Agnostic 18-Byte BLE-GATT Provisioning (`OmbHomeKeyProvision_t`):**
+   * OMB (`PCBA 01`), Smart-Keyfob (`PCBA 07`), and Wishmesh tags expose exactly **one** standardized 18-byte BLE-GATT characteristic (`key_id[2]` + `aes128_key[16]`) while in active pairing/config mode:
+     * **Smartphone Proxy Peering (Custom Smart-Home App):** Phone next to the motorcycle (Wi-Fi/cellular to Raspberry Pi + BLE to OMB) fetches `(key_id, K_dev_home)` from the Pi and writes the 18 bytes directly via BLE-GATT to the bike — 1 click, no need to bring the bike indoors.
+     * **QR / OMB PWA / WebUSB:** Any other smart-home backend (Home Assistant, CLI, Node-RED) delivers the exact same 18 bytes via QR code or Web API to the same interface.
+     * **Wishmesh Tags:** Enable BLE briefly on first boot or button press for provisioning, persist `(key_id, K_tag_home)` to flash, and permanently disable BLE afterwards (0 µA BLE draw).
+4. **Direction Bit `dir` (Reflection & Nonce-Collision Protection):**
+   * The `dir` bit in `chan_flags` (bit 5) is authenticated as part of **AAD** *and* embedded in the **12-byte AES-GCM IV** (`key_id[2] || chan_flags[1] || 0x00 || epoch_or_0[4] || frame_cnt[4]`). `frame_cnt` is checkpointed in NVS so GCM nonces are never reused across reboots.
 
-```
- 0                   1                   2                   3
- 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Mesh Control  |   Hop Limit   |     Mesh Sequence Number      |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|                     Originator Node MAC                       |
-|                       (Bytes 0..3)                            |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|  Originator MAC (4..5)        |      Target Node MAC (0..1)   |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-|                      Target MAC (2..5)                        |
-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-| Payload: 6LoWPAN / IPv6 Multicast / RTP / Opus Audio ...      |
-```
-
-* **Hop Limit (TTL):** Decremented at each relay hop ($T_{\text{max}} = 5$).
-* **Sequence Cache:** Each node maintains a 64-entry sequence cache; duplicates are discarded immediately in hardware.
-
-### 2.1 Layer-2 Frame Header C++ Struct & Duplicate Filter
-```cpp
-struct MeshHeader_t {
-    uint8_t  meshFlags;     // Priority & Type Flags (Bit 0..2: Prio, Bit 3..7: Type)
-    uint8_t  hopLimit;      // TTL decrement per hop (Loop prevention, Default = 5)
-    uint16_t meshSeqNum;    // Monotonic transmission ID
-    uint8_t  originMac[6];  // Originator node MAC (derived from DS2401 UID)
-    uint8_t  targetMac[6];  // Multicast (ff:ff:...) or Unicast Node MAC
-} __attribute__((packed));
-
-void onRawPacketReceived(uint8_t* rawData, size_t len) {
-    if (len < sizeof(MeshHeader_t)) return;
-    
-    MeshHeader_t* meshHdr = (MeshHeader_t*)rawData;
-    uint8_t* payload = rawData + sizeof(MeshHeader_t);
-    size_t payloadLen = len - sizeof(MeshHeader_t);
-
-    // 1. Layer-2 Loop & Duplicate Filter
-    if (meshHdr->hopLimit == 0) return;
-    if (checkAndRegisterL2Duplicate(meshHdr->originMac, meshHdr->meshSeqNum)) {
-        return; // Duplicate discarded -> Saves CPU and DMA overhead
-    }
-
-    // 2. Local Processing (Audio playout or radar decoding)
-    processL3Payload(payload, payloadLen);
-
-    // 3. Managed Forwarding: Relay transmission if node is elected master
-    if (currentRideMode == MODE_RELAY_AR) {
-        meshHdr->hopLimit--;
-        broadcastForward(rawData, len);
-    }
-}
-```
+| Sender | Action / Packet Type | Logical Target | Key Slot & `key_id` | `dir` Bit | Receiver Verification (RX) |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| **Fob (`PCBA 07`)** | Button 1/2: `ARM`, `DISARM`, `ALARM_ACK`, `FIND_BIKE` (`0x31`) | `TARGET_BIKE` | `K_omb_fob` (`KID_OMB_FOB`) | `0` | `PCBA 01` checks `paired_fobs[key_id]`, `dir==0`, `frame_cnt > last` |
+| **Fob (`PCBA 07`)** | Status / Low-Batt Dying Gasp / SOS (`0x30`) | `TARGET_HOME` | `K_fob_home` (`KID_FOB_HOME`) | `0` | Container checks `!revoked`, `dir==0`, `HKDF(MASTER, key_id)` |
+| **Bike (`PCBA 01`)** | Periodic Beacon (`0x30`), Storage Health (`0x33`) | `TARGET_HOME` | `K_omb_home` (`KID_OMB_HOME`) | `0` | Container checks `!revoked`, `dir==0`, `HKDF(MASTER, key_id)` |
+| **Bike (`PCBA 01`)** | `ARM/DISARM` Ack (`0x31`) | `TARGET_FOB[i]` | `K_omb_fob[i]` (`KID_OMB_FOB[i]`) | `1` | `PCBA 07` checks `key_id==KID_OMB_FOB`, `dir==1`, `frame_cnt > last` |
+| **Bike (`PCBA 01`)** | Theft / Tamper Alarm (`0x32`) | `TARGET_FOB[i]` **+** `TARGET_HOME` | 1× `K_omb_fob[i]` (`dir=1`) + 1× `K_omb_home` (`dir=0`) | `1` / `0` | Fob vibrates directly **and** Home Assistant alerts in parallel |
+| **Bike (`PCBA 01`)** | Convoy Radar / FRW (`0x20–0x22`) & Voice / Split (`0x40–0x41`) | `TARGET_GROUP` | `K_group` (`KID_GROUP`) | `0` | Convoy bikes verify active `group_id` & `K_group` |
+| **Wishmesh Tag** | Periodic Status / Low-Batt (`0x30`) | `TARGET_HOME` | `K_tag_home` (`KID_TAG_HOME`) | `0` | Container checks `!revoked`, `dir==0`, `HKDF(MASTER, key_id)` |
 
 ---
 
-## 3. Layer 3 & 4: 6LoWPAN, IPv6 Multicast & Audio Streaming
+## 2. Hierarchical Zero-Touch Group Lifecycle: Micro-Cluster, Macro-Merge & Staggered Dispersion
 
-* **Multicast Routing:** Voice payloads are transmitted via IPv6 Multicast to group addresses (e.g. `ff02::1`). A single packet reaches all convoy participants without unicast duplication.
-* **Header Compression (6LoWPAN per RFC 6282):** Compresses the 40-byte IPv6 header down to 2 to 4 bytes for minimal RF airtime overhead.
-* **Autonomous Addressing (SLAAC):** Each node derives its Link-Local address (`fe80::/64`) autonomously from the 64-bit DS2401 silicon UID.
+A fundamental weakness of legacy motorcycle intercoms is manual start-of-ride pairing: riders must press buttons, sync apps, or scan QR codes. OpenMotorBridge introduces a **completely zero-touch, hierarchical group lifecycle** that models real-world rides seamlessly from home departure through large-group tours back to the ride home:
+
+```
++-----------------------------------------------------------------------------------------+
+|                    HIERARCHICAL ZERO-TOUCH GROUP LIFECYCLE                              |
++-----------------------------------------------------------------------------------------+
+|                                                                                         |
+|  [ 1. HOME SETUP / DISTRIBUTED START ]  Close buddies / family start in proximity       |
+|                                         -> Instant autonomous MICRO-CLUSTER (FOB chan)  |
+|                                         (Undisturbed ride to main group meeting point)  |
+|             |                                                                           |
+|             v                                                                           |
+|  [ 2. MACRO-MERGE AT MEETING POINT ]    Multiple micro-clusters & solo riders gather    |
+|                                         Standstill (v = 0 km/h, radius < 40 m)          |
+|                                         Staggered departure buffer (60-120 s)           |
+|             |                           -> Shared MACRO-CLUSTER AES-128-GCM Key         |
+|             v                           (Micro-cluster remains intact as sub-layer!)    |
+|                                                                                         |
+|  [ 3. TOUR / MULTI-ROUTE CHECK ]        Heading learning window: automatic clean split  |
+|                                         if sub-groups depart toward different routes    |
+|             |                                                                           |
+|       +-----+-------------------------+                                                 |
+|       v                               v                                                 |
+|  [ 4. COFFEE BREAK (GROUP_PAUSED) ]  [ 5. IN-FLIGHT FLYBY / DOUBT-TIMER ]               |
+|  * Standstill & Ignition OFF         * Rolling mid-ride join (< 50 m vector)            |
+|  * 60-min Deep-Sleep NVS/RTC Persist * Doubt grace period on missed turn (15-30 s)      |
+|  * Seamless resume < 50 ms                                                              |
+|             |                                                                           |
+|             v                                                                           |
+|  [ 6. END-OF-TRIP DISPERSION ]       Final parking lot: PRE_DISPERSE on standstill      |
+|                                      Fanning out closes Macro-Session silently          |
+|             |                                                                           |
+|             v                                                                           |
+|  [ 7. RIDE HOME IN MICRO-CLUSTER ]   Underlying Micro-Group (family / buddies)          |
+|                                      stays active automatically for the ride home!      |
++-----------------------------------------------------------------------------------------+
+```
+
+### 2.1 Stage 1: Distributed Start & Autonomous Micro-Cluster (Home Setup / Buddy Group)
+In real life, closely connected riders (family, partners on two bikes, or neighbors) start together at home rather than at the main group meeting point:
+* **Spatio-Temporal Sliding Window (Home-Start Tolerance):** When two or more OMB bikes start within home proximity ($d < 500\,\text{m}$) inside a 15-minute window (or share a Smart-Keyfob buddy profile), they **automatically form an autonomous Micro-Cluster**.
+* **Undisturbed Approach:** During the 20- to 45-minute ride to the main meeting point, voice audio and routing operate over this private Micro-Channel with zero manual configuration.
+
+### 2.2 Stage 2: Macro-Merge at the Meeting Point (Standstill Detection & Staggered Departure Buffer)
+At the official meeting point (highway rest area, fuel station, or mountain pass base), multiple Micro-Clusters and solo riders assemble:
+1. **Standstill Cluster ($v = 0\,\text{km/h}$ & radius $< 40\,\text{m}$):** Arriving nodes detect the gathering phase, transition to `PRE_MERGE_DISCOVERY`, and exchange discrete discovery beacons (`0x10`) on Channel 1.
+2. **Staggered Departure Buffer (Convoy Tolerance):**
+   * When a 10- to 20-bike group rolls out, motorcycles never depart at the exact same second; traffic lights and fuel exits spread departures across 60 to 120 seconds.
+   * The lifecycle engine evaluates acceleration and heading with a dynamic tolerance buffer.
+3. **Macro-Cluster AES-128-GCM Key Generation (`K_group`):**
+   * Once the convoy aligns on the same departure axis ($\Delta\text{Heading} < 30^\circ$, $v > 25\,\text{km/h}$ for $90\,\text{s}$), the temporary leader (lowest MAC / highest capability score) generates a shared **128-bit AES-GCM Macro-Group Session Key (`K_group`)** and distributes it encrypted via X25519 ECDH (`0x11`).
+4. **Dual-Layer Topology:**
+   * **Macro-Layer (Main Group):** Default for convoy intercom, hazard alerts, radar warnings, and Link-State bridging.
+   * **Micro-Layer (Buddy Subgroup):** Remains persistently stored in the background as a direct sub-channel (e.g. selectable via double-PTT).
+
+### 2.3 Stage 3: Multi-Route Departure & Direction-Specific Sub-Groups
+If multiple groups heading to different destinations meet at the same popular starting point (e.g. relaxed cruisers vs. spirited pass riders):
+* During the first 3 minutes of riding, the firmware monitors directional vectors (**Heading Learning Phase**).
+* If one set of bikes turns north and another south, the system **automatically and cleanly partitions into two autonomous sub-groups** with distinct session keys — zero false split alarms.
+
+### 2.4 Stage 4: Fuel-Stop & Coffee-Break Protection (Context-Aware `GROUP_PAUSED` & 60-Minute NVS/RTC Persistence)
+During tour stops, the group must neither break apart nor drain the starter battery:
+* **Standstill Detection:** When all nodes settle to $0\,\text{km/h}$ within a $< 30\,\text{m}$ radius, the state machine enters `GROUP_PAUSED`.
+* **False-Split Immunity:** Short movements to an air pump or parking lane are completely ignored by the split detector.
+* **15-Minute Active Rundown & 60-Minute NVS/RTC Persistence:** After 15 minutes (`900 s`) of ignition OFF, the Central Box transitions into Deep Sleep with SX1262 CH3 Sentry (`< 1.2 mA` total / `< 150 µA` MCU). Full group state (`K_group` AES-128-GCM key, member table, roles) remains preserved in RTC-RAM and NVS for 60 minutes.
+* Upon turning ignition back ON within 60 minutes, the entire group resumes in **$< 50\,\text{ms}$** without re-running discovery or ECDH handshakes.
+
+### 2.5 Stage 5: In-Flight Join & Proximity-Flyby (Mid-Ride Rendezvous)
+When a rider joins the convoy mid-tour (picked up at a rest area or merging onto a highway):
+* **Proximity-Flyby Criteria:**
+  1. Approach to distance $d < 50\,\text{m}$.
+  2. Synchronized speed: $\Delta v < 15\,\text{km/h}$.
+  3. Aligned course: $\Delta\text{Heading} < 20^\circ$ sustained for at least **$30\,\text{seconds}$**.
+* **One-Click Confirmation (Anti-TTS):** Once met, a discrete local dual-tone chime in the rider's own helmet, a Keyfob haptic pulse, and a HUD/PWA banner indicate the new peer in range. A single press of the handlebar PTT confirms the join and exchanges `K_group` via ECDH in $< 200\,\text{ms}$.
+
+### 2.6 Stage 6: Staggered End-of-Trip Dispersion & Micro-Cluster Restoration
+The official end of a group ride requires clean, silent macro dissolution without severing ride-home buddy links:
+1. **End-of-Trip Standstill (`PRE_DISPERSE`):**
+   * At the final gathering spot, riders shut off engines ($v = 0\,\text{km/h}$, IMU quiet, KL15 OFF). After 5 minutes of standstill, the state machine enters `PRE_DISPERSE`.
+2. **Silent Macro-Disperse:**
+   * As riders say goodbye and depart in diverging directions, the engine recognizes the angular fan-out.
+   * The **Macro-Session closes completely silently** — no split or emergency alarms trigger.
+3. **Automatic Micro-Cluster Preservation (The Ride-Home Advantage):**
+   * While the Macro-Group ends, the **original Micro-Cluster (family / buddies from Stage 1) remains 100 % active and is automatically restored as the primary channel!**
+   * Buddies continue talking effortlessly all the way home without ever pressing a button.
+
+### 2.7 Stage 7: The "Doubt-Timer" for Missed Turns vs. Planned Route Departure
+* When a rider unexpectedly diverges from the convoy's trajectory (e.g., missed highway exit):
+* **Doubt-Timer Activation ($15\dots 30\,\text{seconds}$):** The node transitions temporarily into `DOUBT_SPLIT`.
+* **Scenario A (Missed Turn):** If the rider slows down or stops after a few seconds looking for the junction, the split state stays armed and signals discretely via local dual-tone chime, Keyfob haptic pulse, and HUD/PWA banner (*"Possible Course Loss / Split"*, Anti-TTS) before escalating to CH4 (`0x41`).
+* **Scenario B (Planned Departure):** If the rider continues at cruising speed along the new route, the state machine declares a clean `GRACEFUL_LEAVE` once the timer expires.
+
+### 2.8 Assistance Principle: Discrete Signaling (Human-in-the-Loop) Instead of Audio Paternalism
+Aligned with the core architectural philosophy (*"Empower the Lead, Don't Replace Him"*, see [Chapter 01](01_system_architecture.md)), OpenMotorBridge strictly refuses paternalistic audio hijacking:
+
+1. **Heterogeneous Groups & Tactical Anchor Placement:**
+   * In mixed rides, often only 2 or 3 motorcycles carry OpenMotorBridge (e.g. Lead-Anchor, Mid-Bridge, Sweep-Anchor) while 10 other riders wear standalone third-party headsets (Sena or Cardo) without LoRa or telemetry.
+   * The front-most OMB rider is not even guaranteed to be the road captain (the guide may ride a pure Sena headset at position 1).
+2. **Strict Ban on Unsolicited Robotic Announcements:**
+   * The system **never** injects synthesized TTS voice announcements into foreign group meshes. A sudden robot voice (*"Warning Guide: Convoy split!"*) disrupts concentration, embarrasses the rider on a shared radio channel, and undermines human leadership.
+3. **Discrete, Private Signaling:**
+   * When a convoy split or technical fault is detected, alerts go **exclusively to OMB riders**:
+     * **Haptic:** Distinct vibration pattern on the Smart-Keyfob (`PCBA 07`) inside the jacket pocket.
+     * **Acoustic (Local Only):** Subtle dual-tone chime exclusively in the rider's own helmet — never in the group mesh.
+     * **Visual:** Cockpit HUD / PWA banner or brief double-flash on the mirror warning LEDs.
+4. **Human Sovereignty & Natural Voice:**
+   * The OMB rider feels/sees the cue, checks mirrors or HUD, and decides autonomously:
+     * *"Is it me?"* (Did I fall behind?) → Adjust own pace.
+     * *"Is someone missing behind me?"* → Press PTT if needed and tell the lead in a natural human voice (*"Hey Klaus, ease off a bit, two riders got caught at the light behind us"*).
+   * Technology acts as a subtle, respectful co-pilot strengthening human judgment rather than replacing it.
 
 ---
 
-## 4. Dynamic Leader Election (DLE) Algorithm
+## 3. Loop-Free Link-State Audio Bridging Graph
 
-The mesh dynamically and autonomously elects the optimal gateway master (Cluster Head) within each RF cell:
+When a group mixes headset ecosystems (e.g. Rider A on Sena Mesh 3.0, Rider B on Cardo DMC, Rider C carrying both), **no uncontrolled echo feedback loop** may ever occur:
 
-$$\text{Score}_{\text{DLE}} = S_{\text{HW}} + S_{\text{PWR}} + S_{\text{GNSS}} + S_{\text{LORA}} + S_{\text{UPTIME}} + S_{\text{MIC}}$$
-
-| Parameter | Condition | Points |
-| :--- | :--- | :---: |
-| **S_HW (Hardware Tier)** | Sena Apex (Mesh 3.0) OR Cardo Edge (DMC Gen2) docked | **+60 Pts** |
-| | Sena Legacy / Cardo DMC Gen1 docked | +30 Pts |
-| **S_PWR (Power Supply)** | Ignition Active (KL15 > 12.5 V via LM5164) | **+20 Pts** |
-| | UPS Battery Buffer Mode (> 3.8 V) | +5 Pts |
-| **S_GNSS (Position Lock)**| 3D Fix with PDOP < 1.5 & 1-PPS Lock | **+10 Pts** |
-| **S_LORA (Link Quality)** | Average neighbor RSSI > -85 dBm | **+10 Pts** |
-| **S_MIC (Acoustic Sensor)**| IP67 Front Ambient Mic active (`FEAT_ENV_MIC`) | **+5 Pts** |
-| **S_UPTIME (Hysteresis Guard)**| Currently active leader (prevents thrashing) | **+15 Pts** |
-
-### 4.1 Node Capability Vector & Smart Convoy Functions
-Nodes announce their hardware feature set in periodic DLE beacon frames:
-
-```cpp
-enum OmmFeatureBits : uint8_t {
-    FEAT_DUAL_MESH_BRIDGE  = (1 << 0), // Sena + Cardo active (+60 Pts)
-    FEAT_LORA_HIGH_POWER   = (1 << 1), // SX1262 +22 dBm PA
-    FEAT_GNSS_1PPS_LOCK    = (1 << 2), // Hardware timecode reference
-    FEAT_CAN_TELEMETRY     = (1 << 3), // OBD2 / CAN-Bus active
-    FEAT_ENV_MIC_ACTIVE    = (1 << 4), // Front Ambient Mic active (+5 Pts)
-    FEAT_USV_BAT_BUFFER    = (1 << 5)  // UPS battery buffer capable
-};
+```
+                   LOOP-FREE AUDIO BRIDGING GRAPH
+                   
+  [ RIDER 1 (SENA) ] <-- Sena Mesh --> [ OMB NODE A (Sena + Cardo) ]
+                                                    |
+                                                    | Translation: Sena -> Cardo
+                                                    v
+  [ RIDER 2 (CARDO) ] <-- Cardo DMC --> [ OMB NODE B (Sena + Cardo) ]
+             |                                      |
+             +----------- BLOCKED! -----------------+
+             (Node B detects via LoRa: Node A is already bridging!
+              No reverse translation Cardo -> Sena -> Zero Echo!)
 ```
 
-1. **🚨 Convoy Siren Early Warning:**
-   * When the front mic of the lead motorcycle detects emergency sirens ($350\dots 1000\,\text{Hz}$ warble from an approaching emergency vehicle at an intersection), the node transmits an `ALERT_SIREN_APPROACHING` broadcast packet.
-   * Following riders receive an acoustic warning beep in their helmet before the vehicle is directly audible to them.
-2. **🎙️ Guide Pass-Through (Toll / Border Control Channel):**
-   * At toll booths or checkpoints, the convoy leader can route their front ambient mic into the group mesh for 10 seconds via handlebar button, broadcasting instructions clearly to all group members.
+### 3.1 Decoupling from Legacy DLE & Precomputed Routing Matrices
+* In v10.0, the **OMM Universal Tri-Band Module (`PCBA 09/10`)** (2.4 GHz HD-Mesh, BT-Bridge & 446 MHz PMR/DMR) is an optional cartridge for Bay 1 or Bay 2 (`PCBA 03`). Bridging arbitration therefore **must not depend on a central OMM leader**.
+* Each node autonomously discovers its attached cartridge classes (Sena Mesh, Cardo DMC, OMM 2.4G HD-Mesh, Midland PMR446/DMR) and computes its **Capability Score**:
+  $$\text{Score}_{\text{Bridge}} = S_{\text{HW\_Combo}} + S_{\text{RSSI}} + S_{\text{PWR}} + S_{\text{HYST}}$$
+* Every `ESP32-S31` holds an **offline-precomputed Link-State Matrix** defining primary and backup bridge roles for every possible group hardware constellation.
+* **Separation of Rider/Pillion & Gateways:** Rider and pillion helmets connect 100 % wirelessly via Bluetooth 5.1 (`Feasycom FSC-BT802`, `U13`/`U14`) directly to the Central Box. In **Private Cabin Whisper Mode** (pillion PTT), pillion speech remains strictly local (rider helmet only) and is never replicated into bridges or LoRa.
 
-### 4.2 Adaptive Tiered QoS (Bandwidth & Range Cascades)
-To prevent sudden communication dropouts, OMM operates a 3-tier cascade:
-1. **Tier 1 - Proximity (< 500 m, 2.4 GHz):** Full-Duplex HD Voice, A2DP Music Sharing, and Nav Ducking active. LoRa sends background pings (Duty Cycle $< 0{,}1\,\%$).
-2. **Tier 2 - Edge Range (500 m - 1.2 km):** As Link Quality drops, Music Sharing pauses automatically to dedicate 100% of RF channel bandwidth to speech.
-3. **Tier 3 - Extended / Severed (1 km - 15 km, 868 MHz LoRa):**
-   * Music Sharing: OFF.
-   * GPS Convoy Radar & Telemetry: 100% active on cockpit dashboard.
-   * Voice: Automatic fallback to Codec2 (1200 bps narrow-band PTT radio).
+### 3.2 First-Receiver-Wins (FRW) Arbitration via LoRa
+When a voice packet arrives simultaneously at two bikes capable of bridging between Sena and Cardo (or OMM and PMR/DMR):
+1. **First Receiver Wins:** The node whose audio pipeline detects speech first broadcasts a short arbitration frame on LoRa Channel 2 in **$< 8\,\text{ms}$**:
+   `PKT_FRW_BRIDGE_LOCK (0x21) { Source: SENA, Target: CARDO, Node: 0x4A, Seq: 1042 }`
+2. **Suppression on Neighboring Nodes:** All other dual-cartridge bikes receive this LoRa lock and suppress their own forwarding between those target nets for the duration of speech activity ($+ 400\,\text{ms}$ hangover).
+3. **Result:** Exactly one node translates at any instant. Double-injection, phase echoes, and 5-slot backbone congestion are eliminated.
 
-### 4.3 Cluster Partitioning & Inter-Cluster Gateway Relay
-When a convoy is divided by terrain or traffic lights, automatic cluster partitioning activates:
+### 3.3 Do-Not-Translate (DNT) Header Flag & Anti-Loop Protection
+* Whenever an audio stream is bridged across networks (e.g. Sena → Cardo), the translating node sets a digital control flag (`FLAG_DO_NOT_TRANSLATE`).
+* When another OMB bike receives that stream on the Cardo side, its DSP pipeline immediately recognizes the DNT flag indicating the audio originated in Sena.
+* **Hard Gate:** Reverse translation back into Sena is **hard-blocked** in both arbitration and DSP mixer logic. Acoustic feedback loops are physically impossible.
 
-```mermaid
-sequenceDiagram
-    participant VG as Lead Group (Bikes 1-3)
-    participant L1 as Leader 1 (Bike 1)
-    participant L2 as Leader 2 (Bike 4)
-    participant HG as Trailing Group (Bikes 4-6)
+### 3.4 Strict LoRa Voice One-Way Rule
+The 868/869 MHz sub-GHz band has tight bandwidth and regulatory duty-cycle limits. Therefore one inviolable rule applies:
+* **LoRa Voice Fallback transmits EXCLUSIVELY the local rider's own microphone signal!**
+* Audio received from any local 2.4 GHz mesh (Sena, Cardo, OMM) must **never** be re-injected into LoRa.
+* This prevents a single separated bike from flooding the LoRa channel with uncontrolled group chatter.
 
-    Note over VG,HG: Unified Convoy (Leader 1 active on 2.4 GHz)
-    Note over VG,HG: Group splits (e.g. traffic light turns red)
-    HG->>HG: 2.4 GHz Beacon from Leader 1 lost -> DLE re-election
-    HG->>L2: Bike 4 elected autonomous Leader 2
-    Note over VG: Local 2.4 GHz Mesh active (HD Voice)
-    Note over HG: Local 2.4 GHz Mesh active (HD Voice)
-    HG->>L2: Bike 5 speaks in trailing group 2.4 GHz mesh
-    L2->>L2: VAD Trigger: Voice active locally, cluster severed
-    L2->>L1: Send Codec2 Audio Packet (300 B) via 868 MHz LoRa
-    L1->>VG: Decompress & inject audio into Lead Group 2.4 GHz mesh
-    Note over VG: Lead Group hears: "Stopped at red light!"
+---
+
+## 4. Tactical LoRa Fallback Engine & PTT Voice Bursts (Channel 4: 869.525 MHz)
+
+If 2.4 GHz intercom connectivity drops in mountain passes for longer than the $15\dots 30\,\text{s}$ Doubt-Timer, the system escalates to **Channel 4 (`869.525 MHz`, `SF7 / BW 250 kHz / CR 4/5`, `+22 dBm`, `10 %` DC, AES-128-GCM `K_group`)**:
+
+```
++-----------------------------------------------------------------------------------------+
+|                   LORA TACTICAL VOICE FALLBACK ENGINE (CH 4: 869.525 MHz)               |
++-----------------------------------------------------------------------------------------+
+|                                                                                         |
+|  [ CONVOY SPLIT ] --> Doubt-Timer expired (15..30 s)                                    |
+|                                  |                                                      |
+|                                  v                                                      |
+|  [ STAGE 1: SPLIT BEACON ]   PKT_SPLIT_RESCUE_BEACON (0x41, 30 B Wire, Airtime ~31 ms)  |
+|                                  |                                                      |
+|                                  v                                                      |
+|  [ STAGE 2: DISCRETE ALERT ] Local dual-tone helmet chime + Keyfob haptic pulse         |
+|                              + Cockpit HUD/PWA Banner (Strict Anti-TTS Policy!)         |
+|                                  |                                                      |
+|                                  v                                                      |
+|  [ STAGE 3: CODEC2 PTT ]     PKT_VOICE_BURST (0x40): 3 s voice (450 B) split into       |
+|                              2x<=225 B SX1262 fragments (~185 ms/frag = ~370 ms total)  |
+|                              Transmits STRICTLY local rider microphone only             |
++-----------------------------------------------------------------------------------------+
 ```
 
-1. **Sub-Leader Election:** The trailing group detects lost sync beacons ($T_{\text{timeout}} > 500\,\text{ms}$) and instantly elects Bike 4 as local Leader 2.
-2. **Local HD Audio Maintained:** Both clusters maintain local high-bandwidth 2.4 GHz intercom without interruption.
-3. **LoRa Cross-Gateway Bridge:** When voice is spoken in either sub-group, the local leader compresses it to Codec2 (1200 bps) and beams it across the 868 MHz LoRa link to the remote leader for local re-injection.
-4. **Cluster Fusion (Re-Merge):** When the trailing group closes distance ($< 400\,\text{m}$), Leader 2 detects Leader 1, yields master role, and closes the LoRa bridge seamlessly.
+1. **Stage 1 — Tactical Split-Rescue Beacon (`0x41` on Channel 4, `869.525 MHz`, `+22 dBm`):**
+   * Transmits encrypted (`K_group`) high-precision GPS coordinates (SAM-M10Q), speed, heading, vehicle voltage, split reason, and split age. Wire size is `30 bytes`, airtime only $\approx 31\,\text{ms}$ (comfortably within the `10 %` `h1.6` subband).
+2. **Stage 2 — Discrete Private Signaling (Strict Anti-TTS Human-in-the-Loop Policy):**
+   * In line with Section 2.8, Central Boxes never generate synthesized robot announcements (no TTS in foreign group meshes and no automatic PMR446 broadcast).
+   * Instead, OMB riders receive a discrete three-channel alert: **local dual-tone chime exclusively in their own helmet**, distinct **haptic pattern on the Smart-Keyfob (`PCBA 07`)**, and a **Cockpit HUD / PWA banner** showing distance, bearing, and bike status (*e.g. "Michael · 1.8 km behind · Stopped"*). The rider stays in full control and speaks to the group naturally via PTT if needed.
+3. **Stage 3 — Discrete PTT Voice Bursts via Codec2 (1200 bps) / Opus (6 kbps) (`0x40` on Channel 4):**
+   * If the separated rider needs assistance, they press and hold the handlebar PTT (no continuous audio streaming!).
+   * The `ESP32-S31` encodes 3 seconds of speech into `450 bytes` of Codec2 and splits it cleanly into **2 SX1262-FIFO-compliant fragments** of max `225 bytes` audio (`243 bytes` wire `< 255 B` SX1262 FIFO limit).
+   * Transmission takes ~`185 ms` per fragment (`~370 ms` total) at EU/CH-legal `+22 dBm` and `10 %` duty cycle (`360 s/h` → > 950 voice bursts/hour) with $1\dots 15\,\text{km}$ reach across alpine ridges.
 
-### 4.4 Unified LoRa v2 Packet Format (`magic = 0xAB`, All 4 Channels, Zero Software CRC)
+---
 
-All packets across CH 1–CH 4 share one packed little-endian **8-byte base header** (`OmbLoraHeader_t`). Software CRC fields are eliminated completely because SX1262 hardware 16-bit CRC (`CrcOn = 0x01`) protects every frame at the PHY layer, and CH 2/3/4 add a **4-byte AES-128-GCM authentication tag** over header AAD + ciphertext:
+## 5. Unified Binary LoRa v2 Packet Format (`magic = 0xAB`, All 4 Channels)
+
+Every packet across **all four channels** shares the exact same packed (`__attribute__((packed))`, Little-Endian) **8-byte base header**. **Zero** redundant software CRC bytes are carried in the payload:
+* **PHY Layer (all 4 channels):** Semtech SX1262 hardware 16-bit LoRa CRC (`CrcOn = 0x01`).
+* **Crypto Layer (CH 2, CH 3, CH 4):** 4-byte AES-128-GCM auth tag covering header (AAD) + ciphertext.
 
 ```cpp
+// Unified 8-byte header across all 4 LoRa channels
 struct __attribute__((packed)) OmbLoraHeader_t {
-    uint8_t  magic_ver;     // 0xAB = OMB LoRa v2 unified frame
+    uint8_t  magic_ver;     // 0xAB = OMB LoRa v2
     uint8_t  chan_flags;    // Bit 7..6: channel_id (0=CH1, 1=CH2, 2=CH3, 3=CH4)
                             // Bit 5:    dir (0=Dev->Home / Fob->Bike / Tx, 1=Bike->Fob / Reply)
-                            // Bit 4:    encrypted (1=AES-128-GCM + 4B tag; 0=open CH1 ONLY)
+                            // Bit 4:    encrypted (1=AES-128-GCM + 4B Tag; 0=allowed on CH1 ONLY!)
                             // Bit 3..0: reserved (0)
-    uint16_t key_id;        // CH3: per-device/link key_id | CH2/4: group_id | CH1: 0/target
-    uint32_t frame_cnt;     // Monotonic 32-bit anti-replay counter (NVS checkpointed)
+    uint16_t key_id;        // CH3: Per-Device / Bike-Fob Key-ID | CH2/4: group_id | CH1: 0/Target
+    uint32_t frame_cnt;     // Monotonic 32-bit nonce (anti-replay + part of 12-B GCM IV)
 };
-// Followed by: [ uint8_t pkt_type | uint8_t src_id | payload[M] ]
-// (Encrypted via AES-128-GCM + 4-byte auth_tag on CH2/CH3/CH4; plaintext on CH1 only!)
+
+// Immediately following inner frame (when encrypted==1, fully AES-128-GCM encrypted + 4B auth_tag):
+// [ uint8_t pkt_type | uint8_t src_id | payload[M] ] (+ uint8_t auth_tag[4] when encrypted==1)
 ```
 
-#### Channel 1 Open Discovery, X25519 ECDH & Emergency eCall (`868.200 MHz`, `encrypted = 0`)
-* **`0x10` `PKT_GROUP_ANNOUNCE`** (18 B payload / 28 B wire, ~67 ms): `group_id (u16)`, `lifecycle_state (u8)`, `member_count (u8)`, `data_chan_idx (u8)`, `voice_chan_idx (u8)`, `heading_div2 (u8)`, `speed_bucket (u8)`, `leader_cap_flags (u8)`, `join_policy (u8)`, `group_nonce_hash (u64)` — *strictly no GPS or vehicle telemetry*.
-* **`0x11` `PKT_ECDH_HANDSHAKE`** (36–56 B payload / 46–66 B wire, ~90–118 ms): `step (u8: 0=JOIN_REQ, 1=JOIN_ACK)`, `target_src_id (u8)`, `group_id (u16)`, `ephem_pubkey[32]` (X25519), plus `wrapped_key[16]` + `wrap_tag[4]` on `step=1`.
-* **`0xFF` `PKT_EMERGENCY_ECALL`** (19 B payload / 29 B wire, ~67 ms): `alert_subtype (u8: 1=Siren, 2=Crash_eCall, 3=SOS)`, `sender_uid (u64)`, `lat_1e7 (i32)`, `lon_1e7 (i32)`, `valid_duration_ms (u16)` — *sole deliberate plaintext emergency exception on CH 1 (also sent encrypted on CH 4 & CH 3)*.
+> [!IMPORTANT]
+> Any packet with `encrypted == 0` arriving on Channel 2, 3, or 4 is unconditionally dropped by the parser. On Channels 2, 3, and 4, even `pkt_type` and `src_id` reside **inside** the AES-128-GCM ciphertext.
 
-#### Channel 2 Private Group Data & Link-State FRW (`868.450 MHz`, `encrypted = 1`, `K_group`)
-* **`0x20` `PKT_GROUP_RADAR`** (15 B payload / 29 B wire, ~45 ms): `lat_1e7 (i32)`, `lon_1e7 (i32)`, `altitude_m (i16)`, `speed_kmh (u8)`, `heading_div2 (u8)`, `lean_angle_deg (i8)`, `status_flags (u8)`, `batt_soc_pct (u8)`.
-* **`0x21` `PKT_FRW_BRIDGE_LOCK`** (6 B payload / 20 B wire, ~37 ms): `source_net (u8)`, `target_net (u8)`, `bridge_state (u8)`, `dnt_flags (u8)`, `lock_seq (u16)`.
-* **`0x22` `PKT_GROUP_CONTROL`** (6 B payload / 20 B wire, ~37 ms): `ctrl_cmd (u8: PAUSED/RESUME/PRE_DISPERSE/SPLIT_ALERT/KEY_ROTATE)`, `target_node (u8)`, `param_u16 (u16)`, `distance_m (u16)`.
+### 5.1 Channel 1 — Open Discovery, ECDH & Emergency (`868.200 MHz`, `encrypted = 0`)
 
-#### Channel 3 Private Smart Home, Smart-Keyfob & Bike-Sentry (`868.000 MHz`, `encrypted = 1`, `K_dev_home` / `K_omb_fob`)
-* **`0x30` `PKT_TRACKER_BEACON`** (14 B payload / 28 B wire, ~300 ms → `TARGET_HOME`): `lat_1e5 (i32)`, `lon_1e5 (i32)`, `speed_kmh (u8)`, `batt_mv (u16)`, `device_class (u8: TAG/BIKE/FOB)`, `state_flags (u8: GNSS/Moving/Parked/LowBatt/KL15)`, `temp_c_offset40 (u8)`.
-* **`0x31` `PKT_KEYFOB_CMD`** (6 B payload / 20 B wire, ~243 ms → `K_omb_fob`, `dir=0` Fob→Bike / `dir=1` Reply): `cmd (u8: ARM/DISARM/ALARM_ACK/FIND_BIKE/STATUS_REQ/ACK_REPLY)`, `armed_state (u8)`, `ref_frame_cnt_lo (u16)`, `bike_soc_pct (u8)`, `fob_soc_pct (u8)`.
-* **`0x32` `PKT_BIKE_ALARM`** (14 B payload / 28 B wire, ~300 ms → `TARGET_FOB` + `TARGET_HOME`): `alarm_source (u8: BCM/IMU_MOVE/CASSETTE/BATT_CUT)`, `severity (u8)`, `lat_1e5 (i32)`, `lon_1e5 (i32)`, `v_kl30_mv (u16)`, `ups_soc_pct (u8)`, `flags (u8)`.
-* **`0x33` `PKT_BATTERY_HEALTH`** (10 B payload / 24 B wire, ~271 ms → `TARGET_HOME`): `v_kl30_mv (u16)`, `v_ups_mv (u16)`, `soc_ups_pct (u8)`, `soc_fob_pct (u8)`, `temp_celsius (i8)`, `alert_flags (u8)`, `sleep_interval_min (u16)`.
+#### `0x10` — Group Announcement (`PKT_GROUP_ANNOUNCE`, 18 B Payload / 28 B Wire, ~67 ms)
+Deliberately carries **no GPS, rider names, or vehicle telemetry** — used solely for discovering and assigning private group channels:
+```cpp
+struct __attribute__((packed)) OmbGroupAnnouncePayload_t {
+    uint16_t group_id;          // Ephemeral 16-bit group ID (= key_id on CH2/CH4)
+    uint8_t  lifecycle_state;   // 0=PRE_MERGE, 1=ACTIVE_CONVOY, 2=PAUSED, 3=MICRO_CLUSTER
+    uint8_t  member_count;      // Active member count (1..32)
+    uint8_t  data_chan_idx;     // Private data channel slot (0 = default CH2 868.450 MHz)
+    uint8_t  voice_chan_idx;    // Private voice slot (0 = default CH4 869.525 MHz)
+    uint8_t  heading_div2;      // Coarse heading (0..179 -> 0..358 deg)
+    uint8_t  speed_bucket;      // 0=Stopped, 1=Urban, 2=Country, 3=Highway
+    uint8_t  leader_cap_flags;  // Bitmask: Sena/Cardo/OMM/PMR bridge capabilities
+    uint8_t  join_policy;       // 0=OPEN_FLYBY, 1=LEADER_CONFIRM (PTT), 2=INVITE_ONLY
+    uint64_t group_nonce_hash;  // 8-byte session binding against cross-group spoofing
+};
+```
 
-#### Channel 4 Private Voice Fallback & Split Rescue (`869.525 MHz`, `+22 dBm`, `10 %` DC, `encrypted = 1`, `K_group`)
-* **`0x40` `PKT_VOICE_BURST`** (4 B subheader + 1..225 B audio → max 243 B wire < 255 B SX1262 FIFO, ~185 ms/fragment): `codec_id (u8)`, `talk_burst_id (u8)`, `frag_idx (u8)`, `frag_total (u8)` + `codec_data[1..225]`.
-* **`0x41` `PKT_SPLIT_RESCUE_BEACON`** (16 B payload / 30 B wire, ~31 ms): `lat_1e7 (i32)`, `lon_1e7 (i32)`, `speed_kmh (u8)`, `heading_div2 (u8)`, `v_kl30_mv (u16)`, `split_reason (u8)`, `batt_soc_pct (u8)`, `split_age_s (u16)`.
+#### `0x11` — Ephemeral X25519 ECDH Handshake (`PKT_ECDH_HANDSHAKE`, 36–56 B Payload / 46–66 B Wire, ~90–118 ms)
+```cpp
+struct __attribute__((packed)) OmbEcdhHandshakePayload_t {
+    uint8_t  step;              // 0=JOIN_REQ (Joiner->Leader), 1=JOIN_ACK (Leader->Joiner)
+    uint8_t  target_src_id;     // Target node ID (0xFF for JOIN_REQ)
+    uint16_t group_id;          // Target group_id from PKT_GROUP_ANNOUNCE
+    uint8_t  ephem_pubkey[32];  // Sender's ephemeral X25519 public key
+    uint8_t  wrapped_key[16];   // step=1 only: AES-GCM(ECDH_shared, K_group)
+    uint8_t  wrap_tag[4];       // step=1 only: 4-byte GCM auth tag over wrapped_key
+};
+```
+
+#### `0xFF` — Open Emergency & Siren Exception (`PKT_EMERGENCY_ECALL`, 19 B Payload / 29 B Wire, ~67 ms)
+Deliberately broadcast unencrypted on CH 1 (in parallel with encrypted alerts to Group CH 4 & Home CH 3) during true crash/siren emergencies:
+```cpp
+struct __attribute__((packed)) OmbEmergencyEcallPayload_t {
+    uint8_t  alert_subtype;     // 0x01=Siren/Emergency Vehicle, 0x02=Crash/eCall, 0x03=SOS
+    uint64_t sender_uid;        // 64-bit hardware UID
+    int32_t  lat_1e7;           // Crash location WGS84 * 1e7
+    int32_t  lon_1e7;
+    uint16_t valid_duration_ms; // Alert validity window (e.g. 10000 ms)
+};
+```
+
+### 5.2 Channel 2 — Private Convoy Data & FRW (`868.450 MHz`, `encrypted = 1`, `K_group`)
+
+#### `0x20` — Tactical Relative Radar & Telemetry (`PKT_GROUP_RADAR`, 15 B Payload / 29 B Wire, ~45 ms)
+```cpp
+struct __attribute__((packed)) OmbGroupRadarPayload_t {
+    int32_t  lat_1e7;           // WGS84 * 1e7
+    int32_t  lon_1e7;           // WGS84 * 1e7
+    int16_t  altitude_m;        // Altitude MSL (-500 .. +8000 m)
+    uint8_t  speed_kmh;         // 0 .. 255 km/h
+    uint8_t  heading_div2;      // Heading / 2 (0..179 -> 0..358 deg)
+    int8_t   lean_angle_deg;    // Lean angle (-60 .. +60 deg)
+    uint8_t  status_flags;      // Bit 0: GNSS-Lock, Bit 1: KL15, Bit 2: Split-Warn, Bit 3..7: State
+    uint8_t  batt_soc_pct;      // 0..100 %
+};
+```
+
+#### `0x21` — First-Receiver-Wins Audio Arbitration (`PKT_FRW_BRIDGE_LOCK`, 6 B Payload / 20 B Wire, ~37 ms)
+```cpp
+struct __attribute__((packed)) OmbFrwBridgeLockPayload_t {
+    uint8_t  source_net;        // 0=SENA, 1=CARDO, 2=OMM_24G, 3=PMR_DMR
+    uint8_t  target_net;        // Target network for audio translation
+    uint8_t  bridge_state;      // 0=RELEASE, 1=ACQUIRE, 2=HOLD
+    uint8_t  dnt_flags;         // Bit 0: FLAG_DO_NOT_TRANSLATE active
+    uint16_t lock_seq;          // Speech phase sequence number
+};
+```
+
+#### `0x22` — Group Lifecycle Control (`PKT_GROUP_CONTROL`, 6 B Payload / 20 B Wire, ~37 ms)
+```cpp
+struct __attribute__((packed)) OmbGroupControlPayload_t {
+    uint8_t  ctrl_cmd;          // 1=PAUSED, 2=RESUME, 3=PRE_DISPERSE, 4=SPLIT_ALERT, 5=KEY_ROTATE
+    uint8_t  target_node;       // 0xFF = broadcast all, else target node ID
+    uint16_t param_u16;         // Sub-group ID or timeout in seconds
+    uint16_t distance_m;        // Separation distance in meters on SPLIT_ALERT
+};
+```
+
+### 5.3 Channel 3 — Private Smart Home, Smart-Keyfob & Sentry (`868.000 MHz`, `encrypted = 1`)
+
+#### `0x30` — Periodic Tracker Beacon (`PKT_TRACKER_BEACON`, 14 B Payload / 28 B Wire, ~300 ms → `TARGET_HOME`)
+```cpp
+struct __attribute__((packed)) OmbTrackerBeaconPayload_t {
+    int32_t  lat_1e5;           // WGS84 * 1e5 (~1.1 m resolution, 0 if no fix)
+    int32_t  lon_1e5;
+    uint8_t  speed_kmh;         // 0 .. 255 km/h
+    uint16_t batt_mv;           // Battery voltage in mV
+    uint8_t  device_class;      // 0=WISHMESH_TAG, 1=OMB_BIKE, 2=SMART_KEYFOB
+    uint8_t  state_flags;       // Bit 0: GNSS-Valid, Bit 1: Moving, Bit 2: Parked/Armed,
+                                // Bit 3: Low-Batt Dying Gasp, Bit 4: KL15/Charging
+    uint8_t  temp_c_offset40;   // Ambient temperature + 40 (-40..+215 C)
+};
+```
+
+#### `0x31` — Smart-Keyfob Command & Ack (`PKT_KEYFOB_CMD`, 6 B Payload / 20 B Wire, ~243 ms → `K_omb_fob`)
+```cpp
+struct __attribute__((packed)) OmbKeyfobCmdPayload_t {
+    uint8_t  cmd;               // 0x01=ARM, 0x02=DISARM, 0x03=ALARM_ACK, 0x04=FIND_BIKE,
+                                // 0x05=STATUS_REQ, 0x80=ACK_REPLY (dir=1 Bike->Fob)
+    uint8_t  armed_state;       // 0=DISARMED, 1=ARMED, 2=ALARM_ACTIVE
+    uint16_t ref_frame_cnt_lo;  // Low 16 bits of acknowledged command frame_cnt
+    uint8_t  bike_soc_pct;      // Bike UPS SoC (0..100 %)
+    uint8_t  fob_soc_pct;       // Keyfob SoC (0..100 %)
+};
+```
+
+#### `0x32` — Bike-Sentry Theft / Tamper Alarm (`PKT_BIKE_ALARM`, 14 B Payload / 28 B Wire, ~300 ms → `TARGET_FOB` + `TARGET_HOME`)
+```cpp
+struct __attribute__((packed)) OmbBikeAlarmPayload_t {
+    uint8_t  alarm_source;      // 0x01=BCM, 0x02=IMU_MOVE/SHOCK, 0x03=CASSETTE_THEFT, 0x04=BATT_CUT
+    uint8_t  severity;          // 1=WARN, 2=CRITICAL_THEFT
+    int32_t  lat_1e5;           // Last known parked coordinates
+    int32_t  lon_1e5;
+    uint16_t v_kl30_mv;         // Starter battery voltage in mV
+    uint8_t  ups_soc_pct;       // Internal UPS SoC (0..100 %)
+    uint8_t  flags;             // Bit 0: Buddy-Relay, Bit 1: Siren active
+};
+```
+
+#### `0x33` — Standby & Long-Term Storage Battery Health (`PKT_BATTERY_HEALTH`, 10 B Payload / 24 B Wire, ~271 ms → `TARGET_HOME`)
+```cpp
+struct __attribute__((packed)) OmbBatteryHealthPayload_t {
+    uint16_t v_kl30_mv;         // Starter battery voltage in mV (GPIO 49 ADC1_CH7)
+    uint16_t v_ups_mv;          // Central Box UPS LiPo voltage in mV (GPIO 45 ADC1_CH3)
+    uint8_t  soc_ups_pct;       // Central Box UPS SoC (0..100 %)
+    uint8_t  soc_fob_pct;       // Last known Keyfob SoC (0xFF = unknown)
+    int8_t   temp_celsius;      // Ambient / NTC temperature (-40 .. +85 C)
+    uint8_t  alert_flags;       // Bit 0: KL30 Warn, Bit 1: KL30 Crit, Bit 2: UPS Warn,
+                                // Bit 3: Fob Warn, Bit 4: Long-Term Storage Hibernate
+    uint16_t sleep_interval_min;// Next scheduled RTC wakeup interval in minutes
+};
+```
+
+### 5.4 Channel 4 — Private Voice Fallback & Split Rescue (`869.525 MHz`, `+22 dBm`, `encrypted = 1`, `K_group`)
+
+#### `0x40` — Discrete Codec2 PTT Voice Burst (`PKT_VOICE_BURST`, 4 B Subheader + 1..225 B Audio → max 243 B Wire, ~185 ms/Frag)
+```cpp
+struct __attribute__((packed)) OmbVoiceBurstHeader_t {
+    uint8_t  codec_id;          // 0x01=Codec2_1200bps, 0x02=Codec2_700C, 0x03=Opus_6kbps
+    uint8_t  talk_burst_id;     // Rolling ID of this PTT voice burst
+    uint8_t  frag_idx;          // 0-based fragment index (0 .. frag_total-1)
+    uint8_t  frag_total;        // Total fragment count (e.g. 2 for 3 s Codec2)
+    // Immediately following: codec_data[1..225] (length from SX1262 RxBufferStatus)
+};
+```
+
+#### `0x41` — Long-Range Split-Rescue Beacon (`PKT_SPLIT_RESCUE_BEACON`, 16 B Payload / 30 B Wire, ~31 ms)
+```cpp
+struct __attribute__((packed)) OmbSplitRescuePayload_t {
+    int32_t  lat_1e7;           // High-precision GPS position of separated rider
+    int32_t  lon_1e7;
+    uint8_t  speed_kmh;         // 0 = bike stopped (for HUD/PWA status display)
+    uint8_t  heading_div2;      // Heading / 2
+    uint16_t v_kl30_mv;         // Vehicle voltage (breakdown detection)
+    uint8_t  split_reason;      // 0=DOUBT_EXPIRED, 1=MANUAL_PTT, 2=STALLED, 3=CRASH_FOLLOWUP
+    uint8_t  batt_soc_pct;      // 0..100 %
+    uint16_t split_age_s;       // Seconds since 2.4 GHz intercom loss
+};
+```
 
 ---
 
-## 5. Universal Group-Split LoRa Fallback Engine & OMM 2.4 GHz Swap Cartridge
+## 6. Interfaces & Cross-References
 
-OpenMotorBridge solves the critical problem of convoy separations during alpine rides through an autonomous, multi-tier fallback engine:
-
-### 5.1 Automatic Tiered Failover (Group-Split Rescue Engine)
-1. **Heartbeat Link Supervision:**
-   * The Central Box continuously monitors the connection health of the active intercom mesh (Pod 1 Sena, Pod 2 Cardo, or OMM).
-   * If the RF link to any group member drops for **$> 5.0\,\text{s}$** (e.g. falling behind a mountain pass ridge or engine breakdown), OMB instantly executes Tier 1:
-2. **Tier 1 - Encrypted Split Rescue Beacon (`0x41` on CH 4, `869.525 MHz`, `+22 dBm`, `10 %` DC):**
-   * Transmits an AES-128-GCM encrypted 30-byte wire frame (`airtime ≈ 31 ms`, 100% legal inside EU/CH `h1.6` subband).
-   * Contents: Node ID, precision GNSS coordinates (SAM-M10Q), speed, heading, starter battery voltage, split reason, and vehicle stop flag.
-3. **Tier 2 - Acoustic Text-to-Speech (TTS) In-Helmet Announcement:**
-   * The Central Box of the remaining convoy members synthesizes a clear voice alert directly into the headsets of the road captain and group:
-     > *"🚨 Alert: Lukas 1.4 km behind, vehicle stopped."*
-   * Zero-Distraction: The lead rider does not need to pull over or divert attention to an LCD screen.
-4. **Tier 3 - Discrete PTT Voice Burst via Codec2 (1200 bps) (`0x40` on CH 4, `869.525 MHz`, `+22 dBm`):**
-   * If the separated rider requires immediate assistance, pressing the handlebar PTT keys a discrete voice burst (never a continuous stream).
-   * OpenMotorBridge compresses a **3-second voice message** using **Codec2 (1200 bps)** into **450 bytes**, split cleanly into **2 SX1262-FIFO-compliant fragments** (≤ 225 B audio / 243 B wire each, `< 255 B` FIFO cap).
-   * Transmission over CH 4 takes **$\approx 185\,\text{ms}$ per fragment ($\approx 370\,\text{ms}$ total)** — legally compliant inside the `10 %` (`360 s/h`) subband (> 950 bursts/hour), penetrating $1\dots 15\,\text{km}$ through mountainous terrain.
-
-### 5.2 OMM 2.4 GHz as an Optional Pod Inlay / Module (Pod 1 / Pod 2)
-* For pure OpenMotorMesh group rides or support vehicle convoys (Mode B), riders can insert the **OMM 2.4 GHz Module** (PCBA 09 UCS Module or PCBA 03 with ESP32-C6) into Pod 1 or Pod 2.
-* Power and digital audio are supplied directly through the shielded 4-wire automotive USB-PD bus into the monolithic pod via native USB Audio Class (UAC2). See **[Chapter 04b](04b_omm_intercom_module.md)** for full hardware and RF specifications.
-
-### 5.3 Architectural Decision: Why Decentralized LoRa Mesh over Cellular (LTE-M / Cloud)?
-
-Conventional telematics systems rely on cellular modems (LTE-M / NB-IoT) connected to centralized cloud backends. For motorcycle group touring, this paradigm was intentionally rejected:
-
-| Criterion | Centralized Cloud Architecture (LTE-M / NB-IoT) | OpenMotorBridge Decentralized (4-Wire Bus + 868 MHz LoRa) |
-| :--- | :--- | :--- |
-| **Mountain Pass Coverage** | **Frequently 0%** (Dead zones across Alpine passes, gorges, remote trails) | **100% Autonomous** (Direct vehicle-to-vehicle peer-to-peer radio) |
-| **Recurring Cost** | Monthly SIM subscriptions, cloud server fees | **Permanently $0 / 0 €** (License-free ISM band, zero operating expenses) |
-| **Privacy & GDPR** | Live location profiles logged on remote corporate servers | **100% Sovereign** (Local SD storage, zero external tracking vectors) |
-| **Emergency Alert Latency** | 400-1500 ms (round-trip through cellular base stations & broker) | **< 35 ms** (Instant direct RF broadcast to nearby transceivers) |
-| **Long-Term Viability** | Bricked if startup server shuts down or API changes | **Indefinite Lifespan** (100% open-source local embedded firmware) |
-
----
-
-## 6. Automotive Dead Reckoning (ADR) & Sensor Fusion
-
-The GNSS subsystem in the Front Node (**u-blox SAM-M10Q** on `J12` in the cold air scoop) is coupled to the 6-axis IMU (**Bosch BMI270**) and motorcycle wheel speed sensors via a **15-State Error-State Kalman Filter (ES-EKF)**:
-
-```
-[ u-blox SAM-M10Q GNSS (10 Hz) ] --(I2C / 4-Wire Bus)-+
-[ CAN-Bus Wheel Speed / Velocity ] ---(10-20 Hz)-----+-> [ 15-State Extended Kalman Filter ] --> [ MicroSD: tour.gpx ]
-[ Bosch BMI270 Gyro / Accel (I2C) ] --(50-100 Hz)----+        (Dead Reckoning Engine)            (With Lean Angle & G-Force)
-```
-
-### 6.1 Continuous Tunnel and Mountain Gorge Tracking
-* When satellite signals are lost in tunnels or deep alpine canyons, the Kalman filter continuously integrates wheel velocity and angular yaw/pitch rates.
-* Prevents route freezing or erratic map snapping.
-
-### 6.2 MotoGP-Style Telemetry in GPX 2.0 Format
-Each trackpoint records comprehensive vehicle dynamics:
-* **Lean Angle Left/Right (°):** $\text{Lean\_Angle} = \arctan\left(\frac{v \cdot \dot{\psi}}{g}\right)$
-* **Longitudinal and Lateral Acceleration (Braking and acceleration G-forces)**
-* **Vehicle Battery Voltage and Satellite Metrics**
-
-```xml
-<trkpt lat="47.3769" lon="8.5417">
-  <ele>408.2</ele>
-  <time>2026-08-23T09:15:00.100Z</time>
-  <extensions>
-    <omb:telemetry>
-      <omb:lean_angle>44.2</omb:lean_angle>
-      <omb:speed_kmh>84.6</omb:speed_kmh>
-      <omb:accel_g_lon>-0.72</omb:accel_g_lon>
-      <omb:battery_v>12.6</omb:battery_v>
-      <omb:satellites>18</omb:satellites>
-    </omb:telemetry>
-  </extensions>
-</trkpt>
-```
-
----
-
-## 7. Actioncam Control & 1-PPS Precision Video Synchronization
-
-OpenMotorBridge controls mounted action cameras wirelessly via handlebar controls and embeds sensor telemetry into video containers:
-
-1. **1-PPS Hardware Timestamping:** The GNSS receiver outputs a 1 Hz pulse on `PIN_GNSS_PPS` with $< 15\,\text{ns}$ jitter, keeping video footage and lean angle logs synchronized frame-accurately over multiple hours.
-2. **Supported Camera Protocols:**
-   * **GoPro (Hero 9/10/11/12/13):** Open GoPro BLE API (GATT Service `0xFEA6`).
-   * **Insta360 (X3 / X4 / Ace Pro):** Emulates official Insta360 GPS Smart Remote; telemetry is written natively into GPMF/INSV streams.
-   * **DJI (Osmo Action 3/4/5 Pro):** DJI BLE Remote protocol.
-3. **Handlebar Switch Gestures (Dual-Input: OEM CAN TRIP Button or Hardware Switch on `J3`):**
-   * **Short Tap (< 300 ms):** Start / Stop recording (wakes camera from BLE deep standby; double-beep audio confirmation in helmet).
-   * **Press & Hold (> 300 ms):** PTT Push-to-Talk (mesh intercom speech channel active while held).
-   * **Double-Click:** Video highlight marker (HiLight tag in MP4/INSV metadata and GPX track).
-   * **Apex Auto-Trigger:** Lean angles exceeding $45^\circ$ automatically generate a highlight tag.
+1. **OMM 2.4 GHz HD-Audio Cartridge Module:**  
+   Specification of the 2.4 GHz swap cartridge for Bay 1 or Bay 2, the TDMA superframe model, and PWA multicast/encryption channels are documented in [04b - OMM 2.4 GHz Intercom & OEM Cartridge](04b_omm_intercom_module.md).
+2. **Dead Reckoning (ADR), IMU Sensor Fusion & Telemetry Blackbox:**  
+   The 15-state Error-State Kalman Filter (ES-EKF) fusing u-blox SAM-M10Q GNSS with CAN wheel speed, lean-angle telemetry, and 1-PPS action-camera sync is documented in [06 - Telemetry, Sensor Fusion, Blackbox & WebDAV](06_telemetry_blackbox_webdav.md).

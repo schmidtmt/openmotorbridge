@@ -543,13 +543,13 @@ flowchart TB
 
     subgraph Central["Central Box (PCBA 01) DSP Routing Matrix"]
         DSP["ESP32-S31 AI RISC-V DSP\n* 5 Compressed Audio Slots\n* Private Cabin Whisper (-12 dB)\n* Spatial Panning (70/30 L/R)\n* Raised-Cosine Ducking (-18 dB)\n* First-Receiver-Wins Arbitration"]
-        QCC["3x Feasycom FSC-BT802 (CSR8670) BT 5.1 SoCs\n* U9: Smartphone A2DP Sink / HFP 1.8\n* U13: Rider Audio & Mic Uplink\n* U14: Pillion Audio & Mic Uplink"]
-        DSP <--> QCC
+        BT802["3x Feasycom FSC-BT802 (CSR8670) BT 5.1 Modules\n* U9: Smartphone A2DP Sink / HFP 1.8\n* U13: Rider Audio & Mic Uplink\n* U14: Pillion Audio & Mic Uplink"]
+        DSP <--> BT802
     end
 
-    subgraph Helmets["100% Wireless Helmets (Bluetooth 5.4)"]
-        H_RIDER["Rider Helmet (Direct BT 5.4 to U13)\n* Head-on wind (70-85 dBA)\n* Handlebar PTT (J_POD_L)"] <-->|Bluetooth HD| QCC
-        H_PAX["Pillion Helmet (Direct BT 5.4 to U14)\n* Draft / Slipstream sheltered\n* Pillion PTT Whisper Mode"] <-->|Bluetooth HD| QCC
+    subgraph Helmets["100% Wireless Helmets (Bluetooth 5.1)"]
+        H_RIDER["Rider Helmet (Direct BT 5.1 to U13)\n* Head-on wind (70-85 dBA)\n* Handlebar PTT (J_POD_L)"] <-->|Bluetooth HD| BT802
+        H_PAX["Pillion Helmet (Direct BT 5.1 to U14)\n* Draft / Slipstream sheltered\n* Pillion PTT Whisper Mode"] <-->|Bluetooth HD| BT802
     end
 
     subgraph Pod1["Luggage Pod 1 (Gateway Left, PCBA 03)"]
@@ -568,18 +568,18 @@ flowchart TB
 Rather than transmitting uncompressed raw PCM, OpenMotorBridge uses **pure compressed audio codecs**:
 * **Codecs:** **Opus HD 24k** ($24\dots 32\,\text{kbps}$) for crystal-clear group mesh and downlink music, and **AMBE+2 / Codec2 / Opus Voice ($6\dots 8\,\text{kbps}$)** for 446 MHz PMR/DMR radio traffic.
 * **5 Deterministic Audio Slots Across the System:**
-  1. `Slot 1: Driver Voice Up` (Rider helmet microphone via Bluetooth HFP 1.8 to QCC3086 U13)
-  2. `Slot 2: Pillion Voice Up` (Pillion helmet microphone via Bluetooth HFP 1.8 to QCC3086 U14)
+  1. `Slot 1: Driver Voice Up` (Rider helmet microphone via Bluetooth 5.1 HFP 1.8 to `FSC-BT802 U13`)
+  2. `Slot 2: Pillion Voice Up` (Pillion helmet microphone via Bluetooth 5.1 HFP 1.8 to `FSC-BT802 U14`)
   3. `Slot 3: Pod 1 Gateway Audio Down/Up` (Sena Mesh 3.0 stream over Branch 2)
   4. `Slot 4: Pod 2 Gateway Audio Down/Up` (OMM Tri-Band / Cardo DMC stream over Branch 3)
-  5. `Slot 5: Media / Navigation Down` (Smartphone music & navigation via QCC3086 U9)
+  5. `Slot 5: Media / Navigation Down` (Smartphone music & navigation via `FSC-BT802 U9`)
 * **WCH CH554E USB Host & UART Bridge (`PCBA 03`):**
   The docked OMM module is polled by the on-board `CH554E` host (`U7`) via USB Full-Speed. Audio flows over a **3.0 Mbps UART bridge** (`CH554_UART_TX/RX` on GPIO 20/21) into the ESP32-C6 (`U1`), which packs them into 10 ms backbone frames (`USB_PKT_AUDIO_STREAM_UP/DOWN`).
 * **Bus Utilization:** All 5 audio streams occupy **less than 8% of the USB 2.0 bandwidth**—zero bottlenecks, zero jitter, and $< 0.2\,\text{ms}$ transport latency.
 
 ### 10.2 Rider vs. Pillion Dynamics: Wind Asymmetry & Private Cabin Whisper
 1. **Wireless Helmet Topology:**
-   Rider and pillion helmets connect 100% wirelessly via Bluetooth 5.4 to the dedicated Qualcomm QCC3086 transceivers (`U13` and `U14`) on the Central Box. The saddlebag pods (Bays 1 & 2) are **general bike gateways** with **no static mapping to rider or pillion**.
+   Rider and pillion helmets connect 100% wirelessly via Bluetooth 5.1 to the dedicated Feasycom `FSC-BT802` transceivers (`U13` and `U14`) on the Central Box. The saddlebag pods (Bays 1 & 2) are **general bike gateways** with **no static mapping to rider or pillion**.
 2. **Acoustic Wind Asymmetry:**
    * The **rider** faces direct wind pressure and turbulence from the windscreen ($\approx 70\dots 85\,\text{dBA}$). The Central Box DSP compensates dynamically via the Knowles MEMS acoustic sensor on the Front Node and adaptive spectral filtering.
    * The **pillion** sits protected in the laminar slipstream of the rider with minimal wind noise. The Central Box maintains separate VAD (Voice Activity Detection) instances for each headset to prevent clipping or overdriving.

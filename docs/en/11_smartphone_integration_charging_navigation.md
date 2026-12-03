@@ -16,13 +16,13 @@ Earlier conceptual stages envisioned mirroring Apple CarPlay and Android Auto to
 3. **Wiring Harness Slimming & EMC Protection:**
    * Eliminating the glovebox USB hub (`PCBA 05B`) completely removes sensitive high-speed USB differential pairs from the cockpit harness. The glovebox is fed by a **pure 2-wire DC line** -- zero EMC noise pickup, zero bus collisions.
 
-**Guiding Principle:** OpenMotorBridge focuses strictly on where it excels: **zero-latency audio authority (3× QCC3086), true HFP 1.8 telephony with full-duplex helmet microphone return, deterministic DSP ducking, and stable 30W automotive fast-charging.**
+**Guiding Principle:** OpenMotorBridge focuses strictly on where it excels: **zero-latency audio authority (3× Feasycom `FSC-BT802`), true HFP 1.8 telephony with full-duplex helmet microphone return, deterministic DSP ducking, and stable 30W automotive fast-charging.**
 
 ---
 
-## 2. Real Smartphone Interconnect (Qualcomm QCC3086 `U9`)
+## 2. Real Smartphone Interconnect (Feasycom `FSC-BT802` `U9`)
 
-All smartphone interaction is handled natively by the dedicated Bluetooth 5.4 audio transceiver **Qualcomm QCC3086 (`U9`)** and the system DSP **ESP32-S31 (`U2`)**:
+All smartphone interaction is handled natively by the dedicated Bluetooth 5.1 audio transceiver **Feasycom `FSC-BT802` (`U9`, CSR8670)** and the system DSP **`ESP32-S31` (`U2`)**:
 
 ```
 +----------------------------------------------------------------------------------------+
@@ -30,16 +30,16 @@ All smartphone interaction is handled natively by the dedicated Bluetooth 5.4 au
 +----------------------------------------------------------------------------------------+
   [Rider Smartphone (in glovebox or handlebar mount)]
         │
-        ├─► [Bluetooth A2DP Sink] ──────► Qualcomm QCC3086 (U9) ──► I2S ──► ESP32-S31 DSP
+        ├─► [Bluetooth A2DP Sink] ──────► Feasycom FSC-BT802 (U9) ─► I2S ─► ESP32-S31 DSP
         │   (Hi-Fi Music Spotify/Apple)                             (Raised-Cosine Ducking)
         │
-        ◄─► [Bluetooth HFP 1.8] ────────► Qualcomm QCC3086 (U9) ◄─► I2S ◄─► ESP32-S31 DSP
-        │   (Full-Duplex Telephony)       (mSBC / LC3 Speech)       ▲   (Helmet Mic Return)
+        ◄─► [Bluetooth HFP 1.8] ────────► Feasycom FSC-BT802 (U9) ◄► I2S ◄► ESP32-S31 DSP
+        │   (Full-Duplex Telephony)       (mSBC Wideband Speech)    ▲   (Helmet Mic Return)
         │                                                           │
-        │                                                Rider Helmet (U13 QCC3086)
-        │                                                Pillion Helmet (U14 QCC3086)
+        │                                                Rider Helmet (U13 FSC-BT802)
+        │                                                Pillion Helmet (U14 FSC-BT802)
         │
-        ◄─► [Bluetooth AVRCP 1.6] ──────► QCC3086 UART ◄── CAN-Bus ◄── Factory Handlebar Keys
+        ◄─► [Bluetooth AVRCP 1.6] ──────► FSC-BT802 UART ◄── CAN-Bus ◄── Factory Handlebar Keys
         │   (Play/Pause, Next/Prev, Vol)                            (Harley LHCM / BMW Wheel)
         │
         ◄─► [BLE GATT Telemetry] ───────► ESP32-S31 (U2) Onboard Ceramic (ANT3)
@@ -47,13 +47,13 @@ All smartphone interaction is handled natively by the dedicated Bluetooth 5.4 au
 ```
 
 ### 2.1 Hi-Fi Music Streaming (A2DP Sink)
-* **Codecs:** aptX Adaptive, aptX Lossless, LC3, AAC, SBC.
+* **Codecs:** aptX, aptX Low Latency, AAC, SBC.
 * **DSP Ducking:** The ESP32-S31 mixer smoothly ducks music by **-12 dB** during navigation prompts and immediately by **-18 dB** during radar and emergency collision alerts.
 
 ### 2.2 Full-Duplex Telephony (HFP 1.8 Voice Return Channel)
 * **The Problem with Legacy Receivers:** Pure A2DP sinks cannot send voice back to the phone, forcing riders to pull over, take off gloves, and retrieve the phone.
-* **The QCC3086 Solution:**
-  * Full **Hands-Free Profile (HFP 1.8)** support with `mSBC` and `LC3` wideband speech codecs.
+* **The `FSC-BT802` Solution:**
+  * Full **Hands-Free Profile (HFP 1.8)** support with `mSBC` wideband speech codec (16 kHz).
   * **Uplink (Voice Return):** The rider helmet microphone (received via `U13`) is filtered digitally by the DSP (wind noise suppression) and piped back to the smartphone with **< 20 ms latency**.
   * Calls can be conducted at highway speeds with crystal-clear voice fidelity.
 
@@ -64,7 +64,7 @@ All smartphone interaction is handled natively by the dedicated Bluetooth 5.4 au
     * **BMW Motorrad:** Multi-Controller (Wonderwheel) on the left handlebar perch.
 * **Command Mapping:**
   * **Music:** Volume (`Vol+`/`Vol-`), Track Next/Prev, Play/Pause ➔ ESP32-S31 translates into **AVRCP 1.6** commands to `U9`.
-  * **Telephony:** Incoming call in helmet ➔ Pressing factory switch answers (`ATA`). Long press declines/ends (`AT+CHUP`).
+  * **Telephony:** Incoming call in helmet ➔ Pressing factory switch answers (`AT+HFPANSW`). Long press declines/ends (`AT+HFPCHUP`).
   * **Custom Bikes:** Front Node (`PCBA 05`) provides discrete switch inputs (`BTN_L`, `BTN_R`, PTT).
 
 ---
@@ -111,7 +111,7 @@ Modern motorcycle headunits are closed ecosystems. OpenMotorBridge handles navig
      [Rider & Pillion Helmets] ◄── (DSP Ducking -12 dB) ◄── Central Box ESP32-S31 DSP
 
   2. SMARTPHONE AUDIO NAVIGATION (Kurviger, Calimoto, Google Maps)
-     [Smartphone in Pocket/Glovebox] ──(BT A2DP/HFP)──► QCC3086 (U9) ──► ESP32-S31 DSP ──► Helmets
+     [Smartphone in Pocket/Glovebox] ──(BT A2DP/HFP)──► FSC-BT802 (U9) ──► ESP32-S31 DSP ──► Helmets
 
   3. NATIVE OMB COCKPIT DISPLAY (Custom & Naked Bikes)
      [Smartphone App] ──────────(BLE GATT COMM_48)───► ESP32-S31 ──► Cockpit OLED/TFT Display
@@ -125,7 +125,7 @@ Modern motorcycle headunits are closed ecosystems. OpenMotorBridge handles navig
 
 ### 4.2 Smartphone Audio Navigation (Kurviger / Calimoto)
 * Many riders prefer winding-road routing apps like Kurviger or Calimoto.
-* The phone computes route in the glovebox; turn-by-turn spoken guidance streams via QCC3086 (`U9`). The rider navigates **100% by audio** without glancing down at a screen.
+* The phone computes route in the glovebox; turn-by-turn spoken guidance streams via `FSC-BT802` (`U9`). The rider navigates **100% by audio** without glancing down at a screen.
 
 ### 4.3 BLE Turn-by-Turn Navigation (`COMM_48`)
 * Designed for bikes with the **native OMB Cockpit Display** (custom builds, naked bikes, or auxiliary handlebar displays).

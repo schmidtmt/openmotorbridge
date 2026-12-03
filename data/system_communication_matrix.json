@@ -4,7 +4,7 @@
     "title": "OpenMotorBridge System Communication Matrix (SSOT)",
     "doc_id": "OMB-COMM-SSOT-2026-V10",
     "status": "Verbindliche Systemvorgabe (Architectural Ground Truth)",
-    "last_updated": "2026-12-02",
+    "last_updated": "2026-12-03",
     "description": "Lückenlose Definition sämtlicher logischer und physischer Kommunikationsbeziehungen zwischen allen Knoten, Controllern, Peripheriegeräten, OEM-Adaptern, Helmen und dem Smartphone im OpenMotorBridge Gesamtsystem."
   },
   "nodes": {
@@ -41,13 +41,13 @@
     "NODE_POD_L": {
       "id": "PCBA 03 - Bay 1",
       "name": "Universal Smart Cartridge Bay 1 (Koffer Links)",
-      "controller": "ESP32-C6-MINI-1U (U1) + FSC-BT802 (U8) + PE4312 DSA (U9) + ES8388 Codec (U2) + CH554E (U7)",
+      "controller": "ESP32-C6-MINI-1U (U1) + FSC-BT802 (U8) + PE4312 DSA (U9) + ES8388 Codec (U3) + CH554E (U7)",
       "role": "USB-Client an Zentralbox Strang 2, Mechatronik-Steuerung 1:1 aktiv; Onboard FSC-BT802 (U8) + PE4312 DSA (U9) auf B.Cu für drahtlose Nahfeld-BT-Kopplung an Kassette, ES8388 für Kabel-Audio"
     },
     "NODE_POD_R": {
       "id": "PCBA 03 - Bay 2",
       "name": "Universal Smart Cartridge Bay 2 (Koffer Rechts)",
-      "controller": "ESP32-C6-MINI-1U (U1) + FSC-BT802 (U8) + PE4312 DSA (U9) + ES8388 Codec (U2) + CH554E (U7)",
+      "controller": "ESP32-C6-MINI-1U (U1) + FSC-BT802 (U8) + PE4312 DSA (U9) + ES8388 Codec (U3) + CH554E (U7)",
       "role": "USB-Client an Zentralbox Strang 3, Mechatronik-Steuerung 1:1 aktiv; Onboard FSC-BT802 (U8) + PE4312 DSA (U9) auf B.Cu für drahtlose Nahfeld-BT-Kopplung an Kassette, ES8388 für Kabel-Audio"
     },
     "NODE_OEM_ADAPTER_L": {
@@ -122,12 +122,6 @@
       "controller": "GoPro / Insta360 / DJI (COTS)",
       "role": "Drahtlose Helmkamera oder Fairing-Cam fuer Videoaufzeichnung, automatisches Event-Tagging und manuelle Hilight-Bookmarks"
     },
-    "NODE_FRONT_E22": {
-      "id": "PCBA 05 - 5 GHz Wi-Fi 6 Co-Processor",
-      "name": "Frontnode 5 GHz Wi-Fi 6 Co-Processor",
-      "controller": "ESP32-C5-WROOM-1U-N8R8T2 (U9)",
-      "role": "Dedizierter 5 GHz Wi-Fi 6 (802.11ax, 1T1R) Station (STA) Uplink zum Smartphone-Hotspot oder Heim-/Werkstatt-WLAN über 4-Bit SDIO (ESP-Hosted)"
-    },
     "NODE_CLOUD_SERVICES": {
       "id": "Cloud & Internet Services",
       "name": "Externe Cloud- & Backend-Dienste",
@@ -145,6 +139,12 @@
       "name": "Smart-Home LoRa Gateway Container",
       "controller": "Waveshare USB-TO-LoRa-HF (AT+TXCH=18, 868.000 MHz) + Host-Container (HKDF + AES-128-GCM)",
       "role": "Empfängt verschlüsselte Kanal-3-Pakete von Bikes, Keyfobs und Wishmesh-Tags; leitet Per-Device-Keys per HKDF aus einem einzigen HOME_MASTER_KEY ab"
+    },
+    "NODE_FRONT_C5": {
+      "id": "PCBA 05 - 5 GHz Wi-Fi 6 Co-Processor",
+      "name": "Frontnode 5 GHz Wi-Fi 6 Co-Processor",
+      "controller": "ESP32-C5-WROOM-1U-N8R8T2 (U9)",
+      "role": "Dedizierter 5 GHz Wi-Fi 6 (802.11ax, 1T1R) Station (STA) Uplink zum Smartphone-Hotspot oder Heim-/Werkstatt-WLAN über 4-Bit SDIO (ESP-Hosted)"
     }
   },
   "buses": {
@@ -153,13 +153,13 @@
     "BUS_USB_BACKBONE_CH3": "Geschirmter 4-Draht USB 2.0 High-Speed Backbone (Zentralbox Host -> Pod Rechts Client, Molex J6.11/12)",
     "BUS_USB_BACKBONE_CH4": "Geschirmter 4-Draht USB 2.0 High-Speed Backbone (Zentralbox Host -> Heck-Radar Client, Molex J6.15/16)",
     "BUS_FRONT_INTER_CHIP": "Inter-Chip Schnittstelle auf PCBA 05 zwischen ESP32-S31 (U1) und Feasycom FSC-BT802 (U2): I2S Digital Audio (BCLK, WS, DIN, DOUT) + AT-Command UART + EN/RST Control",
-    "BUS_FRONT_INFOTAINMENT_MUX": "High-Speed USB 2.0 Mux (TS3USB221 auf PCBA 05: Chip 2 Client -> Pos A SkylineOS / Pos B Nachrüst-AA J4)",
+    "BUS_FRONT_INFOTAINMENT_MUX": "Legacy/Deprecated: Ersetzt in v10.0 durch U2 FSC-BT802 (BT 5.1) + 2.4 GHz SoftAP (kein TS3USB221/C3 mehr auf PCBA 05)",
     "BUS_POD_J4_HYBRID_L": "8-poliger Hybrid-Schnittstellenstecker J4 an Pod Links (TS5A23157: Analog Audio/PTT vs. Digital CH554E USB Host / OMM)",
     "BUS_POD_J4_HYBRID_R": "8-poliger Hybrid-Schnittstellenstecker J4 an Pod Rechts (TS5A23157: Analog Audio/PTT vs. Digital CH554E USB Host / OMM)",
     "BUS_RF_INTERCOM_L": "Drahtlose Funk-/Mesh-Verbindung Bay 1 (Sena Mesh 2.0 / Cardo DMC / OMM 2.4G Mesh / PMR446 DMR von Bucht 1 zu externen Gruppen-Teilnehmern)",
     "BUS_RF_INTERCOM_R": "Drahtlose Funk-/Mesh-Verbindung Bay 2 (Sena Mesh 2.0 / Cardo DMC / OMM 2.4G Mesh / PMR446 DMR von Bucht 2 zu externen Gruppen-Teilnehmern)",
     "BUS_BLUETOOTH_CENTRAL": "Drahtlose Bluetooth 5.1 Verbindung (Zentralbox 3x Feasycom FSC-BT802 <-> Smartphone, Fahrer-Helm & Sozius-Helm: A2DP Sink/Source, aptX/AAC/SBC, HFP 1.8 Wideband Speech, BLE Telemetrie)",
-    "BUS_BLE_NAVIGATION": "Drahtlose Bluetooth Low Energy 5.4 Verbindung (Smartphone App <-> Frontnode ESP32-S31: Turn-by-Turn Pfeilnavigation, Telemetrie, Mediensteuerung)",
+    "BUS_BLE_NAVIGATION": "Drahtlose Bluetooth Low Energy 5.x Verbindung (Smartphone App <-> Frontnode ESP32-S31: Turn-by-Turn Pfeilnavigation, Telemetrie, Mediensteuerung)",
     "BUS_VEHICLE_CAN": "Zweiadriger verdrillter Automotive CAN-Bus (Motorrad-Kabelbaum <-> Zentralbox U6 TCAN334G)",
     "BUS_POWER_NAVI_J10": "2-polige abgesicherte +12V_PROT Stromleitung (Frontnode J10 -> Garmin/TomTom Cradle)",
     "BUS_BLE_ACTIONCAM": "Drahtlose Bluetooth Low Energy 5.0 Funkverbindung (Zentralbox ANT3 / Frontnode <-> Actioncam: GATT Shutter Control, Hilight-Tags, Telemetrie)",
@@ -167,13 +167,13 @@
     "BUS_FRONT_I2S": "4-Draht synchroner I2S Digital-Audiobus auf PCBA 05 (U1 ESP32-S31 <-> U2 FSC-BT802): BT_I2S_BCLK, BT_I2S_WS, BT_I2S_DOUT, BT_I2S_DIN für latenzfreie Audioübertragung zu SkylineOS / Bordlautsprechern und Mikrofon-Rückkanal",
     "BUS_BT_RF_FRONT": "2.45 GHz Bluetooth 5.1 RF Verbindung von U2 (FSC-BT802) über 50-Ohm Microstrip und Keramik-Chipantenne ANT3 (Johanson 2450AT18A100) zu Cockpit-Navi / SkylineOS",
     "BUS_POWER_GLOVEBOX_J4": "6-Pin JST-GH Handschuhfach-Versorgung (J4): 30W USB-PD (SW3526 U5) + 5V/3A Dauerstrom (TPS54302 U3) für Qi-Lader und Zubehör",
-    "BUS_FRONT_SDIO_E22": "4-Bit SDIO Inter-Chip Bus auf PCBA 05 (ESP32-S31 U1 <-> ESP32-C5-WROOM-1U U9): SDIO_CLK, SDIO_CMD, SDIO_D0-D3, C5_IRQ, C5_EN für transparenten 5 GHz IP-Netzwerk-Uplink (ESP-Hosted)",
-    "BUS_WIFI_6E_UPLINK": "Drahtlose 5 GHz Wi-Fi 6 (802.11ax 1T1R) Funkverbindung (ESP32-C5-WROOM-1U U9 -> Top-Side U.FL ANT1 <-> Smartphone-Hotspot / Heim-WLAN): störungsfreier Internet-Uplink für Live-Traffic, A-GPS und Telemetrie-Sync",
     "BUS_WIFI_2G4_COCKPIT_AP": "Drahtlose 2.4 GHz Wi-Fi (802.11b/g/n) Low-Power SoftAP Funkverbindung (+2 dBm gedrosselt via Onboard-U.FL am ESP32-S31-WROOM-1U U1 <-> Cockpit-Navis): Lokales Bord-WLAN (OMB-Vehicle-2.4G) für BMW Navigator / Garmin Zūmo",
     "BUS_LORA_CH1_DISCOVERY": "LoRa 868.200 MHz (h1.4, SF7 / BW 125 kHz / CR 4/5, +14 dBm, 1 % DC, SX1262 HW-CRC16): Offener Rendezvous-Kanal strikt NUR für Gruppen-Announce (ohne GPS), X25519 ECDH-Handshake & offene eCall-Ausnahme (0xFF)",
     "BUS_LORA_CH2_GROUP": "LoRa 868.450 MHz (h1.4, SF8 / BW 250 kHz / CR 4/5, +14 dBm, 1 % DC, AES-128-GCM K_group): Privater Konvoi-Datenkanal für Relativ-Radar, Link-State FRW-Lock & Lifecycle-Control",
     "BUS_LORA_CH3_HOME_FOB": "LoRa 868.000 MHz (h1.3/h1.4, AT+TXCH=18 Waveshare-kompatibel, SF9 / BW 125 kHz / CR 4/7, +14 dBm, 1 % DC, AES-128-GCM Per-Device HKDF / BLE-ECDH): Privater Smart-Home-, Keyfob- & Bike-Sentry-Kanal",
-    "BUS_LORA_CH4_VOICE_SPLIT": "LoRa 869.525 MHz (h1.6/g3, SF7 / BW 250 kHz / CR 4/5, +22 dBm, 10 % DC, AES-128-GCM K_group): Privater High-Power-Kanal für diskrete Codec2 PTT-Sprachbursts (2x<=243 B) & Split-Rescue (1-15 km)"
+    "BUS_LORA_CH4_VOICE_SPLIT": "LoRa 869.525 MHz (h1.6/g3, SF7 / BW 250 kHz / CR 4/5, +22 dBm, 10 % DC, AES-128-GCM K_group): Privater High-Power-Kanal für diskrete Codec2 PTT-Sprachbursts (2x<=243 B) & Split-Rescue (1-15 km)",
+    "BUS_FRONT_SDIO_C5": "4-Bit SDIO Inter-Chip Bus auf PCBA 05 (ESP32-S31 U1 <-> ESP32-C5-WROOM-1U U9): SDIO_CLK, SDIO_CMD, SDIO_D0-D3, C5_IRQ, C5_EN für transparenten 5 GHz IP-Netzwerk-Uplink (ESP-Hosted)",
+    "BUS_WIFI_5G_UPLINK": "Drahtlose 5 GHz Wi-Fi 6 (802.11ax 1T1R) Funkverbindung (ESP32-C5-WROOM-1U U9 -> Top-Side U.FL ANT1 <-> Smartphone-Hotspot / Heim-WLAN): störungsfreier Internet-Uplink für Live-Traffic, A-GPS und Telemetrie-Sync"
   },
   "channels": [
     {
@@ -522,14 +522,14 @@
       "source": "NODE_FRONT_CHIP1",
       "target": "NODE_SKYLINE_OS",
       "bus": "BUS_FRONT_INFOTAINMENT_MUX",
-      "protocol": "USB CDC-NCM Ethernet Emulation",
+      "protocol": "Legacy/Deprecated USB CDC-NCM Ethernet Emulation (ersetzt durch 2.4 GHz SoftAP)",
       "pkt_type": "Ethernet Frames / IP Traffic",
       "rate": "Kontinuierlich bei aktiver Navigation",
       "payload": [
         "Live_Traffic_Data_Packets"
       ],
-      "purpose": "Versorgt das Harley Werks-Navigationssystem (Skyline OS / Boom! Box GTS) über native USB CDC-NCM Ethernet-Emulation direkt von der Haupt-MCU (ESP32-S31) mit Live-Verkehrsdaten",
-      "fw_status": "partial"
+      "purpose": "Legacy/Deprecated: In v10.0 ersetzt durch 2.4 GHz Cockpit-SoftAP (COMM_65) & FSC-BT802 (kein USB CDC-NCM auf PCBA 05).",
+      "fw_status": "deprecated"
     },
     {
       "id": "COMM_23_GLOVEBOX_QI_FASTCHARGE",
@@ -936,7 +936,7 @@
       "fw_status": "implemented"
     },
     {
-      "id": "COMM_45_POD_AUDIO_ROUTING",
+      "id": "COMM_44C_POD_AUDIO_ROUTING",
       "source": "NODE_CENTRAL_BOX",
       "target": "NODE_POD_L",
       "bus": "BUS_USB_BACKBONE_CH2",
@@ -951,7 +951,7 @@
       "fw_status": "implemented"
     },
     {
-      "id": "COMM_44_RADAR_DFU_PUSH",
+      "id": "COMM_44B_RADAR_DFU_PUSH",
       "source": "NODE_CENTRAL_BOX",
       "target": "NODE_RADAR",
       "bus": "BUS_USB_BACKBONE_CH4",
@@ -1015,7 +1015,7 @@
       "source": "NODE_SMARTPHONE",
       "target": "NODE_FRONT_CHIP1",
       "bus": "BUS_BLE_NAVIGATION",
-      "protocol": "Bluetooth Low Energy 5.4 GATT (Turn-by-Turn Navigation)",
+      "protocol": "Bluetooth Low Energy 5.x GATT (Turn-by-Turn Navigation)",
       "pkt_type": "BLE_NAV_TBT_UPDATE",
       "rate": "Event-basiert bei Richtungswechsel (1-5 s vor Manöver)",
       "payload": [
@@ -1180,22 +1180,6 @@
       "fw_status": "implemented"
     },
     {
-      "id": "COMM_58_FRONT_INTERCHIP_I2S_AUDIO",
-      "source": "NODE_FRONT_CHIP1",
-      "target": "NODE_FRONT_CHIP2",
-      "bus": "BUS_FRONT_I2S",
-      "protocol": "Bidirektionaler I2S Stereo PCM Audiobus (Hardware-I2S)",
-      "pkt_type": "48 kHz 16/24-Bit Stereo PCM Stream (BT_I2S_DOUT: S31->BT802 Lautsprecher; BT_I2S_DIN: BT802->S31 Mic)",
-      "rate": "Kontinuierlicher I2S Stream (Double-Buffered DMA, < 2.5 ms Latenz)",
-      "payload": [
-        "Audio-Playback Stream (Zentralbox/Intercom/Navi -> C3 UAC Out an Boom! Box Bordlautsprecher)",
-        "Mikrofon-/Sprach-Rückkanal (Siri / Harley Voice Handshake an Zentralbox-DSP)"
-      ],
-      "latency_target": "< 2.5 ms",
-      "purpose": "Latenzfreie, verlustfreie digitale Audio-Verbindung zwischen Front-Node Haupt-MCU (S31) und Infotainment-Client (C3) für Wiedergabe über die Bordlautsprecher der Harley",
-      "fw_status": "implemented"
-    },
-    {
       "id": "COMM_61_SMARTPHONE_SOCKS5_UPLINK",
       "source": "NODE_CENTRAL_BOX",
       "target": "NODE_SMARTPHONE",
@@ -1212,10 +1196,10 @@
       "fw_status": "implemented"
     },
     {
-      "id": "COMM_63_WIFI6E_PHONE_HOTSPOT",
-      "source": "NODE_FRONT_E22",
+      "id": "COMM_63_WIFI5G_PHONE_HOTSPOT",
+      "source": "NODE_FRONT_C5",
       "target": "NODE_SMARTPHONE",
-      "bus": "BUS_WIFI_6E_UPLINK",
+      "bus": "BUS_WIFI_5G_UPLINK",
       "protocol": "5 GHz Wi-Fi 6 (802.11ax 1T1R, WPA2/WPA3-PSK) Station (STA)",
       "pkt_type": "IP Packets / TCP/UDP Traffic",
       "rate": "On Demand / High Speed (~60 Mbps netto)",
@@ -1231,8 +1215,8 @@
     {
       "id": "COMM_64_FRONT_SDIO_IP_BUS",
       "source": "NODE_FRONT_CHIP1",
-      "target": "NODE_FRONT_E22",
-      "bus": "BUS_FRONT_SDIO_E22",
+      "target": "NODE_FRONT_C5",
+      "bus": "BUS_FRONT_SDIO_C5",
       "protocol": "4-Bit SDIO Bus (ESP-Hosted Host <-> Slave Netif Interface)",
       "pkt_type": "Ethernet / Netif Frames",
       "rate": "Bis zu 80 Mbps netto (40 MHz 4-Bit SDIO)",
@@ -1265,7 +1249,7 @@
       "id": "COMM_66_FRONT_NAPT_MASQUERADING",
       "source": "NODE_FRONT_CHIP1",
       "target": "NODE_FRONT_CHIP1",
-      "bus": "BUS_FRONT_SDIO_E22",
+      "bus": "BUS_FRONT_SDIO_C5",
       "protocol": "lwIP Network Address Port Translation (NAPT / IP Masquerading)",
       "pkt_type": "NAPT Table Lookups / Header Translation",
       "rate": "Line-Rate Paket-Übersetzung",
@@ -1279,7 +1263,7 @@
       "id": "COMM_67_AGPS_HTTP_FETCH",
       "source": "NODE_FRONT_CHIP1",
       "target": "NODE_CLOUD_SERVICES",
-      "bus": "BUS_WIFI_6E_UPLINK",
+      "bus": "BUS_WIFI_5G_UPLINK",
       "protocol": "HTTPS GET (u-blox AssistNow Online MGA API)",
       "pkt_type": "UBX Binary MGA Ephemeris Stream",
       "rate": "Einmalig bei KL15 ON / GNSS-Kaltstart",
@@ -1294,7 +1278,7 @@
       "id": "COMM_68_WEBDAV_CLOUD_PUSH",
       "source": "NODE_FRONT_CHIP1",
       "target": "NODE_CLOUD_SERVICES",
-      "bus": "BUS_WIFI_6E_UPLINK",
+      "bus": "BUS_WIFI_5G_UPLINK",
       "protocol": "HTTPS PUT (WebDAV TLS 1.3 Client)",
       "pkt_type": "GPX XML Data / Binary Telemetry Dumps",
       "rate": "Nach Fahrtende bei KL15 OFF über Smartphone-Hotspot oder Heim-WLAN",
@@ -1303,7 +1287,7 @@
         "Blackbox_IMU_Telemetry_Log",
         "System_Error_Report"
       ],
-      "purpose": "Front Node fungiert als zentraler Cloud-Uploader: Empfängt GPX-Dateien von der Zentralbox über den USB-Backbone und lädt sie via WebDAV TLS 1.3 über 5/6 GHz in die Nextcloud. Bei Verbindungsabbruch zum Phone AP erfolgt automatischer Fallback auf Garagen-WLAN mit Retry.",
+      "purpose": "Front Node fungiert als zentraler Cloud-Uploader: Empfängt GPX-Dateien von der Zentralbox über den USB-Backbone und lädt sie via WebDAV TLS 1.3 über 5 GHz in die Nextcloud. Bei Verbindungsabbruch zum Phone AP erfolgt automatischer Fallback auf Garagen-WLAN mit Retry.",
       "fw_status": "partial"
     },
     {

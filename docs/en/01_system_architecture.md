@@ -12,14 +12,14 @@ Classic motorcycle communication systems are historically fragmented:
 * **Proprietary Infotainment Lock-in:** Systems like Harley-Davidson Boom! Box GTS / Skyline OS or BMW ConnectedRide require dedicated headset pairing and microphone impedance presence to route navigation audio and calls.
 
 > [!IMPORTANT]
-> **Key Architectural Harmonization (v10.5+):**
-> 1. **Triple-QCC3086 Bluetooth Architecture on Central Box (PCBA 01):** Replaced previous heterogeneous BT setups with three identical Qualcomm QCC3086 WLCSP-99 transceivers: `U9` (Smartphone Link with A2DP Sink, HFP 1.8 voice return, AVRCP 1.6), `U13` (Rider Helmet), and `U14` (Pillion Helmet).
-> 2. **Universal Front Node (PCBA 05):** Integrated FSC-BT802 (Qualcomm CSR8670) Bluetooth bridge for seamless factory infotainment/headunit navigation audio capture, Knowles MEMS wind noise tracking, and discrete/CAN handlebar controls.
-> 3. **Radar Node (PCBA 08) is 100% OPTIONAL (Stage 2):** Modular rear upgrade providing 24/77 GHz radar plus 2× Qualcomm QCC3086 (`U4`, `U5`) for wireless bag pod audio and Hi-Fi Bluetooth music sharing.
-> 4. **Dual-Mode Bag Pods (PCBA 03):** Pod mechatronics (KL15 solenoid cold-start pulse, cradles, pogo pins) remain 100% identical. Operates via wired analog AD/DA conversion (ES8388) in Base mode (Stage 1); upgrades to wireless BT audio with AD/DA in cold standby when Radar Node (Stage 2) is installed.
+> **Authoritative System Architecture & Core Principles:**
+> 1. **Triple-FSC-BT802 Bluetooth 5.1 Audio Hub on Central Box (`PCBA 01`):** Three identical Feasycom `FSC-BT802` (Qualcomm CSR8670, Bluetooth 5.1) modules over pure digital I2S (no analog `ES8388` codec on `PCBA 01`): `U9` (Smartphone Link with A2DP Sink, HFP 1.8 low-latency voice return, AVRCP 1.6), `U13` (Rider Helmet), and `U14` (Pillion Helmet).
+> 2. **Universal Front Node (`PCBA 05`):** `ESP32-S31` host controller + `ESP32-C5` (`U9`, 2.4/5 GHz Wi-Fi 6 TCU uplink) + `FSC-BT802` (`U2`, Qualcomm CSR8670) Bluetooth bridge for seamless factory infotainment/headunit navigation audio capture, Knowles MEMS wind noise tracking, and discrete/CAN handlebar controls.
+> 3. **Modular Radar Node (`PCBA 08`) is 100% OPTIONAL (Stage 2):** Pure radar and safety upgrade providing 77 GHz mmWave radar (Wheeltec MR20), 36x halo-RGB warning LEDs, and passive 5.9 GHz ETSI ITS-G5 (`802.11p`) V2X RX sniffing (`ESP32-C5`) — completely free of Bluetooth audio chips.
+> 4. **Dual-Mode Bag Pods (`PCBA 03`) & Phone 1 Role:** Unified "Phone 1" pairing role for Sena and Cardo. Mechatronics (KL15 solenoid cold-start pulse, 5s auto-pairing, cradles, pogo pins) remain 100% identical. Carries onboard `FSC-BT802` (`U8`) + `pSemi PE4312` 6-bit DSA (`U9`, 0..31.5 dB SPI attenuation) on `B.Cu` for near-field wireless cartridge coupling, plus local `ES8388` (`U3`) + `CH554E` (`U7`) for wired audio / OMM.
 > 5. **Cockpit/Glovebox Charging Infrastructure & Removal of CP/AA:** The 5-port hub (`PCBA 05B`) and fragile wireless CarPlay/Android Auto video streaming stacks have been removed. Replaced by an automotive 30W dual-mode fast-charger (`SW3526` on Front Node `PCBA 05`) driving either modular wireless Qi charging (15W QuadLock / MagSafe) or direct wired fast-charging and 5V legacy accessories.
 
-**OpenMotorBridge v10.0** resolves these bottlenecks via a modular, decoupled **Satellite Topology**, interconnected via a **ruggedized 4-wire Automotive USB-PD & USB 2.0 bus (`VBUS`, `GND`, `D+`, `D-`)**, combined with the **ESP32-S31** (Edge-AI Audio) and **3× Qualcomm QCC3086** Bluetooth audio transceivers:
+**OpenMotorBridge v10.0** resolves these bottlenecks via a modular, decoupled **Satellite Topology**, interconnected via a **ruggedized 4-wire Automotive USB-PD & USB 2.0 bus (`VBUS`, `GND`, `D+`, `D-`)**, combined with the **`ESP32-S31`** (Edge-AI Audio DSP) and **3× Feasycom `FSC-BT802`** Bluetooth 5.1 audio transceivers:
 
 ```
                                   SYSTEM TOPOLOGY OVERVIEW (v10.0)
@@ -33,7 +33,7 @@ Classic motorcycle communication systems are historically fragmented:
 +---------------------------------------------------------------------------------------------+
 | 2. CENTRAL CONTROL BOX (Under-Seat / over battery bridge, IP67 Sealed):                     |
 |    * ESP32-S31 Dual-Core RISC-V (320 MHz, 128-bit SIMD AI Accelerator for Audio Modeling)  |
-|    * 3x Qualcomm QCC3086 BT 5.4 SoCs (U9 Phone-Link, U13 Rider Helmet, U14 Pillion Helmet) |
+|    * 3x Feasycom FSC-BT802 BT 5.1 (U9 Phone-Link, U13 Rider Helmet, U14 Pillion Helmet)      |
 |    * Semtech SX1262 LoRa (868 MHz) on UPS rail * Taoglas FXP895 flex antenna in bridge       |
 |    * Multi-Port Automotive USB-PD Power-Engine & High-Speed USB 2.0 Hub                     |
 |    * Dual-Power Input: 12V Vehicle OR USB-PD Sink (5V-20V USB-C for Bench/Desk)             |
@@ -94,7 +94,7 @@ Traditional telematics and motorcycle rider assistance systems tend toward digit
 ## 2. Modular System Philosophy & Mounting Freedom (The Standardized Functional Nodes)
 
 OpenMotorBridge v10.0 defines the platform across **standardized functional nodes** without redundant pods or wiring bloat:
-1. **Central Control Box (Main ECU * PCBA 01):** Computational core (**ESP32-S31** Dual-Core RISC-V @ 320 MHz with 128-bit SIMD AI accelerator for on-device voice/audio classification), **3× Qualcomm QCC3086** Bluetooth 5.4 Audio SoCs (U9 Phone Link, U13 Rider Helmet, U14 Pillion Helmet as 100% identical WLCSP-99 parts), multi-port automotive USB-PD power engine, 72V automotive step-down (LM5164-Q1), and LiPo UPS (integrated BQ24075 charger & power-path PMIC with 2,200 mAh flat cell on J5: charges automatically during riding and via 5V USB-C, buffers engine starter dips glitch-free, and powers Central Box & SX1262 LoRa during clean rundown and standby). **Dual-Power Input:** In addition to 12V vehicle power, the Central Box supports a **USB-PD Sink input (5V–20V)** via its native USB-C port with ideal-diode OR-ing -- enabling complete benchtop flashing, testing, and sensor calibration using any standard smartphone or laptop charger without requiring a 12V bench power supply. **Two-Cable Architecture:** Cable 1 (6-Pin Deutsch DTM) for vehicle net & CAN; Cable 2 (16-Pin Automotive Connector) for the 4 autonomous system branches (Front Node 60W, Pod 1 30W, Pod 2 30W, Radar MR20 12V). Houses the **Semtech SX1262 LoRa transceiver (868 MHz)** directly on the UPS rail for 24/7 theft sentry and periodic winter health bursts (LoRa alerts to HomeSphere / TTN / Wi-Fi fallback for seamless starter & UPS battery monitoring). *(Mounted centrally under seat over battery bridge).*
+1. **Central Control Box (Main ECU * PCBA 01):** Computational core (**`ESP32-S31`** Dual-Core RISC-V @ 320 MHz with 128-bit SIMD AI accelerator, purely digital audio DSP — no analog codec on `PCBA 01`), **3× Feasycom `FSC-BT802`** Bluetooth 5.1 Audio Modules (`U9` Phone Link, `U13` Rider Helmet, `U14` Pillion Helmet as 100% identical CSR8670 modules), multi-port automotive power engine (`U12 TPS4H160-Q1`), 100V automotive step-down (`LM5164-Q1`), and LiPo UPS (integrated `BQ24075` charger & power-path PMIC with 2,200 mAh flat cell on `J5`: charges automatically during riding and via 5V USB-C, buffers engine starter dips glitch-free, and powers Central Box & `SX1262` LoRa during clean rundown and standby). **Dual-Power Input:** In addition to 12V vehicle power, the Central Box supports a **5V USB-C Service input (`J3`)** with ideal-diode OR-ing (`LM66100`) — enabling benchtop flashing, testing, and sensor calibration using any standard USB-C charger without requiring a 12V bench power supply. **Two-Cable Architecture:** Cable 1 (6-Pin Deutsch DTM) for vehicle net & CAN; Cable 2 (16-Pin Automotive Connector) for the 4 autonomous system branches (Front Node 60W, Pod 1 30W, Pod 2 30W, Radar MR20 12V). Houses the **Semtech `SX1262` LoRa transceiver (868/869 MHz)** directly on the UPS rail for 24/7 theft sentry and periodic Long-Term Storage (`> 72 h` summer rain weeks or winter storage) health bursts (`PKT_BATTERY_HEALTH 0x33` on CH3 `868.000 MHz`, max `+14 dBm` ETSI `h1.4`). *(Mounted centrally under seat over battery bridge).*
 2. **Satellite Pod 1 (Saddlebag Left, 30W Budget):** Universal saddlebag pod featuring a **slide-in lid**, captive **FOB magnetic latch** (proximity release using the smart keyfob), internal **intermediate dry-flap splash guard**, **integrated in-bag USB charging port (30W USB-PD)**, and weatherproof outdoor port (IP68 cap & rain charging gasket collar). Houses `PCBA 03` interface board for Sena SPIDER X, Cardo Packtalk Edge, UCS standard, OMM 2.4 GHz, or Midland PMR446. **Mechatronic Cold-Start:** Dual mechatronic pushers (mini-solenoids) on universal slide rails (`012_universal_actuator_slide_bracket.scad`) fire a simultaneous 2.0s push impulse on KL15 ignition ON ("One Size Fits All" – no standby battery drain during weeks of downtime, no soldering, no pod disassembly). Interconnected via 4-wire bus with 4-pin IP68 magnetic breakaway coupling.
 3. **Satellite Pod 2 (Saddlebag Right, 30W Budget):** Fully symmetrical universal saddlebag pod with slide-in lid, FOB magnetic latch, dry-flap, internal 30W USB charging port, outdoor port, and mechatronic dual pushers (dual identical intercoms supported, e.g. 2x Cardo or 2x Sena in separate mesh channels).
 4. **Front Node & Cockpit Hub (PCBA 05 at Riser, 60W Power Budget):** Mounted on handlebar riser / triple tree. **60W USB-PD Power Engine** (Southchip SC8721/SC8102 Synchronous Buck-Boost) reliably feeds driver phone fast-charging (up to 27W), dedicated motorcycle GPS (15W for Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride), action-cam continuous power (10W via weather-sealed USB-C lead), dual cockpit OLED displays (2W in Speaker Corner Pods), and sensors/host MCU/hub (3.5W). **Modular Sensor-Puck ("Basket"):** Integrates **u-blox SAM-M10Q Multi-GNSS**, **TI TMP117** thermometer, **OPT3001** light sensor, and **Knowles MEMS wind microphone**; snaps directly onto Front Node on bikes, or docks to car windshield via 1.5m extension lead. Directly interfaces to symmetrical dual under-perch mirror pods. Connected to Central Box via 4-wire backbone through Harley frame tunnel (**ZERO tank lifting required!**).
@@ -104,12 +104,12 @@ OpenMotorBridge v10.0 defines the platform across **standardized functional node
    * **100% Software-Defined Button Mapping (Freely Remappable via PWA):** The physical switches are software-defined and freely configurable (short-press, double-click, long-press for PTT, hazard pins, cam tags, garage doors via BLE).
    * **Safety Advantage:** True bilateral blind-spot detection directly in the rider's peripheral mirror glance angle. 100% symmetrical cockpit ergonomics with identical internal Z-stacked electronics (`PCBA 05C`, $18.25 \times 14.0\,\text{mm}$).
 6. **Glovebox Fast-Charging Unit (Pure 30W Fast-Charging):** Located in the right fairing glove box of Touring baggers. The historical USB hub (`PCBA 05B`) and fragile screen-mirroring dongles have been completely removed. Powered from Front Node `J7` via a pure 2-wire DC line (up to 36W PD/QC). Houses a **magnetic Qi fast-charging puck** (15W inductive Qi2 / MagSafe, ~20–22W DC input) and a **secondary USB-C PD 3.0 fast-charge port**. Infotainment navigation audio is captured wirelessly via the Front Node's FSC-BT802 module.
-7. **Radar 2.0 Sub-MCU & Rear Warning Wings (PCBA 08 at Rear - OPTIONAL Stage 2):** Autonomous 77-GHz rear radar (Wheeltec MR20), fed via branch 4 of the 16-pin periphery harness; integrates 2× Qualcomm QCC3086 (`U4`, `U5`) for wireless pod audio and Hi-Fi Bluetooth music sharing, 36x strobe warning LEDs, downward drip-loop, and roost deflector. Optional under-fender mount for cruiser/bobber builds.
+7. **Radar 2.0 Sub-MCU & Rear Warning Wings (`PCBA 08` at Rear - OPTIONAL Stage 2):** Autonomous 77-GHz rear radar (Wheeltec MR20), fed via branch 4 of the 16-pin periphery harness; integrates `ESP32-C5` passive 5.9 GHz ETSI ITS-G5 (`802.11p`) V2X RX sniffer, 36x strobe warning LEDs, downward drip-loop, and roost deflector — completely free of Bluetooth audio chips (all pod wireless links live on `PCBA 03`). Optional under-fender mount for cruiser/bobber builds.
 
 ```
                      THE STANDARDIZED FUNCTIONAL NODES (v10.0)
 +-----------------------------------------------------------------------------+
-| 1. FRONT NODE (At Handlebar Riser): PCBA 05 (ESP32-S31 + E22) & PCBA 05D    |
+| 1. FRONT NODE (At Handlebar Riser): PCBA 05 (ESP32-S31 + C5) & PCBA 05D     |
 |    Puck (SAM-M10Q GNSS, TMP117, OPT3001), Knowles Wind MEMS, FSC-BT802 Bridge|
 +-----------------------------------------------------------------------------+
 | 2. SYMMETRICAL DUAL UNDER-PERCH SWITCHES (PCBA 05C Left & Right):           |
@@ -120,9 +120,9 @@ OpenMotorBridge v10.0 defines the platform across **standardized functional node
 | 3. GLOVE BOX FAST-CHARGER: 30W DC Feed with 15W Magnetic Qi-Puck (MagSafe)  |
 |    and companion USB-C PD 3.0 port (replaces legacy PCBA 05B hub)           |
 +-----------------------------------------------------------------------------+
-| 4. CENTRAL BOX (Under Seat/Batt): ESP32-S31 AI Host, 3x QCC3086 Audio SoCs, |
-|    SX1262 LoRa 868MHz, Multi-Port USB-PD Engine, UPS, Two-Cable Connection  |
-|    Dual-Power Input: 12V Vehicle OR USB-PD Sink (5V-20V for Bench/Desk)     |
+| 4. CENTRAL BOX (Under Seat/Batt): ESP32-S31 AI Host, 3x FSC-BT802 Audio,    |
+|    SX1262 LoRa 868/869MHz, Multi-Port Power Engine, UPS, Two-Cable Port     |
+|    Dual-Power Input: 12V Vehicle OR 5V USB-C Service (Bench/Desk)           |
 +------------------------------+----------------------------------------------+
 | 5. POD 1 (Saddlebag Left):   | 6. POD 2 (Saddlebag Right):                  |
 | * Slide-in Lid & FOB Lock    | * Slide-in Lid & FOB Lock                    |
@@ -249,7 +249,7 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
 | **LoRa 868 MHz** | Semtech SX1262 | Onboard PCBA 01 (SPI) | Long-range tactical telemetry & 24/7 theft sentry (FXP895 antenna in enclosure lid) |
 | **Automotive Backbone Hub** | Microchip USB2517I / High-Speed USB | PCBA 01 | 7-port Automotive USB 2.0 host engine managing Front Node (60W), Pods (30W), Radar (12V) and USB telemetry |
 | **CAN-Bus** | TI TCAN334G | Onboard PCBA 01 (Cable 1 DTM-6 pins 4/5) | Vehicle CAN telemetry & listen-only monitoring |
-| **Triple-Bluetooth Hub** | 3x Qualcomm QCC3086 | Top side PCBA 01 (I2S/UART) | Dedicated transceivers: U9 (Phone Link), U13 (Rider Helmet), U14 (Pillion Helmet) |
+| **Triple-Bluetooth Hub** | 3x Feasycom FSC-BT802 (BT 5.1) | Top side PCBA 01 (I2S/UART) | Dedicated transceivers: U9 (Phone Link), U13 (Rider Helmet), U14 (Pillion Helmet) |
 | **IMU** | Bosch BMI270 | Onboard PCBA 01 (I2C) | 6-DOF lean angle, acceleration, crash & tilt detection |
 | **Barometer** | Bosch BMP390 | Onboard PCBA 01 (I2C) | Barometric weather trend & absolute pressure elevation |
 
@@ -261,8 +261,8 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
 | **`J3`** | JST-PH 2.0mm 4-Pin | Handlebar Multi-Button Interface | Discrete switch inputs: PTT Intercom, Video Bookmark, Voice (< 1.8 ms) |
 | **`J4`** | JST-GH 4-Pin / Terminals | 30W Glovebox DC Feed | Pure 2-wire DC line (up to 36W PD) to Glovebox 15W Qi-Puck & USB-C |
 | **`J5`** | USB-C Receptacle IP67 | 27W USB-PD Fast Charging | Handlebar smartphone (QuadLock / SP Connect) via SC8721/SC8102 Buck-Boost |
-| **`J7`** | USB-C Onboard | Service & Flash Port | ESP32-S3 firmware update & WebSerial diagnostics |
-| **`J8`** | JST-PH 2.0mm 2-Pin | 10W Action-Cam Power Supply (Power-Only / BC 1.2 DCP) | Weather-sealed direct USB-C lead for GoPro / Insta360 camera. D+/D- isolated from USB2514B host. |
+| **`J7`** | USB-C Onboard | Service & Flash Port | `ESP32-S31` firmware update & WebSerial diagnostics |
+| **`J8`** | JST-PH 2.0mm 2-Pin | 10W Action-Cam Power Supply (Power-Only / BC 1.2 DCP) | Weather-sealed direct USB-C lead for GoPro / Insta360 camera. D+/D- isolated from `USB2517I` host. |
 | **`J9`** | JST-PH 2.0mm 3-Pin | Blind-Spot Mirror LEDs | 2x amber 12V LEDs on mirror stems via N-MOSFET drivers L+R |
 | **`J10`** | JST-PH 2.0mm 2-Pin | 15W Dedicated GPS Nav Feed (Power-Only) | 12V/1.25A or 5V/3A DC power lead for Garmin Zūmo XT2 / Tread / Chigee AIO-5. No host data lines. |
 | **`J11`** | JST-PH 2.0mm 2-Pin | Auxiliary Front Spotlights | Up to 4.5A high-side switched LED lights (auto-strobe on emergency stop) |
@@ -292,12 +292,12 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
   * The rider uses the bike's built-in factory maps on the big fairing display, while OMB provides lossless audio guidance, music, phone calls, and radar pings directly into the helmet.
     * The Front Node's internal USB host and `TI TPS2051B` load switch supply and manage this port autonomously with **software-controlled 2.5s cold reboot**, automatic **over-temperature power-gating**, and 0.0 µA deep sleep.
   * **Strict Isolation of Navi (`J10`) & Action-Cam (`J8`):** Both devices receive **strictly Power-Only / BC 1.2 DCP leads** from the switching converters and have **zero data connection to the USB bus**, preventing mass storage / PC connection and webcam lockups.
-* **USB-Media Proxy & Source-Aware CAN Gating:**
-  * Emulates an MFi-iPod / USB Audio Class device to Skyline OS: Displays track, artist, album, and duration natively on the 12.3" Harley screen, while audio stays in the helmet via LDAC/aptX (no WHIM needed).
-  * **Collision Protection:** Checks `infotainment_source_active` (CAN `0x388`) and Hub Port 1 to ensure handlebar media buttons only control the phone when OMB/CarPlay/BT is active (preventing phantom streaming while listening to MP3 sticks or radio).
-* **USB CDC-NCM Ethernet Tethering for Internal OEM Navigation:**
-  * Presents as a virtual automotive network interface at port `J4`, routing phone data to the bike.
-  * **Benefit:** Factory navigation (HERE / TomTom) gets **instant live traffic, congestion flow, and road closure alerts upon ignition ON** without manual phone hotspot setup.
+* **Headunit Audio Bridge (`FSC-BT802` `U2`) & Source-Aware CAN Gating:**
+  * Captures spoken navigation and infotainment audio from Harley-Davidson Skyline OS / Boom! Box GTS or BMW TFT cleanly over Bluetooth 5.1 (no WHIM or legacy USB emulation required), mixing it into helmets with `-12 dB` ducking.
+  * **Collision Protection:** Checks `infotainment_source_active` (CAN `0x388`) so handlebar media buttons only control the smartphone when OMB/BT media is active.
+* **2.4 GHz Onboard SoftAP (`OMB-Vehicle-2.4G`) for External Cockpit Navis:**
+  * The Front Node `ESP32-S31` provides a low-power (`+2 dBm`) 2.4 GHz Wi-Fi SoftAP bridging live traffic data via NAPT over 4-bit SDIO to the `ESP32-C5` (`U9`) 5 GHz Wi-Fi 6 smartphone hotspot uplink (replacing legacy USB ethernet tethering).
+  * **Benefit:** Dedicated motorcycle navigation units (Garmin Zūmo XT/XT2, BMW Navigator) receive **instant live traffic and road closure updates upon ignition ON**.
 * **Intelligent Standstill Filter & KL15 Buffer Capacitor (`C_BUF`):**
   * Low-ESR buffer capacitors keep the controller alive for $\approx 1\dots 2\,\text{s}$ upon ignition off, cleanly closing all open files.
 * **Automotive Power Supply:** Fully supplied via Branch 1 of the OMB periphery bus (60W USB-PD); onboard TI TPS63070 buck-boost provides full ISO 7637-2 cold-cranking compliance.
@@ -428,11 +428,11 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
   * If the rider turns ignition OFF (`KL15 == 0`) and walks away ($d > 3\,\text{m}$) while Qi or USB still detects a seated smartphone, the system sounds two rapid horn chirps and vibrates the Smart-Keyfob to prevent leaving expensive phones behind.
 * **System-Wide RF Architecture (The 5 RF Bands of OpenMotorBridge):**
   1. **Automotive 4-Wire USB-PD & USB 2.0 Backbone (Wired):** Ultra-rugged physical bus (`VBUS`, `GND`, `D+`, `D-`) between Central Box, Front Node, and Pods. Completely eliminates the former UWB wireless backbone: provides up to 60W USB-PD charging, deterministic $< 0.2\,\text{ms}$ latency, zero packet loss from rider rain gear or aluminum luggage.
-  2. **Rear 5 GHz V2X & 77 GHz mmWave:** ESP32-C5 with 5 GHz raw packet injection (802.11p OCB) for inter-vehicle V2X safety alerts (CAM / DENM) combined with the Wheeltec MR20 mmWave radar for 360° proximity awareness and emergency strobe triggering.
-  3. **Front 5 GHz / 6 GHz Wi-Fi (C5 / E22):** Dedicated high-speed wireless link at the cockpit Front Node for high-speed dashcam video synchronization and PWA web service. Fully freed from BLE stack overhead.
+  2. **Rear 5.9 GHz V2X (RX-only) & 77 GHz mmWave (`PCBA 08` - OPTIONAL):** `ESP32-C5` with passive 5.9 GHz ETSI ITS-G5 (`802.11p` OCB) promiscuous reception for inter-vehicle V2X safety alerts (CAM / DENM / SPATEM — strictly RX-only, no TX) combined with the Wheeltec MR20 mmWave radar for rear proximity awareness and emergency strobe triggering. Completely free of Bluetooth audio chips.
+  3. **Front 2.4 / 5 GHz Wi-Fi 6 (`PCBA 05` `ESP32-C5` `U9`):** Dedicated high-speed 5 GHz Wi-Fi 6 TCU uplink at the cockpit Front Node for A-GPS AssistNow, Post-Ride WebDAV GPX sync, and PWA web service, plus throttled `+2 dBm` 2.4 GHz SoftAP for external cockpit navis. Fully freed from BLE master stack overhead.
   4. **2.4 GHz Audio & Geometric BLE Master:**
-     * *Central Box:* Dedicated 3× Qualcomm QCC3086 Bluetooth Audio Transceivers (`U9` Phone-Link, `U13` Rider, `U14` Pillion) delivering aptX Adaptive Hi-Fi (< 20 ms latency) and HFP 1.8 voice return without host jitter. The **ESP32-S31 serves as the motorcycle's geometric BLE Master** via an external enclosure U.FL antenna, aggregating all peripheral endpoints (OEM adapters in both Pods, handlebar controls, action cam, keyfob, TPMS, and PWA dashboard). Internal S31 Wi-Fi is disabled during ride mode to prevent co-channel interference with the QCC3086 chips.
-  5. **LoRa 868 MHz (Semtech SX1262):** 3-channel long-range inter-vehicle backbone (Public Announcement, Private Session Group, Micro-Cluster/FOB Pager) directly powered from the UPS battery rail.
+     * *Central Box:* Dedicated 3× Feasycom `FSC-BT802` (CSR8670, Bluetooth 5.1) Audio Transceivers (`U9` Phone-Link, `U13` Rider, `U14` Pillion) delivering aptX LL / AAC / SBC audio (< 20 ms latency) and HFP 1.8 voice return over pure digital I2S without host jitter. The **`ESP32-S31` serves as the motorcycle's geometric BLE Master**, aggregating all peripheral endpoints (OEM adapters in both Pods, handlebar controls, action cam, keyfob, TPMS, and PWA dashboard). Internal S31 Wi-Fi is disabled during ride mode to prevent co-channel interference with the `FSC-BT802` modules.
+  5. **LoRa 868/869 MHz (Semtech `SX1262`):** 4-channel long-range inter-vehicle backbone (CH1 `868.200` Open Discovery/ECDH/eCall, CH2 `868.450` Group Telemetry/FRW, CH3 `868.000` Private Sentry/Keyfob/Long-Term Storage, CH4 `869.525` `+22 dBm` Split-Rescue & Codec2 PTT Voice) directly powered from the UPS battery rail.
 
 ### 5.12 Cognitive Cockpit Decluttering & Silent Background Protection
 * **Strict Demarcation: When Automation Acts - and When It Stays Silent:**
@@ -460,7 +460,7 @@ Carries 4 autonomous system branches (each with 4 conductors: `VCC`, `GND`, `D+`
     * **Single 12V Power Cable:** A single automotive 12V connection to the cigarette lighter or fuse tap powers the entire core unit -- eliminating cross-cabin Y-harness clutter.
     * **SAM-M10Q GNSS Puck:** Positioned unobtrusively at windshield corner connected via a slim sensor wire.
   * **Audio Integration & AAWireless / CarPlay Clean Power Injection:**
-    * **Option 1 (Vehicle Handsfree via QCC3086 U9):** Central Box pairs via Bluetooth (HFP 1.8 / A2DP) to the car's handsfree system. Convoy radio audio plays over car speakers, driver speaks through the car roof mic.
+    * **Option 1 (Vehicle Handsfree via `FSC-BT802` `U9`):** Central Box pairs via Bluetooth 5.1 (HFP 1.8 / A2DP) to the car's handsfree system. Convoy radio audio plays over car speakers, driver speaks through the car roof mic.
     * **Option 2 (AAWireless / CarPlay Clean Power Injection & OEM Media Passthrough):** Factory car USB media sockets are often limited to strict legacy USB 2.0 specs ($500\,\text{mA} / 2.5\,\text{W}$) or fluctuate under load. When running Wireless Android Auto / Apple CarPlay (AAWireless, Ottocast, Carlinkit), 5 GHz Wi-Fi transceivers cause peak draws of $1.2\dots 1.8\,\text{A}$, causing endless bootloops and dropouts. **OMB Solution:** The AAWireless adapter plugs directly into OMB's dedicated 5V 3A ($15\,\text{W}$) buck regulator port for rock-solid power. A pure USB 2.0 data cable (`D+`, `D-`, `GND` with isolated/blocked `VBUS`) connects to the car's OEM Media USB socket. The car Head Unit receives high-speed data without supplying current -- completely eliminating bootloops!
     * **Option 3 (Autonomous OMM Handset / Desk Mic):** An autonomous OMM 2.4 GHz module with gooseneck microphone or PTT button rests in the center console for the passenger/guide.
   * **External 868 MHz Magnetic Roof Antenna as Default (15–25 km LoRa Range):**
@@ -505,7 +505,7 @@ On Android devices, the background companion app (`bar.f0o.omb`) delivers powerf
      - Captured raw frames stream from PCBA 08 over **Cable 2 Branch 4 (Picoflex High-Speed USB 2.0 @ 480 Mbps)** to the Central Box (PCBA 01).
      - The **ESP32-S31** parses frames deterministically inside a FreeRTOS task:
        1. **Visual:** Dispatched to cockpit displays (Speaker Corner Pod OLEDs / PWA HUD).
-       2. **Acoustic via Qualcomm QCC3086:** Subtle helmet audio chime 3 seconds prior to green switch (prepare for departure without fixating eyes on the light) and urgent acoustic alerts for approaching sirens.
+       2. **Acoustic via Feasycom `FSC-BT802` (`U13`):** Subtle helmet audio chime 3 seconds prior to green switch (prepare for departure without fixating eyes on the light) and urgent acoustic alerts for approaching sirens.
        3. **Swarm Uplink:** Pushed over BLE/USB to the Android Companion App, which feeds the crowd data into the decentralized OpenTrafficMap network and downloads local GeoJSON hazard tiles.
 3. **Waze "Auto-Click" & Swarm Automation:**
    * When OMB detects a hazard via V2X or IMU ($a_x < -0.6\,\text{g}$ emergency braking, crash, or obstacle):
@@ -538,7 +538,7 @@ To eliminate redundancy and enforce strict ownership of topics, the OpenMotorBri
 | **Enclosures, Mechanics & CAD (SSOT)**| **[Chapter 08](08_enclosures_mechanics_cad.md)** | **All CAD Models**, OpenSCAD Parameters, ECE Standards, Captive Hex Nuts |
 | **Firmware Architecture** | **[Chapter 09](09_firmware_architecture.md)** | FreeRTOS Task Matrix, 4-Wire USB-PD & USB 2.0 Protocol, 5-Gesture Engine |
 | **WebApp PWA Dashboard** | **[Chapter 10](10_webapp_pwa_dashboard.md)** | Ride HUD, WebBLE Protocol, Pod & Profile Config, Offline OSM Vector Maps |
-| **Smartphone & Navigation** | **[Chapter 11](11_smartphone_integration_charging_navigation.md)**| 30W Fast Charging, Qi Puck, QCC3086 HFP 1.8, BLE Navigation |
+| **Smartphone & Navigation** | **[Chapter 11](11_smartphone_integration_charging_navigation.md)**| 30W Fast Charging, Qi Puck, FSC-BT802 HFP 1.8, BLE Navigation |
 | **CAN Bus Vehicle Profiles** | **[Chapter 12](12_can_bus_vehicle_profiles.md)** | BMW, KTM, Ducati, Harley CAN Matrices, LIN/K-Line Interfaces |
 | **Simulation & Testbench (HIL/SIL)**| **[Chapter 13](13_simulation_testbench.md)** | Python Netlist Validator, FreeRTOS Timing Verification, Signal Integrity |
 | **EMC & RF Hardening** | **[Chapter 14](14_emv_rf_hardening.md)** | CISPR 25 Class 5, 8-Band RF Matrix, ESD Protection, Coexistence |

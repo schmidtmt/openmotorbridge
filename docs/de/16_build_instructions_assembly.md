@@ -6,7 +6,7 @@ Dieses Dokument ist die vollständige, praxisorientierte Schritt-für-Schritt-Ba
 
 ## 1. Übersicht des Gesamtkits (Was wird gebaut?)
 
-Ein vollständiges OpenMotorBridge-Fahrzeugkit der Generation v10.0 verzichtet vollständig auf fehleranfällige UWB-Nahbereichsfunkstrecken, Motorschlitten und Kassetten-Servos. Stattdessen setzt es auf die **Zwei-Kabel-Architektur der Zentralbox**, einen **robusten 4-Draht Automotive USB-PD & USB 2.0 Bus (`VBUS`, `GND`, `D+`, `D-`)** mit bis zu 60 W am Front-Knoten und 30 W je Koffer-Pod, kombiniert mit dem **ESP32-S31** (Dual-Core 320 MHz RISC-V mit 128-bit SIMD AI-Beschleuniger für On-Device Sprach-/Audioerkennung), den **3× Qualcomm QCC3086** Bluetooth-Audio-Transceivern (Phone-Link `U9`, Fahrerhelm `U13`, Soziushelm `U14`) und **2 mechatronischen Kaltstart-Drückern** je Pod:
+Ein vollständiges OpenMotorBridge-Fahrzeugkit der Generation v10.0 verzichtet vollständig auf fehleranfällige UWB-Nahbereichsfunkstrecken, Motorschlitten und Kassetten-Servos. Stattdessen setzt es auf die **Zwei-Kabel-Architektur der Zentralbox**, einen **robusten 4-Draht Automotive USB-PD & USB 2.0 Bus (`VBUS`, `GND`, `D+`, `D-`)** mit bis zu 60 W am Front-Knoten und 30 W je Koffer-Pod, kombiniert mit dem **ESP32-S31** (Dual-Core 320 MHz RISC-V mit 128-bit SIMD AI-Beschleuniger für On-Device Sprach-/Audioerkennung), den **3× Feasycom `FSC-BT802`** Bluetooth-5.1-Audio-Transceivern (Phone-Link `U9`, Fahrerhelm `U13`, Soziushelm `U14`) und **2 mechatronischen Kaltstart-Drückern** je Pod:
 
 ```text
                       +-------------------------------------------------------------+
@@ -14,8 +14,8 @@ Ein vollständiges OpenMotorBridge-Fahrzeugkit der Generation v10.0 verzichtet v
                       |            (Unter der Sitzbank / Batteriebrücke)            |
                       |    * Hauptrechner: ESP32-S31 (Dual-Core RISC-V @ 320 MHz,   |
                       |      128-bit SIMD AI-Audio-Engine, Native USB 2.0 480 Mbps) |
-                      |    * 3x QCC3086: Phone (U9), Fahrer (U13), Sozius (U14)     |
-                      |    * Notfunk/SOS: SX1262 LoRa 868 MHz (Taoglas FXP895)      |
+                      |    * 3x FSC-BT802: Phone (U9), Fahrer (U13), Sozius (U14)   |
+                      |    * Notfunk/SOS: SX1262 LoRa 868/869 MHz (Taoglas FXP895)  |
                       |    * USV-Puffer: 2.200 mAh LiPo mit Molex Micro-Fit 3.0     |
                       +--+---------------------------------------+------------------+
                          |                                       |
@@ -61,7 +61,7 @@ Ein vollständiges OpenMotorBridge-Fahrzeugkit der Generation v10.0 verzichtet v
 > [!TIP]
 > **100 % lötkolbenfreie Montage (IKEA-Prinzip) & Native USB-DFU:**  
 > Alle 3D-Druckteile (`.scad` / `.stl`) wurden mit definierten Toleranzen ($+0{,}15\,\text{mm}$ für HP MJF PA12 bzw. ASA/PET-CF) konstruiert. Auf das fehleranfällige Einschmelzen von Gewindebuchsen (Ruthex) wurde im gesamten System konsequent verzichtet: Alle Verschraubungen nutzen formschlüssige **DIN 934 Sechskant-Mutterntaschen** (einfach von Hand einlegen). Selbstschneidende Gewinde in Kunststoff sind verboten.  
-> **Native USB-DFU & Dual-Power Input:** Alle Controller (ESP32-S31, ESP32-S31/E22, ESP32-C6, ESP32-C5) werden zentral verwaltet. Die Zentralbox unterstützt **Dual-Power Input (`LM66100` Ideal-Diode OR-ing)**: Auf der Werkbank reicht für Logik, Konfiguration und das **Zentrale Bus-DFU (Firmware-Update aller Bus-Knoten)** ein normales **5V USB-C Kabel an `J3`** (PC USB-Port oder Smartphone-Netzteil). Für den 60W/30W Hochlast-Test der 12V-Buszweige und Hubmagnete wird zusätzlich 12V DC an `J1` angelegt.
+> **Native USB-DFU & Dual-Power Input:** Alle Controller (`ESP32-S31`, `ESP32-C5`, `ESP32-C6`, `ESP32-C3`) werden zentral verwaltet. Die Zentralbox unterstützt **Dual-Power Input (`LM66100` Ideal-Diode OR-ing)**: Auf der Werkbank reicht für Logik, Konfiguration und das **Zentrale Bus-DFU (Firmware-Update aller Bus-Knoten)** ein normales **5V USB-C Kabel an `J3`** (PC USB-Port oder Smartphone-Netzteil). Für den 60W/30W Hochlast-Test der 12V-Buszweige und Hubmagnete wird zusätzlich 12V DC an `J1` angelegt.
 
 Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert in **[Kapitel 15: Stücklisten & SMT-Fertigungsdaten](15_bom_manufacturing.md)** aufgeführt. Vor Montagebeginn sicherstellen, dass folgende Baugruppen bereitliegen:
 
@@ -75,7 +75,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
   * **1x Universelle Cockpit-/Handschuhfach Schnellladung:** SW3526-gespeiste Ladeleitung (30W USB-PD / 5V BC1.2 Dual-Mode) vom Front-Node `J4`, wahlweise für den Quad Lock Wireless Head am Lenker (BMW), einen flachen Qi-Puck im Handschuhfach (Harley) oder direktes kabelgebundenes Schnellladen von Smartphones und 5V-Legacy-Zubehör.
   * **1x Heck-Radar Halterung & Dämpfung:** MR20 Radar-Gehäuse ([`radar_mr20_housing.stl`](../../hardware/cad/stl/05_accessories/radar_mr20_housing.stl)) mit Schwerlast-Neigegelenk ([`radar_swivel_tilt_cradle.stl`](../../hardware/cad/stl/02_pod_base/radar_swivel_tilt_cradle.stl)), 1x EPDM-Schwingungsdämpfer-Pad ([`radar_vibration_damping_pad.stl`](../../hardware/cad/stl/02_pod_base/radar_vibration_damping_pad.stl), $58 \times 40 \times 2{,}0\,\text{mm}$ Shore 60A/70A EPDM bzw. TPU 85A), Kennzeichenträger ([`radar_license_plate_bracket.stl`](../../hardware/cad/stl/02_pod_base/radar_license_plate_bracket.stl)) und integriertem Schmutzfänger (Roost-Deflector).
 * [ ] **Vollautomatisch bestückte Platinen (SMT-gefertigt, alle 10 aktiven PCBAs):**
-  * **1x PCBA 01 (Zentralbox):** Host-Platine mit **ESP32-S31-WROOM-1U**, **3× Qualcomm QCC3086** (U9 Smartphone Link, U13 Fahrer-Audio, U14 Sozius-Audio), Microchip USB2517I Hub, SX1262 LoRa 868 MHz, vertikalen SMD-Steckverbindern (Bordnetz `J1` Molex Micro-Lock Plus 1.25mm 6P, OMB Peripherie-Bus `J6` Molex Picoflex 1.27mm 16P, USV `J5` 4P, Status-LED `J4` 3P, Reserve `J7` 4P), Dual-Power Input (12V Bordnetz & 5V USB-C Service-Port `J3` mit LM66100 Ideal-Diode OR-ing) und DM3D MicroSD-Slot `J2`. *(DW3110 UWB entfällt komplett!)*
+  * **1x PCBA 01 (Zentralbox):** Host-Platine mit **ESP32-S31-WROOM-1U**, **3× Feasycom `FSC-BT802`** (U9 Smartphone Link, U13 Fahrer-Audio, U14 Sozius-Audio), Microchip USB2517I Hub, SX1262 LoRa 868/869 MHz, vertikalen SMD-Steckverbindern (Bordnetz `J1` Molex Micro-Lock Plus 1.25mm 6P, OMB Peripherie-Bus `J6` Molex Picoflex 1.27mm 16P, USV `J5` 4P, Status-LED `J4` 3P, Reserve `J7` 4P), Dual-Power Input (12V Bordnetz & 5V USB-C Service-Port `J3` mit LM66100 Ideal-Diode OR-ing) und DM3D MicroSD-Slot `J2`. *(Historisches UWB ist ersatzlos entfallen).*
   * **2x PCBA 03 (Koffer-Pod Gateway):** Universal-Schnittstellenplatine mit ESP32-C6-WROOM-1, 30W USB-PD Sink/Buck-Regler, Koffer-USB-C Ladeport, Intercom-Audio-Routing (Sena / Cardo / OMM / Midland), PTT-Tastung und `J_ACT` Header mit AO3400A MOSFETs für 2,0 s Kaltstart-Tastendruck.
   * **1x PCBA 05 (Front-Knoten Riser-Hub):** 4-Layer Kompakt-Platine ($82 \times 50\,\text{mm}$) mit ESP32-S31-WROOM-1U + FSC-BT802 Headunit-Bridge, 60W USB-PD Engine (TPS54302 + SW3526), `J_SENSOR_EXT` 8-Pin JST-GH Port für den Sensor-Puck und Zubehörspeisung (30W Handschuhfach Fast Charge, 15W dediziertes Motorrad-GPS Nav, 10W Cam-Lead).
   * **Handschuhfach Schnellladung (Ersatz PCBA 05B):** Qi-Ladepuck & USB-C Buchse (historisches 5-Port Hub `PCBA 05B` und CarPlay-Dongles entfallen ersatzlos).
@@ -118,7 +118,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 ### Schritt 1: Zentralbox (Main Box v10 Dual-Rail Monocoque) montieren
 1. **Muttern einlegen:** 4x DIN 934 M2.5/M3 Edelstahlmuttern von unten in die formschlüssigen Sechskant-Mutterntaschen der Monocoque-Wanne ([`000_monocoque_tub.stl`](../../hardware/cad/stl/01_main_box/000_monocoque_tub.stl)) eindrücken.
 2. **Hauptplatine einsetzen:**
-   * Fertig bestückte `PCBA 01` (mit ESP32-S31-WROOM-1U, Microchip USB2517I Hub, 3× Qualcomm QCC3086 und Quad-eFuse) von oben auf die integrierten Dome setzen.
+   * Fertig bestückte `PCBA 01` (mit ESP32-S31-WROOM-1U, Microchip USB2517I Hub, 3× Feasycom `FSC-BT802` und Quad-eFuse) von oben auf die integrierten Dome setzen.
    * Platine mit 4x M2.5 $\times 6\,\text{mm}$ Schrauben handfest fixieren.
 3. **Kabelstränge vorverlegen & Zwischenboden einschieben (Rail 1 bei $Z = 18{,}0\,\text{mm}$):**
    * Interne Silikon-Kabelpeitschen von der vorderen Stirnwand an die vertikalen Header auf `PCBA 01` anstecken: Bordnetz/CAN an `J1` (Molex Micro-Lock Plus 6P) und 4-Kanal Peripherie-Bus an `J6` (Molex Picoflex 16P). USV-Kabel an `J5`/`J7` vorverlegen.
@@ -212,7 +212,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 |   |  ZENTRALBOX   |=================================================>|  FRONT-KNOTEN |          |
 |   |  (PCBA 01)    |   (VBUS, GND, D+, D-)                            |  (PCBA 05)    |          |
 |   |  ESP32-S31    |                                                  +-------+-------+          |
-|   |  3x QCC3086   |                                                          |                  |
+|   |  3x FSC-BT802 |                                                          |                  |
 |   |  4-Zweig Bus  |                                                          v                  |
 |   +-------+-------+                                             +-------------------------+     |
 |           |                                                     | 2x SYMMETRISCHE SPIEGEL-|     |
@@ -290,7 +290,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
    * **Action-Cam (10W an `J8`):** Wetterfeste USB-C Zuleitung direkt von `J8` am Front-Node zur Kamera am Lenker oder Scheibenhalter führen.
    > [!IMPORTANT]
    > **USB-DATENLEITUNGS-ISOLATION FÜR NAVI & ACTION-CAM (POWER-ONLY / BC 1.2 DCP):**  
-   > Beide Cockpit-Leitungen sind **strikt Power-Only**! Sie besitzen keinerlei Datenverbindung zum `USB2514B` Host-Hub. Am Stecker der Action-Cam sind die Datenleitungen nach **USB BC 1.2 DCP** ($R < 200\,\Omega$) gebrückt. Dadurch erkennen Navi und Action-Cam ein reines Bordnetz-Ladegerät, starten bei Zündung-AN sofort in die Routenführung bzw. Loop-Aufnahme und schalten **niemals** in den PC-Verbindungs- oder Webcam-Modus! Die direkte Anbindung am Front-Node erspart zudem das Verlegen von Kamerakabeln durch das Handschuhfach.
+   > Beide Cockpit-Leitungen sind **strikt Power-Only**! Sie besitzen keinerlei Datenverbindung zum `USB2517I` Host-Hub. Am Stecker der Action-Cam sind die Datenleitungen nach **USB BC 1.2 DCP** ($R < 200\,\Omega$) gebrückt. Dadurch erkennen Navi und Action-Cam ein reines Bordnetz-Ladegerät, starten bei Zündung-AN sofort in die Routenführung bzw. Loop-Aufnahme und schalten **niemals** in den PC-Verbindungs- oder Webcam-Modus! Die direkte Anbindung am Front-Node erspart zudem das Verlegen von Kamerakabeln durch das Handschuhfach.
 
 #### Schritt 5.1.3b: Symmetrische Cockpit-Displays (Dual Speaker Corner-Pods)
 1. **Ergonomisches Grundprinzip (Bagger & Touring):**
@@ -302,7 +302,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 3. **Unsichtbare Kabelführung (Zero Fairing Disassembly):**
    * Das Kabel taucht an der unteren Kante direkt in die natürliche Schattenfuge der Lautsprechereinfassung ein und verläuft verdeckt nach unten in den Lenkkopf-/Gabelbrückenbereich zum Front-Node (`PCBA 05`).
    * **0 cm sichtbares Kabel, 0 Schrauben an der Außenverkleidung lösen!**
-4. **Funktion:** Der ESP32-S3 auf `PCBA 05` treibt die Displays per SPI/QSPI (links: Heckradar-Abstandsbalken & Totwinkel; rechts: Turn-by-Turn Pfeile, TPMS-Drücke, Intercom-Sprechstatus und Smartphone-Akkustand).
+4. **Funktion:** Der `ESP32-S31` auf `PCBA 05` treibt die Displays per SPI/QSPI (links: Heckradar-Abstandsbalken & Totwinkel; rechts: Turn-by-Turn Pfeile, TPMS-Drücke, Intercom-Sprechstatus und Smartphone-Akkustand).
 
 #### Schritt 5.1.4: Cockpit- & Handschuhfach-Schnellladung (Dual-Mode: Qi vs. Kabel)
 1. Bei Montage im Verkleidungsfach (z. B. rechtes Handschuhfach der Harley Touring) das Fach öffnen.
@@ -395,7 +395,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 | ZENTRALE "CAR SUPPORT CORE UNIT" (Kompakt unter Beifahrersitz oder Mittelkonsole):       |
 | +------------------------------------+     +------------------------------------------+ |
 | |        FRONT-NODE (PCBA 05)        |<===>|           ZENTRALBOX (PCBA 01)           | |
-| | * 4-Port USB-Hub für Infotainment  | 10cm| * ESP32-S31 AI-Host & 3x QCC3086 Audio   | |
+| | * 4-Port USB-Hub für Infotainment  | 10cm| * ESP32-S31 AI-Host & 3x FSC-BT802 Audio | |
 | | * 20W USB-PD Lade-Bypass Ottocast  | Bus | * SX1262 LoRa Notfunk & Diebstahl-Sentry | |
 | +------------------------------------+     +--------------------+---------------------+ |
 +-----------------------------------------------------------------|-----------------------+

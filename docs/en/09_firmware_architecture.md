@@ -14,18 +14,18 @@ In v10.0, the overall system is standardized onto a ruggedized, shielded **4-wir
 +----------------------------------------------------------------------------------------+
 |                        FIRMWARE CONTROLLERS IN CONCERT (v10.0)                         |
 +------------------------------------------------------+---------------------------------+
-| 1. CENTRAL BOX (ESP32-S31-WROOM-1U, PCBA 01)          | 2. FRONT NODE (ESP32-S31+E22, PCBA 05)|
-+------------------------------------------------------+---------------------------------+
-| * Core 0: USB2517I 7-Port Host Engine, SX1262 LoRa   | * Core 0: USB Backbone Client,  |
-|   868 MHz, Quad eFuse, BLE, Pod & Bus-DFU Dispatcher |   SAM-M10Q GNSS, CAN, SW3526 PD |
-| * Core 1: 48 kHz SIMD Audio-DSP, Raised-Cosine       | * Core 1: Knowles Wind-DSP,     |
-|   Ducking, AGC, 3x Qualcomm QCC3086 BT 5.4 Hub        |   OLED UI, FSC-BT802 Headunit   |
-+------------------------------------------------------+---------------------------------+
-| 3. SATELLITE PODS (ESP32-C6-MINI-1U, PCBA 03)         | 4. REAR RADAR (ESP32-C5-WROOM-1U, PCBA 08)|
-+------------------------------------------------------+---------------------------------+
-| * USB 2.0 Device & SW3516H 30W USB-PD Controller     | * Wheeltec MR20 77-GHz mmWave   |
-| * PCM2912A USB Audio Codec / OMM_DETECT Auto-Sense   | * 20 Hz Tracking Vectors via    |
-| * OptoMOS PTT Keying & Dual AO3400A Cold-Start Pulse |   USB-CDC / WS2812B Strobe LED  |
+| 1. CENTRAL BOX (ESP32-S31-WROOM-1U, PCBA 01)          | 2. FRONT NODE (ESP32-S31+C5, PCBA 05) |
++------------------------------------------------------+---------------------------------------+
+| * Core 0: USB2517I 7-Port Host Engine, SX1262 LoRa   | * Core 0: USB Backbone Client,        |
+|   868/869 MHz, Quad eFuse, BLE, Pod & Bus-DFU Disp.  |   SAM-M10Q GNSS, CAN, SW3526 PD       |
+| * Core 1: 48 kHz SIMD Audio-DSP, Raised-Cosine       | * Core 1: Knowles Wind-DSP,           |
+|   Ducking, AGC, 3x Feasycom FSC-BT802 BT 5.1 Hub     |   OLED UI, FSC-BT802 Headunit         |
++------------------------------------------------------+---------------------------------------+
+| 3. SATELLITE PODS (ESP32-C6-MINI-1U, PCBA 03)        | 4. REAR RADAR (ESP32-C5-WROOM-1U, PCBA 08)|
++------------------------------------------------------+---------------------------------------+
+| * USB 2.0 Device & SW3516 30W USB-PD Controller      | * Wheeltec MR20 77-GHz mmWave         |
+| * ES8388 + CH554E Audio Codec / OMM_DETECT Auto-Sense| * 20 Hz Tracking Vectors via          |
+| * OptoMOS PTT Keying & Dual AO3400A Cold-Start Pulse |   USB-CDC / WS2812B Strobe LED        |
 +------------------------------------------------------+---------------------------------+
 ```
 
@@ -34,26 +34,26 @@ In v10.0, the overall system is standardized onto a ruggedized, shielded **4-wir
 #### CORE 0 (Communication, Telemetry, 4-Wire USB Backbone & Power Management):
 - **Automotive USB Backbone Host Engine (`uwb_vehicle_backbone.cpp`):** Manages the USB 2.0 High-Speed connection across the onboard `USB2517I-JZX` 7-port hub to Front Node (`PCBA 05`), saddlebag pods (`PCBA 03`), and Rear Radar (`PCBA 08`). Receives handlebar PTT and gesture events ($< 0.15\,\text{ms}$), Knowles MEMS acoustic noise readings, 10 Hz Multi-GNSS packets, and pod telemetry.
 - **Dual-Power Input Monitoring:** Monitors generation of the 5V system rail (12V vehicle net `J1` Deutsch DTM06-6S via `LM5164-Q1` buck converter and 5V USB-C Service Input `J3` via `LM66100` ideal diode). Enables benchtop diagnostics and flashing of the Central Box over a single USB-C cable (note: flashing satellite nodes via Central Bus-DFU requires 12V at `J1` or local satellite power because `U12` is powered from `KL30_IN`).
-- **Staggered Power Sequencing (`power_sequencer.cpp`):** Controls the 4-channel automotive smart switch **`TI TPS4H160-Q1` (`U12`, `GPIO 13..16`)** on `PCBA 01` to eliminate inrush current spikes:
-  - $T = 0\,\text{ms}$: Central Box (`PCBA 01`) and Front Node (`PCBA 05`, `GPIO 15`) boot synchronously upon ignition ON (`KL15`).
-  - $T = 200\,\text{ms}$: Pod 1 (`GPIO 13`, +12V via eFuse with soft-start ramp).
-  - $T = 350\,\text{ms}$: Pod 2 (`GPIO 14`, +12V via eFuse with soft-start ramp).
-  - $T = 500\,\text{ms}$: Rear Radar (`GPIO 16`, +12V switched on Branch 4).
-- **LoRa 868 MHz Mesh Engine (`sx1262_lora_engine.cpp`):** Direct SPI link (`GPIO 10..12`, `CS=9`, `BUSY=3`, `DIO1=8`) to the onboard Semtech SX1262 transceiver on `PCBA 01` (24/7 UPS-buffered for theft sentry and group telemetry).
+- **Staggered Power Sequencing (`power_sequencer.cpp`):** Controls the 4-channel automotive smart switch **`TI TPS4H160-Q1` (`U12`, `IN1..IN4 = GPIO 53 / 35 / 40 / 42`, Rev 10.1 SSOT)** on `PCBA 01` to eliminate inrush current spikes:
+  - $T = 0\,\text{ms}$: Central Box (`PCBA 01`) and Front Node (`PCBA 05`, `IN1 = GPIO 53`) boot synchronously upon ignition ON (`KL15`).
+  - $T = 200\,\text{ms}$: Pod 1 (`IN2 = GPIO 35`, +12V via eFuse with soft-start ramp).
+  - $T = 350\,\text{ms}$: Pod 2 (`IN3 = GPIO 40`, +12V via eFuse with soft-start ramp).
+  - $T = 500\,\text{ms}$: Rear Radar (`IN4 = GPIO 42`, +12V switched on Branch 4).
+- **LoRa 868/869 MHz Mesh Engine (`sx1262_lora_engine.cpp`):** Direct SPI link (`GPIO 10..12`, `CS=9`, `BUSY=3`, `DIO1=8`) to the onboard Semtech SX1262 transceiver (`U10`) on `PCBA 01` (24/7 UPS-buffered for theft sentry, Long-Term Storage monitoring, and group telemetry).
 - **BLE GATT Server (`ble_service_server.cpp`):** Web-Bluetooth connection for the PWA dashboard (`0x180D`, `0x180A`, `0xFFE0`).
-- **Group Split Fallback Engine (`group_split_rescue_engine.cpp`):** Automatic state machine bridging radio shadows between Sena Mesh, Cardo DMC, OMM 2.4 GHz, 5.9 GHz V2X, and LoRa 868 MHz emergency beacon.
+- **Group Split Fallback Engine (`group_split_rescue_engine.cpp`):** Automatic state machine escalating to LoRa CH4 (`869.525 MHz`, `+22 dBm`) Split-Rescue Beacon (`0x41`) and discrete Codec2 PTT Voice Bursts (`0x40`).
 - **GPX Blackbox Sync Coordinator (`gpx_sync_manager.cpp`):** Coordinates sequential GPX track transfers over the 4-wire USB backbone upon ignition OFF (`KL15 = LOW`) to Front Node (TCU) with track-by-track handshake (`.uploaded` marker only on confirmed OK) and instant stop-sync upon rider walk-away.
-- **SDIO Logging Task (`sdio_ring_buffer.cpp`):** 4-bit high-speed SD card logger (`GPIO 33..39`) with rolling BGH privacy auto-purge (`esp_vfs_fat_info`) and SHA-256 chain + hardware eFuse signature.
+- **SDIO Logging Task (`sdio_ring_buffer.cpp`):** 4-bit high-speed SD card logger (`GPIO 55/59/58/50/51/52`, Rev 10.1 SSOT) with rolling BGH privacy auto-purge (`esp_vfs_fat_info`) and SHA-256 chain + hardware eFuse signature.
 - **ADR-EKF Filter (`adr_ekf_filter.cpp`):** 15-State sensor fusion fusing 10 Hz Multi-GNSS telemetry (from Front Node via USB) and onboard Bosch BMI270 6-axis IMU (`I2C 0x68`) for uninterrupted navigation through tunnels.
 
-#### CORE 1 (Realtime Edge-AI Audio DSP & Qualcomm QCC3086 Hub @ Highest Priority):
+#### CORE 1 (Realtime Edge-AI Audio DSP & Feasycom FSC-BT802 Hub @ Highest Priority):
 - **128-bit SIMD Vector Accelerator:** Real-time filtering of wind noise, acoustic transients, and engine rumble, plus acoustic scene classification directly on silicon.
-- **Qualcomm QCC3086 Triple-Audio Hub (`bluetooth_audio_manager.cpp`):** Controls the 3 dedicated QCC3086 BT 5.4 transceivers (`U9`, `U13`, `U14` on `PCBA 01`) over separate UART channels:
-  - `U9`: Smartphone A2DP Sink, HFP 1.8 low-latency voice return (< 20 ms for calls/Siri) and AVRCP 1.6 handlebar controls.
-  - `U13`: Rider Helmet A2DP Source (aptX Adaptive low-latency < 20 ms) and HFP 1.8 microphone uplink.
-  - `U14`: Pillion Helmet A2DP Source (aptX / LC3) and HFP 1.8 microphone uplink.
-  - Triple Symmetrical Part: 100% identical WLCSP-99 footprint.
-- **I2S Audio DMA Receiver & Transmitter:** Ultra-low-latency streaming via ES8388 Audio Codec (`I2C 0x10`) and the Qualcomm QCC3086 transceivers ($f_s = 48\,\text{kHz}, 24\,\text{bit}$, double-buffer of 128 samples = $2.67\,\text{ms}$).
+- **Feasycom `FSC-BT802` Triple-Audio Hub (`bluetooth_audio_manager.cpp`):** Controls the 3 dedicated `FSC-BT802` (`CSR8670`, Bluetooth 5.1) transceivers (`U9`, `U13`, `U14` on `PCBA 01`) over AT-UART and pure digital I2S:
+  - `U9`: Smartphone A2DP Sink (aptX/AAC/SBC), HFP 1.8 low-latency voice return (< 20 ms for calls/Siri) and AVRCP 1.6 handlebar controls.
+  - `U13`: Rider Helmet A2DP Source (aptX Low Latency / AAC / SBC) and HFP 1.8 microphone uplink.
+  - `U14`: Pillion Helmet A2DP Source (aptX / SBC) and HFP 1.8 microphone uplink.
+  - Triple Uniform Part: 100% identical Feasycom `FSC-BT802` module footprint; **no** analog codec on `PCBA 01` (pure digital audio core).
+- **I2S Audio DMA Receiver & Transmitter:** Ultra-low-latency pure digital I2S streaming between `ESP32-S31` DSP and the three `FSC-BT802` transceivers ($f_s = 48\,\text{kHz}, 24\,\text{bit}$, double-buffer of 128 samples = $2.67\,\text{ms}$).
 - **Raised-Cosine Ducking Engine:** Click-free, continuously differentiable audio attenuation during intercom announcements or radar alerts.
 - **Dynamic AGC Volume Scaling:** Smooth automatic scaling of helmet output volume based on Front Node aerodynamic wind noise.
 - **Lookahead Brickwall Limiter:** Prevents digital clipping exceeding $0\,\text{dBFS}$.
@@ -64,7 +64,7 @@ In v10.0, the overall system is standardized onto a ruggedized, shielded **4-wir
 
 All data, control, and audio links in the vehicle network employ the shielded 4-wire Automotive USB-PD & USB 2.0 bus (`VBUS`, `GND`, `D+`, `D-`):
 - **Zero RF Congestion & Zero De-Sensing:** The physical wired bus completely eliminates UWB or RF backbone cross-talk in the cockpit or saddlebag flanks.
-- **Deterministic Latency:** Bus transfer times $< 0.2\,	ext{ms}$ over native USB 2.0 interrupt and bulk endpoints.
+- **Deterministic Latency:** Bus transfer times $< 0.2\,\text{ms}$ over native USB 2.0 interrupt and bulk endpoints.
 - **Automotive USB-PD:** Up to 60 W charging power per branch with dynamic power balancing.
 
 ```cpp
@@ -110,12 +110,12 @@ enum UsbBackbonePktType : uint8_t {
 ```
 
 ### 2.1 Handlebar PTT Latency Budget
-1. **Handlebar Switch Closure:** $12\,\mu	ext{s}$ hardware Schmitt-trigger debouncing at Front Node.
-2. **Front Node ESP32-S3 GPIO Interrupt:** $15\,\mu	ext{s}$ ISR execution time & gesture detector.
-3. **USB 2.0 Interrupt Transfer (Front -> Central Box):** $60\,\mu	ext{s}$ transit time across shielded 4-wire bus.
-4. **Central Box ESP32-S31 Core 0 Dispatcher:** $20\,\mu	ext{s}$ event parsing & PTT routing.
-5. **Pod Interface OptoMOS / Digital Audio:** $< 10\,\mu	ext{s}$ switching time of OptoMOS relay `CPC1017N` or digital USB audio stream.
-* **Total Glass-to-Glass Latency:** **$pprox 0.12\,	ext{ms}$** (over 80 times faster than the human perceptual threshold of $10\,	ext{ms}$).
+1. **Handlebar Switch Closure:** $12\,\mu\text{s}$ hardware Schmitt-trigger debouncing at Front Node.
+2. **Front Node `ESP32-S31` GPIO Interrupt:** $15\,\mu\text{s}$ ISR execution time & gesture detector.
+3. **USB 2.0 Interrupt Transfer (Front -> Central Box):** $60\,\mu\text{s}$ transit time across shielded 4-wire bus.
+4. **Central Box ESP32-S31 Core 0 Dispatcher:** $20\,\mu\text{s}$ event parsing & PTT routing.
+5. **Pod Interface OptoMOS / Digital Audio:** $< 10\,\mu\text{s}$ switching time of OptoMOS relay `CPC1017N` or digital USB audio stream.
+* **Total Glass-to-Glass Latency:** **$\approx 0.12\,\text{ms}$** (over 80 times faster than the human perceptual threshold of $10\,\text{ms}$).
 
 ### 2.2 Dual-Power Input Management & Benchtop Testing
 - **Active Reverse-Polarity & Back-Feed Protection (Zero Back-Feed):**
@@ -144,31 +144,32 @@ The system exposes standardized Bluetooth SIG services as well as vendor-specifi
 
 ## 4. Universal Group Split Fallback Engine (`group_split_rescue_engine.cpp`)
 
-During tours across mountainous terrain or dense forests, 2.4 GHz intercom connections (Sena Mesh / Cardo DMC) drop beyond approximately $800\dots 1200\,	ext{m}$ once line-of-sight is obstructed. The integrated **Group Split Fallback Engine** in v10.0 prevents groups from fragmenting:
+During tours across mountainous terrain or dense forests, 2.4 GHz intercom connections (Sena Mesh / Cardo DMC) drop beyond approximately $800\dots 1200\,\text{m}$ once line-of-sight is obstructed. The integrated **Group Split Fallback Engine** in v10.0 prevents groups from fragmenting:
 
 ```
-               GROUP SPLIT FALLBACK ENGINE STATE MACHINE
-+-----------------------------------------------------------------------------+
-| 1. NORMAL STATUS: LINE-OF-SIGHT CONNECTED                                   |
-|    * Pod 1 (Sena Mesh) & Pod 2 (Cardo DMC) fully active                     |
-|    * HD-Audio stream in helmet; LoRa transmits periodic heartbeats (0.2 Hz) |
-+-----------------------------------------------------------------------------+
-|                                     v (Connection loss > 15 s)              |
-| 2. RESCUE LEVEL 1: OMM 2.4 GHz CHANNEL-HOPPING MESH                         |
-|    * If OMM module installed: Boosts TX power to +20 dBm                    |
-|    * Searches for relay nodes among adjacent group members                  |
-+-----------------------------------------------------------------------------+
-|                                     v (Connection loss > 45 s)              |
-| 3. RESCUE LEVEL 2: 868 MHz LoRa MESH (SX1262) TELEMETRY & TEXT              |
-|    * Range up to 15 km (LOS) or 3-5 km in mountains                         |
-|    * Automatically transmits GPS position, bearing, distance & arrow vector |
-|    * Displays "Group ahead: 2.4 km NW" on Cockpit / PWA Dashboard           |
-+-----------------------------------------------------------------------------+
-|                                     v (Connection loss > 120 s)             |
-| 4. RESCUE LEVEL 3: PMR446 ANALOG VOICE FALLBACK (OPTIONAL)                  |
-|    * Triggers automated voice broadcast ping on Midland radio pod           |
-|    * Broadcasts synthesized TTS location announcement over PMR446 channel   |
-+-----------------------------------------------------------------------------+
+               GROUP SPLIT FALLBACK ENGINE STATE MACHINE (SSOT v2)
++---------------------------------------------------------------------------------+
+| 1. NORMAL STATUS: LINE-OF-SIGHT CONNECTED                                       |
+|    * Pod 1 (Sena Mesh) & Pod 2 (Cardo DMC / OMM) active with FRW+DNT guard      |
+|    * HD-Audio stream in helmet; LoRa CH2 (868.450 MHz) transmits telemetry 0x20 |
++---------------------------------------------------------------------------------+
+|                                     v (Drop / route divergence detected)        |
+| 2. DOUBT-TIMER (15..30 s configurable — false-alarm immunity)                   |
+|    * Evaluates speed & heading vector (missed turn vs. GRACEFUL_LEAVE)          |
+|    * Keeps intercom channels uncluttered; avoids premature escalation           |
++---------------------------------------------------------------------------------+
+|                                     v (Doubt-Timer expired)                     |
+| 3. RESCUE LEVEL 1: LoRa CH4 SPLIT-RESCUE BEACON (0x41 @ 869.525 MHz, +22 dBm)   |
+|    * Range up to 15 km (LOS) or 3-5 km in mountains (10 % DC, AES-128-GCM)      |
+|    * Transmits GPS, bearing, speed, voltage & split duration (30 B wire)        |
+|    * Discrete alert: Local helmet chime + Keyfob haptic + Cockpit HUD/PWA       |
+|      (Strict Anti-TTS Policy: ZERO robot TTS injected into foreign meshes!)     |
++---------------------------------------------------------------------------------+
+|                                     v (Rider holds handlebar PTT)               |
+| 4. RESCUE LEVEL 2: DISCRETE LoRa CH4 CODEC2 PTT VOICE BURSTS (0x40)             |
+|    * 3 s local rider speech (450 B Codec2) in 2x <= 225 B SX1262 fragments      |
+|    * One-Way Rule: STRICTLY local microphone only; NO PMR446 analog TTS!        |
++---------------------------------------------------------------------------------+
 ```
 
 ---
@@ -204,15 +205,15 @@ The overall system orchestrates specialized tasks across the two host microcontr
 | :--- | :--- | :---: | :---: | :---: | :--- | :--- |
 | **`audio_dsp_task`** | Central Box (Core 1) | **24** | 8 KB | 48 kHz DMA ISR | FreeRTOS StreamBuffer | Zero-latency I2S audio mix, SIMD AI noise filter, ducking & AGC. |
 | **`usb_backbone_task`**| Central Box (Core 0) | **22** | 6 KB | USB Host IRQ / Event | FreeRTOS StreamBuffer | 4-Wire Automotive USB 2.0 host engine for Front Node & Pods (< 0.2 ms). |
-| **`qcc3086_hub_task`**| Central Box (Core 1) | **21** | 4 KB | UART DMA ISR / Queue | FreeRTOS Queue / UART1| 3x QCC3086 Supervisor: Smartphone Link, Dual-Helmet Audio & HFP. |
-| **`lora_mesh_task`**  | Central Box (Core 0) | **20** | 4 KB | SX1262 IRQ / Timer  | FreeRTOS Queue        | 868 MHz LoRa mesh protocol, theft sentry & Group Split Rescue. |
+| **`bt802_hub_task`**  | Central Box (Core 1) | **21** | 4 KB | UART DMA ISR / Queue | FreeRTOS Queue / UART1| 3x Feasycom FSC-BT802 (BT 5.1) Supervisor: Smartphone Link, Dual-Helmet Audio & HFP. |
+| **`lora_mesh_task`**  | Central Box (Core 0) | **20** | 4 KB | SX1262 IRQ / Timer  | FreeRTOS Queue        | 868/869 MHz 4-Channel LoRa v2 protocol, theft sentry & Group Split Rescue. |
 | **`gesture_engine_task`**| Front Node (Core 0)| **24** | 2 KB | GPIO Edge ISR       | USB TX Queue          | Processes mirror pod switches Left/Right, generates 5 gestures (< 0.15 ms). |
 | **`radar_task`**      | Central Box (Core 0) | **16** | 4 KB | CAN / UART DMA ISR  | FreeRTOS Queue        | 20 Hz Radar target vectors from Wheeltec MR20; TTC computation & Prio-1 ducking. |
 | **`adr_ekf_task`**    | Central Box (Core 0) | **15** | 4 KB | 50 Hz Timer         | I2C / CAN Buffer      | 15-State Kalman filter (SAM-M10Q GNSS + BMI270 IMU + CAN speed). |
-| **`power_mgmt_task`** | Central Box (Core 0) | **14** | 2 KB | Boot-Event / Timer  | GPIO / I2C Power      | Automotive Smart Switch (U12 TPS4H160-Q1), LM5164-Q1 / LM66100 monitoring, staggered power start. |
+| **`power_mgmt_task`** | Central Box (Core 0) | **14** | 2 KB | Boot-Event / Timer  | GPIO / ADC1 Power     | Automotive Smart Switch (U12 TPS4H160-Q1), LM5164-Q1 / KL30 / BAT_SENSE / Long-Term Storage. |
 | **`ble_server_task`** | Central Box (Core 0) | **10** | 4 KB | Event-Driven        | NimBLE Stack          | Web-Bluetooth PWA dashboard (GATT services `0x180D`/`0x180A`/`0xFFE0`). |
 | **`sdio_log_task`**   | Central Box (Core 0) | **8**  | 8 KB | 10 Hz Ringbuffer    | FreeRTOS RingBuffer   | 4-Bit SDIO blackbox logging with HMAC-SHA-256 integrity seal. |
-| **`webdav_sync_task`**| Central Box (Core 0) | **3**  | 8 KB | Graceful Shutdown   | LwIP TLS 1.3          | Automatic GPX tour upload via home Wi-Fi upon ignition OFF. |
+| **`gpx_sync_task`**   | Central Box / Front (TCU) | **3** | 8 KB | Graceful Shutdown | USB Backbone -> C5 TLS 1.3 | Sequential GPX push to Front Node (`ESP32-C5`), WebDAV upload via Phone Hotspot / Home Wi-Fi. |
 | **`front_gnss_task`** | Front Node (Core 0)  | **20** | 4 KB | 10 Hz I2C DMA       | J12 Qwiic / USB TX    | u-blox SAM-M10Q UBX-NAV-PVT parsing, TMP117 Temp & OPT3001 Lux. |
 | **`front_mems_task`** | Front Node (Core 1)  | **18** | 4 KB | 48 kHz DMA          | Vector-DSP Filter     | Knowles I2S digital microphone A-weighting & RMS tracking via Xtensa DSP. |
 | **`front_can_task`**  | Front Node (Core 0)  | **16** | 4 KB | TWAI Interrupt      | CAN Message Queue     | Reads cockpit CAN (if J2 connected), CPC1017N auto-termination. |
@@ -294,8 +295,8 @@ Coordinating group rides requires neither smartphone apps nor manual handlebar c
    * When a large group of 10 to 20 riders rolls out, motorcycles never depart at the exact same instant, stretching out over 60 to 120 seconds.
    * The algorithm accommodates this staggered departure using an acceleration and heading filter.
 2. **Generating the Macro-Cluster Session Key:**
-   * Once the convoy aligns along the same travel axis ($\Delta\text{Heading} < 30^\circ$, $v > 25\,\text{km/h}$ for $90\,\text{s}$), a temporary master (lowest MAC address) generates a shared **AES-256 group session key** and distributes it encrypted to all members.
-   * **Dual-Layer Topology:** The large group uses the macro channel for convoy radio, hazard alerts, and DLE mesh routing. The underlying micro-cluster remains active as a memory sub-layer.
+   * Once the convoy aligns along the same travel axis ($\Delta\text{Heading} < 30^\circ$, $v > 25\,\text{km/h}$ for $90\,\text{s}$), a temporary master (lowest MAC address) generates a shared **128-bit AES-GCM group session key (`K_group`)** and distributes it encrypted via X25519 ECDH (`0x11`) to all members.
+   * **Dual-Layer Topology:** The large group uses the macro channel for convoy radio, hazard alerts, and Link-State bridging. The underlying micro-cluster remains active as a memory sub-layer.
 3. **Multi-Route Departure:**
    * If multiple groups with different itineraries gather at the same origin, firmware monitors directional vectors over the first 3 minutes (**Heading Learning Phase**).
    * If vectors diverge, the system autonomously forks into two independent sub-groups without false alarms.
@@ -303,24 +304,24 @@ Coordinating group rides requires neither smartphone apps nor manual handlebar c
 ### 9.3 The "Doubt-Timer" on Route Divergence (False Alarm Prevention)
 If a rider deviates from the shared route vector (e.g. missed highway exit or unexpected turn):
 * **Start of Doubt-Timer ($T_{\text{doubt}} = 15\dots 30\,\text{s}$):** The system flags the rider as temporarily in `DOUBT_SPLIT`.
-* **Scenario A (Missed Turn):** If the rider stops or slows down drastically after 10 seconds, local TTS in their helmet prompts: *"Possible course loss from group - please check route"*.
+* **Scenario A (Missed Turn):** If the rider stops or slows down drastically after a few seconds, a discrete local dual-tone helmet chime, Keyfob haptic pulse, and HUD/PWA banner alert the rider (strict Anti-TTS policy) before escalating to LoRa CH4 (`0x41`).
 * **Scenario B (Intentional Departure):** If the rider continues at high speed along the diverging route, the state machine declares a clean group departure (`GROUP_LEFT`) upon expiration of $T_{\text{doubt}}$.
 
-### 9.4 Coffee Break Protection & 30-Minute Deep Sleep Persistence
+### 9.4 Coffee Break Protection & 60-Minute NVS/RTC Deep Sleep Persistence
 During stops (gas stations, restaurant, café), the group must stay bonded without draining motorcycle batteries:
 1. **Stationary Cluster ($v = 0\,\text{km/h}$ & Radius $< 30\,\text{m}$):** When all bikes halt and switch off engines, the state machine transitions to `GROUP_PAUSED`.
-2. **UPS Run-On & Deep Sleep:** After 15 minutes of inactivity, the Central Box powers down peripherals (Pods, Front Node, Radar) and places the ESP32-S31 into low-power deep sleep ($< 150\,\mu\text{A}$ from 1S LiPo UPS).
+2. **15-Minute Active Rundown & Deep Sleep:** After 15 minutes (`900 s`) of inactivity (covering fuel stops, 10-min action-cam hold, and WebDAV sync), the Central Box powers down all four `U12` peripheral branches and places the `ESP32-S31` into Deep Sleep with SX1262 CH3 Sentry (`< 1.2 mA` total / `< 150 µA` MCU).
 3. **Persisting Group State in NVS & RTC-RAM:** Before sleep, the firmware saves the following to non-volatile storage:
-   * 256-bit AES group session keys (macro & micro)
+   * 128-bit AES-GCM group session keys (`K_group`, macro & micro)
    * Complete participant list (node UIDs, callsigns, roles)
    * Active group channel and mesh sequence numbers
    * Last known GNSS reference coordinate
-4. **Seamless Reconstitution after 30+ Minutes:** When riders turn ignition back ON after 30 or 60 minutes, firmware reloads the group state in $< 50\,\text{ms}$ from NVS. The group is **instantly ready without requiring re-discovery**.
+4. **Seamless Reconstitution within 60 Minutes:** When riders turn ignition back ON within 60 minutes, firmware reloads the group state in $< 50\,\text{ms}$ from NVS/RTC-RAM. The group is **instantly ready without requiring re-discovery**.
 
 ### 9.5 Spontaneous In-Flight Group Join (Proximity Flyby & Route Intercept)
 If a rider meets the group en route (e.g. joining at a pre-arranged highway interchange):
 * **Proximity Flyby Criterion:** If an OMB node approaches within $< 50\,\text{m}$ and rides for $\ge 30\,\text{s}$ on the same course vector ($\Delta v < 15\,\text{km/h}$, heading $\Delta \theta < 15^\circ$), the master issues a discrete invitation beacon.
-* **One-Click Confirmation:** In the headsets of the lead rider and joining rider, a voice prompt chimes: *"New rider in range - Join group?"*. A single click on the handlebar PTT confirms joining; session keys transfer in $< 200\,\text{ms}$.
+* **One-Click Confirmation (Anti-TTS):** A discrete local dual-tone chime, Keyfob haptic pulse, and HUD/PWA banner indicate the new peer in range. A single click on the handlebar PTT confirms joining; `K_group` transfers via ECDH in $< 200\,\text{ms}$.
 
 ### 9.6 Staggered End-of-Trip Dispersion & Micro-Cluster Re-Activation
 At the end of a day tour, the large group separates cleanly and silently while preserving the micro-cluster:
@@ -330,17 +331,17 @@ At the end of a day tour, the large group separates cleanly and silently while p
    * The underlying micro-cluster (family / riding buddies) **automatically re-engages as the primary communication channel**.
    * The group speaks privately for the entire journey home without manual reconfiguration.
 
-### 9.7 Smartphone Call Detection (HFP 1.8 via Qualcomm QCC3086 U9) & Intelligent PTT Protection
-When an incoming phone call arrives on the paired smartphone, the dedicated **Qualcomm QCC3086 Transceiver (`U9`)** detects `RINGING` / `CALL_ACTIVE` via Hands-Free Profile (HFP 1.8) and notifies the ESP32-S31 over UART (`+HFP_STATUS`) in $< 1\,\text{ms}$:
+### 9.7 Smartphone Call Detection (HFP 1.8 via Feasycom `FSC-BT802 U9`) & Intelligent PTT Protection
+When an incoming phone call arrives on the paired smartphone, the dedicated **Feasycom `FSC-BT802` Transceiver (`U9`, Bluetooth 5.1)** detects `RINGING` / `CALL_ACTIVE` via Hands-Free Profile (HFP 1.8) and notifies the `ESP32-S31` over UART (`+HFPSTAT`) in $< 1\,\text{ms}$:
 1. **Microphone Mute to Group:** The helmet microphone is instantly decoupled from intercom and mesh channels. The private phone conversation is never broadcast to the riding group.
 2. **PTT-Lock (Command Interception):** During an active phone call, handlebar PTT buttons are **strictly locked against secondary functions**:
    * A click on PTT will not trigger action-cam tags, bookmarks, or PMR radio transmissions.
-   * Button events route transparently to the QCC3086 (`AT+ATA` to answer / `AT+ATH` to hang up).
+   * Button events route transparently to the `FSC-BT802` (`U9`) (`AT+HFPANSW` to answer / `AT+HFPCHUP` to hang up).
 3. **Prio-1 Safety Overlay (Radar & SOS):** Critical radar collision warnings (Prio 1) and group emergency alerts remain active, injected clearly into the helmet with $-12\,\text{dB}$ ducking applied to phone audio.
 4. **Automatic Reconnect:** Once the call terminates (`CALL_TERMINATED`), the audio matrix returns to normal mixed intercom operation in $< 100\,\text{ms}$.
 
 ### 9.8 Alarm Dispatch & Target Audience Routing: Discrete Signaling (Human-in-the-Loop)
-Guided by the principle *"Support the lead rider, do not replace them"* ([Chapter 01](01_system_architecture.md)) and the reality of mixed-manufacturer riding groups ([Chapter 04](04_mesh_lora_navigation.md)), firmware enforces strictly hierarchical and discrete alarm dispatching:
+Guided by the principle *"Support the lead rider, do not replace them"* ([Chapter 01](01_system_architecture.md)) and the reality of mixed-manufacturer riding groups ([Chapter 04](04_mesh_lora_navigation.md)), firmware enforces strictly hierarchical and discrete alarm dispatching in the unified **LoRa v2 (`0xAB`) frame format** (0 B software CRC thanks to SX1262 HW-CRC16 + 4 B AES-128-GCM auth tag):
 
 ```c
 typedef enum {
@@ -350,20 +351,21 @@ typedef enum {
     SCOPE_ALL_MACRO   = 0x08  // Entire convoy (strictly Prio-1 SOS / crash emergency / wrong-way driver)
 } AlarmTargetScope;
 
+// Embedded inside OmbLoraHeader_t (magic_ver = 0xAB, encrypted = 1, 4 B AES-128-GCM tag, 0 B SW-CRC)
 typedef struct __attribute__((packed)) {
-    uint8_t  pkt_type;        // LORA_PKT_ALARM (0x12)
-    uint32_t origin_node_id;  // UID of triggering node
-    uint8_t  alarm_severity;  // 1 = INFO, 2 = WARNING (Split/Doubt), 3 = CRITICAL (SOS/Crash)
+    uint8_t  pkt_type;        // PKT_BIKE_ALARM (0x32 on CH3) or PKT_SPLIT_RESCUE_BEACON (0x41 on CH4)
+    uint8_t  src_id;          // Node ID of triggering bike
+    uint8_t  alarm_severity;  // 1 = INFO, 2 = WARNING (Split/Doubt), 3 = CRITICAL (SOS/Crash/Theft)
     uint8_t  target_scope;    // Bitmask of AlarmTargetScope
-    uint16_t reason_code;     // e.g. CONVOY_SPLIT_SUSPECTED, TIRE_PRESSURE_LOSS
-    int32_t  latitude;        // 1e-7 deg
-    int32_t  longitude;       // 1e-7 deg
-    uint16_t crc16;
-} LoRaAlarmPacket;
+    uint16_t reason_code;     // e.g. CONVOY_SPLIT_SUSPECTED, IMU_TAMPER, TIRE_PRESSURE_LOSS
+    int32_t  lat_1e7;         // WGS84 latitude * 1e7
+    int32_t  lon_1e7;         // WGS84 longitude * 1e7
+    uint16_t v_bat_mv;        // Vehicle / UPS voltage in mV
+} OmbAlarmPayload_t;          // SX1262 Hardware-CRC16 + 4 B AES-128-GCM Auth Tag (zero SW-CRC!)
 ```
 
 #### Local Actuator Cascade Instead of Robotic TTS
-When a node receives a `LoRaAlarmPacket` (or triggers an alert locally), the local actuator priority matrix engages:
+When a node receives an encrypted LoRa v2 alarm frame (or triggers an alert locally), the local actuator priority matrix engages:
 
 ```
 [Alarm Event]
@@ -387,7 +389,7 @@ When a node receives a `LoRaAlarmPacket` (or triggers an alert locally), the loc
 
 ## 10. Build, Flash & HIL Verification Guide (Developer Guide)
 
-For step-by-step ESP-IDF v5.5+ toolchain setup (`esp32s3`, `esp32p4`, `esp32c6`), building all six firmware targets (`main_controller`, `front_node`, `pod_gateway`, `radar_submcu`, `omm_module`, `omm446_module`), generating SPIFFS filesystem images (`build/storage.bin` @ `0x5E0000`), and **Central Bus-DFU flashing** via the `USB2517I`/`USB2514Bi` hub backbone, see [`firmware/README.md`](../../firmware/README.md):
+For step-by-step ESP-IDF v6.1+ toolchain setup (`esp32s31`, `esp32c6`, `esp32c5`, `esp32c3`), building all seven firmware targets (`main_controller`, `front_node`, `pod_gateway`, `keyfob_pager`, `radar_submcu`, `omm_module`, `omm446_module`), generating SPIFFS filesystem images (`build/storage.bin` @ `0x5E0000`), and **Central Bus-DFU flashing** via the `USB2517I` hub backbone, see [`firmware/README.md`](../../firmware/README.md):
 
 > [!TIP]
 > The complete step-by-step guide with all CLI commands, partition tables, and Central Bus-DFU workflows is documented in:  
@@ -396,9 +398,9 @@ For step-by-step ESP-IDF v5.5+ toolchain setup (`esp32s3`, `esp32p4`, `esp32c6`)
 ### 10.1 Quick Reference: Build & Simulation Commands
 
 ```bash
-# Build all 6 firmware targets with their verified SoC targets (esp32s3 / esp32p4 / esp32c6):
-./firmware/build.sh all
+# Build all 7 firmware targets with their verified SoC targets (esp32s31 / esp32c6 / esp32c5 / esp32c3):
+./tools/build_firmware.sh all
 
-# Run the system-wide v10.0 Hardware-in-the-Loop (HIL) integration test:
-python3 tools/simulators/firmware_hil_system_sim.py
+# Run the system-wide v10.0 HIL simulation & consistency audit suite:
+python3 tools/run_all_simulations.py
 ```

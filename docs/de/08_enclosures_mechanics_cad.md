@@ -70,7 +70,7 @@ Das Gehäuse der Zentralbox ist als ultravibrationsfestes IP67/IP69K-Gehäuse au
 
 ![OpenMotorBridge Zentralbox Exploded 3D CAD Fitting](../images/cad/main_box_full_assembly_exploded_3d.png)
 
-*Abbildung 8.2: Maßstabsgetreue 3D-CAD-Explosionsdarstellung der Zentralbox entlang der vertikalen Z-Achse. Sichtbar sind: Monocoque-Wanne mit integrierten Domen und Stirnwandports, bestückte PCBA 01 v10 (ESP32-S31 mit On-Board Johanson Keramikantenne ANT3, Triple-QCC3086 Bluetooth Audio Transceiver für Fahrer, Sozius und Smartphone, USB2517I 7-Port Hub, SX1262 LoRa mit ANT1 U.FL Port, U12 Quad Power Switch), einschiebbarer Zwischenboden mit LiPo-Akkubett und Taoglas Dual-Flexantennen sowie der L-Schiebedeckel mit Gore-Membran und integrierter Heckwand.*
+*Abbildung 8.2: Maßstabsgetreue 3D-CAD-Explosionsdarstellung der Zentralbox entlang der vertikalen Z-Achse. Sichtbar sind: Monocoque-Wanne mit integrierten Domen und Stirnwandports, bestückte PCBA 01 v10 (ESP32-S31 mit On-Board Johanson Keramikantenne ANT3, Triple-FSC-BT802 Bluetooth 5.1 Audio-Transceiver für Fahrer, Sozius und Smartphone, USB2517I 7-Port Hub, SX1262 LoRa mit ANT1 U.FL Port, U12 Quad Power Switch), einschiebbarer Zwischenboden mit LiPo-Akkubett und Taoglas Dual-Flexantennen sowie der L-Schiebedeckel mit Gore-Membran und integrierter Heckwand.*
 
 ### 1.3 3D-Röntgenansicht & Zusammenbau-Fitting
 
@@ -93,7 +93,7 @@ Die Gesamtabwärme der Zentralbox liegt im normalen Fahrbetrieb bei lediglich **
 ```
        4-LAYER LEITERPLATTE (PLANARER KUPFER-WÄRMESPREADER)
 +--------------------------------------------------------+
-| [ LM5164 Buck ]     [ BQ24075 UPS ]     [ ESP32-S3 ]   | <-- Bauelemente (SMD)
+| [ LM5164 Buck ]     [ BQ24075 UPS ]     [ ESP32-S31 ]  | <-- Bauelemente (SMD)
 |   (100V DCDC)       (Power-Path)        (Dual-Core)    |
 +--------------------------------------------------------+
 | ####################################################### | <-- Layer 2: Durchgehende Solid GND Plane
@@ -113,7 +113,7 @@ Die Gesamtabwärme der Zentralbox liegt im normalen Fahrbetrieb bei lediglich **
 2. **11x Optimierte Konvektionsschlitze im Zwischenboden:** 5 Schlitze an der Rückkante ($Y = 58\,\text{mm}$), 4 an den Flanken und 2 an der Front lassen die Luft ungehindert in die Deckelkammer aufsteigen.
 3. **Thermische Sicherheitsmargen im Extrem-Stresstest (Stau bei $45\,^\circ\text{C}$ Hitze + $13\,^\circ\text{C}$ Motorwärme = $58\,^\circ\text{C}$ unter Sitz):**
    * **LM5164-Q1:** $T_j = 93{,}8\,^\circ\text{C}$ (Zulässig bis $+150\,^\circ\text{C}$ $\rightarrow$ $+56{,}2\,^\circ\text{C}$ Reserve).
-   * **ESP32-S3:** $T_j = 90{,}2\,^\circ\text{C}$ (Zulässig bis $+105\,^\circ\text{C}$ $\rightarrow$ $+14{,}8\,^\circ\text{C}$ Reserve).
+   * **ESP32-S31:** $T_j = 90{,}2\,^\circ\text{C}$ (Zulässig bis $+105\,^\circ\text{C}$ $\rightarrow$ $+14{,}8\,^\circ\text{C}$ Reserve).
    * **3.3V LDO:** $T_j = 110{,}4\,^\circ\text{C}$ (Zulässig bis $+125\,^\circ\text{C}$).
    * **1S LiPo Akku:** Verbleibt in der oberen Kammer sicher unter $60\,^\circ\text{C}$ (JEITA-NTC pausiert Ladevorgang bei $> 45\,^\circ\text{C}$).
 
@@ -156,15 +156,15 @@ OpenMotorBridge nutzt ein duales, vollständig gehäuseintegriertes Antennenkonz
    * Formschlüssig in die Oberseite des einschiebbaren Zwischenbodens (`010_slide_tray.scad`) eingelassenes Antennennest ($86{,}0 \times 16{,}0 \times 1{,}0\,\text{mm}$).
    * Die Antenne strahlt horizontal polarisiert nach oben durch den $2{,}5\,\text{mm}$ dünnen, HF-neutralen PA12-L-Schiebedeckel (`020_slide_lid.scad`, $\varepsilon_r \approx 2{,}3\dots 2{,}7$, $\tan\delta \approx 0{,}015$). Dies garantiert eine maximale Rundum-Reichweite von bis zu $15\,\text{km}$ im OMM-Mesh.
    * Der L-Schiebedeckel (`020_slide_lid.scad`) bleibt hierbei zu 100 % passiv und kabelfrei – bei Wartungsarbeiten kann er gefahrlos nach hinten abgezogen werden, ohne U.FL-Koaxialleitungen zu belasten oder abzureißen.
-2. **Wi-Fi 6 / BLE 5.4 Antenne für ESP32-S31 (Taoglas FXP73):**
+2. **Wi-Fi / BLE 5.x Antenne für `ESP32-S31` (Taoglas FXP73):**
    * Ebenfalls formschlüssig auf dem Zwischenboden (`010_slide_tray.scad`) gelagert ($47{,}0 \times 7{,}5 \times 0{,}8\,\text{mm}$). Sie versorgt das ESP32-S31-WROOM-1U Modul (`U2`) verlustfrei mit 2.4-GHz-HF für das Web-Interface und OTA-Firmware-Updates.
-3. **LoRa 868 MHz Sekundäroption (SMA-Bulkhead in der festen Wannenschwelle mit 0,4 mm Knockout-Membran für Carbon-Bikes & Rallye):**
+3. **LoRa 868/869 MHz Sekundäroption (SMA-Bulkhead in der festen Wannenschwelle mit 0,4 mm Knockout-Membran für Carbon-Bikes & Rallye):**
    * In der festen hinteren Wannenschwelle (`000_monocoque_tub.scad`, $Z = 0\dots 15{,}0\,\text{mm}$) befindet sich an $X = 85{,}0\,\text{mm}$ ein vorbereiteter SMA-Antennenanschluss ($\varnothing\,6{,}5\,\text{mm}$ Durchbruch mit $\varnothing\,9{,}5 \times 1{,}2\,\text{mm}$ O-Ring-Senkung).
    * **Ab Werk 100 % hermetisch dicht (IP68/IP69K):** Eine integrierte $0{,}4\,\text{mm}$ dünne PA12-Knockout-Membran versiegelt das Gehäuse standardmäßig vollständig.
    * **Werkzeugloses Durchstoßen bei Bedarf:** Wird für Carbon-Heckverkleidungen oder Rallye-Einsätze eine externe Whip-Antenne benötigt, lässt sich die $0{,}4\,\text{mm}$ Membran mit einem kleinen Dorn/Schraubendreher sauber herausdrücken und eine IP67 SMA-Einbaubuchse mit O-Ring montieren. Da die Buchse in der festen Schwelle sitzt, bleibt die Antenne beim Abziehen des L-Deckels unberührt am Gehäuse.
 4. **100 % geschlossener Monocoque-Wannenboden (Entfall der historischen UWB-Antennentasche):**
    * Der Boden der Monocoque-Wanne (`000_monocoque_tub.scad`) ist in v10.0 als durchgehend homogene, $2{,}5\,\text{mm}$ starke PA12-Wandung ohne Aussparungen für das entfallene UWB-System ausgeführt. Sämtliche fahrzeuginterne Daten- und Audioverbindungen laufen über den geschirmten 4-Ader Automotive-Bus.
-5. **Bluetooth 5.4 / LE Audio (3× Qualcomm QCC3086):**
+5. **Bluetooth 5.1 Audio (3× Feasycom `FSC-BT802`, CSR8670):**
    * Nutzen onboard 2.4-GHz-Keramik-Chipantennen mit optimiertem Keepout-Bereich auf `PCBA 01`. Die Abstrahlung erfolgt verlustfrei durch die PA12-Wandungen und den Zwischenboden zu den Helm-Headsets und Smartphone-Docks.
 
 ---
@@ -663,7 +663,7 @@ Die v10 Monocoque-Architektur des Front-Knotens in Verbindung mit dem Handschuhf
      - Zwei formschlüssige Display-Pods ([`cockpit_speaker_corner_pod.scad`](../../hardware/cad/scad/04_front_node/cockpit_speaker_corner_pod.scad)) clipsen direkt an die unteren inneren Kanten der beiden Lautsprechergitter, die das 12.3" Skyline OS Display symmetrisch flankieren.
      - **Vollständiger Markenerhalt:** Die oberen Rockford Fosgate Schriftzüge und das Harley-Davidson Bar & Shield Emblem bleiben zu 100 % sichtbar und unberührt.
      - **Unsichtbare Kabelführung (Zero Fairing Disassembly):** Die Zuleitung taucht an der inneren Unterkante direkt in die natürliche Schattenfuge des Lautsprecher-Gehäuses ein und läuft verdeckt nach unten in den Lenkkopf-/Gabelbrückenbereich zum Front-Node (`PCBA 05`). **0 cm sichtbares Kabel, 0 Schrauben an der Verkleidung lösen!**
-     - **Elektronik- & Display-Architektur:** Zwei sonnenlichttaugliche Displays (z. B. 1.28" Round oder 1.69" IPS) werden lokal vom ESP32-S3 des Front-Nodes (`PCBA 05`) per High-Speed SPI/QSPI angesteuert (links: 24/77 GHz Heckradar-Abstandsbalken & Totwinkel; rechts: Turn-by-Turn Pfeile, TPMS-Reifendrücke, Intercom-Sprechstatus und Smartphone-Ladezustand). Telemetriedaten fließen über den 4-Draht Automotive-Bus.
+     - **Elektronik- & Display-Architektur:** Zwei sonnenlichttaugliche Displays (z. B. 1.28" Round oder 1.69" IPS) werden lokal vom `ESP32-S31` des Front-Nodes (`PCBA 05`) per High-Speed SPI/QSPI angesteuert (links: 24/77 GHz Heckradar-Abstandsbalken & Totwinkel; rechts: Turn-by-Turn Pfeile, TPMS-Reifendrücke, Intercom-Sprechstatus und Smartphone-Ladezustand). Telemetriedaten fließen über den 4-Draht Automotive-Bus.
 
 ---
 
@@ -695,7 +695,7 @@ Aufgrund der werkseitigen Showa Inverted-Remote-Reservoir-Stoßdämpfer mit dick
 |    * Zero Tank-Demontage, Zero Tank-Anheben!                                |
 +-----------------------------------------------------------------------------+
 | 3. MITTE (Unter Sitzbank):                                                  |
-|    * Zentralbox mittig auf Batteriebrücke (ESP32-S31 AI-Host, 3x QCC3086 Audio,|
+|    * Zentralbox mittig auf Batteriebrücke (ESP32-S31 AI-Host, 3x FSC-BT802 Audio,|
 |      SX1262 LoRa 868 MHz & Multi-Port Automotive USB-PD Engine bis 60 W)   |
 |    * USV-Pufferung via 1S LiPo (2.200 mAh) für 24/7 Diebstahl-Sentry        |
 +-----------------------------------------------------------------------------+
@@ -863,7 +863,7 @@ Für großvolumige Reiseenduros und Offroad-Tourer mit offenem Gitterrohr-Heckra
 +-----------------------------------------------------------------------------+
 | 3. MITTE (Unter Fahrersitz / Werkzeugfach):                                 |
 |    * Zentralbox spritzwassergeschützt auf 4x M4 Silentblöcken               |
-|    * ESP32-S31 AI-Host, 3x QCC3086 Audio, SX1262 LoRa 868 MHz & USB-PD Engine|
+|    * ESP32-S31 AI-Host, 3x FSC-BT802 Audio, SX1262 LoRa 868/869 MHz & USB-PD |
 |    * 12V Speisung direkt von Batterie & OBD-2 Diagnosestecker unter Sitzbank|
 +-----------------------------------------------------------------------------+
 | 4. VORDERER HECKRAHMEN / SEITENBEREICH (Koffer-Pods 1 & 2):                 |
@@ -993,7 +993,7 @@ Das universelle Kofferdeckel-Dock ([`saddlebag_lid_dock.scad`](../../hardware/ca
 
 > [!CAUTION]
 > **Striktes Montageverbot im Inneren von Aluminium-Koffern (Faradayscher Käfig!):**  
-> * **HF-Physik:** Aluminiumbleche schirmen 2,4-GHz-Funkwellen (Sena Mesh, Cardo DMC, OMM 2.4 GHz, Bluetooth) und 6,5-GHz-UWB mit $> 60\dots 80\,\text{dB}$ Dämpfung fast vollständig ab. Ein Pod im geschlossenen Alukoffer leidet unter einem **vollständigen Funk-Blackout**!
+> * **HF-Physik:** Aluminiumbleche schirmen 2,4-GHz-Funkwellen (Sena Mesh, Cardo DMC, OMM 2.4 GHz, Bluetooth) mit $> 60\dots 80\,\text{dB}$ Dämpfung fast vollständig ab. Ein Pod im geschlossenen Alukoffer leidet unter einem **vollständigen Funk-Blackout**!
 > * **Gepäck-Abtrennung bei Reiseenduros:** Alukoffer (BMW GS Adventure, Touratech Zega, Givi Trekker Outback) werden im Camp, Hotel oder vor anspruchsvollen Offroad-Etappen regelmäßig komplett vom Fahrzeug abgenommen. Wären Pod 1 und 2 am oder im Koffer montiert, verliert das Motorrad beim Abstellen des Gepäcks seine gesamte Kommunikations- und Intercom-Infrastruktur!
 > * **Die verbindliche Lösung für Reiseenduros:** Bei Aluminium-Koffersystemen werden Pod 1 und 2 **stets fahrzeugfest am Motorrad montiert**:
 >   1. **Variante A (Edelstahl-Rohrkofferträger):** Heavy-Duty GSA Cage Dock ([`adventure_gsa_cage_dock.scad`](../../hardware/cad/scad/02_pod_base/adventure_gsa_cage_dock.scad)) im geschützten $45\,\text{mm}$ Totraum zwischen Kofferinnenwand und Heckrahmen. Der Pod strahlt ungehindert nach oben und vorn ab und verbleibt bei Kofferabnahme sicher am Bike!
@@ -1279,7 +1279,7 @@ Da Ultra-Wideband (UWB) komplett durch den drahtgebundenen 4-Draht Automotive US
 +---------------------------------------------------------------+-------------------------+
 | UNTERM BEIFAHRERSITZ ODER IM MITTELTUNNEL:                                              |
 | [ GEMEINSAME CAR SUPPORT CORE UNIT (PCBA 01 + PCBA 05) ]                                |
-| * Zentralbox (ESP32-S31 AI-Host, 3x QCC3086 Audio, SX1262 LoRa Notfunk, LiPo-USV)       |
+| * Zentralbox (ESP32-S31 AI-Host, 3x FSC-BT802 Audio, SX1262 LoRa Notfunk, LiPo-USV)     |
 | * Front-Node (Automotive USB-Hub, 20W PD Ottocast-Bypass, Cockpit-Audio-Routing)       |
 | * Interner 10 cm 4-Draht Bus (USB-PD / USB 2.0); gemeinsame 12V-Bordnetzeinspeisung     |
 | * SMA-Ausgang: 2,5 m RG-174 Koaxialkabel nach hinten zur 868-MHz-Magnetfuß-Dachantenne  |
@@ -1352,7 +1352,7 @@ Der **OpenMotorBridge 2-in-1 Smart-Keyfob** ([`smart_keyfob_pager.scad`](../../h
   * Auf der schmalen Längsseite formschlüssig eingepresst mit korrosionsfester Ni-Cu-Ni Dreifachbeschichtung (silbern-metallisch glänzend, in den CAD-Renderings deutlich sichtbar) und mit einem taktilen Nordpol-Ausrichtungssteg versehen.
   * Tritt der Keyfob an den magnetischen Entriegelungsbereich des Pod-Gehäuses heran, zieht das konzentrierte B-Feld ($B_r \approx 1{,}48\,\text{T}$) den innenliegenden Stahlriegel an und gibt den Slide-in Deckel frei.
 * **0,5 mm Weicheisen- / Mu-Metall-Abschirmblech (Flux Shield):**
-  * Direkt hinter dem N52-Magneten platziert. Schirmt die interne Elektronik (SX1262 LoRa-Transceiver, Nordic BLE-SoC, 180 mAh LiPo-Pouch-Akku) hermetisch gegen magnetische Sättigung ab und lenkt den magnetischen Fluss zu 100 % nach außen auf die Gehäusewand.
+  * Direkt hinter dem N52-Magneten platziert. Schirmt die interne Elektronik (`SX1262` LoRa-Transceiver, `ESP32-C3FH4` BLE-SoC, 180 mAh LiPo-Pouch-Akku) hermetisch gegen magnetische Sättigung ab und lenkt den magnetischen Fluss zu 100 % nach außen auf die Gehäusewand.
 * **Stummer Alarm-Pager mit LRA-Vibrationsmotor:**
   * Ein $\varnothing 10 \times 3{,}6\,\text{mm}$ Linear Resonant Actuator (LRA) warnt den Fahrer bei Erschütterung, unbefugtem Aufbocken oder Gehäusehebeln lautlos über haptische Vibrationsmuster in der Jackentasche.
 * **MagSafe / Qi Induktiv-Ladeaufnahme:**
@@ -1363,7 +1363,7 @@ Auf der Trägerplatine `PCBA 07` ([`openmotorbridge_smart_keyfob.kicad_pcb`](../
 * `SW1` (`BTN_ARM`): Platziert bei $X = 125{,}5\,\text{mm}, Y = 86{,}75\,\text{mm}$ (Gehäusekoordinate $X \approx 30{,}5\,\text{mm}, Y \approx 9{,}5\,\text{mm}$).
 * `SW2` (`BTN_SOS`): Platziert bei $X = 134{,}0\,\text{mm}, Y = 86{,}75\,\text{mm}$ (Gehäusekoordinate $X \approx 39{,}0\,\text{mm}, Y \approx 9{,}5\,\text{mm}$).
 
-Beide Schalter befinden sich zwingend in der **unteren rechten Ecke der Platine** (nur $2{,}25\,\text{mm}$ von der Platinenkante entfernt). Sie können auf dem PCB aus Platz- und Routing-Gründen (HF-Masseflächen für die 868-MHz- und BLE-Chipantennen im linken Platinenbereich, Flucht-Routing des Nordic nRF52840 und Akkupads) nicht verschoben werden. 
+Beide Schalter befinden sich zwingend in der **unteren rechten Ecke der Platine** (nur $2{,}25\,\text{mm}$ von der Platinenkante entfernt). Sie können auf dem PCB aus Platz- und Routing-Gründen (HF-Masseflächen für die 868-MHz- und BLE-Chipantennen im linken Platinenbereich, Flucht-Routing des `ESP32-C3FH4` und Akkupads) nicht verschoben werden. 
 
 Das Gehäuse integriert hierfür ein formschlüssiges **2-Tasten-Bedienfeld auf der Gehäuseoberseite**:
 1. **Taste 1 (`ARM / MUTE` – `SW1`):** Erhabene, ergonomisch geriffelte Tastenkappe mit Schloss-Symbolik zur blinden Bedienung mit Motorradhandschuhen (Scharf-/Unscharfschalten, Quittierung und Stummschaltung von Alarmen, Freigabe der Pod-Entriegelung).
@@ -1383,24 +1383,24 @@ Wie hält die Leiterplatte im Gehäuse, ohne dass Schrauben das dichte HF-Layout
    - **Ebene 1 (Ganz unten, $Z = 1{,}0\dots 1{,}6\,\text{mm}$):** Auf dem Innenboden der Unterschale ist eine kreisrunde Senkung ($\varnothing 24{,}5\,\text{mm} \times 0{,}6\,\text{mm}$) eingeformt. Hier liegt die ultra-flache **Qi-Empfängerspule** ($\varnothing 24\,\text{mm} \times 0{,}3\,\text{mm}$ Flachspule) exakt deckungsgleich über dem äußeren MagSafe-Neodym-Zentrierring ($\varnothing 28\,\text{mm}$).
    - **Ebene 2 ($Z = 1{,}6\dots 1{,}9\,\text{mm}$):** Direkt auf der Oberseite der Qi-Spule liegt eine hochpermeable **Ferrit-Schirmfolie ($0{,}3\,\text{mm}$)**. Sie schirmt den magnetischen Wechselfluss (110–205 kHz) des Laders zu 100 % gegen den darüberliegenden Akku und das PCB ab, verhindert Wirbelstromverluste/Erwärmung und bündelt das Magnetfeld nach außen.
    - **Ebene 3 ($Z = 1{,}9\dots 5{,}0\,\text{mm}$):** Auf der geschirmten Ferritfolie ruht die rechteckige **LiPo-Pouch-Zelle** ($25 \times 18 \times 3{,}8\,\text{mm}$) in ihrer $26 \times 18\,\text{mm}$ Führungswanne.
-   - **Ebene 4 ($Z = 5{,}0\dots 6{,}0\,\text{mm}$):** Auf der Stützschulter liegt die Leiterplatte `PCBA 07` ($38 \times 19 \times 1{,}0\,\text{mm}$). Die Spulen-Anschlussdrähte steigen links nach oben und werden über den ultrakompakten 2-poligen JST-ACH SMD-Header `J_QI` ($1{,}2\,\text{mm}$ Raster, nur $1{,}4\,\text{mm}$ Bauhöhe) **100 % lötfrei** an den TI BQ51003 Receiver angesteckt.
+   - **Ebene 4 ($Z = 5{,}0\dots 6{,}0\,\text{mm}$):** Auf der Stützschulter liegt die Leiterplatte `PCBA 07` ($38 \times 19 \times 1{,}0\,\text{mm}$). Die Spulen-Anschlussdrähte steigen links nach oben und werden über den ultrakompakten 2-poligen JST-SH SMD-Header `J3` ($1{,}0\,\text{mm}$ Raster) **100 % lötfrei** an den TI `BQ51050BRHLR` Receiver & Direktlader angesteckt.
 
-#### 7.1.4 4-Pin SWD-Programmierstecker (`J_SWD`): Prototypen-Flashen & Großserien-Option
-Im 3D-CAD-Modell der Platine (`pcba07_smart_keyfob_3d.png`) ist der 4-polige Pfostenstecker `J_SWD` ($X = 108{,}75\,\text{mm}, Y = 85{,}4\,\text{mm}$) platziert (Pin 1: `VCC_3V3`, Pin 2: `SWDIO`, Pin 3: `SWDCLK`, Pin 4: `GND`).
+#### 7.1.4 4-Pin USB-Serial-JTAG / UART-DFU Programmierstecker (`J2`): Prototypen-Flashen & Großserien-Option
+Im 3D-CAD-Modell der Platine (`pcba07_smart_keyfob_3d.png`) ist der 4-polige Service-/Programmierheader `J2` platziert (`VCC_3V3`, `USB_D-`/`TX`, `USB_D+`/`RX`, `GND` — nativer ESP32-C3 USB-Serial-JTAG / UART0 Bootloader, **kein** SWD nötig).
 
 * **Empfehlung für Prototypen-Bestellungen (z. B. 5 Testplatinen bei JLCPCB / Eurocircuits):**
   * **Voll bestücken lassen:** Für die Entwicklung und Kleinserien-Prototypen wird die standardisierte 4-polige $1{,}27\,\text{mm}$ SMD-Stiftleiste ([`PinHeader_1x04_P1.27mm_Vertical_SMD_Pin1Left`](../../hardware/kicad_smart_keyfob/openmotorbridge_smart_keyfob.kicad_pcb)) **ganz normal mitbestückt** (`dnp no` in KiCad).
-  * **Passt dank Gehäuse-Freisparung vollständig ins Gehäuse:** In der Oberschale ([`smart_keyfob_pager.scad`](../../hardware/cad/scad/05_accessories/smart_keyfob_pager.scad)) ist an der Innendecke direkt über `J_SWD` ($X = 11{,}2\dots 16{,}2\,\text{mm}, Y = 16{,}0\dots 23{,}0\,\text{mm}$) eine $1{,}2\,\text{mm}$ tiefe Freisparungstasche eingelassen. Dadurch stehen **$5{,}4\,\text{mm}$ lichte Gesamthöhe** über der Platine zur Verfügung. Eine Standard-1.27mm-Stiftleiste (Stiftlänge typ. $3{,}0\dots 4{,}0\,\text{mm}$) findet dort berührungsfrei Platz.
-  * **Flashen auf der Werkbank:** Ein handelsüblicher SWD-Programmer (J-Link, ST-Link V2/V3, CMSIS-DAP oder ESP-Prog) wird einfach über ein 4-poliges $1{,}27\,\text{mm}$-Adapterkabel (oder Buchsenleiste) direkt aufgesteckt.
+  * **Passt dank Gehäuse-Freisparung vollständig ins Gehäuse:** In der Oberschale ([`smart_keyfob_pager.scad`](../../hardware/cad/scad/05_accessories/smart_keyfob_pager.scad)) ist an der Innendecke direkt über `J2` ($X = 11{,}2\dots 16{,}2\,\text{mm}, Y = 16{,}0\dots 23{,}0\,\text{mm}$) eine $1{,}2\,\text{mm}$ tiefe Freisparungstasche eingelassen. Dadurch stehen **$5{,}4\,\text{mm}$ lichte Gesamthöhe** über der Platine zur Verfügung. Eine Standard-1.27mm-Stiftleiste (Stiftlänge typ. $3{,}0\dots 4{,}0\,\text{mm}$) findet dort berührungsfrei Platz.
+  * **Flashen auf der Werkbank:** Ein USB-UART-Adapter oder natives USB-Kabel (über `ESP32-C3` USB-Serial-JTAG) wird einfach über ein 4-poliges $1{,}27\,\text{mm}$-Adapterkabel direkt aufgesteckt und mit `idf.py flash` programmiert.
 
 * **Alternative bei unbestückten Pads (z. B. für Großserie / DNP):**
   * Werden Platinen ohne Stiftleiste gefertigt (um Bauteilkosten zu sparen oder eine absolut plane Platinenoberfläche zu behalten), stehen auf der Platine vier vergoldete SMD-Pads ($1{,}5 \times 0{,}65\,\text{mm}$) im $1{,}27\,\text{mm}$-Raster zur Verfügung.
-  * **Flashen via Pogo-Pin Klemme:** Die Pads werden mit einem handelsüblichen **1.27 mm 4-Pin Pogo-Pin Hand-Prüfadapter** (Federkontakt-Klemme mit 4 Nadelspitzen für ca. 5–8 € auf Amazon/AliExpress) für die 5 Sekunden des Bootloader-Flashens von Hand kontaktiert.
+  * **Flashen via Pogo-Pin Klemme:** Die Pads werden mit einem handelsüblichen **1.27 mm 4-Pin Pogo-Pin Hand-Prüfadapter** für die wenigen Sekunden des Erst-Flashens von Hand kontaktiert.
   * **Flashen via fliegende Litzen:** Alternativ können für die Laborinbetriebnahme temporär vier dünne Kupferlackdrähte oder Litzen an die Pads gelötet und nach dem Flashen wieder abgelötet werden.
 
 * **Drahtlose Updates nach dem ersten Flashen (BLE OTA DFU):**
-  * Der SWD-Port wird **nur ein einziges Mal** benötigt, um den Bootloader (Nordic Open DFU / Adafruit nRF52) und die Initial-Firmware auf den nRF52840 zu flashen.
-  * Alle nachfolgenden Firmware-Updates erfolgen im Alltag zu 100 % drahtlos über **Bluetooth Low Energy OTA DFU** via Smartphone-PWA oder über den gesicherten LoRa-Kanal. Das Gehäuse muss danach nie wieder geöffnet werden.
+  * Der Service-Header `J2` wird **nur ein einziges Mal** benötigt, um die Initial-Firmware (ESP-IDF Bootloader + Keyfob-App) auf den `ESP32-C3FH4` zu flashen.
+  * Alle nachfolgenden Firmware-Updates erfolgen im Alltag zu 100 % drahtlos über **Bluetooth Low Energy OTA** via Smartphone-PWA. Das Gehäuse muss danach nie wieder geöffnet werden.
 
 #### 7.1.5 Akku-Kabelführung & Quetschschutz (J_BAT 100 % Lötfreie Steckverbindung & Anti-Pinch Kabelbucht)
 Ein kritischer Aspekt bei ultrakompakten Schlüsseltranspondern ist die Führung der Akkuleitungen:
@@ -1495,7 +1495,7 @@ Die Funktionen der beiden physischen Daumentaster sind **zu 100 % softwaredefini
   * Der Taster schaltet als aktives Low-Signal gegen Masse, geschützt durch ein 100 nF RC-Entprellglied und eine bidirektionale TVS-Diode gegen elektrostatische Entladungen (ESD).
   * Das Signal wird über den 4-poligen JST-GH Kabelbaum direkt an interruptfähige GPIOs des Front-Node MCU (`PCBA 05`) geleitet.
 
-* **Firmware Gesten-Erkennungs-Engine (Front-Node & ESP32-S3):**
+* **Firmware Gesten-Erkennungs-Engine (Front-Node & `ESP32-S31`):**
   Die Firmware tastet die Signale flankengesteuert mit einer zustandsbasierten Gesten-Engine ab:
   1. `SHORT_CLICK` (Kurzdruck $< 300\,\text{ms}$, Pause $> 250\,\text{ms}$): Schneller Impuls für Marker, Toggles oder Fotoauslösung.
   2. `DOUBLE_CLICK` (Zweifachklick innerhalb von $400\,\text{ms}$): Für sekundäre Funktionen oder Weiterschalten.
@@ -1509,7 +1509,7 @@ Die Funktionen der beiden physischen Daumentaster sind **zu 100 % softwaredefini
 | :--- | :--- | :--- | :--- |
 | **Intercom & Voice** | `INTERCOM_PTT_GATE` | Push-to-Talk aktiv solange gedrückt (Sena / Cardo / OMM / PMR446) | Links: `HOLD_GATE` |
 | | `INTERCOM_TOGGLE` | Einmal drücken = Funkkanal offen, nochmal drücken = geschlossen | Alternativ |
-| | `VOICE_ASSISTANT` | Triggert Siri / Google Assistant via Bluetooth HFP am QCC3086 (U9) | Links: `TRIPLE_CLICK` |
+| | `VOICE_ASSISTANT` | Triggert Siri / Google Assistant via Bluetooth HFP am `FSC-BT802` (`U9`) | Links: `TRIPLE_CLICK` |
 | | `MIC_MUTE_TOGGLE` | Helmmikrofon sofort stummschalten (Mute-Funktion) | Frei wählbar |
 | | `MESH_CHANNEL_NEXT` | Schaltet die Mesh-Gruppenkanäle durch (Open Mesh 1 bis 9) | Links: `DOUBLE_CLICK` |
 | **Action-Cam & Media** | `CAM_HIGHLIGHT_TAG` | Sendet BLE-Bookmark an Insta360, GoPro oder DJI (setzt Highlight-Tag im Video) | Rechts: `SHORT_CLICK` |
@@ -1701,9 +1701,9 @@ In den `components/`-Unterverzeichnissen (kompiliert aus `parts/` und `00_common
 | :--- | :--- | :--- | :--- |
 | **Globale System-Parameter** | [`00_common/parameters.scad`](../../hardware/cad/scad/00_common/parameters.scad) | *(Header-Include)* | Zentrale Wandstärken, Spaltmaße ($\pm 0{,}15\,\text{mm}$ MJF), Dual-Rail Schienenhöhen und Gehäuse-Außenmaße für alle Knoten |
 | **Schraubdome & Mutterntaschen** | [`00_common/screw_bosses.scad`](../../hardware/cad/scad/00_common/screw_bosses.scad) | *(Header-Include)* | Lötkolbenfreie DIN 934 Sechskant-Mutterntaschen (M2, M2.5, M3, M4, M5), Standoffs und M4-Silentblock-Montageohren |
-| **Dummy `PCBA 01` (Main Box)** | [`00_common/dummies/dummy_main_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_main_pcb.scad) | [`01_main_box/components/dummy_main_pcb.stl`](../../hardware/cad/stl/01_main_box/components/dummy_main_pcb.stl) | 3D-Prüfdummy der 4-Lagen `PCBA 01` ($85 \times 55\,\text{mm}$, $77 \times 47\,\text{mm}$ Lochbild) inkl. `ESP32-S3`, `DW3110` UWB, `SX1262` LoRa, `ES8388`, DTM-6, 16-Pin Peripherie & MicroSD-Slot |
+| **Dummy `PCBA 01` (Main Box)** | [`00_common/dummies/dummy_main_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_main_pcb.scad) | [`01_main_box/components/dummy_main_pcb.stl`](../../hardware/cad/stl/01_main_box/components/dummy_main_pcb.stl) | 3D-Prüfdummy der 4-Lagen `PCBA 01` ($85 \times 55\,\text{mm}$, $77 \times 47\,\text{mm}$ Lochbild) inkl. `ESP32-S31`, `3× FSC-BT802`, `USB2517I`, `SX1262` LoRa, DTM-6, 16-Pin Peripherie & MicroSD-Slot |
 | **Dummy Flat-LiPo Akku** | [`00_common/dummies/dummy_lipo_battery.scad`](../../hardware/cad/scad/00_common/dummies/dummy_lipo_battery.scad) | [`01_main_box/components/dummy_lipo_battery.stl`](../../hardware/cad/stl/01_main_box/components/dummy_lipo_battery.stl) | 3D-Prüfdummy des 2.200 mAh 1S1P LiPo-Notstromakkus ($67 \times 38 \times 5{,}0\,\text{mm}$) mit NTC-Zuleitung und Molex Micro-Fit Stecker |
-| **Dummy `PCBA 03` (Smart Cartridge)** | [`00_common/dummies/dummy_adapter_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_adapter_pcb.scad) | [`03_pod_cartridges/components/dummy_adapter_pcb.stl`](../../hardware/cad/stl/03_pod_cartridges/components/dummy_adapter_pcb.stl) | 3D-Prüfdummy der einseitig bestückten `PCBA 03` ($42 \times 48\,\text{mm}$, $36 \times 42\,\text{mm}$ Lochbild) inkl. `ESP32-C6`, `SW3516` 30W USB-PD Buck, `ES8388` Codec, `TS5A3159` & 4x MOSFET-Endstufen |
+| **Dummy `PCBA 03` (Smart Cartridge)** | [`00_common/dummies/dummy_adapter_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_adapter_pcb.scad) | [`03_pod_cartridges/components/dummy_adapter_pcb.stl`](../../hardware/cad/stl/03_pod_cartridges/components/dummy_adapter_pcb.stl) | 3D-Prüfdummy der `PCBA 03` ($42 \times 48\,\text{mm}$, $36 \times 42\,\text{mm}$ Lochbild) inkl. `ESP32-C6`, `SW3516` 30W USB-PD Buck, `ES8388` Codec, `CH554E`, `TS5A23157`, `FSC-BT802`+`PE4312` (`B.Cu`) & 4x MOSFET-Endstufen |
 | **Dummy OEM-Intercoms & Booster** | [`00_common/dummies/dummy_intercom_units.scad`](../../hardware/cad/scad/00_common/dummies/dummy_intercom_units.scad) | *(Baugruppen-Include)* | Photorealistische 3D-Referenzmodelle für **Cardo Packtalk Edge** ($84 \times 46\,\text{mm}$ mit Air-Mount & Drehrad), **Sena Spider X Slim** (mit Quick-Clamp) und 5V HF-Booster |
 | **Dummy `PCBA 09` (OMM UCS 2.4 GHz)** | [`00_common/dummies/dummy_omm_ucs_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_omm_ucs_pcb.scad) | [`03_pod_cartridges/components/dummy_omm_ucs_pcb.stl`](../../hardware/cad/stl/03_pod_cartridges/components/dummy_omm_ucs_pcb.stl) | 3D-Prüfdummy der `PCBA 09` (`ESP32-C6`, `ESP32-PICO-V3-02`, `ES8388`, USB-C `J1`, `BAT1` auf `B.Cu` direkt unter `J1`, `J_HELMET` rechts & 1000 mAh LiPo `Typ 603040`) |
 | **Dummy `PCBA 10` (OMM Universal Tri-Band)** | [`00_common/dummies/dummy_omm446_ucs_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_omm446_ucs_pcb.scad) | [`03_pod_cartridges/components/dummy_omm446_ucs_pcb.stl`](../../hardware/cad/stl/03_pod_cartridges/components/dummy_omm446_ucs_pcb.stl) | 3D-Prüfdummy der Universal-Platine `PCBA 10` (Tri-Band 2.4 GHz OMM + BT-Mesh/Bridge + `NiceRF DMR818S` PMR446/DMR, `BAT1` unter `J1` & 1000 mAh LiPo) |

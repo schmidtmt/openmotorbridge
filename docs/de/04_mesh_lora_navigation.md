@@ -103,7 +103,7 @@ Ein fundamentaler Schwachpunkt bisheriger Motorrad-Funksysteme ist das manuelle 
 |  [ 2. MACRO-MERGE AM TREFFPUNKT ]       Versammlung mehrerer Micro-Cluster & Solofahrer |
 |                                         Stillstand (v = 0 km/h, Radius < 40 m)          |
 |                                         Gestaffelter Wiederanfahr-Puffer (60-120 s)     |
-|             |                           -> Uebergeordneter MACRO-CLUSTER AES-256 Key    |
+|             |                           -> Uebergeordneter MACRO-CLUSTER AES-128-GCM Key|
 |             v                           (Micro-Cluster bleibt als Sub-Layer intakt!)    |
 |                                                                                         |
 |  [ 3. TOUR / MULTI-ROUTE CHECK ]        Heading-Lernphase: Automatische Aufteilung bei  |
@@ -137,8 +137,8 @@ Am offiziellen Treffpunkt (z. B. Autobahnraststätte, Tankstelle oder Passfuß) 
 2. **Gestaffelter Wiederanfahr-Puffer (Konvoi-Toleranz):**
    * Beim Losfahren einer 10- bis 20-köpfigen Gruppe rollen die Motorräder nie exakt zeitgleich an, sondern ziehen sich an Ampeln, Tankstellenausfahrten und Kreuzungen über 60 bis 120 Sekunden auseinander.
    * Der Algorithmus wertet die Beschleunigung und das Heading mit einem dynamischen Toleranzpuffer aus.
-3. **Generierung des übergeordneten Macro-Cluster AES-256 Keys:**
-   * Sobald die Kolonne in dieselbe Ausfahrtsachse eingeschwenkt ist ($\Delta\text{Heading} < 30^\circ$, $v > 25\,\text{km/h}$ über $90\,\text{s}$), generiert der temporäre Leader (geringste MAC / höchster DLE-Score) einen gemeinsamen **AES-256 Großgruppen-Session-Key** und verteilt diesen verschlüsselt an alle Teilnehmer.
+3. **Generierung des übergeordneten Macro-Cluster AES-128-GCM Keys (`K_group`):**
+   * Sobald die Kolonne in dieselbe Ausfahrtsachse eingeschwenkt ist ($\Delta\text{Heading} < 30^\circ$, $v > 25\,\text{km/h}$ über $90\,\text{s}$), generiert der temporäre Leader (geringste MAC / höchster Capability-Score) einen gemeinsamen **128-Bit AES-GCM Großgruppen-Session-Key (`K_group`)** und verteilt diesen über X25519 ECDH (`0x11` / `0x12`) verschlüsselt an alle Teilnehmer.
 4. **Zwei-Ebenen-Routing (Dual-Layer Topology):**
    * **Macro-Layer (Großgruppe):** Standard für Kolonnenfunk, Gruppenwarnungen, Radar-Gefahrenmeldungen und DLE-Mesh-Routing.
    * **Micro-Layer (Buddy-Subgruppe):** Bleibt im Hintergrund als persistent hinterlegter Direktkanal aktiv (z. B. umschaltbar per Doppel-PTT).
@@ -148,12 +148,12 @@ Treffen sich am selben beliebten Startpunkt mehrere Gruppen mit unterschiedliche
 * In den ersten 3 Fahrminuten überwacht die Firmware die Fahrtrichtungsvektoren (**Heading-Lernphase**).
 * Biegt ein Teil der Motorräder nach Norden und der andere nach Süden ab, teilt sich das System **vollautomatisch und schleifenfrei in zwei autonome Sub-Gruppen** mit jeweils eigenen Session-Keys auf. Es wird kein Fehlalarm generiert.
 
-### 2.4 Stufe 4: Tankstellen- & Kaffeepausen-Schutz (Context-Aware GROUP_PAUSED & 30-min Deep-Sleep)
+### 2.4 Stufe 4: Tankstellen- & Kaffeepausen-Schutz (Context-Aware `GROUP_PAUSED` & 60-Minuten NVS/RTC-Persistenz)
 Bei Raststopps während der Tour darf die Gruppe weder zerfallen noch die Starterbatterie belasten:
 * **Stillstands-Erkennung:** Fallen alle Nodes auf $0\,\text{km/h}$ in einem Radius $< 30\,\text{m}$ zusammen, wechselt das System in den Modus `GROUP_PAUSED`.
 * **Immunität gegen Bewegungs-Fehlalarme:** Bewegt sich ein Fahrer kurz zur Luftdrucksäule oder zum Parkstreifen, ignoriert der Split-Algorithmus diese Bewegung vollständig.
-* **30-Minuten NVS/RTC-Persistenz:** Nach 15 Minuten Motorstillstand geht die Zentralbox in den Tiefschlaf ($< 150\,\mu\text{A}$). Der vollständige Gruppenstatus (Session-Key, Node-Table, Rollen) liegt gesichert im RTC-RAM und SPI-Flash.
-* Beim Wiedereinschalten ist das Gesamtsystem in $< 50\,\text{ms}$ ohne erneuten Handshake sofort wieder sprechbereit.
+* **15-Minuten aktiver Nachlauf & 60-Minuten NVS/RTC-Persistenz:** Nach 15 Minuten (`900 s`) Motorstillstand wechselt die Zentralbox in den Deep Sleep mit SX1262 CH3 Sentry (`< 1,2 mA` gesamt / `< 150 µA` MCU). Der vollständige Gruppenstatus (`K_group` AES-128-GCM Session-Key, Node-Table, Rollen) bleibt für 60 Minuten im RTC-RAM und NVS gesichert.
+* Beim Wiedereinschalten innerhalb von 60 Minuten ist das Gesamtsystem in $< 50\,\text{ms}$ ohne erneuten Handshake sofort wieder sprechbereit.
 
 ### 2.5 Stufe 5: In-Flight Join & Proximity-Flyby (Unterwegs-Treffpunkt)
 Trifft ein Fahrer erst während der Tour auf den Konvoi (Aufgabeln an einer Raststätte oder Flyby auf der Bundesstraße):
@@ -161,7 +161,7 @@ Trifft ein Fahrer erst während der Tour auf den Konvoi (Aufgabeln an einer Rast
   1. Annäherung auf Distanz $d < 50\,\text{m}$.
   2. Synchronisierte Geschwindigkeit: $\Delta v < 15\,\text{km/h}$.
   3. Kursgleiche Fahrt: $\Delta\text{Heading} < 20^\circ$ über ein Beobachtungsfenster von mindestens **$30\,\text{Sekunden}$**.
-* **One-Click Bestätigung:** Nach Erfüllung ertönt beim Leader die Ansage: *"Neuer Fahrer in Reichweite - Beitreten?"*. Ein einfacher Druck auf die Lenker-PTT bestätigt den Beitritt; der Session-Key wird in $< 200\,\text{ms}$ übertragen.
+* **One-Click Bestätigung (Anti-TTS):** Nach Erfüllung signalisieren ein diskreter lokaler Zweiklang-Gong im eigenen Helm, ein Keyfob-Haptik-Impuls sowie ein HUD/PWA-Banner den neuen Teilnehmer in Reichweite. Ein einfacher Druck auf die Lenker-PTT bestätigt den Beitritt; der `K_group` Session-Key wird per ECDH in $< 200\,\text{ms}$ übertragen.
 
 ### 2.6 Stufe 6: Gestaffeltes Auschecken (End-of-Trip Dispersion) & Re-Aktivierung des Micro-Clusters
 Das offizielle Ende einer Ausfahrt verlangt ein sauberes und lautloses Auflösen der Großgruppe, ohne die Teilnehmer für den Heimweg abzuschneiden:
@@ -177,7 +177,7 @@ Das offizielle Ende einer Ausfahrt verlangt ein sauberes und lautloses Auflösen
 ### 2.7 Stufe 7: Der "Doubt-Timer" bei verpasstem Abzweig vs. Geplante Routen-Trennung
 * Weicht ein Fahrer unerwartet vom Kurs der Kolonne ab (z. B. Autobahnausfahrt verpasst):
 * **Start des Doubt-Timers ($15\dots 30\,\text{Sekunden}$):** Das System stuft den Fahrer temporär in den Zustand `DOUBT_SPLIT` ein.
-* **Szenario A (Verpasster Abzweig):** Hält der Fahrer nach wenigen Sekunden an oder sucht die Anschlussstelle, bleibt der Alarm scharf und meldet: *"Achtung: Möglicher Kursverlust / Split"*.
+* **Szenario A (Verpasster Abzweig):** Hält der Fahrer nach wenigen Sekunden an oder sucht die Anschlussstelle, bleibt der Split-Status scharf und signalisiert diskret per lokalem Zweiklang-Gong, Keyfob-Haptik und HUD/PWA-Banner (*„Möglicher Kursverlust / Split“*, Anti-TTS) vor Eskalation auf CH4 (`0x41`).
 * **Szenario B (Geplante Trennung):** Fährt der Fahrer mit hoher Reisegeschwindigkeit zügig auf der neuen Route weiter, deklariert das System nach Ablauf des Timers das reguläre Verlassen (`GRACEFUL_LEAVE`).
 
 ### 2.8 Assistenz-Grundsatz: Diskrete Signalisierung (Human-in-the-Loop) statt Audio-Paternalismus
@@ -224,7 +224,7 @@ Sind in einer Gruppe unterschiedliche Headset-Ökosysteme vertreten (z. B. Fahre
 * Jeder Knoten ermittelt autonom seine angebundenen Kassetten-Klassen (Sena Mesh, Cardo DMC, OMM 2.4G HD-Mesh, Midland PMR446/DMR) und berechnet daraus seinen **Capability-Score**:
   $$\text{Score}_{\text{Bridge}} = S_{\text{HW\_Kombi}} + S_{\text{RSSI}} + S_{\text{PWR}} + S_{\text{HYST}}$$
 * Im Speicher jedes ESP32-S31 liegt eine **offline vorberechnete Link-State Matrix**, die für jede denkbare Gruppenkonstellation vorab festlegt, welche Knoten als primäre und sekundäre Brücken fungieren.
-* **Trennung von Fahrer/Sozius & Gateways:** Fahrer- und Sozius-Helme sind zu $100\,\%$ drahtlos via Bluetooth 5.4 direkt an der Zentralbox angebunden. Im **Private Cabin Whisper Modus** (Sozius-PTT) ist die Sprache des Sozius strikt lokal gebunden (nur Fahrer-Headset) und wird unter keinen Umständen über die Brücken oder das LoRa-Netzwerk repliziert.
+* **Trennung von Fahrer/Sozius & Gateways:** Fahrer- und Sozius-Helme sind zu $100\,\%$ drahtlos via Bluetooth 5.1 (`Feasycom FSC-BT802`, `U13`/`U14`) direkt an der Zentralbox angebunden. Im **Private Cabin Whisper Modus** (Sozius-PTT) ist die Sprache des Sozius strikt lokal gebunden (nur Fahrer-Headset) und wird unter keinen Umständen über die Brücken oder das LoRa-Netzwerk repliziert.
 
 ### 3.2 First-Receiver-Wins (FRW) Arbitrierung via LoRa
 Trifft ein Sprachpaket an zwei Bikes gleichzeitig ein, die beide zwischen Sena und Cardo bzw. OMM und PMR/DMR übersetzen könnten:
@@ -261,7 +261,8 @@ Reißt der 2.4-GHz-Intercom-Kontakt in Gebirgspässen für länger als die $20\d
 |  [ STUFE 1: SPLIT BEACON ]   PKT_SPLIT_RESCUE_BEACON (0x41, 30 B Wire, Airtime ~31 ms)  |
 |                                  |                                                      |
 |                                  v                                                      |
-|  [ STUFE 2: TTS WARNUNG ]    "🚨 Achtung: Michael 1,8 km zurückgefallen, steht."        |
+|  [ STUFE 2: DISKRETE WARNUNG ] Lokaler Zweiklang-Gong im eigenen Helm + Keyfob-Haptik     |
+|                                + Cockpit-HUD/PWA Banner (Strikte Anti-TTS-Richtlinie!)    |
 |                                  |                                                      |
 |                                  v                                                      |
 |  [ STUFE 3: CODEC2 PTT ]     PKT_VOICE_BURST (0x40): 3 s Sprache (450 B) in             |
@@ -272,12 +273,12 @@ Reißt der 2.4-GHz-Intercom-Kontakt in Gebirgspässen für länger als die $20\d
 
 1. **Stufe 1 - Taktisches Split-Rescue-Paket (`0x41` auf Kanal 4, `869.525 MHz`, `+22 dBm`):**
    * Sendet verschlüsselt (`K_group`) präzise GPS-Koordinaten (SAM-M10Q), Geschwindigkeit, Kurs, Bordspannung, Abrissgrund und Abrissdauer. Wire-Größe `30 Bytes`, Airtime nur $\approx 31\,\text{ms}$ (im `10 %`-Subband `h1.6` völlig entspannt).
-2. **Stufe 2 - Automatische Text-to-Speech (TTS) Ansage im Helm der Gruppe:**
-   * Die Zentralboxen der verbleibenden Fahrer synthetisieren sofort eine klare Durchsage direkt ins Headset:
-     > *"🚨 Achtung: Michael 1,8 km zurückgefallen, Fahrzeug steht."*
+2. **Stufe 2 - Diskrete, private Signalisierung (Strikte Anti-TTS Human-in-the-Loop Policy):**
+   * Im Einklang mit Abschnitt 2.8 verzichten die Zentralboxen vollständig auf synthetisierte Roboter-Durchsagen (kein TTS im fremden Gruppen-Mesh und kein automatischer Funk-Broadcast).
+   * Stattdessen erhalten OMB-Fahrer ein diskretes dreistufiges Signal: **lokaler Zweiklang-Gong ausschließlich im eigenen Helm**, spezifisches **Haptik-Muster am Smart-Keyfob (`PCBA 07`)** sowie ein **Cockpit-HUD / PWA Warnbanner** mit Distanz, Richtung und Fahrzeugstatus (*z. B. „Michael · 1,8 km zurück · Fahrzeug steht“*). Der Fahrer entscheidet souverän selbst und informiert die Gruppe bei Bedarf mit eigener Stimme per PTT.
 3. **Stufe 3 - Diskrete PTT-Sprachbursts via Codec2 (1200 bps) / Opus (6 kbps) (`0x40` auf Kanal 4):**
    * Benötigt der isolierte Fahrer Hilfe, hält er die Lenker-PTT gedrückt (kein kontinuierlicher Sprach-Stream!).
-   * Der ESP32-S3 komprimiert 3 Sekunden Sprache in `450 Bytes` Codec2 und zerlegt diese sauber in **2 SX1262-FIFO-konforme Fragmente** à max. `225 Bytes` Audio (`243 Bytes` Wire-Größe `< 255 B` SX1262-FIFO-Limit).
+   * Der ESP32-S31 komprimiert 3 Sekunden Sprache in `450 Bytes` Codec2 und zerlegt diese sauber in **2 SX1262-FIFO-konforme Fragmente** à max. `225 Bytes` Audio (`243 Bytes` Wire-Größe `< 255 B` SX1262-FIFO-Limit).
    * Die Übertragung dauert ca. `185 ms` pro Fragment (`~370 ms` gesamt) bei legalen `+22 dBm` und `10 %` Duty Cycle (`360 s/h` → > 950 Sprachbursts pro Stunde) mit $1\dots 15\,\text{km}$ Reichweite durch Bergmassive hindurch.
 
 ---
@@ -460,7 +461,7 @@ struct __attribute__((packed)) OmbVoiceBurstHeader_t {
 struct __attribute__((packed)) OmbSplitRescuePayload_t {
     int32_t  lat_1e7;           // Präzise GPS-Position des abgehängten Fahrers
     int32_t  lon_1e7;
-    uint8_t  speed_kmh;         // 0 = Fahrzeug steht (für TTS-Durchsage)
+    uint8_t  speed_kmh;         // 0 = Fahrzeug steht (für HUD/PWA-Statusanzeige)
     uint8_t  heading_div2;      // Fahrtrichtung / 2
     uint16_t v_kl30_mv;         // Bordspannung (Panne erkennbar)
     uint8_t  split_reason;      // 0=DOUBT_EXPIRED, 1=MANUAL_PTT, 2=STALLED, 3=CRASH_FOLLOWUP

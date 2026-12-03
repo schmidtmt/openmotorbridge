@@ -15,10 +15,10 @@ OpenMotorBridge v10.0 replaces the legacy experimental UWB wireless backbone wit
 | Assy  | Name & Function               | PCB Outline   | Layers  | Key ICs / Components |
 +-------+-------------------------------+---------------+---------+----------------------+
 | **PCBA 01**| **Central Box Main Controller**| 85 x 55 mm    | 4 Layer | ESP32-S31-WROOM-1U, USB2517I,|
-|       | (Under-Seat, Audio/UPS/PD)    | (77x47 mm M2.5)| (ENIG)  | 3x QCC3086 BT 5.4 (U9/13/14), |
+|       | (Under-Seat, Audio/UPS/PD)    | (77x47 mm M2.5)| (ENIG)  | 3x FSC-BT802 BT 5.1 (U9/13/14),|
 |       | Dual-Power: 12V & USB-C Service|               |         | LM5164-Q1, LM66100 Ideal-Diode,|
-|       | Vertical SMD (Micro-Lock Plus)|               |         | Quad eFuse, SX1262 LoRa, ES8388|
-|       | Triple-QCC3086 Symmetrical ICs|               |         | BMI270 IMU, CAN-FD Transceiver |
+|       | Vertical SMD (Micro-Lock Plus)|               |         | Quad eFuse U12, SX1262 LoRa,  |
+|       | Triple-FSC-BT802 Symmetrical  |               |         | BMI270 IMU, CAN-FD Transceiver |
 |       |                                |               |         | ANT1 LoRa U.FL, Onboard Ceramic|
 +-------+-------------------------------+---------------+---------+----------------------+
 | **PCBA 03**| **Satellite Pod Interface**   | 42 x 48 mm    | 4 Layer | ESP32-C6, ES8388,    |
@@ -100,21 +100,21 @@ All 4-layer boards (`PCBA 01` and `PCBA 05`) utilize the identical, strictly imp
 ```
 
 ### 2.1 Standardized Net Classes
-* **`Default`:** Trace width $0.20\,	ext{mm}$, clearance $0.20\,	ext{mm}$ (logic signals, GPIOs).
-* **`Power_5V_12V`:** Trace width $0.60\,	ext{mm}$ (current capability up to $2.2\,	ext{A}$ at $\Delta T < 10\,^\circ	ext{C}$).
-* **`RF_50R`:** Trace width $0.35\,	ext{mm}$, coplanar gap $0.20\,	ext{mm}$ to ground (50 Ohm characteristic impedance for 868 MHz LoRa and 5.9 GHz V2X).
-* **`USB_90R_DIFF`:** Trace width $0.20\,	ext{mm}$, differential pair spacing $0.15\,	ext{mm}$ ($90\,\Omega \pm 10\,\%$ differential impedance for USB 2.0 High-Speed 480 Mbps).
-* **`Audio_Sensitive`:** Trace width $0.25\,	ext{mm}$, clearance $0.30\,	ext{mm}$ (shielded by flanking ground guard traces).
+* **`Default`:** Trace width $0.20\,\text{mm}$, clearance $0.20\,\text{mm}$ (logic signals, GPIOs).
+* **`Power_5V_12V`:** Trace width $0.60\,\text{mm}$ (current capability up to $2.2\,\text{A}$ at $\Delta T < 10\,^\circ\text{C}$).
+* **`RF_50R`:** Trace width $0.35\,\text{mm}$, coplanar gap $0.20\,\text{mm}$ to ground (50 Ohm characteristic impedance for 868 MHz LoRa and 5.9 GHz V2X).
+* **`USB_90R_DIFF`:** Trace width $0.20\,\text{mm}$, differential pair spacing $0.15\,\text{mm}$ ($90\,\Omega \pm 10\,\%$ differential impedance for USB 2.0 High-Speed 480 Mbps).
+* **`Audio_Sensitive`:** Trace width $0.25\,\text{mm}$, clearance $0.30\,\text{mm}$ (shielded by flanking ground guard traces).
 
 ---
 
 ## 3. PCBA 01: Central Box Main Controller (`openmotorbridge_central_box`)
 
 ![PCBA 01 Central Box Main Controller Top 3D](../images/pcba/pcba01_central_box_3d.png)
-*Figure 7.1a: KiCad 3D Render of Central Box Host PCB Top (PCBA 01, 85 x 55 mm, 4 Layers) featuring ESP32-S31-WROOM-1U, Microchip USB2517I 7-Port Hub, 3x Qualcomm QCC3086 BT 5.4 Audio SoCs (U9, U13, U14), LM5164-Q1 100V Buck, BQ24075 UPS Charger U4, Quad eFuse U12, SX1262 LoRa 868 MHz, and vertical SMD connectors (J1, J6, J5, J4, J7, J3) pointing UP.*
+*Figure 7.1a: KiCad 3D Render of Central Box Host PCB Top (PCBA 01, 85 x 55 mm, 4 Layers) featuring ESP32-S31-WROOM-1U, Microchip USB2517I 7-Port Hub, 3x Feasycom FSC-BT802 BT 5.1 Audio Modules (U9, U13, U14), LM5164-Q1 100V Buck, BQ24075 UPS Charger U4, Quad eFuse U12, SX1262 LoRa 868/869 MHz, and vertical SMD connectors (J1, J6, J5, J4, J7, J3) pointing UP.*
 
 ![PCBA 01 Central Box Main Controller Bottom 3D](../images/pcba/pcba01_central_box_bottom_3d.png)
-*Figure 7.1b: KiCad 3D Render of Central Box Host PCB Bottom featuring Hirose DM3D MicroSD Push-Pull Slot, TI LM66100 Ideal-Diode OR-ing Circuit for Dual-Power (12V vehicle power vs. USB-C 5V Service), BMI270 6-Axis IMU, ES8388 Audio Codec, and TCAN334G CAN-FD Transceiver.*
+*Figure 7.1b: KiCad 3D Render of Central Box Host PCB Bottom featuring Hirose DM3D MicroSD Push-Pull Slot (4-Bit SDIO), TI LM66100 Ideal-Diode OR-ing Circuit for Dual-Power (12V vehicle power vs. USB-C 5V Service), BMI270 6-Axis IMU, and TCAN334G CAN-FD Transceiver.*
 
 ![PCBA 01 Central Box Layout Overview](../images/pcba/pcba01_layout_v10.svg)
 *Figure 7.1c: Vector-based component placement and routing layout of PCBA 01 (v10.0 Dual-Rail Monocoque Slide-In Standard).*
@@ -130,20 +130,19 @@ All 4-layer boards (`PCBA 01` and `PCBA 05`) utilize the identical, strictly imp
 * **Top-Layer Components (F.Cu):**
   * **Main Compute Hub (`U2`):** Espressif `ESP32-S31-WROOM-1U` (Dual-Core RISC-V @ 320 MHz with 128-bit SIMD AI Engine for on-device voice/audio filtering, 16 MB Flash, 8 MB Octal-PSRAM, external U.FL RF connector) handling system management, FreeRTOS DSP audio mixing, central geometric BLE Master (handlebar controls, saddlebag OEM adapters, action cams, keyfob, TPMS), and CAN-FD management.
   * **Industrial USB 2.0 Hub Controller (`U8`):** Microchip `USB2517I-JZX` (QFN-64, $-40\,^\circ\text{C}\dots+85\,^\circ\text{C}$ automotive rating) 7-Port High-Speed 480 Mbps Hub with 24.000 MHz crystal `Y2`. Interconnects Front Node, Pod 1, Pod 2, Radar, Helmet Audio, ESP32, and Service Port synchronously.
-  * **Dedicated Triple Bluetooth 5.4 Audio SoCs (`U9`, `U13`, `U14`):** **3x Qualcomm QCC3086** Bluetooth 5.4 Audio SoC modules ($100\%$ identical WLCSP-99 ICs) with onboard ceramic antennas for Smartphone A2DP Sink / HFP 1.8 voice return (`U9`), Rider Helmet Audio & Mic Uplink (`U13`), and Pillion Audio & Mic Uplink (`U14`).
+  * **Dedicated Triple Bluetooth 5.1 Audio Modules (`U9`, `U13`, `U14`):** **3x Feasycom `FSC-BT802`** (Qualcomm CSR8670, Bluetooth 5.1 Dual-Mode Audio Modules, 100% identical parts) with onboard ceramic antennas for Smartphone A2DP Sink / HFP 1.8 voice return (`U9`), Rider Helmet Audio & Mic Uplink (`U13`), and Pillion Audio & Mic Uplink (`U14`), coupled purely digitally via I2S (no analog codec on `PCBA 01`).
   * **Automotive Power Stage (`U1`):** Texas Instruments `LM5164-Q1` synchronous 100V buck converter (delivers `VCC_5V` from 12V–72V vehicle supply).
   * **LiPo Charger & Power-Path PMIC (`U4`):** Texas Instruments `BQ24075RGTR` (VQFN-16 3x3mm) with Dynamic Power Path Management (DPPM). Automatically charges the internal 2,200 mAh flat LiPo cell (`J5`) from `VCC_5V` (LM5164-Q1 or USB-C `J3`) at 1.0 A (`R16`), monitors cell temperature via NTC (`J5` Pin 3) and buffers starter crank voltage dips (down to 6.5V) and ignition-off rundowns seamlessly in $< 10\,\mu\text{s}$ on `VCC_SYS` (feeding the 3.3V ultra-low-noise LDO `U11` `TPS7A0533`).
   * **System LDO (`U11`):** Texas Instruments `TPS7A0533` ultra-low-noise LDO (supplies `VCC_3V3` glitch-free from `VCC_SYS` for ESP32-S31, SX1262 LoRa, and sensors).
-  * **Quad Automotive eFuse Smart Switch (`U12`):** Texas Instruments `TPS4H160-Q1` HTSSOP-28 4-channel solid-state load switch providing dedicated current limiting, telemetry, and fault isolation for all 4 periphery branches (Front, Pod 1, Pod 2, Radar).
-  * **Long-Range Telemetry (`U10`):** Semtech `SX1262` LoRa Transceiver (+22 dBm PA) with U.FL connector `ANT1` linked to the Taoglas FXP895 antenna embedded in the lid.
+  * **Quad Automotive eFuse Smart Switch (`U12`):** Texas Instruments `TPS4H160-Q1` HTSSOP-28 4-channel solid-state load switch (`IN1..IN4 = GPIO 53/35/40/42`, Rev 10.1 SSOT) providing dedicated current limiting, telemetry, and fault isolation for all 4 periphery branches (Front, Pod 1, Pod 2, Radar).
+  * **Long-Range Telemetry (`U10`):** Semtech `SX1262` LoRa Transceiver (868/869 MHz; `+14 dBm` on CH1–3 per ETSI `h1.4`, `+22 dBm` on CH4 `869.525 MHz` per ETSI `h1.6`) with U.FL connector `ANT1` linked to the Taoglas FXP895 antenna embedded in the lid.
   * **Status & Interface Controls:** WS2812B RGB Smart-LED `D1`, pairing tactile switch `SW1`, plus vertical connectors `J1` (Power/CAN 6P), `J6` (Periphery Bus 16P), `J5` (UPS Battery 4P), `J7` (Spare USB 4P), and `J3` (USB-C 16P).
 * **Bottom-Layer Components (B.Cu):**
-  * **MicroSD Socket (`J2`):** Hirose `DM3D-SF` push-pull MicroSD card holder (4-Bit High-Speed SDIO) positioned at the front edge for tool-free card swapping.
-  * **Audio Codec (`U3`):** Everest Semi `ES8388` 24-Bit / 48 kHz low-power stereo audio codec (QFN-28).
+  * **MicroSD Socket (`J2`):** Hirose `DM3D-SF` push-pull MicroSD card holder (4-Bit High-Speed SDIO: `CLK=55, CMD=59, DAT0..3=58/50/51/52`) positioned at the front edge for tool-free card swapping.
   * **6-Axis Motion Sensor (`U5`):** Bosch `BMI270` ultra-low-power IMU (I2C) for wake-on-motion theft surveillance and crash logging.
   * **CAN-FD Transceiver (`U6`):** Texas Instruments `TCAN334G` 5 Mbps CAN-FD transceiver (SOIC-8).
   * **Ideal Diode Circuit (`D3`):** Texas Instruments `LM66100` (SOT-23-6) for reverse-current-free Dual-Power OR-ing.
-  * **Analog LDO (`U11`):** Texas Instruments `TPS7A0533` 3.3V ultra-low-noise LDO for clean analog and sensor rails.
+  * **System LDO (`U11`):** Texas Instruments `TPS7A0533` 3.3V ultra-low-noise LDO for clean system and sensor rails. *(Note: An analog ES8388 codec is permanently retired on PCBA 01 — pure digital I2S hub).*
 
 ---
 
@@ -336,7 +335,7 @@ Provides 4-Bit High-Speed SDIO connection to the ESP32-S31 for uninterrupted tel
 
 ---
 
-### 3.3 Sub-Chips & Peripheral Components (USB2517I, QCC3086, SX1262, TCAN334G)
+### 3.3 Sub-Chips & Peripheral Components (USB2517I, 3x FSC-BT802, SX1262, TCAN334G)
 
 <!-- AUTO_SUBCHIPS_START: PCBA_01 -->
 
@@ -497,7 +496,7 @@ Provides 4-Bit High-Speed SDIO connection to the ESP32-S31 for uninterrupted tel
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
 | 1 | `NRESET` | `LORA_RST` | **Control In** | U2 (ESP32-S31) | Hardware Reset Active Low |
-| 10 | `RFI_P / RFO` | `LORA_RF_868` | **RF 868 MHz** | ANT1 (U.FL) | LoRa HF-Ausgang (+22 dBm PA) |
+| 10 | `RFI_P / RFO` | `LORA_RF_868` | **RF 868/869 MHz** | ANT1 (U.FL) | LoRa RF Output (+14 dBm CH1–3 / +22 dBm CH4 PA) |
 | 14 | `BUSY` | `LORA_BUSY` | **Digital Out** | U2 (ESP32-S31) | LoRa Modem Busy Indicator |
 | 15 | `DIO1` | `LORA_DIO1` | **Digital Out** | U2 (ESP32-S31) | LoRa Paket-Interrupt / TX-Done IRQ |
 | 18 | `MISO` | `SPI_MISO` | **SPI MISO** | U2 (ESP32-S31) | SPI Serial Data Out |
@@ -532,7 +531,7 @@ Provides 4-Bit High-Speed SDIO connection to the ESP32-S31 for uninterrupted tel
 | Port 3   | Pin 32 / Pin 33    | BUS2_DM / BUS2_DP     | Header J6 (Pin 7/8) | Saddlebag Pod 1 PCBA 03 (Left)  |
 | Port 4   | Pin 40 / Pin 41    | BUS3_DM / BUS3_DP     | Header J6 (Pin 11/12)| Saddlebag Pod 2 PCBA 03 (Right) |
 | Port 5   | Pin 48 / Pin 49    | BUS4_DM / BUS4_DP     | Header J6 (Pin 15/16)| Rear Radar PCBA 08 (MR20 UART)  |
-| Port 6   | Pin 56 / Pin 57    | BT_USB_DM / BT_USB_DP | QCC3086 (Pin 13/14) | USB Audio Class 2.0 Helmet Audio|
+| Port 6   | Pin 56 / Pin 57    | BT_USB_DM / BT_USB_DP | FSC-BT802 (DFU/Audio)| USB Service / Audio Bridge     |
 | Port 7   | Pin 60 / Pin 61    | RES_USB_DM / RES_USB_DP| Header J7 (Pin 2/3) | Spare USB Port for Expansions   |
 +----------+--------------------+-----------------------+---------------------+---------------------------------+
 | Clock/RST| Pin 2: RESET_N (100k Pull-Up) | Pin 4/5: XTALIN/XTALOUT linked to 24.000 MHz Crystal Y2 (18pF Caps)       |
@@ -541,33 +540,33 @@ Provides 4-Bit High-Speed SDIO connection to the ESP32-S31 for uninterrupted tel
 
 ---
 
-### 3.4 Qualcomm QCC3086 Bluetooth 5.4 Triple-Transceiver (`U9`, `U13`, `U14`)
+### 3.4 Feasycom `FSC-BT802` Bluetooth 5.1 Triple-Transceiver (`U9`, `U13`, `U14`)
 
-The **3× Qualcomm QCC3086** Bluetooth 5.4 transceivers placed on the Central Box are 100% identical WLCSP-99 components. They cleanly separate the wireless radio domains:
-* **`U9` (Smartphone Link):** A2DP Sink for high-resolution music, HFP 1.8 low-latency voice return (< 20 ms latency) for phone calls & Siri/Google Assistant, and AVRCP 1.6 handlebar controls.
-* **`U13` (Rider Helmet):** A2DP Source with aptX Adaptive Hi-Fi (< 20 ms latency) and HFP 1.8 helmet microphone uplink.
-* **`U14` (Pillion Helmet):** A2DP Source with aptX/LC3 secondary stream and HFP 1.8 helmet microphone uplink.
+The **3× Feasycom `FSC-BT802`** (Qualcomm CSR8670) Bluetooth 5.1 audio modules placed on the Central Box are 100% identical parts. They cleanly separate the wireless radio domains and stream pure digital I2S:
+* **`U9` (Smartphone Link):** A2DP Sink (aptX/AAC/SBC), HFP 1.8 low-latency voice return (< 20 ms latency) for phone calls & Siri/Google Assistant, and AVRCP 1.6 handlebar controls.
+* **`U13` (Rider Helmet):** A2DP Source (aptX LL / AAC / SBC) and HFP 1.8 helmet microphone uplink.
+* **`U14` (Pillion Helmet):** A2DP Source (aptX/SBC secondary stream) and HFP 1.8 helmet microphone uplink.
 
 ```
 +---------------------------------------------------------------------------------------------------------------+
-| QUALCOMM QCC3086 (BLUETOOTH 5.4 TRANSCEIVER U9 / U13 / U14) - SYSTEM PINOUT                                   |
+| FEASYCOM FSC-BT802 (BLUETOOTH 5.1 TRANSCEIVER U9 / U13 / U14) - SYSTEM PINOUT                                 |
 +-----+----------------+--------------------+-------------------+-----------------------------------------------+
 | Pin | Signal Name    | Signal Type        | Connected to      | Function & Protocol                           |
 +-----+----------------+--------------------+-------------------+-----------------------------------------------+
 |  1  | VCC_3V3        | Power In (+3.3V)   | 3.3V Power Rail   | Module Operating Voltage                      |
 |  2  | GND_PWR        | Ground (0V)        | GND_PWR Plane     | RF and System Ground                          |
-|  3  | I2S_MCLK       | Digital In (Clock) | ESP32-S31 (Pin 12)| I2S Master Clock (12.288 MHz)                 |
-|  4  | I2S_BCLK       | Digital In (BitClk)| ESP32-S31 (Pin 30)| I2S Bit Clock (3.072 MHz)                     |
-|  5  | I2S_WS         | Digital In (LRCK)  | ESP32-S31 (Pin 32)| I2S Word Select / Frame Sync (48 kHz)         |
-|  6  | I2S_DOUT       | Digital In (Audio) | ESP32-S31 (Pin 15)| Stereo PCM Audio Stream to QCC3086            |
-|  7  | I2S_DIN        | Digital Out (Mic)  | ESP32-S31 (Pin 16)| HFP Microphone Stream to ESP32 DSP            |
+|  3  | I2S_MCLK       | Digital In (Clock) | ESP32-S31         | Optional Master Clock                         |
+|  4  | I2S_BCLK       | Digital In (BitClk)| ESP32-S31         | I2S Bit Clock (3.072 MHz)                     |
+|  5  | I2S_WS         | Digital In (LRCK)  | ESP32-S31         | I2S Word Select / Frame Sync (48 kHz)         |
+|  6  | I2S_DOUT       | Digital In (Audio) | ESP32-S31         | Stereo PCM Audio Stream to FSC-BT802          |
+|  7  | I2S_DIN        | Digital Out (Mic)  | ESP32-S31         | HFP Microphone Stream to ESP32-S31 DSP        |
 |  8  | GND_PWR        | Ground (0V)        | GND_PWR Plane     | RF Shield Ground                              |
-|  9  | BT_UART_TX     | Digital Out (UART) | ESP32-S31 (Pin 11)| QCC3086 Telemetry and Status                  |
-| 10  | BT_UART_RX     | Digital In (UART)  | ESP32-S31 (Pin 10)| ESP32 AT Commands                             |
-| 11  | BT_EN          | Digital In (Reset) | ESP32-S31 (Pin 9) | Power-Down & Hardware Reset                   |
+|  9  | BT_UART_TX     | Digital Out (UART) | ESP32-S31         | FSC-BT802 AT Responses & Status               |
+| 10  | BT_UART_RX     | Digital In (UART)  | ESP32-S31         | ESP32-S31 AT Commands                         |
+| 11  | BT_EN          | Digital In (Reset) | ESP32-S31         | Power-Down & Hardware Reset                   |
 | 12  | GND_PWR        | Ground (0V)        | GND_PWR Plane     | RF Shield Ground                              |
-| 13  | BT_USB_DM      | USB 2.0 D- (Data)  | USB2517I (Pin 56) | USB Audio Class 2.0 High-Res Stream Minus     |
-| 14  | BT_USB_DP      | USB 2.0 D+ (Data)  | USB2517I (Pin 57) | USB Audio Class 2.0 High-Res Stream Plus      |
+| 13  | BT_USB_DM      | USB 2.0 D- (Data)  | USB2517I (Pin 56) | USB Service / Audio Bridge Minus              |
+| 14  | BT_USB_DP      | USB 2.0 D+ (Data)  | USB2517I (Pin 57) | USB Service / Audio Bridge Plus               |
 | 15  | BT_RF_ANT      | RF Out (50 Ohm)    | Ceramic Antenna   | Onboard 2.4 GHz Ceramic Chip Antenna          |
 +-----+----------------+--------------------+-------------------+-----------------------------------------------+
 ```
@@ -613,22 +612,23 @@ The integrated 4-channel High-Side Smart Switch (TI TPS4H160-Q1 in HTSSOP-28 pac
 | 9 | `BT_EN` | GPIO 1 | `PIN_MAIN_BT_EN` | U9.3 | **Digital Out** – Feasycom FSC-BT802 Enable / Reset Control (Smartphone-Link) |
 | 10 | `BT_UART_RX` | GPIO 6 | `PIN_MAIN_BT_UART_RX` | U9.18 | **UART1_RX** – Feasycom FSC-BT802 AT-Command / Control UART RX |
 | 11 | `BT_UART_TX` | GPIO 7 | `PIN_MAIN_BT_UART_TX` | U9.17 | **UART1_TX** – Feasycom FSC-BT802 AT-Command / Control UART TX |
-| 12 | `I2S_MCLK` | GPIO 35 | `PIN_MAIN_I2S_MCLK` | Reserve (ESP32-S31 MCLK) | **I2S_MCLK** – Audio Master Clock (optional / Reserve) |
+| 12 | `SW_POD1_EN` | GPIO 35 | `PIN_MAIN_SW_POD1_EN` | U12.4 (TPS4H160 IN2) | **GPIO / Power Ctrl** – TPS4H160-Q1 Branch 2 Enable (Pod Bay 1, 2.5 A) |
 | 13 | `HELM1_UART_TX` | GPIO 33 | `PIN_MAIN_HELM1_UART_TX` | U13.17 | **UART2_TX** – Feasycom FSC-BT802 Helm 1 UART TX (AT Commands) |
 | 14 | `HELM1_UART_RX` | GPIO 34 | `PIN_MAIN_HELM1_UART_RX` | U13.18 | **UART2_RX** – Feasycom FSC-BT802 Helm 1 UART RX (AT Responses) |
 | 15 | `I2S_DOUT` | GPIO 20 | `PIN_MAIN_I2S_DOUT` | U9.20 / U13.20 / U14.20 | **I2S_DOUT** – Digital Audio Serial Data Out (I2S Master -> FSC-BT802 PCM_IN) |
 | 16 | `I2S_DIN` | GPIO 21 | `PIN_MAIN_I2S_DIN` | U9.21 | **I2S_DIN** – Digital Audio Serial Data In (U9 Smartphone FSC-BT802 PCM_OUT) |
-| 17 | `I2C_SDA` | GPIO 22 | `PIN_MAIN_I2C_SDA` | U3.28 / U5.13 | **I2C_SDA** – Shared Internal I2C Bus Data |
-| 18 | `I2C_SCL` | GPIO 23 | `PIN_MAIN_I2C_SCL` | U3.27 / U5.12 | **I2C_SCL** – Shared Internal I2C Bus Clock |
+| 17 | `I2C_SDA` | GPIO 22 | `PIN_MAIN_I2C_SDA` | U5.13 (BMI270) | **I2C_SDA** – Interner I2C-Datenbus zu U5 Bosch BMI270 6-Achs-IMU (kein ES8388 auf PCBA 01) |
+| 18 | `I2C_SCL` | GPIO 23 | `PIN_MAIN_I2C_SCL` | U5.12 (BMI270) | **I2C_SCL** – Interner I2C-Taktbus zu U5 Bosch BMI270 6-Achs-IMU (kein ES8388 auf PCBA 01) |
 | 19 | `LORA_DIO1` | GPIO 24 | `PIN_MAIN_LORA_DIO1` | U10.15 | **Digital In** – Semtech SX1262 LoRa Interrupt Request (Packet / TX Done) |
 | 20 | `LORA_BUSY` | GPIO 25 | `PIN_MAIN_LORA_BUSY` | U10.14 | **Digital In** – Semtech SX1262 LoRa Busy Indicator |
 | 21 | `CAN_TX` | GPIO 36 | `PIN_MAIN_CAN_TX` | U6.1 | **TWAI_TX** – Automotive CAN-FD Transceiver Transmit (TCAN334G) |
 | 22 | `CAN_RX` | GPIO 37 | `PIN_MAIN_CAN_RX` | U6.4 | **TWAI_RX** – Automotive CAN-FD Transceiver Receive (TCAN334G) |
 | 23 | `LORA_RST` | GPIO 38 | `PIN_MAIN_LORA_RST` | U10.1 | **Digital Out** – Semtech SX1262 LoRa Hardware Reset Active Low |
 | 24 | `LORA_NSS` | GPIO 39 | `PIN_MAIN_LORA_NSS` | U10.21 | **SPI2_CS** – Semtech SX1262 LoRa SPI Chip Select Active Low |
-| 25 | `BAT_NTC` | GPIO 40 | `PIN_MAIN_BAT_NTC_ADC` | J5.3 | **ADC_IN** – USV LiPo 10k NTC Thermistor ADC-Kanal |
+| 25 | `SW_POD2_EN` | GPIO 40 | `PIN_MAIN_SW_POD2_EN` | U12.5 (TPS4H160 IN3) | **GPIO / Power Ctrl** – TPS4H160-Q1 Branch 3 Enable (Pod Bay 2, 2.5 A) |
+| 26 | `RGB_LED_DATA` | GPIO 60 | `PIN_MAIN_RGB_LED_DATA` | D1 / J4 | **WS2812B Data** – Status WS2812B-2020 Data (High-Z CMOS DIN, strapping-safe) |
 | 27 | `ESP_BOOT` | GPIO 61 | `PIN_MAIN_BOOT_PAIR_BTN` | SW1 | **Strapping / In** – Strapping Pin GPIO 61 / Pairing Button Active Low |
-| 28 | `RGB_LED_DATA` | GPIO 42 | `PIN_MAIN_RGB_LED_DATA` | D1.4 / J4.2 | **Digital Out** – WS2812B-2020 Addressable RGB Status LED Data |
+| 28 | `SW_RADAR_EN` | GPIO 42 | `PIN_MAIN_SW_RADAR_EN` | U12.6 (TPS4H160 IN4) | **GPIO / Power Ctrl** – TPS4H160-Q1 Branch 4 Enable (Rear Radar, 1.5 A) |
 | 29 | `HELM2_EN` | GPIO 43 | `PIN_MAIN_HELM2_EN` | U14.3 | **GPIO / Control** – Feasycom FSC-BT802 Helm 2 Hardware Enable (VREGENABLE, Active High) |
 | 30 | `I2S_BCLK` | GPIO 44 | `PIN_MAIN_I2S_BCLK` | U9.23 / U13.23 / U14.23 | **I2S_BCLK** – Digital Audio Bit Clock 3.072 MHz |
 | 31 | `BAT_SENSE` | GPIO 45 | `PIN_MAIN_BAT_SENSE_ADC` | R12 / R13 | **ADC_IN** – USV LiPo Batteriespannungsüberwachung (Spannungsteiler) |
@@ -642,6 +642,12 @@ The integrated 4-channel High-Side Smart Switch (TI TPS4H160-Q1 in HTSSOP-28 pac
 | 39 | `HELM2_UART_RX` | GPIO 57 | `PIN_MAIN_HELM2_UART_RX` | U14.18 | **UART0_RX** – Feasycom FSC-BT802 Helm 2 UART RX (AT Responses) |
 | 54 | `ESP_USB_DM` | - | `PIN_MAIN_USB_DM` | U8.16 | **USB_DM** – Native High-Speed USB 2.0 PHY D- an USB2517I Hub Port 1 |
 | 55 | `ESP_USB_DP` | - | `PIN_MAIN_USB_DP` | U8.17 | **USB_DP** – Native High-Speed USB 2.0 PHY D+ an USB2517I Hub Port 1 |
+| 56 | `BAT_NTC` | GPIO 48 | `PIN_MAIN_BAT_NTC_ADC` | J5.3 | **ADC1_CH6** – USV LiPo 10k NTC Thermistor an echtem ESP32-S31 ADC1_CH6 |
+| 57 | `KL30_SENSE` | GPIO 49 | `PIN_MAIN_KL30_SENSE_ADC` | R_KL30_TOP / R_KL30_BOT | **ADC1_CH7** – Starterbatterie KL30 Spannungsteiler (Langzeit-Standzeit-Monitoring bei KL15 AUS) |
+| 58 | `SD_DAT1` | GPIO 50 | `PIN_MAIN_SD_DAT1` | J2.8 | **SDIO_D1** – 4-Bit High-Speed SDIO MicroSD Datenleitung 1 |
+| 59 | `SD_DAT2` | GPIO 51 | `PIN_MAIN_SD_DAT2` | J2.1 | **SDIO_D2** – 4-Bit High-Speed SDIO MicroSD Datenleitung 2 |
+| 60 | `SD_DAT3` | GPIO 52 | `PIN_MAIN_SD_DAT3` | J2.2 | **SDIO_D3** – 4-Bit High-Speed SDIO MicroSD Datenleitung 3 |
+| 61 | `SW_FRONT_EN` | GPIO 53 | `PIN_MAIN_SW_FRONT_EN` | U12.3 (TPS4H160 IN1) | **GPIO / Power Ctrl** – TPS4H160-Q1 Branch 1 Enable (Front Node, 5.0 A) |
 | 63 | `BLE_RF_2G4` | - | - | ANT3 | **RF_2G4** – Dedicated 2.4 GHz BLE Keramikantenne Johanson 2450AT18D0100 |
 
 <!-- AUTO_PINOUT_END: PCBA_01 -->
@@ -668,15 +674,15 @@ In OpenMotorBridge v10.0, wireless communication is strictly partitioned by **RF
 |     [ POD 1 LEFT: 50 cm ]               [ CENTRAL BOX: GEOMETRIC CENTER OF MASS ]       [ POD 2 RIGHT: 50 cm ]|
 |  • OEM-Adapter (Sena Mesh)           • ESP32-S31 BLE-Master: Johanson Ceramic (ANT3) • OEM-Adapter (Cardo Edge)|
 |  • In-Bag Charging Electronics       • Aggregates BLE: Controls, Cams, Keyfob, TPMS  • In-Bag Charging         |
-|                                      • 3x Qualcomm QCC3086: Symmetrical Audio ICs                              |
-|                                      • SX1262 LoRa: 868 MHz Swarm & SOS (U.FL ANT1)                            |
+|                                      • 3x Feasycom FSC-BT802 (BT 5.1): Symmetrical Audio Modules                |
+|                                      • SX1262 LoRa: 868/869 MHz Swarm & SOS (U.FL ANT1)                        |
 |                                      • S31 Wi-Fi: DISABLED IN NORMAL RIDE (Zero Jam)                          |
 |                                                       ▲                                                       |
 |                                                       │  Cable 2 Branch 4: USB 2.0 High-Speed                 |
 |                                                       │  (480 Mbps) + 12V 1.5A (Micro-Lock Plus 16P)          |
 |                                                       ▼                                                       |
 |                                           [ REAR: RADAR NODE ]                                                |
-|                                       • ESP32-C5 Sub-MCU with 5 GHz V2X                                       |
+|                                       • ESP32-C5 Sub-MCU with 5.9 GHz V2X (RX-only)                           |
 |                                       • Wheeltec MR20 Radar & 36-LED Halo                                     |
 |                                       • 100% Wired Data Transmission to Central Box                           |
 +---------------------------------------------------------------------------------------------------------------+
@@ -685,11 +691,11 @@ In OpenMotorBridge v10.0, wireless communication is strictly partitioned by **RF
 1. **Central Box (PCBA 01) as Geometric BLE Master & Triple-Antenna Architecture:**
    * **Symmetrical Proximity:** Positioned on the battery bridge under the seat, the Central Box maintains an identical short distance of ~ $50\,\text{cm}$ to both saddlebag pods, ~ $90\,\text{cm}$ to handlebar controls, and ~ $30\,\text{cm}$ to the rider.
    * **Strict RF Isolation:**
-     - **`ANT1` (U.FL, Taoglas FXP895, 868 MHz):** External monocoque lid antenna for the `SX1262` LoRa transceiver (theft sentry & convoy emergency recovery).
-     - **3x Onboard 2.4 GHz Ceramic Antennas:** Dedicated to the three Qualcomm `QCC3086` SoCs (`U9`, `U13`, `U14`), delivering physical channel isolation for phone and helmet links.
-     - **`ANT3` (SMD Ceramic Chip, Johanson 2450AT18D0100, $3.2 \times 1.6\,\text{mm}$):** On-board at left PCB edge at $(X = 117.8\,\text{mm}, Y = 88.25\,\text{mm}, \text{rot} = 180^\circ)$ with feed pad facing inward and $>65\,\text{mm}$ separation from `ANT1`. Driven by `ESP32-S31` BLE 5.4 for near-field vehicle controls without external pigtail clutter.
+     - **`ANT1` (U.FL, Taoglas FXP895, 868/869 MHz):** External monocoque lid antenna for the `SX1262` LoRa transceiver (theft sentry, Long-Term Storage, & convoy emergency recovery).
+     - **3x Onboard 2.4 GHz Ceramic Antennas:** Dedicated to the three Feasycom `FSC-BT802` modules (`U9`, `U13`, `U14`), delivering physical channel isolation for phone and helmet links.
+     - **`ANT3` (SMD Ceramic Chip, Johanson 2450AT18D0100, $3.2 \times 1.6\,\text{mm}$):** On-board at left PCB edge at $(X = 117.8\,\text{mm}, Y = 88.25\,\text{mm}, \text{rot} = 180^\circ)$ with feed pad facing inward and $>65\,\text{mm}$ separation from `ANT1`. Driven by `ESP32-S31` BLE 5.x for near-field vehicle controls without external pigtail clutter.
    * **Deterministic Event Parsing:** All control and sensor events (OEM adapter PTT signals from both pods, BMW WonderWheel / handlebar buttons, action cam triggers, smart keyfob proximity, and tire pressure TPMS) feed directly via BLE into the `ESP32-S31` state machine, eliminating USB bus forwarding latencies.
-   * **Wi-Fi Inactive in Ride Mode:** The internal 2.4 GHz Wi-Fi transceiver of the `ESP32-S31` remains disabled during ride mode, completely eliminating co-channel interference with the adjacent Qualcomm `QCC3086` audio SoCs.
+   * **Wi-Fi Inactive in Ride Mode:** The internal 2.4 GHz Wi-Fi transceiver of the `ESP32-S31` remains disabled during ride mode, completely eliminating co-channel interference with the adjacent Feasycom `FSC-BT802` audio modules.
 2. **Front Node (PCBA 05 v10) as Cockpit Wi-Fi & Infotainment Specialist:**
    * **Strict Frequency Separation (5 GHz):** The Front Node runs its smartphone/cloud uplink on 5 GHz Wi-Fi 6 (`ESP32-C5-WROOM-1U`). Because this frequency is physically isolated from the 2.4 GHz Central Box band, helmet Bluetooth audio and cockpit Wi-Fi coexist with zero packet collisions.
    * **Line-of-Sight to Smartphone:** Short distance to the docked smartphone enables fast ride and telemetry downloads, plus direct bike navigation audio capture via the FSC-BT802 transceiver.
@@ -970,8 +976,8 @@ In OpenMotorBridge v10.0, the legacy cartridge bay system is completely supersed
 | :---: | :--- | :---: | :--- |
 | **1** | **`VCC_BUS`** | Power In (+12V...+20V) | Vehicle power / PD supply from Central Box (AWG20, fused 30W) |
 | **2** | **`GND`** | Power Return | Power and signal ground |
-| **3** | **`USB_DP`** | High-Speed Data | USB 2.0 data line D+ to Central Box (ESP32-S3 host) |
-| **4** | **`USB_DM`** | High-Speed Data | USB 2.0 data line D- to Central Box (ESP32-S3 host) |
+| **3** | **`USB_DP`** | High-Speed Data | USB 2.0 data line D+ to Central Box (`ESP32-S31` host) |
+| **4** | **`USB_DM`** | High-Speed Data | USB 2.0 data line D- to Central Box (`ESP32-S31` host) |
 | **MP** | **`GND`** | Shield | JST-GH connector shield retention tabs tied to GND plane |
 
 ### 5.3 Pinout of Internal 30W USB-C Chassis Header (`J_USB_OUT` / 4-Pin JST-GH 1.25mm)
@@ -1033,7 +1039,7 @@ The rear transceiver board `PCBA 04` and its enclosure are completely eliminated
 * **Host Microcontroller (`U1`, ESP32-S31-WROOM-1U):**
   * Dual-Core RISC-V processor clocked up to 320 MHz, AI-SIMD pipeline, and native High-Speed USB 2.0 PHY (480 Mbps).
   * **2.4 GHz Vehicle SoftAP for Cockpit Navis:** The internal 2.4 GHz radio of `ESP32-S31-WROOM-1U` uses the module's **onboard U.FL jack** to host a low-power cockpit Wi-Fi SoftAP (`OMB-Vehicle-2.4G`, $+2\,\text{dBm}$) for cockpit GPS units (BMW Navigator V/VI, Garmin Zūmo), forwarding traffic via NAPT over the 4-bit SDIO bus to the `ESP32-C5-WROOM-1U` 5 GHz uplink.
-  * Native 480 Mbps USB connection directly via connector `J1` (4-wire automotive backbone to Central Box `PCBA 01`) for bus-wide flashing, DFU, and CDC-NCM Ethernet tethering.
+  * Native 480 Mbps USB connection directly via connector `J1` (4-wire automotive backbone to Central Box `PCBA 01`) for bus-wide flashing, DFU, telemetry, and GPX cloud sync.
 * **Wireless Companion Radio (`U9`, ESP32-C5-WROOM-1U-N8R8T2 on `B.Cu`):**
   * Dedicated **5 GHz Wi-Fi 6 (802.11ax, 1T1R)** transceiver (~60 Mbps net throughput) in a 32-pin SMD module ($18.0 \times 21.2 \times 3.3\,\text{mm}$) mounted on the bottom layer (`B.Cu`).
   * **Top-Side U.FL Antenna Jack (`ANT1`):** The `-T2` variant routes the 5 GHz RF port through module pin 31 (`ANT2` / `WIFI_5G_RF_ANT`) via a controlled-impedance via to top-side Hirose U.FL connector `ANT1` on the north edge (`F.Cu`), allowing clean pigtail routing into the lid.
@@ -1430,7 +1436,7 @@ The PCBA 07 assembly constitutes the electronics core inside the pocket keyfob e
 * **Dimensions:** $38.0 \times 19.0 \times 1.0\,\text{mm}$ (Ultra-compact 4-layer FR-4, $35\,\mu\text{m}$ Cu, ENIG gold finish, corner radius $R = 3\,\text{mm}$).
 * **Core Silicon:**
   * Espressif `ESP32-C3FH4` SoC (32-bit RISC-V @ 160 MHz, Bluetooth Low Energy 5.0, embedded 4 MB SPI Flash, internal LDO decoupling, QFN-32 $5 \times 5\,\text{mm}$, 0.5 mm pitch).
-  * Semtech `SX1262` LoRa Transceiver (868.5 MHz Channel 3, receives emergency alerts up to 4.5 km range).
+  * Semtech `SX1262` LoRa Transceiver (**868.000 MHz Channel 3**, max `+14 dBm` ETSI `h1.4`, AES-128-GCM, receives emergency alerts up to 4.5 km range).
   * Texas Instruments `BQ51050BRHLR` All-in-One Qi Wireless Receiver & Direct Li-Ion Charger (VQFN-20 $3.5 \times 4.5\,\text{mm}$).
   * Texas Instruments `TPS7A0233PDBVR` Ultra-Low-$I_q$ 3.3V LDO (`U6`, SOT-23-5, $I_q = 25\,\text{nA}$).
   * CUI Devices `CPT-9019S-SMT` 9mm Piezo Buzzer (`LS1`, 85 dBA @ 10 cm, 2.7–4.0 kHz) for penetrating acoustic alert through thick motorcycle leather jackets.
@@ -1455,17 +1461,17 @@ The PCBA 07 assembly constitutes the electronics core inside the pocket keyfob e
 | 3 | `VCC_3V3` | - | - | 3.3V Power Rail | **Power** – Analoge Betriebsspannung 3.3V |
 | 4 | `BAT_SENSE` | GPIO 0 | `KEYFOB_PIN_BAT_SENSE` | R10/R11 (100k/100k) | **ADC1_CH0** – Analoge Akkuspannungsmessung LiPo |
 | 5 | `LORA_DIO1` | GPIO 1 | `KEYFOB_PIN_LORA_DIO1` | U2.15 (SX1262) | **Digital In / IRQ** – SX1262 LoRa Packet RX/TX Interrupt |
-| 6 | `LORA_MISO` | GPIO 2 | `KEYFOB_PIN_LORA_MISO` | U2.18 (SX1262) | **FSPI_MISO** – SX1262 LoRa SPI Master In Slave Out (FSPIQ) |
+| 6 | `BTN_ARM_N` | GPIO 2 | `PIN_KEYFOB_BTN_ARM` | SW1 | **RTC GPIO Wakeup** – Taster 1 (Arm/Disarm, Active-Low mit Pull-Up, ESP32-C3 RTC Deep-Sleep Wakeup) |
 | 7 | `ESP_EN` | - | - | R3/C3 | **Power/Reset** – Chip Enable / Hardware Reset |
-| 8 | `LORA_MOSI` | GPIO 3 | `KEYFOB_PIN_LORA_MOSI` | U2.19 (SX1262) | **FSPI_MOSI** – SX1262 LoRa SPI Master Out Slave In (FSPID) |
+| 8 | `BTN_SOS_N` | GPIO 3 | `PIN_KEYFOB_BTN_SOS` | SW2 | **RTC GPIO Wakeup** – Taster 2 (SOS/Find-Bike, Active-Low mit Pull-Up, ESP32-C3 RTC Deep-Sleep Wakeup) |
 | 9 | `LORA_SCK` | GPIO 4 | `KEYFOB_PIN_LORA_SCK` | U2.20 (SX1262) | **FSPI_CLK** – SX1262 LoRa SPI Serial Clock (FSPIHD/CLK) |
 | 10 | `LORA_NSS` | GPIO 5 | `KEYFOB_PIN_LORA_NSS` | U2.21 (SX1262) | **FSPI_CS** – SX1262 LoRa Chip Select (Active Low) |
 | 11 | `VCC_3V3` | - | - | 3.3V Power Rail | **Power** – Betriebsspannung RTC Domäne |
 | 12 | `LORA_BUSY` | GPIO 6 | `KEYFOB_PIN_LORA_BUSY` | U2.14 (SX1262) | **Digital In** – SX1262 LoRa Transceiver Busy Line |
 | 13 | `LORA_RESET` | GPIO 7 | `KEYFOB_PIN_LORA_RESET` | U2.1 (SX1262) | **Digital Out** – SX1262 LoRa Transceiver Hardware Reset |
 | 14 | `LED_DATA` | GPIO 8 | `KEYFOB_PIN_LED_DATA` | D1.4 | **Digital Out** – WS2812B-2020 Smart RGB Status-LED Datenleitung |
-| 15 | `BTN_ARM_N` | GPIO 9 | `KEYFOB_PIN_BTN_ARM_N` | SW1 | **Digital In** – Arm / Disarm Taster (Active-Low, Boot Strapping) |
-| 16 | `BTN_SOS_N` | GPIO 10 | `KEYFOB_PIN_BTN_SOS_N` | SW2 | **Digital In** – SOS Panik-Alarm Taster (Active-Low) |
+| 15 | `LORA_MISO` | GPIO 9 | `PIN_KEYFOB_LORA_MISO` | U2.18 (SX1262) | **SPI2_MISO** – SX1262 SPI MISO (Hi-Z bei NSS=1, strapping-safe auf GPIO 9) |
+| 16 | `LORA_MOSI` | GPIO 10 | `PIN_KEYFOB_LORA_MOSI` | U2.19 (SX1262) | **SPI2_MOSI** – SX1262 SPI MOSI |
 | 17 | `VCC_3V3` | - | - | 3.3V Power Rail | **Power** – Betriebsspannung CPU Domäne |
 | 18 | `NC` | - | - | NC | **SIP_FLASH_NC** – Intern für C3FH4 SIP Flash belegt (darf extern nicht kontaktiert werden) |
 | 19 | `NC` | - | - | NC | **SIP_FLASH_NC** – Intern für C3FH4 SIP Flash belegt (darf extern nicht kontaktiert werden) |
@@ -1589,7 +1595,7 @@ The PCBA 07 assembly constitutes the electronics core inside the pocket keyfob e
 | Ref | Component / Type | Package | Specification & Function | LCSC Part |
 | :--- | :--- | :--- | :--- | :--- |
 | **`U1`** | ESP32-C3FH4 | QFN-32 (5x5mm) | 32-Bit RISC-V SoC with BLE 5.0, 4MB embedded Flash, 160MHz | `C2877543` |
-| **`U2`** | SX1262IMLTRT | QFN-24 (4x4mm) | Semtech 868 MHz LoRa Transceiver (+22 dBm, TCXO) | `C908200` |
+| **`U2`** | SX1262IMLTRT | QFN-24 (4x4mm) | Semtech 868/869 MHz LoRa Transceiver (CH3 max +14 dBm ETSI h1.4, TCXO) | `C908200` |
 | **`U4`** | BQ51050BRHLR | VQFN-20 (3.5x4.5mm) | TI 5W Qi Wireless Receiver & integrated LiPo Direct Charger (4.2V) | `C89715` |
 | **`U6`** | TPS7A0233PDBVR | SOT-23-5 | TI Ultra-Low-Iq (25 nA) 3.3V / 200mA LDO Linear Regulator | `C444645` |
 | **`LS1`** | CPT-9019S-SMT | SMD 9x9mm | CUI Devices Piezo Sounder (85 dBA @ 10 cm, 2.7–4.0 kHz) | `C966804` |

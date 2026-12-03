@@ -25,7 +25,7 @@
         "pin_description_url": "https://documentation.espressif.com/esp32-s31-wroom-1_wroom-1u_datasheet_en.html#pin-definitions",
         "table_ref": "Table 3-2: Pin Definitions (64-Pad Module)",
         "package": "64-Pad LGA / Surface Mount Module",
-        "core": "Dual-Core 32-Bit LX7 @ 240 MHz with Native High-Speed USB 2.0 PHY & 2.4 GHz Wi-Fi 6 / BLE 5.4",
+        "core": "Dual-Core 32-Bit RISC-V @ 320 MHz with Native High-Speed USB 2.0 PHY & 2.4 GHz Wi-Fi 6 / BLE 5.x",
         "used_in_boards": [
           "PCBA_01",
           "PCBA_05"
@@ -94,18 +94,6 @@
           "PCBA_01"
         ]
       },
-      "USB2514Bi": {
-        "manufacturer": "Microchip Technology",
-        "datasheet_title": "USB251xB/xBi Automotive USB 2.0 Hi-Speed Hub Controller Datasheet",
-        "datasheet_url": "https://ww1.microchip.com/downloads/en/DeviceDoc/00001692C.pdf",
-        "pin_description_url": "https://ww1.microchip.com/downloads/en/DeviceDoc/00001692C.pdf#page=12",
-        "table_ref": "Table 3-1: 36-Pin QFN Pin Descriptions",
-        "package": "QFN-36 (6x6 mm)",
-        "core": "4-Port Automotive USB 2.0 High-Speed Hub Controller",
-        "used_in_boards": [
-          "PCBA_05B"
-        ]
-      },
       "SX1262": {
         "manufacturer": "Semtech Corporation",
         "datasheet_title": "SX1261/2 Long Range Low Power LoRa Transceiver Datasheet",
@@ -156,18 +144,6 @@
         "core": "Dual SPDT High-Bandwidth Analog & Full-Speed USB Switch",
         "used_in_boards": [
           "PCBA_03"
-        ]
-      },
-      "TS3USB221": {
-        "manufacturer": "Texas Instruments",
-        "datasheet_title": "TS3USB221 High-Speed USB 2.0 (480-Mbps) 1:2 Multiplexer/Demultiplexer Switch",
-        "datasheet_url": "https://www.ti.com/lit/ds/symlink/ts3usb221.pdf",
-        "pin_description_url": "https://www.ti.com/lit/ds/symlink/ts3usb221.pdf#page=3",
-        "table_ref": "Pin Functions (QFN-10 / RSER)",
-        "package": "UQFN-10 (2x1.5 mm)",
-        "core": "High-Speed USB 2.0 480 Mbps 1:2 Mux Switch with 1.1 GHz Bandwidth",
-        "used_in_boards": [
-          "PCBA_05"
         ]
       },
       "TCAN334G": {

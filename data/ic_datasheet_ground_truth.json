@@ -1325,71 +1325,6 @@
         }
       }
     },
-    "SA818-DMR": {
-      "manufacturer": "NiceRF",
-      "package": "18-Pin SMD Module (38x16mm)",
-      "datasheet": "NiceRF SA818 / SA818S Datasheet - 3=AF_OUT, 5=PTT, 6=PD, 7=H/L, 8=VBAT, 9/10=GND, 12=ANT, 16=RXD, 17=TXD, 18=MIC_IN",
-      "match_patterns": [
-        "SA818"
-      ],
-      "expected_pads": 18,
-      "pin_rules": {
-        "5": {
-          "name": "PTT",
-          "check": "SIGNAL",
-          "keywords": [
-            "PTT"
-          ]
-        },
-        "6": {
-          "name": "PD (Power Down)",
-          "check": "NOT_GND"
-        },
-        "8": {
-          "name": "VBAT",
-          "check": "POWER_IN"
-        },
-        "9": {
-          "name": "GND",
-          "check": "GND"
-        },
-        "10": {
-          "name": "GND",
-          "check": "GND"
-        },
-        "12": {
-          "name": "ANT",
-          "check": "RF"
-        },
-        "16": {
-          "name": "RXD",
-          "check": "SIGNAL",
-          "keywords": [
-            "TX",
-            "RX",
-            "UART"
-          ]
-        },
-        "17": {
-          "name": "TXD",
-          "check": "SIGNAL",
-          "keywords": [
-            "TX",
-            "RX",
-            "UART"
-          ]
-        },
-        "18": {
-          "name": "MIC_IN",
-          "check": "SIGNAL",
-          "keywords": [
-            "MIC",
-            "AUDIO",
-            "AF"
-          ]
-        }
-      }
-    },
     "ESP32-PICO-V3-02": {
       "manufacturer": "Espressif Systems",
       "package": "QFN-48-EP (7x7mm)",
@@ -1424,17 +1359,6 @@
           "check": "GND"
         }
       }
-    },
-    "ESP32-E22": {
-      "manufacturer": "Espressif Systems",
-      "package": "Espressif Wi-Fi 6E 2x2 MIMO RCP (41 GPIOs / Module, NOT 3x3mm QFN-16!)",
-      "datasheet": "Espressif ESP32-E22 exists as a Wi-Fi 6E / BT 5.4 RCP (PCIe 2.1 / SDIO 3.0), but PCB uses a placeholder 3x3mm QFN-16 (17-pad) footprint with invented sequential pins",
-      "match_patterns": [
-        "ESP32-E22"
-      ],
-      "expected_pads": 41,
-      "unverified_module": true,
-      "pin_rules": {}
     },
     "BMI270": {
       "manufacturer": "Bosch Sensortec",

@@ -21,7 +21,7 @@
     "PCBA 01: Move BAT_NTC from non-ADC GPIO 40 to real ADC1_CH6 GPIO 48 (Pad 56) and add KL30 voltage divider to real ADC1_CH7 GPIO 49 (Pad 57) for Long-Term Storage monitoring.",
     "PCBA 07: Swap SW1 (BTN_ARM) -> GPIO 2 and SW2 (BTN_SOS) -> GPIO 3 (ESP32-C3 RTC GPIOs) and move LORA_MISO -> GPIO 9, LORA_MOSI -> GPIO 10 for true Deep-Sleep button wakeup."
   ],
-  "historical_line_allow_regex": "(?i)(ersetzt|entfall|entfernt|abgelöst|legacy|deprecated|historisch|replaced|eliminated|retired|removed|superseded|formerly|alt:|vorher|migration|abwärtskompat|backwards compatibility|v9\\.|v8\\.|v7\\.|esp-idf v5)",
+  "historical_line_allow_regex": "(?i)(ersetzt|entfall|entfernt|gestrichen|abgelöst|legacy|deprecated|historisch|replaced|eliminated|retired|removed|superseded|formerly|alt:|vorher|migration|abwärtskompat|backwards compatibility|v9\\.|v8\\.|v7\\.|esp-idf v5)",
   "contradiction_rules": [
     {
       "id": "CON-HW-QCC3086",
@@ -160,7 +160,7 @@
       "severity": "P1",
       "category": "Hardware Pinout",
       "canonical": "PCBA 01 has NO ES8388 analog codec (pure digital I2S to 3x FSC-BT802 U9/U13/U14)",
-      "pattern": "I2C_ADDR_ES8388_CODEC|U3\\s+ES8388|ES8388\\s*\\(U3\\).*Zentralbox|Zentralbox.*ES8388",
+      "pattern": "I2C_ADDR_ES8388_CODEC|U3\\s+ES8388|ES8388\\s*\\(U3\\)[^|\\n]{0,40}Zentralbox|Zentralbox[^|\\n]{0,40}ES8388|PCBA\\s*01[^|\\n]{0,40}ES8388",
       "scopes": ["firmware/main_controller/src", "docs/de", "docs/en"],
       "allow_historical_line": true,
       "exclude_files": ["data/architecture_invariants.json"],

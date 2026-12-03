@@ -23,6 +23,8 @@ def status_badge(status, lang="de"):
             return "❌ **FEHLT (Offen)**"
         elif status == "external":
             return "🌐 Extern (OEM-Funk)"
+        elif status == "deprecated":
+            return "⚪ Veraltet (Legacy)"
     else:
         if status == "implemented":
             return "✅ Implemented"
@@ -32,6 +34,8 @@ def status_badge(status, lang="de"):
             return "❌ **MISSING (Open)**"
         elif status == "external":
             return "🌐 External (OEM RF)"
+        elif status == "deprecated":
+            return "⚪ Deprecated (Legacy)"
     return status
 
 def generate_doc(data, lang="de"):
@@ -108,12 +112,12 @@ def generate_doc(data, lang="de"):
             ("7. Pod-Cartridge <-> OEM-Adapter & OMM-Module (Stecker J4)", ["BUS_POD_J4_HYBRID_L", "BUS_POD_J4_HYBRID_R"]),
             ("8. Koffer-Gateways (Bay 1 & Bay 2) <-> Externe Gruppen-Teilnehmer (Drahtloses Mesh & Funk)", ["BUS_RF_INTERCOM_L", "BUS_RF_INTERCOM_R"]),
             ("9. Zentralbox <-> Heck-Radar 2.0 & V2X (USB-Backbone Strang 4)", ["BUS_USB_BACKBONE_CH4"]),
-            ("10. Zentralbox <-> Smartphone & Helm-Headsets (Bluetooth 5.4 Dual-A2DP, LE Audio & HFP)", ["BUS_BLUETOOTH_CENTRAL"]),
+            ("10. Zentralbox <-> Smartphone & Helm-Headsets (Bluetooth 5.1 Triple FSC-BT802: A2DP & HFP 1.8)", ["BUS_BLUETOOTH_CENTRAL"]),
             ("11. Smartphone <-> Frontnode & Handschuhfach (Companion App, SOCKS5-Proxy, Qi-Puck & Pfeilnavigation)", ["BUS_BLE_NAVIGATION", "BUS_POWER_GLOVEBOX_J4"]),
             ("12. Zentralbox <-> Motorrad CAN-Bus (Einziger CAN-Knoten im Bike)", ["BUS_VEHICLE_CAN"]),
             ("13. Zentralbox / Frontnode <-> Action-Cam & Dashcam (BLE & Synchronisation)", ["BUS_BLE_ACTIONCAM"]),
             ("14. Zentralbox (U13 A2DP) <-> OEM-Adapter (Drahtloses Mesh-Music-Sharing)", ["BUS_A2DP_POD_MESH"]),
-            ("15. Frontnode 5 GHz Wi-Fi 6 Uplink, SDIO & 2.4 GHz Cockpit-Navi SoftAP", ["BUS_FRONT_SDIO_E22", "BUS_WIFI_6E_UPLINK", "BUS_WIFI_2G4_COCKPIT_AP"]),
+            ("15. Frontnode 5 GHz Wi-Fi 6 Uplink (ESP32-C5), SDIO & 2.4 GHz Cockpit-Navi SoftAP", ["BUS_FRONT_SDIO_C5", "BUS_WIFI_5G_UPLINK", "BUS_WIFI_2G4_COCKPIT_AP"]),
             ("16. 4-Kanal LoRa 868/869 MHz Backbone (Discovery, Konvoi, Smart Home/Keyfob & Voice-Fallback)", ["BUS_LORA_CH1_DISCOVERY", "BUS_LORA_CH2_GROUP", "BUS_LORA_CH3_HOME_FOB", "BUS_LORA_CH4_VOICE_SPLIT"]),
         ]
     else:
@@ -125,12 +129,12 @@ def generate_doc(data, lang="de"):
             ("7. Pod Cartridge <-> OEM Adapter & OMM Modules (Connector J4)", ["BUS_POD_J4_HYBRID_L", "BUS_POD_J4_HYBRID_R"]),
             ("8. Luggage Gateways (Bay 1 & Bay 2) <-> External Group Participants (Wireless Mesh & Radio)", ["BUS_RF_INTERCOM_L", "BUS_RF_INTERCOM_R"]),
             ("9. Central Box <-> Rear Radar 2.0 & V2X (USB Backbone Leg 4)", ["BUS_USB_BACKBONE_CH4"]),
-            ("10. Central Box <-> Smartphone & Helmet Headsets (Bluetooth 5.4 Dual-A2DP, LE Audio & HFP)", ["BUS_BLUETOOTH_CENTRAL"]),
+            ("10. Central Box <-> Smartphone & Helmet Headsets (Bluetooth 5.1 Triple FSC-BT802: A2DP & HFP 1.8)", ["BUS_BLUETOOTH_CENTRAL"]),
             ("11. Smartphone <-> Front Node & Glovebox (Companion App, SOCKS5 Proxy, Qi Puck & Turn-by-Turn Navigation)", ["BUS_BLE_NAVIGATION", "BUS_POWER_GLOVEBOX_J4"]),
             ("12. Central Box <-> Motorcycle CAN Bus (Sole CAN Node on Motorcycle)", ["BUS_VEHICLE_CAN"]),
             ("13. Central Box / Front Node <-> Action Cam & Dashcam (BLE & Sync)", ["BUS_BLE_ACTIONCAM"]),
             ("14. Central Box (U13 A2DP) <-> OEM Adapter (Wireless Mesh Music Sharing)", ["BUS_A2DP_POD_MESH"]),
-            ("15. Front Node 5 GHz Wi-Fi 6 Uplink, SDIO & 2.4 GHz Cockpit Navi SoftAP", ["BUS_FRONT_SDIO_E22", "BUS_WIFI_6E_UPLINK", "BUS_WIFI_2G4_COCKPIT_AP"]),
+            ("15. Front Node 5 GHz Wi-Fi 6 Uplink (ESP32-C5), SDIO & 2.4 GHz Cockpit Navi SoftAP", ["BUS_FRONT_SDIO_C5", "BUS_WIFI_5G_UPLINK", "BUS_WIFI_2G4_COCKPIT_AP"]),
             ("16. 4-Channel LoRa 868/869 MHz Backbone (Discovery, Group Data, Smart Home/Keyfob & Voice Fallback)", ["BUS_LORA_CH1_DISCOVERY", "BUS_LORA_CH2_GROUP", "BUS_LORA_CH3_HOME_FOB", "BUS_LORA_CH4_VOICE_SPLIT"]),
         ]
 

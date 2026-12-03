@@ -35,20 +35,20 @@ OpenMotorBridge operates as an active audio crossbar and bridge gateway between 
 |                                     | Synchronous I2S Digital Bus (48 kHz / 24-Bit PCM)|
 |                                     v                                                  |
 |       +------------------------------------------------------------+                   |
-|       |      3x QUALCOMM QCC3086 BLUETOOTH 5.4 TRANSCEIVERS        |                   |
-|       |  * U9 (Phone): A2DP Sink, HFP 1.8 Low-Latency Voice Return |                   |
-|       |  * U13 (Helmet 1): Rider Audio & Helmet Mic Uplink         |                   |
-|       |  * U14 (Helmet 2): Pillion Audio & Helmet Mic Uplink       |                   |
-|       |  * Triple-Gleichteil: 100% Identical WLCSP-99 Footprint    |                   |
+|       |     3x FEASYCOM FSC-BT802 BLUETOOTH 5.1 TRANSCEIVERS (CSR8670)       |                   |
+|       |  * U9 (Phone): A2DP Sink, HFP 1.8 Low-Latency Voice Return           |                   |
+|       |  * U13 (Helmet 1): Rider Audio & Helmet Mic Uplink                   |                   |
+|       |  * U14 (Helmet 2): Pillion Audio & Helmet Mic Uplink                 |                   |
+|       |  * Triple-Uniform: 100% Identical FSC-BT802 Module Footprint         |                   |
 |       +-----------------------------+------------------------------+                   |
 |                                     |                                                  |
 |              +----------------------+----------------------+                           |
-|              | RF Stream 1 (aptX Adaptive)                 | RF Stream 2 (aptX / LC3)  |
+|              | RF Stream 1 (aptX LL / AAC)                 | RF Stream 2 (aptX / SBC)  |
 |              v                                             v                           |
 |   +----------------------------+              +----------------------------+           |
 |   | RIDER HELMET (Bluetooth)   |              | PASSENGER HELMET (BT)      |           |
-|   | * QCC3086 U13 (< 20 ms)    |              | * QCC3086 U14 (< 20 ms)    |           |
-|   | * aptX Adaptive Hi-Fi      |              | * Synchronous A2DP Mix     |           |
+|   | * FSC-BT802 U13 (< 20 ms)  |              | * FSC-BT802 U14 (< 20 ms)  |           |
+|   | * aptX LL / AAC Hi-Fi      |              | * Synchronous A2DP Mix     |           |
 |   | * HFP 1.8 Microphone Uplink|              | * Independent AVRCP Volume |           |
 |   +----------------------------+              +----------------------------+           |
 +----------------------------------------------------------------------------------------+
@@ -60,7 +60,20 @@ OpenMotorBridge operates as an active audio crossbar and bridge gateway between 
 2. **Mode 1: Single Rider Mode (Focus Mode):**  
    Bay 2 is software-muted (`-96 dB`). Full DSP and routing focus shifts to the primary gateway (Bay 1), GPS navigation directions, and smartphone A2DP streaming.
 3. **Mode 2: Cruise Mode (Onboard Speaker Output):**  
-   Intercom signals are attenuated by $-6\,\text{dB}$ and routed together with smartphone music / GPS directions to the onboard speakers (Harley-Davidson Boom! Box GTS / SkylineOS / BMW sound system via `U10` ESP32-C3 UAC bridge on PCBA 05) (`speakers_active = true`). When Cruise Mode is inactive (Mode 0 / Mode 1), onboard speakers are completely muted (`speakers_active = false`), and audio playback remains strictly inside the helmets (Bluetooth 5.4 via QCC3086).
+   Intercom signals are attenuated by $-6\,\text{dB}$ and routed together with smartphone music / GPS directions to the onboard speakers (Harley-Davidson Boom! Box GTS / SkylineOS / BMW sound system via `U2` Feasycom `FSC-BT802` Bluetooth audio bridge on `PCBA 05`) (`speakers_active = true`). When Cruise Mode is inactive (Mode 0 / Mode 1), onboard speakers are completely muted (`speakers_active = false`), and audio playback remains strictly inside the helmets (Bluetooth 5.1 via `FSC-BT802` `U13`/`U14`).
+
+### 1.1b The 5 Compressed Audio Slots, Private Cabin Whisper & Spatial Panning
+OpenMotorBridge transmits **zero uncompressed raw PCM** across the vehicle bus, operating instead on **five dedicated compressed audio slots** (Opus HD 24k for mesh/music and AMBE+2 / Codec2 / Opus Voice for PMR/DMR radio):
+* **The 5 Audio Slots:**
+  1. `Slot 1: Driver Voice Up` (Rider helmet via Bluetooth 5.1 HFP 1.8 to `FSC-BT802 U13`)
+  2. `Slot 2: Pillion Voice Up` (Pillion helmet via Bluetooth 5.1 HFP 1.8 to `FSC-BT802 U14`)
+  3. `Slot 3: Pod 1 Gateway Audio Down/Up` (Sena Mesh 3.0 / OMM 2.4G via USB backbone Branch 2)
+  4. `Slot 4: Pod 2 Gateway Audio Down/Up` (Cardo DMC / 446 MHz PMR/DMR via USB backbone Branch 3)
+  5. `Slot 5: Media / Navigation Down` (Smartphone music & navigation via `FSC-BT802 U9`)
+* **Bus Performance:** Over the $3.0\,\text{Mbps}$ UART bridge to the WCH `CH554E` USB host on `PCBA 03`, all 5 streams combined consume **under $8\,\%$ of USB bandwidth** ($< 0.2\,\text{ms}$ latency).
+* **Private Cabin Whisper (Pillion PTT):** When the pillion presses their PTT switch, the Central Box DSP switches instantaneously into private cabin mode: pillion voice routes **exclusively to the rider's helmet**, external mesh TX is **muted**, and the group mesh ducks by **$-12\,\text{dB}$** inside the rider's helmet.
+* **Spatial Panning (3D Helmet Soundstage):** External radio (PMR446/DMR) pans left ($70\,\% \text{L} / 30\,\% \text{R}$), local mesh stays centered ($50/50$), and Slot 5 music smoothly ducks by $-18\,\text{dB}$ during speech.
+* **Acoustic Wind Asymmetry:** Separate VAD instances compensate the rider's turbulent slipstream ($\approx 70\dots 85\,\text{dBA}$) vs. the pillion's sheltered slipstream using the Front-Node MEMS wind sensor.
 
 ### 1.2 Cross-Intercom Bridge (Bay 1 ↔ Bay 2) with Anti-Feedback Loopback Gate
 * **Bidirectional Bridging:** Provides a seamless audio bridge between incompatible brands (e.g., Sena Spider X Slim Mesh 3.0 in Bay 1 and Cardo DMC Gen2 in Bay 2).
@@ -78,28 +91,25 @@ OpenMotorBridge operates as an active audio crossbar and bridge gateway between 
 * **Threshold Detection:** When incoming GPS audio exceeds $-36\,\text{dBFS}$ for longer than $50\,\text{ms}$, the ducking engine executes smooth raised-cosine ducking ($-12\,\text{dB}$) across music and intercom channels.
 * **Hold & Release:** Following the prompt (signal $< -42\,\text{dBFS}$), ducking holds for $800\,\text{ms}$ before executing a smooth $250\,\text{ms}$ release ramp.
 
-### 1.5 Physical Triple-Bluetooth Architecture via 3× Qualcomm QCC3086 (U9, U13, U14)
+### 1.5 Physical Triple-Bluetooth Architecture via 3× Feasycom `FSC-BT802` (`U9`, `U13`, `U14`)
 
-Unlike compromised software-emulated A2DP stacks, OpenMotorBridge handles all wireless audio and telephony on the Central Box (`PCBA 01`) via **three dedicated Qualcomm QCC3086 Bluetooth 5.4 audio transceivers** in native hardware:
+Unlike compromised software-emulated A2DP stacks, OpenMotorBridge handles all wireless audio and telephony on the Central Box (`PCBA 01`) via **three dedicated Feasycom `FSC-BT802` (Qualcomm CSR8670, Bluetooth 5.1) audio modules** connected over pure digital I2S (no analog codec on `PCBA 01`):
 
 1. **Complete RF & CPU Decoupling:**
-   * The ESP32-S31 internal radio shares a single 2.4-GHz RF path between Wi-Fi (PWA Webserver, WebDAV uploads) and BLE (telemetry dashboard). Computing and streaming dual Hi-Res A2DP streams on the host MCU would lead to buffer under-runs, crackling, and latency spikes $> 150\,\text{ms}$.
-   * By offloading to three separate Qualcomm QCC3086 chips, each Bluetooth link operates autonomously on an independent dual-core 32-bit processor ($80\,\text{MHz}$) with a $240\,\text{MHz}$ Kalimba hardware audio DSP.
-2. **Role Allocation of the 3× QCC3086 on PCBA 01 (100% Identical WLCSP-99 Footprint):**
-   * **`U9` (Smartphone Link):** A2DP Sink (lossless music streaming), HFP 1.8 Wideband Voice return channel (< 20 ms latency for phone calls and Siri/Google Assistant), and AVRCP 1.6 handlebar media control.
-   * **`U13` (Rider Helmet):** A2DP Source with aptX Adaptive Low-Latency (< 20 ms for lip-sync intercom conversation) and HFP 1.8 helmet mic uplink.
-   * **`U14` (Passenger Helmet):** A2DP Source with synchronous A2DP mix (aptX / LC3), independent AVRCP volume control, and HFP 1.8 mic uplink.
-3. **LE Audio Auracast Broadcast & Music Sharing:**
-   * Enables sharing the entire vehicle mix (intercom, GPS, music) with unlimited Auracast-enabled companion devices without pairing limits.
-4. **HFP 1.8 Wideband Speech & Microphone Uplink:**
-   * The QCC3086 transceivers handle full Hands-Free Profile (HFP 1.8 with mSBC / aptX Voice, $16\,\text{kHz}$ wideband speech).
-   * Helmet microphone audio from rider and passenger is digitally decoded by `U13` and `U14` and fed jitter-free into the ESP32-S31 DSP pipeline over synchronous `I2S_DIN` lines.
-5. **Saddlebag Pod Audio: Base (AD/DA) vs. Radar Upgrade (Wireless BT):**
-   * **Stage 1 (Base without Radar):** Audio connections to Sena/Cardo in the saddlebags run wired via the bidirectional 24-bit/48-kHz ES8388 audio codec on `PCBA 03`. Mechatronics (KL15 pulse, pogo pins, cradle) remain 1:1 identical.
-   * **Stage 2 (with Modular Radar Node PCBA 08):** The optional Radar Node adds two additional QCC3086 (`U4`, `U5`) transceivers. Bag pod audio links switch to wireless Hi-Fi Bluetooth with synchronized music-sharing, placing the ES8388 codecs on `PCBA 03` into low-power cold standby.
-6. **Onboard Ceramic Chip Antennas (Zero Coaxial Overhead):**
-   * Each QCC3086 module integrates a miniaturized $2.4\,\text{GHz}$ high-performance ceramic antenna directly on its substrate.
-   * RF radiation passes through the PA12 enclosure directly toward rider and pillion helmets -- zero coaxial cable overhead or enclosure lid assembly!
+   * The `ESP32-S31` internal radio handles BLE telemetry and stays free of A2DP streaming jitter.
+   * By offloading to three independent `FSC-BT802` modules, each Bluetooth link operates autonomously on its own CSR8670 Kalimba DSP without TDM starvation or latency spikes.
+2. **Role Allocation of the 3× `FSC-BT802` on `PCBA 01` (100% Identical Module Footprint):**
+   * **`U9` (Smartphone Link):** A2DP Sink (aptX/AAC/SBC music streaming), HFP 1.8 Wideband Voice return channel (< 20 ms latency for phone calls and Siri/Google Assistant), and AVRCP 1.6 handlebar media control.
+   * **`U13` (Rider Helmet):** A2DP Source (aptX Low Latency / AAC / SBC) and HFP 1.8 helmet mic uplink.
+   * **`U14` (Passenger Helmet):** A2DP Source with synchronous A2DP mix (aptX/SBC), independent AVRCP volume control, and HFP 1.8 mic uplink.
+3. **HFP 1.8 Wideband Speech & Microphone Uplink:**
+   * The `FSC-BT802` transceivers handle full Hands-Free Profile (HFP 1.8 with mSBC, $16\,\text{kHz}$ wideband speech).
+   * Helmet microphone audio from rider and passenger is digitally decoded by `U13` and `U14` and fed jitter-free into the `ESP32-S31` DSP pipeline over synchronous `I2S_DIN` lines.
+4. **Saddlebag Pod Audio (`PCBA 03`): Selectable Wired AD/DA vs. Onboard Wireless BT:**
+   * **Wired Zero-Delay Mode:** Audio connections to Sena/Cardo/PMR in the saddlebags run via the local 24-bit/48-kHz `ES8388` codec (`U3`) on `PCBA 03`.
+   * **Wireless Near-Field Mode:** Directly uses the onboard `FSC-BT802` (`U8`) + `pSemi PE4312` 6-bit DSA (`U9`, 0..31.5 dB SPI attenuation) on the bottom layer (`B.Cu`) of `PCBA 03`, placing the local `ES8388` into low-power cold standby. Mechatronics (KL15 pulse, pogo pins, cradle) remain 1:1 identical in both modes, and `PCBA 08` (optional Radar) remains 100 % free of Bluetooth audio chips.
+5. **Onboard Ceramic Chip Antennas (Zero Coaxial Overhead):**
+   * Each `FSC-BT802` module integrates a miniaturized $2.4\,\text{GHz}$ ceramic antenna directly on its substrate, radiating cleanly through the PA12 enclosure toward rider and pillion helmets.
 
 ---
 
@@ -519,14 +529,111 @@ To physically eliminate **common-impedance ground coupling (charging ripple & Me
 
 ## 6. Safety Fallback: `disabled.json` & Zero-Trust Quarantine
 
-When a pod bay is empty, contains a blank dummy pod, or is shut down via the WebApp, the system loads `disabled.json`:
-* `vcc_enabled`: `false` (eFuse isolated, zero parasitic power draw).
-* `input_gain_db` & `output_gain_db`: `-96.0 dB` (hermetic digital mute).
-* `control_mode`: `"disabled"` (all actuator MOSFETs de-energized).
+When a pod bay is empty, contains a blank dummy pod (Dry-Box), or is shut down via the WebApp, the `ESP32-S31` immediately loads the `disabled.json` profile:
+
+```json
+{
+  "id": "disabled",
+  "name": "Disabled / Unoccupied Slot",
+  "vendor": "OpenMotorBridge System",
+  "hardware_tier": 0,
+  "vcc_enabled": false,
+  "soft_start_ms": 0,
+  "input_gain_db": -96.0,
+  "output_gain_db": -96.0,
+  "ducking_attenuation_db": 0.0,
+  "ducking_attack_ms": 0,
+  "ducking_release_ms": 0,
+  "noise_gate_threshold_db": -96,
+  "control_mode": "disabled",
+  "opto_trigger_duration_ms": 0,
+  "opto_trigger_hold_ms": 0,
+  "mesh_capabilities": {
+    "protocol": "None",
+    "max_group_nodes": 0,
+    "dle_bonus_score": 0
+  },
+  "audio_routing": {
+    "intercom_bridge": false,
+    "rider_headset": false,
+    "pillion_headset": false,
+    "boombox_lineout": false
+  }
+}
+```
+
+### 6.1 Protective Effects of the `disabled.json` Profile
+1. **Hard Power Isolation (`vcc_enabled: false`):** The electronic fuse (`U12` `TPS4H160-Q1` eFuse) on `PCBA 01` disconnects the bay immediately → $0.0\,\text{mA}$ parasitic current draw.
+2. **Hermetic Audio Mute:** Input and output gains of the pod's `ES8388` codec (`PCBA 03` `U3`) are set to $-96.0\,\text{dB}$ to eliminate any noise floor or crosstalk.
+3. **Actuator Lockout:** All `AO3400A` MOSFETs on `PCBA 03` remain de-energized so no unintended button pulse can occur.
+4. **Capability Cleanup:** The slot's capability-score contribution to the routing graph immediately drops to `0` points.
+
+### 6.2 Zero-Trust Hardware Quarantine (Fail-Safe Protection)
+As long as a newly connected pod hardware (64-bit Pod Hardware UID) has not been assigned to a verified profile, the bay is **strictly treated like an empty or faulted slot**:
+* **5V / 12V Power-Gate OFF (`0.0 mA`):** The eFuse to the OEM device stays disabled.
+* **Audio DSP Mute (`-96 dB`):** Both audio paths remain muted to prevent pops, hiss, or ground-loop hum.
+* **Actuators Locked:** Zero uncontrolled button pulses to the OEM headset.
+* **Routing Bonus = `0`:** No impact on group mesh election.
+* **Explicit Confirmation Required:** Only once the user confirms the profile in the WebApp (or the UID already exists in LittleFS flash mapping) does the controller execute a controlled soft-start sequence (`50 ms` inrush limiting) and unmute the audio paths.
 
 ---
 
-## 7. Recommended Pod Configuration Scenarios
+## 7. WebApp Workflow: Automatic Pod Detection & Profile Assignment
+
+```
++-------------------------------------------------------------+
+| 🧩 NEW POD DETECTED!                                        |
++-------------------------------------------------------------+
+| Detected Bay:          Pod 1 (Left Bay)                     |
+| Pod Hardware UID:      02:A2:3B:4C:5D:6E:7F:8A              |
++-------------------------------------------------------------+
+| No profile has been assigned to this pod hardware yet.      |
+| Which intercom or radio module is installed?                |
+|                                                             |
+| Hardware Profile: [ 🔵 Sena 50S / 50R / SRL3 (K1)      v ]  |
++-------------------------------------------------------------+
+| [ Assign Later ]            [ Assign & Save Profile ]       |
+|                                                             |
+| *For pure BT adapters (e.g. Sena Mesh+):                    |
+| [ 🔍 Pair Bluetooth Device ]                                |
++-------------------------------------------------------------+
+```
+
+1. **Automatic USB Handshake:** Upon staggered power sequencing, the pod announces its 64-bit hardware UID via `USB_DESC_POD_ANNOUNCE`. The Central Box forwards the UID via BLE to the WebApp.
+2. **Assignment Dialog:** The WebApp compares the UID against `/profiles/mapping.json` / browser `localStorage` and opens `#uuid-detect-modal` automatically for new hardware.
+3. **Profile Selection & Persistence:** The rider picks the installed model; the mapping `{"<UID>": "<profile_id>"}` is persisted in `ESP32-S31` LittleFS and the browser.
+4. **Instant Recognition:** Future boots automatically configure this pod in whichever bay it is docked.
+
+### 7.1 Dynamic Profile Updates & JSON Merge Pipeline
+When an intercom vendor updates firmware (e.g., Sena Mesh 2.0 → 3.0 or Cardo DMC Gen 2), OpenMotorBridge updates profiles cleanly via a **JSON Merge Pipeline**:
+
+```
++-------------------------------------------------------------+
+|                   JSON PROFILE MERGE PIPELINE               |
++------------------------------+------------------------------+
+| 1. Base Vendor Profile       | 2. Personal User Offsets     |
+|    (e.g. sena_apex_v3.json)  |    (Ducking & Audio Gains)   |
++------------------------------+------------------------------+
+|                             v                               |
+| 3. Merged Live Profile in LittleFS Flash                    |
+|    (Updated Mechatronic Timings + Personal Audio Gains)     |
++-------------------------------------------------------------+
+```
+
+* **Phase 1 (Base Parameters):** New actuator pulse widths (e.g. `ptt_pulse_ms: 180`), channel patterns, and capability scores load from the updated vendor JSON.
+* **Phase 2 (User-Settings Preservation):** Personal rider trims (e.g. $+2.0\,\text{dB}$ mic gain, $-12\,\text{dB}$ navi ducking) are preserved and layered on top.
+* **Phase 3 (Hot-Reload):** The Central Box applies the merged profile live without rebooting to the DSP, pod codecs (`PCBA 03` `ES8388`), and mechatronics engine.
+
+### 7.2 Hardware Upgrade & OEM Adapter Swap (Keeping the Existing Pod PCB)
+When upgrading the headset inside an existing pod (e.g. Sena 20S → Sena 60S Mesh 3.0 Wave):
+1. The 64-bit pod controller UID stays unchanged.
+2. In the WebApp **"🧩 Pods & DLE"** tab, select the newly installed model from the slot dropdown.
+3. `/profiles/mapping.json` updates synchronously in browser and LittleFS; the next boot loads the new timings and capability score (`+60 pts`).
+4. **Ground-Truth Re-Sync (`🔄 Sync`):** Verifies at any time which profile is bound in flash to the physically connected pod UID.
+
+---
+
+## 8. Recommended Pod Configuration Scenarios
 
 ```
 +-----------------------------------------------------------------------------+
@@ -549,8 +656,40 @@ When a pod bay is empty, contains a blank dummy pod, or is shut down via the Web
 +-----------------------+-------------------------+---------------------------+
 ```
 
-### 7.1 Why the Sena SPIDER X Slim is Our Official Reference Recommendation for Pod 1
-1. **Full Mesh 3.0 & Wave Parity:** Delivers identical mesh performance to the €500 flagship Sena 60S (+60 DLE points).
+### 8.1 Why the Sena SPIDER X Slim is Our Official Reference Recommendation for Pod 1
+1. **Full Mesh 3.0 & Wave Parity:** Delivers identical mesh performance to the €500 flagship Sena 60S (+60 capability points).
 2. **Lean Transceiver Form Factor:** Zero useless helmet bloat (no jog dials, no helmet spotlights, no integrated bulky wire looms).
-3. **Direct-DC & Factory 3-Port Cable Whip:** Powered directly via 2-wire battery leads from PCBA 03 ($3.85\,\text{V}$) without an internal LiPo battery. Connects directly to `J_AUDIO_PWR` over the 8-pin Kelvin harness -- zero pogo pins, zero warranty loss!
+3. **Direct-DC & Factory 3-Port Cable Whip:** Powered directly via 2-wire battery leads from `PCBA 03` ($3.85\,\text{V}$) without an internal LiPo battery. Connects directly to `J_AUDIO_PWR` over the 8-pin Kelvin harness — zero pogo pins, zero warranty loss!
 4. **Dedicated Tactile Pushbuttons:** Crisp snap domes provide 100% reliable mechatronic actuation compared to rotary dials.
+
+---
+
+## 9. Proximity & Standstill Privacy Mute (Local Conversation Mode at Stops)
+
+### Problem in Group Meshes
+When two riders in a group pull up side-by-side at a traffic light, toll booth, or roadside stop and flip up their visors to talk face-to-face:
+1. **Acoustic Echoes & Feedback Loops:** Rider A's microphone picks up Rider B's voice with $15\dots 30\,\text{ms}$ delay, creating distracting slapback echo inside both helmets.
+2. **Channel Clutter for the Rest of the Group:** The other 6–10 riders 500 m ahead or behind are forced to overhear private roadside logistics.
+
+### Intelligent Near-Field Muting
+OpenMotorBridge resolves this with automatic **Proximity Mute Logic**:
+
+```
++----------------------------------------------------------------------------------------+
+|                  PROXIMITY & STANDSTILL PRIVACY MUTE LOGIC                             |
++----------------------------------------------------------------------------------------+
+
+  [1. REAL-TIME SENSOR EVALUATION]
+  +-- Condition 1: Vehicle is stationary (CAN speed v = 0.0 km/h)
+  +-- Condition 2: Peer motorcycle in immediate proximity (< 3.0 m)
+                   Detected via OMM 2.4 GHz RSSI (> -45 dBm)
+
+  [2. AUTOMATIC ACOUSTIC TRANSITION]
+  +-- OpenMotorBridge MUTES microphone uplink into the long-range group mesh
+  +-- Subtle dual-tone confirmation chime in helmet ("Local Mode active")
+  +-- Riders converse naturally face-to-face through open visors!
+
+  [3. AUTOMATIC MESH REACTIVATION]
+  +-- Option A: Motorcycle rolls away (v > 8.0 km/h)
+  +-- Option B: Rider briefly taps handlebar PTT (< 400 ms) -> Mesh re-opens immediately!
+```

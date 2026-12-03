@@ -44,9 +44,9 @@ When architecting the vehicle-side CAN-bus decoding pipeline, three fundamental 
    * They simply download or contribute a 3 KB `.json` profile from the open repository and drag-and-drop it into the OpenMotorBridge PWA dashboard. The Central Box adopts the profile instantaneously at runtime.
 2. **Deterministic Bit-Slicing with Zero Runtime Overhead:**
    * While JSON parsing in real-time would be unacceptable, the JSON profile is deserialized **exactly once during boot or profile hot-swap**, compiling into a flat, cache-aligned C-struct array in internal SRAM (`can_signal_descriptor_t`).
-   * Under full 500 kbps bus saturation, incoming frames are decoded via deterministic bit-mask and shift primitives taking under **$4.2\,\mu\text{s}$ per frame** on the dual-core 240 MHz ESP32-S3.
+   * Under full 500 kbps bus saturation, incoming frames are decoded via deterministic bit-mask and shift primitives taking under **$4.2\,\mu\text{s}$ per frame** on the dual-core 320 MHz `ESP32-S31`.
 3. **Listen-Only Mode Enforced by Hardware:**
-   * Every vehicle profile enforces `listen_only: true` on the ESP32-S3 TWAI (Two-Wire Automotive Interface) controller. The transceivers physically omit ACK bits and transmission pulses--actively eliminating any risk of influencing motorcycle dynamics or triggering Diagnostic Trouble Codes (DTCs).
+   * Every vehicle profile enforces `listen_only: true` on the `ESP32-S31` TWAI (Two-Wire Automotive Interface) controller. The transceivers physically omit ACK bits and transmission pulses--actively eliminating any risk of influencing motorcycle dynamics or triggering Diagnostic Trouble Codes (DTCs).
 
 ---
 

@@ -101,9 +101,9 @@ Für Firmware-Entwicklung, Konfiguration und Diagnose der Zentralbox (`PCBA 01`)
 - **Filterung:** $10\,\mu\text{F}$ 100V X7R Eingangskondensator (`C1`) am KL30-Eingang und LC-Dämpfungsnetzwerk (`L1` $47\,\mu\text{H}$ + `C2` $22\,\mu\text{F}$) für minimale Restwelligkeit auf der 5V-Schiene.
 
 ### 3.1 Zwei-Kabel-Architektur & Leistungsverteilung mit TI TPS4H160-Q1 Smart Switch
-Sämtliche Peripherie-Anbindungen der Zentralbox (`PCBA 01`) werden über die **Zwei-Kabel-Architektur** (Kabel 1: 6-Pin Deutsch DTM `J1` für Bordnetz/CAN; Kabel 2: 16-Pin Automotive Connector `J4` für den Peripheriebus) geführt. Jeder externe Zweig ist auf `PCBA 01` hardwareseitig durch einen eigenen Kanal des **TI TPS4H160-Q1 Smart Switch (`U12`, `GPIO 13..16`)** geschützt:
+Sämtliche Peripherie-Anbindungen der Zentralbox (`PCBA 01`) werden über die **Zwei-Kabel-Architektur** (Kabel 1: 6-Pin Deutsch DTM `J1` für Bordnetz/CAN; Kabel 2: 16-Pin Automotive Connector `J4` für den Peripheriebus) geführt. Jeder externe Zweig ist auf `PCBA 01` hardwareseitig durch einen eigenen Kanal des **TI TPS4H160-Q1 Smart Switch (`U12`, `IN1..IN4 = GPIO 53 / 35 / 40 / 42`, Rev 10.1 SSOT)** geschützt:
 * **Strang 1 (Front-Node & Cockpit):** **60W Budget** (lokal auf `PCBA 05` über den **`SW3526` QFN-24 USB-PD Buck-Controller `U5`**, `TPS54302` `U3` und `SMBJ36CA` `D4` geregelt). Versorgt Driver Smartphone Fast-Charging (30W USB-PD/QC über `J4` Handschuhfach-Abgang), dediziertes Motorrad-Navi (15W für Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride über `TPS1H100-Q1` `Q2`), Action-Cam Dauerstrom, Under-Perch Mirror-Pods (`PCBA 05C`) sowie Host-MCU (`ESP32-S31-WROOM-1U` + `ESP32-C5-WROOM-1U` 5 GHz Wi-Fi 6) & Sensor-Puck (`PCBA 05D`).
-* **Strang 2 (Koffer-Pod Links):** **30W USB-PD Budget** (lokal auf `PCBA 03` über **`SW3516H` `U5`** geregelt) für interne Koffer-Ladedose (`J2`), `ESP32-C6-MINI-1U` Host, `PCM2912A` Audio-Codec und mechatronischen Kaltstart-Impuls.
+* **Strang 2 (Koffer-Pod Links):** **30W USB-PD Budget** (lokal auf `PCBA 03` über **`SW3516` `U2`** geregelt) für interne Koffer-Ladedose (`J2`), `ESP32-C6-MINI-1U` Host, `ES8388` Audio-Codec (`U3`) + `CH554E` (`U7`) und mechatronischen Kaltstart-Impuls.
 * **Strang 3 (Koffer-Pod Rechts):** **30W USB-PD Budget** für Bucht 2, identisch zu Strang 2.
 * **Strang 4 (Heck-Radar MR20):** **12V geschaltet** (1,0A Max) für 77-GHz Radarsensor und Strobe-Warn-LEDs.
 * **Mechatronischer Kaltstart-Impuls:**
@@ -119,7 +119,7 @@ Sämtliche Peripherie-Anbindungen der Zentralbox (`PCBA 01`) werden über die **
   * Einstellbare Strombegrenzung mit Überstromabschaltung in $< 1\,\mu\text{s}$ bei Kurzschluss, automatischer Thermoschutz ($150\,^\circ\text{C}$ Junction Shutdown) und Überwachung durch den `SW3526` Controller.
 * **Cockpit Power-Only Ausgänge (Direkt am Front-Node PCBA 05):**
   * **15W Motorrad-Navi (`J10`):** 12V/1.25A bzw. 5V/3A DC-Speisung für Garmin Zūmo XT2 / Tread / Chigee AIO-5. **Reine Stromversorgung (Power-Only):** Vollständig ohne USB-Host Datenleitungen (`D+`, `D-`), damit das Navigationssystem bei Zündung-AN sofort in die Routenführung startet und nicht in den PC-Massenspeicher-Modus schaltet.
-  * **10W Action-Cam (`J8`):** Wetterfeste 5V/2A DC USB-C Zuleitung für GoPro Hero / Insta360 direkt am Cockpit. **USB BC 1.2 DCP Spezifikation:** `D+` und `D-` sind im Stecker mit $R < 200\,\Omega$ gebrückt und besitzen null Verbindung zum `USB2514B` Host-Controller. Die Action-Cam erkennt sofort ein dediziertes Bordnetz-Ladegerät und verharrt niemals in einem blockierenden PC-Verbindungs- oder Webcam-Modus. Die direkte Front-Node-Anbindung vermeidet unnötige Kabelführung durch das Handschuhfach.
+  * **10W Action-Cam (`J8`):** Wetterfeste 5V/2A DC USB-C Zuleitung für GoPro Hero / Insta360 direkt am Cockpit. **USB BC 1.2 DCP Spezifikation:** `D+` und `D-` sind im Stecker mit $R < 200\,\Omega$ gebrückt und besitzen null Verbindung zum `USB2517I` Host-Controller. Die Action-Cam erkennt sofort ein dediziertes Bordnetz-Ladegerät und verharrt niemals in einem blockierenden PC-Verbindungs- oder Webcam-Modus. Die direkte Front-Node-Anbindung vermeidet unnötige Kabelführung durch das Handschuhfach.
 
 ---
 
@@ -155,9 +155,9 @@ Durch den Entfall des CarPlay/Android Auto Video-Streaming-Stacks (kein WLAN-Dir
 
 ---
 
-## 5. Bordbatterie-Überwachung & 3-Stufen Winterschlaf-Kaskade
+## 5. Bordbatterie-Überwachung & 3-Stufen Langzeit-Standzeit-Kaskade
 
-Die Bordnetzspannung an KL15 und KL30 wird über hochpräzise Spannungsteiler ($100\,\text{k}\Omega / 10\,\text{k}\Omega$, $0{,}1\,\%$ Toleranz) an `PIN_ADC_VIGN` erfasst:
+Die Starterbatterie-Spannung (`KL30`) wird auf `PCBA 01` über einen hochpräzisen Spannungsteiler an `KL30_SENSE` (`GPIO 49 / ADC1_CH7`, Rev 10.1 SSOT) und der Zündungsstatus über `KL15_SENSE` (`GPIO 5`) erfasst:
 
 ### 5.1 Starterbatterie-Schutzschwellen
 
@@ -169,26 +169,29 @@ Die Bordnetzspannung an KL15 und KL30 wird über hochpräzise Spannungsteiler ($
 | **LiFePO4 (Lithium-Eisenphosphat)** | 13.2 V - 13.3 V | 14.4 V - 14.6 V | 13.0 V | **12.8 V** |
 | **Li-Ion (NMC Starterbatterie)** | 11.1 V - 12.6 V | 12.6 V - 13.0 V | 10.8 V | **10.5 V** |
 
-### 5.2 3-Stufen Abschaltkaskade mit 60-Minuten Kaffeepausen-Persistenz
+### 5.2 3-Stufen Abschaltkaskade (15-Min Nachlauf, 60-Min Kaffeepausen-Persistenz & Langzeit-Standzeit)
 
 ```
-+-------------------------------------------------------------+
-|          3-STUFIGE POWER-DOWN KASKADE BEI ZÜNDUNG AUS       |
-+-------------------------------------------------------------+
-| 1. KAFFEEPAUSE (0..60 Min): Mesh-State & Keep-Alive (15 mA) |
-| 2. DEEP SLEEP (60 Min..72 h): Ext-Interrupt KL15 (< 100 µA) |
-| 3. WINTER-HIBERNATE (> 72 h): ULP-Tiefschlaf (< 16.5 µA)    |
-+-------------------------------------------------------------+
++-------------------------------------------------------------------------+
+|              3-STUFIGE POWER-DOWN KASKADE BEI ZÜNDUNG AUS               |
++-------------------------------------------------------------------------+
+| 1. AKTIVER NACHLAUF (0..15 Min / 900 s): Tankpause, 10-Min Cam-Hold,    |
+|    GPX-Flush & WebDAV-Sync; sichert Gruppen-State in NVS & RTC-RAM      |
+| 2. DEEP SLEEP + CH3 SENTRY (15 Min..72 h): < 1.2 mA gesamt (< 150 µA    |
+|    MCU), KL15-Wakeup < 5 ms, 60-Min Kaffeepausen-Instant-Resume < 50 ms |
+| 3. LANGZEIT-STANDZEIT-HIBERNATE (> 72 h, Regenphasen & Winterpause):    |
+|    ULP-Tiefschlaf (< 15 µA) + periodischer 6-h RTC-Wakeup für KL30-Check|
++-------------------------------------------------------------------------+
 ```
 
-* **Stufe 1 - Kaffeepausen-Standby (0..60 Min):**
-  * Bei Zündung AUS (Abfallen von KL15) sichert der ESP32-S3 den aktuellen Gruppen-Mesh-Status, die Link-State-Routingtabellen und symmetrische Verschlüsselungsschlüssel im NVRAM und RTC-Fast-SRAM.
-  * Der Controller verbleibt in einem energiesparenden Standby ($< 15\,\text{mA}$ Ruhestrom), während im Hintergrund der WebDAV-Upload und GPX-Flush abgeschlossen werden.
-  * Schaltet der Fahrer innerhalb von 60 Minuten die Zündung wieder ein, steht die gesamte Gruppenkommunikation in **$< 1{,}5\,\text{s}$** ohne erneute Discovery- oder Aushandlungsphase sofort wieder zur Verfügung.
-* **Stufe 2 - Deep Sleep (60 Min..72 h):**
-  * Überschreitet der Halt 60 Minuten, geht das System in den Tiefschlaf ($< 100\,\mu\text{A}$), aus dem es per Hardware-Interrupt an KL15 in $< 5\,\text{ms}$ aufwacht. Das Find-My-Beaconing läuft im Hintergrund weiter.
-* **Stufe 3 - ULP-Hibernate (> 72 h Stillstand):**
-  * Schützt die Starterbatterie über 6 bis 12 Monate Winterpause vor Tiefentladung ($< 14{,}8\,\mu\text{A}$ Stromaufnahme, Verlust $< 1{,}5\,\%$ der Nennkapazität pro Jahr), selbst wenn kein Erhaltungsladegerät angeschlossen ist.
+* **Stufe 1 - Aktiver Nachlauf (0..15 Min / 900 s):**
+  * Bei Zündung AUS (Abfallen von KL15) sichert der `ESP32-S31` den aktuellen Gruppen-Mesh-Status (`K_group` AES-128-GCM Session-Key, Node-Table, Link-State-Routingtabellen) im NVS und RTC-Fast-SRAM.
+  * Überbrückt kurze Tankpausen, hält optional die Action-Cam-Verbindung bis zu 10 Minuten aufrecht und schließt den GPX-Flush sowie den Post-Ride WebDAV-Upload über den Front-Node sauber ab.
+* **Stufe 2 - Deep Sleep + SX1262 CH3 Sentry (15 Min..72 h) mit 60-Minuten Kaffeepausen-Persistenz:**
+  * Nach 15 Minuten Inaktivität schaltet die Zentralbox alle vier `U12 TPS4H160-Q1` Peripherie-Zweige ab und wechselt in den Deep Sleep mit aktivem SX1262 CH3 Diebstahl-Sentry (`< 1,2 mA` Systemstrom, `< 150 µA` MCU), aus dem sie per Hardware-Interrupt an `KL15` in `< 5 ms` aufwacht.
+  * **60-Minuten Kaffeepausen-Instant-Resume:** Schaltet der Fahrer innerhalb von 60 Minuten die Zündung wieder ein, lädt die Firmware den Gruppenstatus aus RTC-RAM/NVS — die gesamte Gruppenkommunikation steht in **$< 50\,\text{ms}$** ohne erneute Discovery oder Schlüsselaushandlung sofort wieder bereit.
+* **Stufe 3 - Langzeit-Standzeit-Hibernate (> 72 h Stillstand — Regenphasen im Sommer & Winterpause):**
+  * Schützt die Starterbatterie nicht nur über Monate in der Winterpause, sondern genauso bei mehrtägigen oder mehrwöchigen Regenphasen im Sommer vor schleichender Entladung (`< 15 µA` Basisstrom, Verlust `< 1,5 %` der Nennkapazität pro Jahr), selbst ohne Erhaltungsladegerät. Periodischer 6-Stunden RTC-Wakeup überwacht `KL30` und sendet bei Bedarf ein verschlüsseltes LoRa CH3 Health-Paket.
 
 ---
 
@@ -197,7 +200,7 @@ Die Bordnetzspannung an KL15 und KL30 wird über hochpräzise Spannungsteiler ($
 Das OpenMotorBridge-Ökosystem überwacht dezentrale Peripherie-Knoten kontinuierlich:
 
 ### 6.1 Front-Node (PCBA 05): Bordnetzüberwachung
-Der im Cockpit montierte Front-Node wird über den 4-Draht-Zweig (12V + USB 2.0) der Zentralbox versorgt und regelt lokal über seinen `TPS54302` Buck-Converter (`U1`) sowie den `SW3526` 65W USB-PD Controller (`U4`). Ein hochohmiger Präzisions-Spannungsteiler speist den internen ADC des `ESP32-S31`, um lokale Spannungsabfälle an Lenkerarmaturen und Bordsteckdosen in Echtzeit an die Zentralbox zu melden.
+Der im Cockpit montierte Front-Node wird über den 4-Draht-Zweig (12V + USB 2.0) der Zentralbox versorgt und regelt lokal über seinen `TPS54302` Buck-Converter (`U3`) sowie den `SW3526` USB-PD Controller (`U5`). Ein hochohmiger Präzisions-Spannungsteiler speist den internen ADC des `ESP32-S31`, um lokale Spannungsabfälle an Lenkerarmaturen und Bordsteckdosen in Echtzeit an die Zentralbox zu melden.
 
 ### 6.2 Smart-Keyfob & Pager (PCBA 07): Qi-Ladung & LiPo Überwachung (BLE Service 0x180F & LoRa)
 Der tragbare Smart-Keyfob wird von einem internen 3,7V LiPo-Akku (350-500 mAh) versorgt, der drahtlos über die integrierte Qi-Ladespule und den Texas Instruments `BQ51050B` Direct-Li-Ion-Lade-Controller (`U4`) geladen wird (Service- und DFU-Zugriff erfolgt über den 4-Pin Header `J2`). Die Zellspannung wird über einen hochohmigen Präzisions-Spannungsteiler an einem ADC-Kanal des `ESP32-C3` überwacht. 
@@ -222,8 +225,8 @@ Der Keyfob meldet seinen Batteriestatus zyklisch über den standardisierten **Bl
 ### 6.3 Zentralbox USV-LiPo (PCBA 01): BQ24075 & BAT_SENSE
 Die Zentralbox verfügt über eine interne 1S LiPo-Zelle (2.200 mAh) an `J5`, gesteuert durch den Power-Path PMIC Texas Instruments `BQ24075RGTR` (`U4`):
 * **Onboard-Ladung & USV-Power-Path:** Die Zelle wird automatisch aus der 5V-Systemschiene (`VCC_5V` aus LM5164-Q1 Kfz-Buck oder USB-C `J3`) geladen ($I_{\mathrm{CHG}} = 1{,}0\,\text{A}$, $I_{\mathrm{IN\_MAX}} = 1{,}5\,\text{A}$). Bei Ausfall oder Einbruch der Bordspannung (z. B. Startvorgang) schaltet `U4` in $< 10\,\mu\text{s}$ unterbrechungsfrei auf den LiPo um.
-* **Spannungsüberwachung (`BAT_SENSE`):** Ein hochohmiger Spannungsteiler `R12/R13` ($100\,\text{k}\Omega / 100\,\text{k}\Omega$) führt die Zellspannung an `ADC1_CH9` (GPIO 10) des ESP32-S31.
-* **Thermoschutz (`BAT_NTC`):** Der integrierte $10\,\text{k}\Omega$ NTC-Thermistor an `J5` Pin 3 wird durch den `TS`-Pin des `BQ24075` überwacht (JEITA-Ladestopp unter 0 °C und über 45 °C zum Schutz vor Lithium-Plating im Winter).
+* **Spannungsüberwachung (`BAT_SENSE` & `KL30_SENSE`):** Der hochohmige Spannungsteiler `R12/R13` ($100\,\text{k}\Omega / 100\,\text{k}\Omega$) führt die LiPo-Zellspannung an `ADC1_CH3` (**`GPIO 45`**) des `ESP32-S31`; ein dedizierter 12V-Teiler erfasst die Starterbatterie `KL30_SENSE` an `ADC1_CH7` (**`GPIO 49`**).
+* **Thermoschutz (`BAT_NTC`):** Der integrierte $10\,\text{k}\Omega$ NTC-Thermistor an `J5` Pin 3 wird sowohl durch den `TS`-Pin des `BQ24075` (JEITA-Ladestopp unter 0 °C und über 45 °C) als auch durch den `ESP32-S31` an `ADC1_CH6` (**`GPIO 48`**) überwacht.
 * **Warn- & Abschaltschwellen:**
   * **$> 3{,}8\,\text{V}$ (> 60 % SoC):** Vollständige Pufferbereitschaft (Cranking-Kompensation, GPX-Blackbox-Abschluss, WebDAV-Uploads).
   * **$\le 3{,}6\,\text{V}$ (ca. 15 % SoC):** Gelbe Vorwarnung in der Telemetrie; Deaktivierung von stromhungrigen Hintergrundaufgaben.
@@ -232,7 +235,7 @@ Die Zentralbox verfügt über eine interne 1S LiPo-Zelle (2.200 mAh) an `J5`, ge
 ### 6.4 OMM UCS Intercom-Modul (PCBA 09 / 10): LiPo & Autonome Akustik-Ansagen
 Das universelle ECE 22.06 Intercom-Modul (`PCBA 09` / `PCBA 10`) nutzt eine interne 1S LiPo-Zelle (1.000 mAh `Typ 603040 / 602840`) an `BAT1` (JST-SH auf der Platinenunterseite):
 * **Betriebsarten-Umschaltung:**
-  * *Im Koffer-Pod (Bucht 1 / Bucht 2):* Kontinuierliche Ladung über den Kassetten-Schlitten (`VCC_5V_PROT` via `U4` TS5A3159 / `J1` USB-C).
+  * *Im Koffer-Pod (Bucht 1 / Bucht 2):* Kontinuierliche Ladung über den Kassetten-Schlitten (`VCC_5V_PROT` via `U4` TS5A23157 / `J1` USB-C).
   * *Im Helm (autark):* Autarker Akkubetrieb für 13–18 Stunden kontinuierlichen Vollduplex-Betrieb.
 * **Akustische Sprachansagen (Voice Prompts) direkt im Helm:**
   Da das OMM-Modul im Helm autark am Stereo-Codec `ES8388` (`U4`) und den Helmlautsprechern (`J_HELMET`) arbeitet, werden Batteriewarnungen prioritär und ablenkungsfrei akustisch direkt ins Ohr des Fahrers eingespielt:
@@ -245,22 +248,23 @@ Das universelle ECE 22.06 Intercom-Modul (`PCBA 09` / `PCBA 10`) nutzt eine inte
 
 ## 7. Multi-Batterie Alert-Infrastruktur: LoRa-Sentry, HomeSphere & Fallbacks
 
-Zur lückenlosen Absicherung gegen unbemerkte Entladung – insbesondere bei monatelanger Standzeit im Winterlager oder in fensterlosen Tiefgaragen – implementiert OpenMotorBridge eine mehrstufige Alarmierungs- und Meldekette:
+Zur lückenlosen Absicherung gegen unbemerkte Entladung – sowohl bei mehrtägigen Regenphasen im Sommer als auch bei monatelanger Standzeit im Winterlager oder in fensterlosen Tiefgaragen – implementiert OpenMotorBridge eine mehrstufige Alarmierungs- und Meldekette:
 
-### 7.1 Die Standzeit- & Winterpause-Problematik
-In kalten Garagen und Tiefgaragen droht der Starterbatterie schleichende Sulfatierung (bei Standard Blei-Säure/AGM unter $11{,}8\,\text{V}$ bzw. Zellschädigung bei LiFePO4 unter $12{,}8\,\text{V}$). Gleichzeitig versagen 2,4-GHz-Funkstandards (WLAN, Bluetooth) durch die starke Dämpfung von Stahlbetondecken und Brandschutztoren vollständig.
+### 7.1 Die Langzeit-Standzeit-Problematik (Regenphasen & Winterlager)
+Bei längeren Standphasen (mehrtägiges Regenwetter im Sommer, Urlaubsreise oder Winterlager in Tiefgaragen) droht der Starterbatterie schleichende Entladung und Sulfatierung (bei Standard Blei-Säure/AGM unter $11{,}8\,\text{V}$ bzw. Zellschädigung bei LiFePO4 unter $12{,}8\,\text{V}$). Gleichzeitig versagen 2,4-GHz-Funkstandards (WLAN, Bluetooth) durch die starke Dämpfung von Stahlbetondecken und Brandschutztoren vollständig.
 
 ```
-+-----------------------------------------------------------------------------+
-|              MULTI-BATTERIE STANDBY- & WINTER-ALERT PIPELINE                |
-+-----------------------------------------------------------------------------+
-| 1. MOTORRAD (Tiefgarage): ESP32-S31 RTC-Wakeup alle 12h (40 ms Airtime)     |
-|    -> Misst KL30 (Starterbatt), BAT_SENSE (USV-LiPo) & NTC (Temp)           |
-|    -> Sendet 16-Byte LoRa-Health-Paket (0xFD) @ 868 MHz (+14..+22 dBm)      |
-+-----------------------------------------------------------------------------+
++---------------------------------------------------------------------------------+
+|            MULTI-BATTERIE LANGZEIT-STANDZEIT ALERT PIPELINE                     |
++---------------------------------------------------------------------------------+
+| 1. MOTORRAD (Garage / Tiefgarage): ESP32-S31 RTC-Wakeup alle 6 h (~40 ms)       |
+|    -> Misst KL30_SENSE (GPIO 49), BAT_SENSE (GPIO 45) & BAT_NTC (GPIO 48)       |
+|    -> Sendet PKT_BATTERY_HEALTH (0x33, 24 B Wire, AES-128-GCM) auf LoRa CH3     |
+|       (868.000 MHz, max. +14 dBm ETSI EN 300 220 h1.4, 1 % Duty Cycle)          |
++---------------------------------------------------------------------------------+
                                       |
          +----------------------------+----------------------------+
-         | (Primär: 868 MHz)                                       | (Fallback: WLAN/IP)
+         | (Primär: LoRa CH3 868.000 MHz)                          | (Fallback: WLAN/IP)
          v                                                         v
 +-------------------------------+                         +-------------------+
 | HOMESPHERE USB-LoRa-Dongle    |                         | Heim-WLAN Garage  |
@@ -270,11 +274,11 @@ In kalten Garagen und Tiefgaragen droht der Starterbatterie schleichende Sulfati
 +-------------------------------+                         +-------------------+
 ```
 
-### 7.2 Primärpfad: 868 MHz Semtech SX1262 LoRa an HomeSphere (mit USB-LoRa-Dongle)
-* **Ultra-Low-Power Wake-up & Burst:** Im Winterlager / Stillstand verharrt die Zentralbox im Deep Sleep ($< 15\,\mu\text{A}$ Gesamtstromaufnahme).
-* Der interne RTC-Timer weckt den ESP32-S31 in konfigurierbaren Intervallen (Standard: alle 12 Stunden) für lediglich **$pprox 40\,\text{ms}$** auf.
-* Der Controller misst über den ADC die Starterbatterie-Spannung (`KL30`), die USV-Akkuspannung (`BAT_SENSE`), fragt per Ultra-Short-BLE den letzten Keyfob-Status ab und erfasst die Umgebungstemperatur (`TMP117`/NTC).
-* Anschließend sendet der Onboard-Transceiver `SX1262` ein kompaktes **16-Byte LoRa-Health-Paket (`0xFD`)** mit maximaler Reichweite (+14 bis +22 dBm) im 868-MHz-SRD-Band.
+### 7.2 Primärpfad: LoRa Kanal 3 (`868.000 MHz`, max. `+14 dBm`) an HomeSphere (mit USB-LoRa-Dongle)
+* **Ultra-Low-Power Wake-up & Burst:** In der Langzeit-Standzeit (`> 72 h` Stillstand) verharrt die Zentralbox im Deep Sleep ($< 15\,\mu\text{A}$ Basisstromaufnahme).
+* Der interne RTC-Timer weckt den `ESP32-S31` in konfigurierbaren Intervallen (Standard: alle 6 Stunden) für lediglich **$\approx 40\,\text{ms}$** auf.
+* Der Controller misst über die realen `ADC1`-Kanäle die Starterbatterie-Spannung (`KL30_SENSE`, `GPIO 49`), die USV-Akkuspannung (`BAT_SENSE`, `GPIO 45`) sowie die Temperatur (`BAT_NTC`, `GPIO 48`) und erfasst bei Bedarf den letzten Keyfob-Status.
+* Anschließend sendet der Onboard-Transceiver `SX1262` das kompakte, verschlüsselte **`PKT_BATTERY_HEALTH` (`0x33`, 24 Bytes Wire inkl. `0xAB`-Header und 4-Byte AES-128-GCM Auth-Tag)** auf **LoRa Kanal 3 (`868.000 MHz`, `SF10 / BW 125 kHz`, max. `+14 dBm` gem. ETSI `h1.4`)**.
 * **HomeSphere-Integration:** An der zentralen HomeSphere-Station im Wohnhaus empfängt ein **USB-LoRa-Dongle** (z. B. auf Basis des SX1262 / ESP32-C6) das Paket auch durch dicke Stahlbetondecken und Tiefgaragentore hindurch. HomeSphere speist die Telemetriedaten nahtlos in die bestehende Alert-Infrastruktur ein:
   * Sofortige Push-Benachrichtigung ans Smartphone: *„⚠️ Motorrad-Starterbatterie bei 11.8 V – Ladegerät anschließen!“*
   * Grafische Anzeige der Batteriespannungen im HomeSphere-Dashboard.
@@ -282,13 +286,13 @@ In kalten Garagen und Tiefgaragen droht der Starterbatterie schleichende Sulfati
 
 ### 7.3 Fallback 1: Lokales Heim-WLAN (Garage / Carport)
 Für Nutzer ohne LoRa-Dongle, deren Motorrad in Reichweite des heimischen WLANs steht:
-* Beim periodischen Aufwachen prüft der ESP32-S31, ob das hinterlegte Heim-WLAN erreichbar ist.
+* Beim periodischen Aufwachen prüft der `ESP32-S31`, ob das hinterlegte Heim-WLAN erreichbar ist.
 * Ist dies der Fall, wird der Alert direkt über das IP-Netzwerk abgesetzt:
   * **Smart-Home-Nutzer:** Senden per MQTT oder REST-Webhook an **Home Assistant**, **ioBroker** oder **openHAB**.
   * **Standalone (ohne Heimserver):** Direkter HTTPS-Aufruf via `esp_http_client` an freie Push-Dienste wie **ntfy.sh**, **Pushover**, **Pushsafer** oder als direkte Chat-Nachricht über einen **Telegram-Bot** auf das Mobiltelefon des Besitzers.
 
 ### 7.4 Fallback 2: Öffentliches LoRaWAN / The Things Network (TTN)
-* Da der onboard Semtech `SX1262` standardkonformes LoRaWAN (Class A Uplink) beherrscht, kann das 16-Byte Winter-Health-Paket über frei zugängliche **The Things Network (TTN)**-Gateways gefunkt werden.
+* Da der onboard Semtech `SX1262` standardkonformes LoRaWAN (Class A Uplink) beherrscht, kann das Langzeit-Standzeit Health-Paket über frei zugängliche **The Things Network (TTN)**-Gateways gefunkt werden.
 * In vielen städtischen und suburbanen Regionen existiert bereits eine flächendeckende TTN-Abdeckung.
 * Ein kostenloser TTN-Webhook leitet das empfangene Datenpaket als Push-Benachrichtigung an das Smartphone des Fahrers weiter – **vollkommen ohne eigene Empfängerhardware oder Dongles zu Hause**.
 

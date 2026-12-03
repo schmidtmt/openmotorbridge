@@ -6,7 +6,7 @@ This document specifies the storage and telemetry subsystem of OpenMotorBridge v
 
 ## 1. High-Speed SDIO Storage Interface (4-Bit @ 40 MHz)
 
-* **Interface:** Native 4-bit SDIO bus operating at 40 MHz on `J2` (Push-Push MicroSD slot) of `PCBA 01`, wired directly to `ESP32-S31-WROOM-1U`: **`GPIO 38` (`SD_CLK`), `GPIO 39` (`SD_CMD`), `GPIO 33` (`SD_D0`), `GPIO 34` (`SD_D1`), `GPIO 35` (`SD_D2`), `GPIO 36` (`SD_D3`), and `GPIO 37` (`SD_CD` Card Detect)** (synchronized with [`07_pcba_hardware_pinouts.md`](07_pcba_hardware_pinouts.md) and [`sdio_ring_buffer.h`](../../firmware/main_controller/src/sdio_ring_buffer.h)).
+* **Interface:** Native 4-bit SDIO bus operating at 40 MHz on `J2` (Push-Push MicroSD slot) of `PCBA 01`, wired directly to `ESP32-S31-WROOM-1U`: **`GPIO 55` (`SD_CLK`), `GPIO 59` (`SD_CMD`), `GPIO 58` (`SD_DAT0`), `GPIO 50` (`SD_DAT1`), `GPIO 51` (`SD_DAT2`), `GPIO 52` (`SD_DAT3`)** (Rev 10.1 SSOT, synchronized with [`07_pcba_hardware_pinouts.md`](07_pcba_hardware_pinouts.md) and [`sdio_ring_buffer.h`](../../firmware/main_controller/src/sdio_ring_buffer.h)).
 * **Throughput:** Continuous write speeds $> 12\,\text{MB/s}$ (enabling uninterrupted 10 Hz GPX, IMU, and audio telemetry logging via `esp_vfs_fat_sdmmc_mount()`).
 * **Filesystem:** FAT32 with dynamic sector buffering (32 kB cluster size) and real-time capacity queries via `esp_vfs_fat_info()`.
 * **Failsafe:** The integrated `BQ24075` UPS buffer guarantees clean `fsync` + `sdio_track_finalize()` closing of FAT file allocation tables during abrupt power losses.
@@ -46,7 +46,7 @@ OpenMotorBridge eliminates this cold-start delay using the intelligent **ESP32-C
 
 #### 2.3.2 Real-World Ride-Start Routine, Dynamic Hotspot Announcement (COMM_69) & Hotspot Latch
 * **Dynamic Hotspot Announcement via Bluetooth (COMM_69 / USB Packet `0x1D`):**
-  1. At ignition ON (`KL15 ON`), the smartphone automatically pairs via Bluetooth with the Front Node (`U2` FSC-BT802) or Central Box (`U9` QCC3086).
+  1. At ignition ON (`KL15 ON`), the smartphone automatically pairs via Bluetooth with the Front Node (`U2` FSC-BT802) or Central Box (`U9` FSC-BT802).
   2. The Android Companion App (`bar.f0o.omb`) or configured smartphone routine (e.g. Samsung Modes & Routines / Automate / Tasker) triggers the mobile Wi-Fi hotspot upon establishing Bluetooth connection to `OpenMotorBridge`.
   3. **Zero Fuzzy SSID Guessing (`*iPhone*`, `*Pixel*`):** Over the established Bluetooth link (BLE GATT Characteristic or FSC-BT802 SPP Bridge), the smartphone companion app transmits `USB_PKT_PHONE_HOTSPOT_ANNOUNCE` (`0x1D` / `UsbPhoneHotspotAnnouncePkt` containing SSID, WPA passphrase, `hotspot_active`, and `has_cellular_data`).
   4. The Front Node dynamically adopts these credentials at runtime, eliminating manual SSID entry and fragile name pattern matching.
@@ -65,7 +65,7 @@ OpenMotorBridge eliminates this cold-start delay using the intelligent **ESP32-C
 * **Dormant Sleep / Suspension for Absent Smartphone & Missing Roaming (`E22_STATE_OFFLINE_SUSPENDED`):**
   * **Scenario 1: Smartphone Forgotten / Battery Dead / Phone Switched Off:**
     * Presence detection relies primarily on Bluetooth: If the smartphone is not connected via Bluetooth (`m_phone_bt_connected == false`), OMB immediately knows the phone is not with the rider.
-    * It makes **zero sense** on a 4-hour ride to continuously scan the 2.4/5/6 GHz RF band every 30 seconds.
+    * It makes **zero sense** on a 4-hour ride to continuously scan the 2.4/5 GHz RF band every 30 seconds.
     * After 3 unsuccessful boot probes without Bluetooth, the Front Node places Wi-Fi scanning into dormant sleep (`E22_STATE_OFFLINE_SUSPENDED`).
     * **Wake-Up Triggers:** The manager wakes up immediately when the smartphone connects via Bluetooth, or when the motorcycle pauses at a stop for $> 15\,\text{seconds}$ in Neutral (e.g. at a fuel station where the rider might power on the phone).
   * **Scenario 2: Touring Abroad without Data Roaming / Prolonged Dead Zones:**
@@ -180,12 +180,37 @@ Rather than introducing cluttered configuration menus, OpenMotorBridge couples t
 
 The PWA Tour Inspector features 3 instantaneous pills (`[ 🏍️ Sportlich ]`, `[ 👥 Gruppe / Funk ]`, `[ 🛣️ Cruising ]`) to switch scorecard perspectives on the fly.
 
-### 3.5 GPS Co-Existence & RF De-Sensing Protection (+22 dBm LoRa Bursts)
+### 3.5 GPS Co-Existence & RF De-Sensing Protection (up to +22 dBm on CH4)
 
-Operating +22 dBm (160 mW) LoRa transmissions at 868 MHz near a sensitive GNSS receiver requires deliberate RF isolation. OpenMotorBridge resolves this through a robust 3-tier protection architecture:
-1. **Maximum Physical Separation ($> 1.2\,\text{m}$ Distance):** The Semtech SX1262 LoRa transceiver sits on Central Box PCBA 01 under the seat (with Taoglas FXP895 flex antenna in the lid pocket), while the SAM-M10Q GNSS receiver sits at the very front of the fairing/windshield. Free-space path loss between both locations exceeds $> 45\,\text{dB}$.
-2. **Integrated SAW Bandpass Filtering:** The SAM-M10Q module integrates a steep surface acoustic wave (SAW) filter ahead of its internal LNA, providing $> 50\,\text{dB}$ attenuation in the 868 MHz band.
+Operating high-power LoRa bursts — specifically `+22 dBm` (`160 mW`) on **Channel 4 (`869.525 MHz`, ETSI `h1.6`)** as well as `+14 dBm` on Channels 1–3 (`868.0–868.6 MHz`, ETSI `h1.4`) — near a sensitive GNSS receiver requires deliberate RF isolation. OpenMotorBridge resolves this through a robust 3-tier protection architecture:
+1. **Maximum Physical Separation ($> 1.2\,\text{m}$ Distance):** The Semtech SX1262 LoRa transceiver sits on Central Box `PCBA 01` under the seat (with Taoglas FXP895 flex antenna in the lid pocket), while the SAM-M10Q GNSS receiver sits at the very front of the fairing/windshield. Free-space path loss between both locations exceeds $> 45\,\text{dB}$.
+2. **Integrated SAW Bandpass Filtering:** The SAM-M10Q module integrates a steep surface acoustic wave (SAW) filter ahead of its internal LNA, providing $> 50\,\text{dB}$ attenuation across the 868/869 MHz band.
 3. **Inertial EKF Bridging:** The 15-state EKF Dead Reckoning engine uses 50 Hz IMU inertial data to seamlessly bridge any transient SNR dip during packet bursts.
+
+### 3.6 Inter-Vehicle Swarm Telemetry over LoRa Channel 2 (`868.450 MHz`, Swarm Radar)
+
+To increase group riding safety, all paired motorcycles exchange vehicle-dynamics telemetry cyclically over the AES-128-GCM-encrypted **LoRa Channel 2 network (`868.450 MHz` / `SF8` / `BW 250 kHz`, max `+14 dBm`, `PKT_GROUP_RADAR 0x20`)**:
+
+```
++----------------------------------------------------------------------------------------+
+|                     INTER-VEHICLE SWARM TELEMETRY EXCHANGE                             |
++----------------------------------------------------------------------------------------+
+|                                                                                        |
+| [ BIKE A (Lead) ] ---> LoRa CH2 0x20 (29 B Wire) -------> [ BIKE B (Follower) ]        |
+| * GPS Pos (WGS84 1e7)  (Airtime ~45 ms @ 868.450 MHz)     * Compute relative vector    |
+| * Speed: 84 km/h       (AES-128-GCM + 4 B Auth-Tag)       * Distance: 240 m ahead      |
+| * Heading: 142 deg                                        * Bearing: 12 deg right      |
+| * Lean Angle: 38 deg                                      * Live Radar & HUD display   |
+| * Hazard Flag: ABS / Hard Brake (> -0.7g) --------------> * Discrete helmet alert chime|
++----------------------------------------------------------------------------------------+
+```
+
+1. **Compact CH2 Swarm Telemetry Frame (`0x20`):**
+   * Each node broadcasts every 2 to 5 seconds (dynamically accelerating to $2\,\text{Hz}$ during cornering or hard braking) a compact 15 B payload (29 B wire incl. `0xAB` header + 4 B AES-128-GCM tag) containing latitude, longitude, altitude, speed, heading, lean angle, and status flags.
+2. **Relative Vector Computation on Local `ESP32-S31`:**
+   * The local Kalman filter computes relative distance $d$ and bearing $\theta$ to every group member for real-time rendering on the tactical PWA group radar.
+3. **Proactive Hazard & Braking Warning:**
+   * When a lead bike's IMU registers emergency braking ($a_{\text{lon}} < -0.7\,\text{g}$) or ABS intervention, following bikes receive a cockpit warning and local dual-tone helmet chime in **$< 35\,\text{ms}$** — long before brake lights become visible around a blind corner.
 
 ---
 
@@ -250,7 +275,7 @@ MOTORCYCLE ENTERS GARAGE / PARKING POSITION (IGNITION OFF / KL15 = LOW)
 | 1. Central Box (PCBA 01) finalizes GPX track on MicroSD (sdio_track_finalize())                   |
 | 2. Central Box triggers Front Node (PCBA 05) via 4-wire USB backbone (USB_PKT_WIFI_UPLOAD_TRIGGER)|
 | 3. Front Node (ESP32-C5 5 GHz Wi-Fi 6) runs network reachability cascade:                        |
-|    a) Phone Hotspot (5/6 GHz) reachable & internet verified?                                      |
+|    a) Phone Hotspot (2.4 / 5 GHz Wi-Fi 6) reachable & internet verified?                            |
 |    b) Fallback: Configured Home / Garage Wi-Fi reachable?                                         |
 |    c) Neither (deep underground garage / dead zone) -> reports CLOUD_UPLINK_OFFLINE to Central Box|
 | 4. Central Box evaluates USB_PKT_CLOUD_UPLINK_STATUS:                                              |
@@ -326,7 +351,7 @@ Connecting the Central Box to a PC, Mac, or tablet via USB-C while the motorcycl
 |             MINIMAL USB MASS STORAGE CLASS MODE             |
 +-------------------------------------------------------------+
 | * VBUS detection (5V on native USB-C port)                  |
-| * Main power relays & audio DSP (ES8388) remain UNPOWERED   |
+| * Smart Switch (U12) & BT transceivers remain UNPOWERED       |
 | * Wireless modules (LoRa, Mesh, Bluetooth) remain DISABLED  |
 | * Current draw from USB port: < 80 mA (Zero battery drain)  |
 | * MicroSD card mounts instantly as standard flash drive     |
@@ -335,3 +360,37 @@ Connecting the Central Box to a PC, Mac, or tablet via USB-C while the motorcycl
 
 * **No Tools Required:** The MicroSD card stays safely sealed inside the IP67 enclosure. The computer immediately detects the drive `OPENMOTOR`.
 * **Instant Access:** Rides can be opened directly in Google Earth, BaseCamp, GPXSee, or Kurviger.
+
+---
+
+## 9. Actioncam Control & 1-PPS Frame-Accurate Time Synchronization
+
+OpenMotorBridge controls paired action cameras wirelessly via Bluetooth Low Energy (BLE) and embeds high-precision sensor metadata directly into recorded video footage:
+
+```
++----------------------------------------------------------------------------------------+
+|               FRAME-ACCURATE ACTIONCAM CONTROL & SENSOR DATA EMBEDDING                 |
++----------------------------------------------------------------------------------------+
+|                                                                                        |
+| [ u-blox SAM-M10Q GNSS ] -- 1-PPS Hardware Pulse (< 15 ns) -> [ ESP32-S31 FRONT-NODE ] |
+|                                                                        |               |
+|                                            +---------------------------+-------------+ |
+|                                            v                                         v |
+|                                [ BLE REMOTE GATT CONTROL ]              [ GPX/GPMF ]   |
+|                                * GoPro Open GoPro BLE API (0xFEA6)      * Lean Angle   |
+|                                * Insta360 Smart Remote Emulation        * Speed & G    |
+|                                * DJI Osmo Action Remote Protocol        * Video Sync   |
++----------------------------------------------------------------------------------------+
+```
+
+1. **1-PPS Hardware Timestamps:**
+   * The GNSS receiver drives `PIN_GNSS_PPS` with a 1 Hz hardware pulse ($< 15\,\text{ns}$ jitter), keeping video frames, acceleration vectors, and lean angles frame-accurate across multi-hour rides.
+2. **Supported Camera Protocols:**
+   * **GoPro (Hero 9 / 10 / 11 / 12 / 13):** Official Open GoPro BLE API (GATT Service `0xFEA6`).
+   * **Insta360 (X3 / X4 / Ace Pro):** Native Insta360 GPS Smart Remote emulation embedding sensor tracks directly into INSV containers.
+   * **DJI (Osmo Action 3 / 4 / 5 Pro):** DJI BLE Remote protocol.
+3. **Handlebar Switch Gestures (`IDLE` State):**
+   * **Short Click ($< 300\,\text{ms}$):** Record Start / Stop (wakes camera via BLE; local confirmation chime in helmet).
+   * **Double Click ($2\times < 250\,\text{ms}$):** Video Highlight Tag (sets HiLight marker in MP4/INSV and GPX waypoint).
+   * **Automatic Apex Marker:** Lean angles exceeding $45^\circ$ automatically trigger a highlight tag on the `ESP32-S31`.
+   * *(Note: During active or incoming phone calls, handlebar PTT switches are modally isolated for call handling per [03 - Audio DSP & Telephony](03_audio_dsp_acoustics.md)).*

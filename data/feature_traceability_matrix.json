@@ -286,7 +286,7 @@
         "172\\.20\\.10\\.2"
       ],
       "comm_ids": [
-        "COMM_63_WIFI6E_PHONE_HOTSPOT",
+        "COMM_63_WIFI5G_PHONE_HOTSPOT",
         "COMM_64_FRONT_SDIO_IP_BUS",
         "COMM_66_FRONT_NAPT_MASQUERADING",
         "COMM_67_AGPS_HTTP_FETCH",

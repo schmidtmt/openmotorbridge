@@ -55,10 +55,10 @@ Zur Gewährleistung maximaler Link-Budgets und reproduzierbarer EMV-Konformität
 | Baugruppe | Funktechnik | Frequenz | Antennentyp | Genaue Position & Montage |
 | :--- | :--- | :--- | :--- | :--- |
 | **Zentralbox (`PCBA 01`)** | Semtech SX1262 LoRa | 868 MHz | Taoglas FXP895 Flex | Gekapselt auf Akkubrücke (`ANT1`), U.FL (Deckel 100% kabelfrei) |
-| **Zentralbox (`PCBA 01`)** | 3x Qualcomm QCC3086 BT (U9, U13, U14) | 2.4 GHz | Keramik-Chipantennen | Onboard auf Moduloberseite (`F.Cu`), 0 mm Koax |
-| **Zentralbox (`PCBA 01`)** | ESP32-S3 BLE/WiFi | 2.4 GHz | Taoglas FXP73 Flex | Gekapselt auf Akkubrücke (`U2` U.FL Koax am WROOM-1U) |
+| **Zentralbox (`PCBA 01`)** | 3x Feasycom FSC-BT802 BT 5.1 (U9, U13, U14) | 2.4 GHz | Keramik-Chipantennen | Onboard auf Moduloberseite (`F.Cu`), 0 mm Koax |
+| **Zentralbox (`PCBA 01`)** | ESP32-S31 BLE/WiFi | 2.4 GHz | Taoglas FXP73 Flex | Gekapselt auf Akkubrücke (`U2` U.FL Koax am WROOM-1U) |
 | **Front-Knoten (`PCBA 05`)** | u-blox SAM-M10Q GNSS | 1.575 / 1.602 GHz | Keramik-Patchantenne | Onboard Moduloberseite mit freier Sicht zum Himmel |
-| **Front-Knoten (`PCBA 05`)** | ESP32-S3 BLE/WiFi | 2.4 / 5 GHz | COTS Stummel / Sharknose | U.FL Buchse am WROOM-1U Modul |
+| **Front-Knoten (`PCBA 05`)** | ESP32-S31 (2.4G SoftAP) + ESP32-C5 (5G Wi-Fi 6) | 2.4 / 5 GHz | COTS Stummel / Sharknose | U.FL Buchse `ANT1` (C5) & Onboard U.FL (S31) |
 | **OMM 2.4G UCS (`PCBA 09`)** | ESP32-C6 TDMA Mesh | 2.4 GHz ISM | Taoglas FXP73 Flex-Dipol | Abgesetzte Helmschalen-Antenne, U.FL Buchse (+3 dBi) |
 | **OMM 446 UCS (`PCBA 10`)** | NiceRF DMR818S | 446 MHz PMR / DMR | Abgestimmte Wendel-Helix | Externe SMA-Buchse über `J3` U.FL ($48\,\text{mm}$ Stummelantenne / Bike-Pigtail) |
 | **Heck-Radar (`PCBA 08`)** | ESP32-C5 V2X / ITS-G5 | 5.9 GHz (C-V2X) | Taoglas FXP524 Flex | U.FL Buchse `U.FL_5G9_V2X` (2.4G am Heck strikt deaktiviert) |

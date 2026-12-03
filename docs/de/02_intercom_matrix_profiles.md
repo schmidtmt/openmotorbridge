@@ -35,20 +35,20 @@ Die OpenMotorBridge fungiert als aktive Audio-Kreuzschiene und Brückengateway z
 |                                     | Synchroner I2S Digital-Bus (48 kHz / 24-Bit PCM) |
 |                                     v                                                  |
 |       +------------------------------------------------------------+                   |
-|       |      3x QUALCOMM QCC3086 BLUETOOTH 5.4 TRANSCEIVER         |                   |
-|       |  * U9 (Phone): A2DP Sink, HFP 1.8 Low-Latency Voice-Rückk. |                   |
-|       |  * U13 (Helm 1): Fahrer-Audio & Helmmikrofon-Uplink        |                   |
-|       |  * U14 (Helm 2): Sozius-Audio & Helmmikrofon-Uplink        |                   |
-|       |  * Triple-Gleichteil: 100% identischer WLCSP-99 Footprint  |                   |
+|       |     3x FEASYCOM FSC-BT802 BLUETOOTH 5.1 TRANSCEIVER (CSR8670)        |                   |
+|       |  * U9 (Phone): A2DP Sink, HFP 1.8 Low-Latency Voice-Rückk.         |                   |
+|       |  * U13 (Helm 1): Fahrer-Audio & Helmmikrofon-Uplink                |                   |
+|       |  * U14 (Helm 2): Sozius-Audio & Helmmikrofon-Uplink                |                   |
+|       |  * Triple-Gleichteil: 100% identischer FSC-BT802 Modul-Footprint   |                   |
 |       +-----------------------------+------------------------------+                   |
 |                                     |                                                  |
 |              +----------------------+----------------------+                           |
-|              | RF-Stream 1 (aptX Adaptive)                 | RF-Stream 2 (aptX / LC3)  |
+|              | RF-Stream 1 (aptX LL / AAC)                 | RF-Stream 2 (aptX / SBC)  |
 |              v                                             v                           |
 |   +----------------------------+              +----------------------------+           |
 |   | FAHRER-HELM (Bluetooth)    |              | SOZIUS-HELM (Bluetooth)    |           |
-|   | * QCC3086 U13 (< 20 ms)    |              | * QCC3086 U14 (< 20 ms)    |           |
-|   | * aptX Adaptive Hi-Fi      |              | * Synchroner A2DP Mix      |           |
+|   | * FSC-BT802 U13 (< 20 ms)  |              | * FSC-BT802 U14 (< 20 ms)  |           |
+|   | * aptX LL / AAC Hi-Fi      |              | * Synchroner A2DP Mix      |           |
 |   | * HFP 1.8 Mikrofon-Uplink  |              | * Getrennte AVRCP-Lautst.  |           |
 |   +----------------------------+              +----------------------------+           |
 +----------------------------------------------------------------------------------------+
@@ -60,16 +60,16 @@ Die OpenMotorBridge fungiert als aktive Audio-Kreuzschiene und Brückengateway z
 2. **Modus 1: Single Rider Mode (Fokus-Modus):**  
    Bucht 2 wird softwareseitig stummgeschaltet (`-96 dB`). Der volle DSP- und Routing-Fokus liegt auf dem Primär-Gateway (Bucht 1), Navigationsdurchsagen und Smartphone-A2DP-Musik.
 3. **Modus 2: Cruise Mode (Bordlautsprecher-Ausgabe):**  
-   Intercom-Signale werden um $-6\,\text{dB}$ bedämpft und gemeinsam mit Smartphone-Musik / Navigation auf die Bordlautsprecher (Harley-Davidson Boom! Box GTS / SkylineOS / BMW Soundanlage via `U10` ESP32-C3 UAC-Bridge auf PCBA 05) geroutet (`speakers_active = true`). Ist der Cruise Mode inaktiv (Modus 0 / Modus 1), sind die Bordlautsprecher komplett stummgeschaltet (`speakers_active = false`), und die Audiowiedergabe verbleibt exklusiv in den Helmen (Bluetooth 5.4 via QCC3086).
+   Intercom-Signale werden um $-6\,\text{dB}$ bedämpft und gemeinsam mit Smartphone-Musik / Navigation auf die Bordlautsprecher (Harley-Davidson Boom! Box GTS / SkylineOS / BMW Soundanlage via `U2` Feasycom `FSC-BT802` Bluetooth Audio-Bridge auf `PCBA 05`) geroutet (`speakers_active = true`). Ist der Cruise Mode inaktiv (Modus 0 / Modus 1), sind die Bordlautsprecher komplett stummgeschaltet (`speakers_active = false`), und die Audiowiedergabe verbleibt exklusiv in den Helmen (Bluetooth 5.1 via `FSC-BT802` `U13`/`U14`).
 
 ### 1.1b Die 5 komprimierten Audio-Slots, Private Cabin Whisper & Spatial Panning
 OpenMotorBridge arbeitet im gesamten Fahrzeugnetzwerk nicht mit unkomprimiertem Roh-Audio, sondern mit **fünf dedizierten, komprimierten Audio-Slots** (Opus HD 24k für Mesh/Musik sowie AMBE+2 / Codec2 / Opus Voice für PMR/DMR-Funk):
 * **Die 5 Audio-Slots:**
-  1. `Slot 1: Driver Voice Up` (Fahrer-Helm via Bluetooth 5.4 HFP 1.8 an Zentralbox)
-  2. `Slot 2: Pillion Voice Up` (Sozius-Helm via Bluetooth 5.4 HFP 1.8 an Zentralbox)
+  1. `Slot 1: Driver Voice Up` (Fahrer-Helm via Bluetooth 5.1 HFP 1.8 an `FSC-BT802 U13`)
+  2. `Slot 2: Pillion Voice Up` (Sozius-Helm via Bluetooth 5.1 HFP 1.8 an `FSC-BT802 U14`)
   3. `Slot 3: Pod 1 Gateway Audio Down/Up` (Sena Mesh 3.0 / OMM 2.4G via USB-Backbone Strang 2)
   4. `Slot 4: Pod 2 Gateway Audio Down/Up` (Cardo DMC / 446 MHz PMR/DMR via USB-Backbone Strang 3)
-  5. `Slot 5: Media / Navigation Down` (Smartphone-Musik & Navigation via QCC3086 U9)
+  5. `Slot 5: Media / Navigation Down` (Smartphone-Musik & Navigation via `FSC-BT802 U9`)
 * **Bus-Performance:** Über die $3{,}0\,\text{Mbps}$ UART-Brücke zum WCH CH554E USB-Host auf `PCBA 03` belegen alle 5 Ströme zusammen **unter $8\,\%$ der USB-Bandbreite** ($< 0{,}2\,\text{ms}$ Latenz).
 * **Private Cabin Whisper (Sozius-Flüstermodus via PTT):**
   Drückt der Sozius seinen PTT-Taster, schaltet der Zentralbox-DSP blitzschnell in den vertraulichen Kabinenmodus: Die Sprache des Sozius wird **exklusiv und privat nur dem Fahrer ins Headset gemischt**. Die Übertragung in das externe Gruppen-Mesh (Sena/Cardo/OMM) wird **vollständig stummgeschaltet (Mute)**, während das Gruppen-Mesh im Fahrer-Headset mit **$-12\,\text{dB}$ geduckt** wird. Private Bemerkungen zwischen Fahrer und Sozius verlassen das Motorrad nicht!
@@ -154,7 +154,7 @@ Im Gegensatz zu vereinfachten ESP32-Software-A2DP-Lösungen wird die gesamte dra
 
 ## 2. Zero-Latency PTT-Steuerung & Digitaler USB-Trigger (< 0,2 ms)
 
-Klassische Bluetooth-Fernbedienungen am Lenker leiden unter hohen Latenzen ($80 \dots 250\,	ext{ms}$) und Verbindungsaussetzern. OpenMotorBridge v10.0 löst dieses Problem durch eine deterministische **4-Draht Automotive USB-PTT-Signalkette**:
+Klassische Bluetooth-Fernbedienungen am Lenker leiden unter hohen Latenzen ($80 \dots 250\,\text{ms}$) und Verbindungsaussetzern. OpenMotorBridge v10.0 löst dieses Problem durch eine deterministische **4-Draht Automotive USB-PTT-Signalkette**:
 
 ```
                LENKER-PTT SIGNALKETTE (GLAS-ZU-GLAS < 0,20 ms)
@@ -172,7 +172,7 @@ Klassische Bluetooth-Fernbedienungen am Lenker leiden unter hohen Latenzen ($80 
 +----------------------------------------------------------------------------------------+
 |                                        v                                               |
 | 3. ZENTRALBOX DISPATCHER & USB-ROUTING: ZENTRALBOX -> POD 1 / POD 2                    |
-|    * ESP32-S311 AI Core 0 ISR erfasst PTT-Event (< 20 µs) & dispatcht Audio-Pfad        |
+|    * ESP32-S31 AI Core 0 ISR erfasst PTT-Event (< 20 µs) & dispatcht Audio-Pfad        |
 |    * Latenzfreies Mikrofon-Gating & Raised-Cosine Ducking im Hardware-Audio-DSP        |
 +----------------------------------------------------------------------------------------+
 |                                        v                                               |
@@ -207,15 +207,15 @@ Jeder Under-Perch Taster am Lenker (über den Front-Knoten `PCBA 05` eingelesen)
 +-----------------------+-----------------------+----------------------------------------+
 | Geste                 | Zeitfenster / Beding. | Typische Standard-Belegung             |
 +-----------------------+-----------------------+----------------------------------------+
-| **`SHORT_CLICK`**     | $30 \dots 250\,	ext{ms}$  | Cam-Tag (Rechts) / Intercom Ch+ (Links)|
+| **`SHORT_CLICK`**     | $30 \dots 250\,\text{ms}$  | Cam-Tag (Rechts) / Intercom Ch+ (Links)|
 +-----------------------+-----------------------+----------------------------------------+
-| **`DOUBLE_CLICK`**    | 2 Klicks in $< 400\,	ext{ms}$| Video Start/Stopp (Rechts) / Siri/Google|
+| **`DOUBLE_CLICK`**    | 2 Klicks in $< 400\,\text{ms}$| Video Start/Stopp (Rechts) / Siri/Google|
 +-----------------------+-----------------------+----------------------------------------+
-| **`TRIPLE_CLICK`**    | 3 Klicks in $< 600\,	ext{ms}$| Waze 1-Click Gefahren-Pin (Schlagloch) |
+| **`TRIPLE_CLICK`**    | 3 Klicks in $< 600\,\text{ms}$| Waze 1-Click Gefahren-Pin (Schlagloch) |
 +-----------------------+-----------------------+----------------------------------------+
-| **`LONG_PRESS`**      | $500 \dots 1500\,	ext{ms}$| Radar Stummschaltung / Garagentor BLE  |
+| **`LONG_PRESS`**      | $500 \dots 1500\,\text{ms}$| Radar Stummschaltung / Garagentor BLE  |
 +-----------------------+-----------------------+----------------------------------------+
-| **`HOLD_GATE`**       | Halten $> 250\,	ext{ms}$  | **Lenker-PTT Funksprech-Taste (Push)** |
+| **`HOLD_GATE`**       | Halten $> 250\,\text{ms}$  | **Lenker-PTT Funksprech-Taste (Push)** |
 +-----------------------+-----------------------+----------------------------------------+
 ```
 
@@ -517,18 +517,18 @@ Jede Satelliten-Pod Trägerplatine (`PCBA 03`) ist über den geschirmten 4-Draht
 ### 4.1 Die 3 Phasen der 4-Draht USB Plug-and-Play Erkennung
 1. **Phase 1: Gestaffelte Bestromung (Power-Sequencing):**  
    Um Einschaltstromspitzen (Inrush Currents) beim Zündungsstart nach ISO 16750-2 sicher unter dem Schwellenwert der Bordnetzsicherung zu halten, werden die Satelliten-Buchten gestaffelt bestromt:
-   - $T = 0\,	ext{ms}$: Zentralbox (`PCBA 01`) und Front-Node (`PCBA 05`) starten synchron bei Zündung EIN (KL15).
-   - $T = 200\,	ext{ms}$: Pod 1 erhält VBUS über die programmierbare Automotive eFuse `TI TPS25982` mit definierter Soft-Start-Rampe.
-   - $T = 350\,	ext{ms}$: Pod 2 erhält VBUS über die zweite eFuse.
-   - $T = 500\,	ext{ms}$: Heckradar erhält geschaltete +12V DC.
+   - $T = 0\,\text{ms}$: Zentralbox (`PCBA 01`) und Front-Node (`PCBA 05`) starten synchron bei Zündung EIN (KL15).
+   - $T = 200\,\text{ms}$: Pod 1 erhält VBUS über die programmierbare Automotive eFuse `TI TPS25982` mit definierter Soft-Start-Rampe.
+   - $T = 350\,\text{ms}$: Pod 2 erhält VBUS über die zweite eFuse.
+   - $T = 500\,\text{ms}$: Heckradar erhält geschaltete +12V DC.
 2. **Phase 2: High-Speed USB Enumeration:**  
-   Sobald die MCU auf PCBA 03 bootet ($< 25\,	ext{ms}$), meldet sie sich am USB 2.0 Host der Zentralbox:
+   Sobald die MCU auf PCBA 03 bootet ($< 25\,\text{ms}$), meldet sie sich am USB 2.0 Host der Zentralbox:
    - Überträgt 64-Bit Hardware-UID, Firmware-Version und Hardware-Klasse (`0x01` Sena, `0x02` Cardo, `0x03` OMM, `0x04` Midland, `0x00` Dry Box).
    - Verifiziert den kryptografischen Geräte-Deskriptor.
    - Handelt USB-PD Leistungsprofile (5V/3A, 9V/3A, 12V/2.5A) für den internen Koffer-Ladeport aus.
 3. **Phase 3: Automatische Profil-Aktivierung:**  
    - Die Zentralbox prüft das LittleFS-Flash auf `/storage/profiles/<UID>.json`.
-   - Das passende Herstellerprofil (Gain-Level, Raised-Cosine Ducking-Prioritäten, PTT-Mappings) wird im ESP32-S311 DSP aktiviert.
+   - Das passende Herstellerprofil (Gain-Level, Raised-Cosine Ducking-Prioritäten, PTT-Mappings) wird im ESP32-S31 DSP aktiviert.
    - Ist ein Pod leer oder als Dry-Box konfiguriert, bleibt der Audiozweig im sicheren `disabled.json` Zustand (Ladefunktion bleibt aktiv).
 
 ### 4.2 Steuerungs-Hierarchie: Digitaler BLE/USB-Primärpfad & OptoMOS-Keying
@@ -698,7 +698,7 @@ Wenn ein Hersteller (z. B. Sena beim Sprung von Mesh 2.0 auf Mesh 3.0 oder Cardo
 
 * **Phase 1 (Basis-Parameter):** Neue Aktuator-Pulsdauern (z. B. `ptt_pulse_ms: 180`), geänderte Kanalwechselmuster und Capability-Scores werden aus dem neuen Hersteller-JSON geladen.
 * **Phase 2 (User-Settings Preservation):** Individuelle Anpassungen des Fahrers (z. B. $+2{,}0\,\text{dB}$ Mikrofonpegel, $-12\,\text{dB}$ Navi-Ducking) bleiben beim Update erhalten und werden über die Basiswerte gemerged.
-* **Phase 3 (Hot-Reload):** Die Zentralbox wendet die gemergten Parameter im laufenden Betrieb ohne Neustart sofort auf den ES8388 Codec und die Mechatronik-Engine an.
+* **Phase 3 (Hot-Reload):** Die Zentralbox wendet die gemergten Parameter im laufenden Betrieb ohne Neustart sofort auf den DSP sowie die Pod-Codecs (`PCBA 03` `ES8388`) und die Mechatronik-Engine an.
 
 ### 7.2 Hardware-Upgrade & OEM-Adapter-Update (Austausch des Headsets im bestehenden Pod)
 Rüstet der Fahrer nach einiger Zeit sein Intercom auf (z. B. von Sena 20S auf Sena 60S Mesh 3.0 Wave) und behält die Trägerplatine bei:

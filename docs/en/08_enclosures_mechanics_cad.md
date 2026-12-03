@@ -67,7 +67,7 @@ The Central Box enclosure is engineered in **PA12 (HP Multi Jet Fusion)** for ha
 
 ![OpenMotorBridge Central Box Exploded 3D CAD Fitting](../images/cad/main_box_full_assembly_exploded_3d.png)
 
-*Figure 8.2: True-to-scale 3D CAD exploded view of the Central Box along the vertical Z-axis. Shown: Monocoque tub with integrated standoffs and front ports, populated PCBA 01 v10 (ESP32-S31 with on-board Johanson ceramic chip antenna ANT3, Triple-QCC3086 Bluetooth Audio Transceivers for driver, passenger and smartphone, USB2517I 7-Port Hub, SX1262 LoRa with ANT1 U.FL port, U12 Quad Power Switch), slide-in intermediate tray with LiPo battery and Taoglas dual flex antennas, and L-Slide Lid with Gore vent and integrated Heckwand.*
+*Figure 8.2: True-to-scale 3D CAD exploded view of the Central Box along the vertical Z-axis. Shown: Monocoque tub with integrated standoffs and front ports, populated PCBA 01 v10 (ESP32-S31 with on-board Johanson ceramic chip antenna ANT3, Triple-FSC-BT802 Bluetooth 5.1 Audio Transceivers for driver, passenger and smartphone, USB2517I 7-Port Hub, SX1262 LoRa with ANT1 U.FL port, U12 Quad Power Switch), slide-in intermediate tray with LiPo battery and Taoglas dual flex antennas, and L-Slide Lid with Gore vent and integrated rear bulkhead.*
 
 ### 1.3 3D X-Ray Assembly & Component Clearance
 
@@ -91,7 +91,7 @@ Total heat dissipation during standard riding is only **$\approx 1{,}5\,\text{W}
 2. **11x Intermediate Convection Slots:** 5 rear slots, 4 side slots, and 2 front slots allow warm air to rise into the upper lid chamber.
 3. **Worst-Case Thermal Margins ($45^\circ\text{C}$ ambient + $13^\circ\text{C}$ motor heat = $58^\circ\text{C}$ under seat):**
    * **LM5164-Q1:** $T_j = 93{,}8^\circ\text{C}$ (Max $+150^\circ\text{C}$ $\rightarrow$ $+56{,}2^\circ\text{C}$ margin).
-   * **ESP32-S3:** $T_j = 90{,}2^\circ\text{C}$ (Max $+105^\circ\text{C}$ $\rightarrow$ $+14{,}8^\circ\text{C}$ margin, zero throttling).
+   * **ESP32-S31:** $T_j = 90{,}2^\circ\text{C}$ (Max $+105^\circ\text{C}$ $\rightarrow$ $+14{,}8^\circ\text{C}$ margin, zero throttling).
    * **3.3V LDO:** $T_j = 110{,}4^\circ\text{C}$ (Max $+125^\circ\text{C}$).
    * **1S LiPo Battery:** Safely remains below $60^\circ\text{C}$ (JEITA NTC pauses charging above $45^\circ\text{C}$).
 
@@ -141,7 +141,7 @@ OpenMotorBridge implements a dual, fully integrated internal antenna concept eli
    * **Tool-Free Punch-Out:** For carbon fiber cowls or rally raid whip antennas, the $0.4\,\text{mm}$ membrane can be cleanly punched out with a small driver to install an IP67 SMA bulkhead socket with O-ring. Because the port resides in the stationary sill, the antenna remains undisturbed when sliding the L-lid open.
 4. **100% Solid Monocoque Floor (Removal of Legacy UWB Antenna Pocket):**
    * In v10.0, the bottom floor of `000_monocoque_tub.scad` is a continuous, homogeneous $2.5\,\text{mm}$ PA12 wall with all vehicle interconnects running over the shielded 4-wire automotive bus.
-5. **Bluetooth 5.4 / LE Audio (3× Qualcomm QCC3086):**
+5. **Bluetooth 5.1 Audio (3× Feasycom `FSC-BT802`, CSR8670):**
    * Utilize onboard 2.4 GHz ceramic chip antennas with optimized copper keepouts on `PCBA 01`, radiating cleanly through the RF-transparent PA12 mid-tray and lid.
 
 ---
@@ -305,7 +305,7 @@ In the following 4-variant inspection view (featuring an ergonomically cut-open 
 1. **Sena SPIDER X Slim (Reference Setup):**
    * The ultra-flat OEM communicator rests in a contoured EPDM pocket in the upper chamber.
    * The factory 3-wire Sena micro-cable whip (DC power, audio-out, mic-in) plugs directly into `PCBA 03`.
-   * **Cold-Boot via Mechatronic Impulse & Digital Runtime Control:** Just like the Cardo Packtalk Edge, the powered-off Sena SPIDER X Slim is booted upon ignition ON (`KL15`) via a 2.0 s pulse of the universal actuator slide bracket (`012_universal_actuator_slide_bracket.scad`). Once booted, all runtime controls (Mesh toggle, channel cycling, volume, PTT) operate **100% digitally and wear-free** via the Qualcomm QCC3086 Bluetooth 5.4 gateway on the Central Box (or Radar Node in Stage 2) or via the handlebar under-perch thumb switches!
+   * **Cold-Boot via Mechatronic Impulse & Digital Runtime Control:** Just like the Cardo Packtalk Edge, the powered-off Sena SPIDER X Slim is booted upon ignition ON (`KL15`) via a 2.0 s pulse of the universal actuator slide bracket (`012_universal_actuator_slide_bracket.scad`). Once booted, all runtime controls (Mesh toggle, channel cycling, volume, PTT) operate **100% digitally and wear-free** via the `PCBA 03` onboard `FSC-BT802` (`U8`) Bluetooth 5.1 / `ESP32-S31` BLE GATT bridge or via the handlebar under-perch thumb switches!
 
 2. **Cardo Packtalk Edge / Pro:**
    * The original **Cardo Air-Mount magnetic cradle** screws directly to the housing bed with 2x M3 screws.
@@ -614,7 +614,7 @@ The v10 monocoque Front Node paired with the Glovebox Hub resolves packaging acr
      - Two form-fitting display pods ([`cockpit_speaker_corner_pod.scad`](../../hardware/cad/scad/04_front_node/cockpit_speaker_corner_pod.scad)) clip securely onto the lower inner corners of the speaker grilles flanking the 12.3" Skyline OS display.
      - **Preservation of Factory Brand Heritage:** The upper Rockford Fosgate branding and Harley-Davidson Bar & Shield emblems remain 100% visible and untouched.
      - **Concealed Cable Routing (Zero Fairing Disassembly):** Leads drop directly into the natural shadow seam at the inner speaker pod rim, routing invisibly into the steering head / triple tree cavity to the Front Node (`PCBA 05`). **0 cm visible cable, 0 outer fairing screws removed!**
-     - **Electronics & Display Architecture:** Two sunlight-readable miniature displays (e.g. 1.28" Round or 1.69" IPS) are driven locally by the Front Node's ESP32-S3 (`PCBA 05`) via high-speed SPI/QSPI (left: 24/77 GHz rear radar proximity bar & blind spot warnings; right: turn-by-turn navigation arrows, TPMS pressures, intercom speaking state, and smartphone battery level). Telemetry streams over the 4-wire automotive bus.
+     - **Electronics & Display Architecture:** Two sunlight-readable miniature displays (e.g. 1.28" Round or 1.69" IPS) are driven locally by the Front Node's `ESP32-S31` (`PCBA 05`) via high-speed SPI/QSPI (left: 24/77 GHz rear radar proximity bar & blind spot warnings; right: turn-by-turn navigation arrows, TPMS pressures, intercom speaking state, and smartphone battery level). Telemetry streams over the 4-wire automotive bus.
 
 ---
 
@@ -646,7 +646,7 @@ Due to factory Showa inverted remote-reservoir shock absorbers with heavy hydrau
 |    * Zero tank removal, zero tank unbolting or lifting!                     |
 +-----------------------------------------------------------------------------+
 | 3. CENTER (Under Rider Seat):                                               |
-|    * Central Box centered on battery bridge (ESP32-S31 AI Host, 3x QCC3086   |
+|    * Central Box centered on battery bridge (ESP32-S31 AI Host, 3x FSC-BT802 |
 |      Audio, SX1262 LoRa 868 MHz & Multi-Port Automotive USB-PD up to 60 W)  |
 |    * UPS buffering via 1S LiPo (2,200 mAh) for 24/7 theft sentry            |
 +-----------------------------------------------------------------------------+
@@ -813,7 +813,7 @@ For high-displacement dual-sport and overland adventure bikes featuring open tub
 +-----------------------------------------------------------------------------+
 | 3. CENTER (Under Rider Seat / Tool Bay):                                    |
 |    * Central Box splash-proof on 4x M4 vibration bobbins                    |
-|    * ESP32-S31 AI Host, 3x QCC3086 Audio, SX1262 LoRa 868 MHz & USB-PD Engine|
+|    * ESP32-S31 AI Host, 3x FSC-BT802 Audio, SX1262 LoRa 868/869 MHz & PD   |
 |    * 12V power tapped directly from battery & OBD-2 diagnostic under seat   |
 +-----------------------------------------------------------------------------+
 | 4. FORWARD SUBFRAME / FLANKS (Saddlebag Pods 1 & 2):                        |
@@ -1124,7 +1124,7 @@ Since Ultra-Wideband (UWB) is replaced by the wired 4-wire Automotive USB-PD bus
 +---------------------------------------------------------------+-------------------------+
 | UNDER PASSENGER SEAT OR INSIDE CENTER CONSOLE:                                          |
 | [ UNIFIED CAR SUPPORT CORE UNIT (PCBA 01 + PCBA 05) ]                                   |
-| * Central Box (ESP32-S31 AI Host, 3x QCC3086 Audio, SX1262 LoRa SOS, LiPo UPS)           |
+| * Central Box (ESP32-S31 AI Host, 3x FSC-BT802 Audio, SX1262 LoRa SOS, LiPo UPS)         |
 | * Front Node (Automotive USB Hub, 20W PD Ottocast Bypass, Cockpit Audio Routing)       |
 | * Internal 10 cm 4-Wire Bus (USB-PD / USB 2.0); unified 12V vehicle power feed          |
 | * SMA Output: 2.5 m RG-174 coaxial cable to rear 868 MHz magnetic roof antenna         |
@@ -1198,13 +1198,22 @@ The **OpenMotorBridge 2-in-1 Smart-Keyfob** ([`smart_keyfob_pager.scad`](../../h
   * Press-fitted flush into the narrow lateral edge with a corrosion-resistant Ni-Cu-Ni triple plating (bright metallic finish, clearly depicted in the CAD renders) and equipped with a tactile North-pole index rib.
   * When brought within proximity of the magnetic release target zone on the Pod housing, the concentrated B-field ($B_r \approx 1.48\,\text{T}$) attracts the internal steel rocker anchor and releases the slide-in lid latch.
 * **0.5 mm Mu-Metal / Soft Iron Flux Shield:**
-  * Positioned immediately behind the N52 magnet. Hermetically shields internal RF and battery components (SX1262 LoRa, Nordic BLE, LiPo cell) against magnetic flux saturation, directing 100% of magnetic force outward.
+  * Positioned immediately behind the N52 magnet. Hermetically shields internal RF and battery components (`SX1262` LoRa, `ESP32-C3FH4` BLE SoC, LiPo cell) against magnetic flux saturation, directing 100% of magnetic force outward.
 * **Silent Alarm Pager with LRA Haptic Motor:**
   * A $\varnothing 10 \times 3.6\,\text{mm}$ Linear Resonant Actuator (LRA) vibrates silently in the rider's jacket pocket upon tamper detection, jacking attempts, or unauthorized cassette prying.
 * **MagSafe / Qi Inductive Charging:**
   * Rear face integrates a magnetic alignment ring ($\varnothing 28\,\text{mm}$ OD, $\varnothing 22\,\text{mm}$ ID). Snaps onto the cockpit dock (`009_magsafe_frame_dock.stl`) with standard Qi charging pad during rides for automated wireless replenishment.
 * **Zero-False-Alarm Presence Token:**
   * Proximity BLE beacon authenticates the legitimate owner. Tamper alarms are suppressed when the owner opens the pod lid, triggering only during unauthorized physical prying attempts.
+
+#### 7.1.1 Button Ergonomics, LED/Piezo Integration & Screwless PCB Retention (`PCBA 07`)
+* **Tactile Dual-Button Cluster (`SW1` / `SW2`):** Two Alps SKRK SMD switches sit on the lower-right edge of `PCBA 07` (`SW1` = `ARM / MUTE` on RTC `GPIO 2`, `SW2` = `SOS / PAIR` on RTC `GPIO 3`, Rev 10.1 SSOT for true Deep-Sleep wakeup `< 20 µA`), actuated via upper-shell cylindrical plungers usable with winter motorcycle gloves.
+* **Optical & Acoustic Outlets (`D1` / `LS1`):** Status RGB LED (`D1` WS2812B-2020) couples through a sealed PMMA light pipe; the 9 mm piezo buzzer (`LS1` CUI CPT-9019S, 85 dBA @ 10 cm) vents through three $0.8\,\text{mm}$ micro-apertures.
+* **Screwless 4-Layer Mechanical Stack:** Lower shell floor holds the $\varnothing 24\,\text{mm}$ Qi receiver coil, a $0.3\,\text{mm}$ ferrite shield sheet, the 180–200 mAh LiPo pouch cell, and `PCBA 07` clamped cleanly between perimeter resting ledges and upper-shell hold-down ribs. Both the Qi coil (`J3`) and LiPo cell (`J1`) connect 100 % solder-free via 2-pin JST-SH SMD headers to the TI `BQ51050BRHLR` direct wireless LiPo charger.
+
+#### 7.1.2 4-Pin USB-Serial-JTAG / UART-DFU Service Header (`J2`)
+* `PCBA 07` exposes a compact 4-pin $1.27\,\text{mm}$ service header `J2` (`VCC_3V3`, `USB_D-`/`TX`, `USB_D+`/`RX`, `GND`) directly interfacing the native `ESP32-C3FH4` USB-Serial-JTAG / UART0 ROM bootloader (**no** SWD programmer needed).
+* An internal $1.2\,\text{mm}$ ceiling clearance pocket in `smart_keyfob_pager.scad` accommodates populated prototype headers; production units leave `J2` DNP and flash via a 4-pin $1.27\,\text{mm}$ pogo-pin clip. After initial flashing via `idf.py flash`, subsequent updates run wirelessly via BLE OTA from the PWA.
 
 ### 7.2 Architectural Decision: Why N52 Neodymium + LoRa + MagSafe over UWB / Active Servos?
 
@@ -1256,7 +1265,7 @@ Via the local **OMB PWA Dashboard**, each button (Left and Right completely inde
   * The switch operates as an active-low input pulling to GND, protected by an onboard 100 nF RC debounce filter and a bidirectional TVS diode against electrostatic discharge (ESD).
   * The signal travels via the 4-pin JST-GH harness directly to interrupt-capable GPIOs on the Front Node MCU (`PCBA 05`).
 
-* **Firmware Gesture Recognition Engine (Front Node & ESP32-S3):**
+* **Firmware Gesture Recognition Engine (Front Node & `ESP32-S31`):**
   The firmware samples the edge transitions using an autonomous, state-driven gesture engine:
   1. `SHORT_CLICK` (Short press $< 300\,\text{ms}$, release pause $> 250\,\text{ms}$): Rapid impulse for bookmarking, toggling, or photo snapshot.
   2. `DOUBLE_CLICK` (Two clicks within $400\,\text{ms}$): Secondary shortcuts or channel cycling.
@@ -1270,7 +1279,7 @@ Via the local **OMB PWA Dashboard**, each button (Left and Right completely inde
 | :--- | :--- | :--- | :--- |
 | **Intercom & Voice** | `INTERCOM_PTT_GATE` | Push-to-Talk active while held (Sena / Cardo / OMM / PMR446) | Left: `HOLD_GATE` |
 | | `INTERCOM_TOGGLE` | Click once = mic open, click again = mic closed | Alternative |
-| | `VOICE_ASSISTANT` | Triggers Siri / Google Assistant via Bluetooth HFP on QCC3086 (U9) | Left: `TRIPLE_CLICK` |
+| | `VOICE_ASSISTANT` | Triggers Siri / Google Assistant via Bluetooth HFP on `FSC-BT802` (`U9`) | Left: `TRIPLE_CLICK` |
 | | `MIC_MUTE_TOGGLE` | Immediately mutes helmet microphone | User choice |
 | | `MESH_CHANNEL_NEXT` | Cycles Open Mesh group channels (Channels 1 to 9) | Left: `DOUBLE_CLICK` |
 | **Action-Cam & Media** | `CAM_HIGHLIGHT_TAG` | Sends BLE bookmark to Insta360, GoPro, or DJI (highlight tag in video) | Right: `SHORT_CLICK` |
@@ -1435,9 +1444,9 @@ The `components/` subdirectories (compiled from `parts/` and `00_common/dummies/
 | :--- | :--- | :--- | :--- |
 | **Global System Parameters** | [`00_common/parameters.scad`](../../hardware/cad/scad/00_common/parameters.scad) | *(Header Include)* | Master wall thicknesses, MJF clearances ($\pm 0.15\,\text{mm}$), Dual-Rail track heights, and outer dimensions across all nodes |
 | **Screw Bosses & Nut Pockets** | [`00_common/screw_bosses.scad`](../../hardware/cad/scad/00_common/screw_bosses.scad) | *(Header Include)* | Soldering-iron-free DIN 934 hex nut pockets (M2, M2.5, M3, M4, M5), standoffs, and M4 silentblock mounting ears |
-| **Dummy `PCBA 01` (Main Box)** | [`00_common/dummies/dummy_main_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_main_pcb.scad) | [`01_main_box/components/dummy_main_pcb.stl`](../../hardware/cad/stl/01_main_box/components/dummy_main_pcb.stl) | 3D inspection dummy of 4-layer `PCBA 01` ($85 \times 55\,\text{mm}$, $77 \times 47\,\text{mm}$ hole pitch) with `ESP32-S3`, `DW3110` UWB, `SX1262` LoRa, `ES8388`, DTM-6, 16-pin periphery & MicroSD slot |
+| **Dummy `PCBA 01` (Main Box)** | [`00_common/dummies/dummy_main_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_main_pcb.scad) | [`01_main_box/components/dummy_main_pcb.stl`](../../hardware/cad/stl/01_main_box/components/dummy_main_pcb.stl) | 3D inspection dummy of 4-layer `PCBA 01` ($85 \times 55\,\text{mm}$, $77 \times 47\,\text{mm}$ hole pitch) with `ESP32-S31`, `3× FSC-BT802`, `USB2517I`, `SX1262` LoRa, DTM-6, 16-pin periphery & MicroSD slot |
 | **Dummy Flat-LiPo Battery** | [`00_common/dummies/dummy_lipo_battery.scad`](../../hardware/cad/scad/00_common/dummies/dummy_lipo_battery.scad) | [`01_main_box/components/dummy_lipo_battery.stl`](../../hardware/cad/stl/01_main_box/components/dummy_lipo_battery.stl) | 3D inspection dummy of the 2,200 mAh 1S1P LiPo backup battery ($67 \times 38 \times 5.0\,\text{mm}$) with NTC lead and Molex Micro-Fit plug |
-| **Dummy `PCBA 03` (Smart Cartridge)** | [`00_common/dummies/dummy_adapter_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_adapter_pcb.scad) | [`03_pod_cartridges/components/dummy_adapter_pcb.stl`](../../hardware/cad/stl/03_pod_cartridges/components/dummy_adapter_pcb.stl) | 3D inspection dummy of single-sided `PCBA 03` ($42 \times 48\,\text{mm}$, $36 \times 42\,\text{mm}$ hole pitch) with `ESP32-C6`, `SW3516` 30W USB-PD buck, `ES8388` codec, `TS5A3159` & 4x MOSFET drivers |
+| **Dummy `PCBA 03` (Smart Cartridge)** | [`00_common/dummies/dummy_adapter_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_adapter_pcb.scad) | [`03_pod_cartridges/components/dummy_adapter_pcb.stl`](../../hardware/cad/stl/03_pod_cartridges/components/dummy_adapter_pcb.stl) | 3D inspection dummy of `PCBA 03` ($42 \times 48\,\text{mm}$, $36 \times 42\,\text{mm}$ hole pitch) with `ESP32-C6`, `SW3516` 30W USB-PD buck, `ES8388` codec, `CH554E`, `TS5A23157`, `FSC-BT802`+`PE4312` (`B.Cu`) & 4x MOSFET drivers |
 | **Dummy OEM Intercoms & Booster** | [`00_common/dummies/dummy_intercom_units.scad`](../../hardware/cad/scad/00_common/dummies/dummy_intercom_units.scad) | *(Assembly Include)* | Photorealistic 3D reference models for **Cardo Packtalk Edge** ($84 \times 46\,\text{mm}$ with Air-Mount & roller wheel), **Sena Spider X Slim** (with Quick-Clamp), and 5V RF booster |
 | **Dummy `PCBA 09` (OMM UCS 2.4 GHz)** | [`00_common/dummies/dummy_omm_ucs_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_omm_ucs_pcb.scad) | [`03_pod_cartridges/components/dummy_omm_ucs_pcb.stl`](../../hardware/cad/stl/03_pod_cartridges/components/dummy_omm_ucs_pcb.stl) | 3D inspection dummy of `PCBA 09` (`ESP32-C6`, `ESP32-PICO-V3-02`, `ES8388`, USB-C `J1`, `BAT1` on `B.Cu` directly under `J1`, `J_HELMET` right & 1000 mAh LiPo `Type 603040`) |
 | **Dummy `PCBA 10` (OMM Universal Tri-Band)** | [`00_common/dummies/dummy_omm446_ucs_pcb.scad`](../../hardware/cad/scad/00_common/dummies/dummy_omm446_ucs_pcb.scad) | [`03_pod_cartridges/components/dummy_omm446_ucs_pcb.stl`](../../hardware/cad/stl/03_pod_cartridges/components/dummy_omm446_ucs_pcb.stl) | 3D inspection dummy of unified `PCBA 10` (Tri-Band 2.4 GHz OMM + BT-Mesh/Bridge + `NiceRF DMR818S` PMR446/DMR, `BAT1` under `J1` & 1000 mAh LiPo) |

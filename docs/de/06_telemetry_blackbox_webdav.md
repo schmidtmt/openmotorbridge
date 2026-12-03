@@ -1,10 +1,10 @@
 # 06 - Telemetrie, Sensorfusion (ADR), Blackbox & WebDAV-Sync
 
-Dieses Dokument spezifiziert das Telemetrie-, Navigations- und Speichersystem der OpenMotorBridge v10.0 Standardized Node Architecture: die hochpräzise Koppelnavigation (**Automotive Dead Reckoning - ADR**) mit 15-State Error-State Kalman-Filter (ES-EKF), den fahrzeugübergreifenden **Schwarm-Telemetrie-Austausch über LoRa 868.3 MHz**, die 4-Bit High-Speed SDIO-Schnittstelle, den DSGVO- und BGH-konformen Ringspeicher mit kryptographischer HMAC-SHA256-Prüfsiegel-Kette, den automatischen WebDAV-Upload sowie die framegenaue **1-PPS Actioncam-Synchronisation**.
+Dieses Dokument spezifiziert das Telemetrie-, Navigations- und Speichersystem der OpenMotorBridge v10.0 Standardized Node Architecture: die hochpräzise Koppelnavigation (**Automotive Dead Reckoning - ADR**) mit 15-State Error-State Kalman-Filter (ES-EKF), den fahrzeugübergreifenden **Schwarm-Telemetrie-Austausch über LoRa Kanal 2 (`868.450 MHz`)**, die 4-Bit High-Speed SDIO-Schnittstelle, den DSGVO- und BGH-konformen Ringspeicher mit kryptographischer HMAC-SHA256-Prüfsiegel-Kette, den automatischen WebDAV-Upload sowie die framegenaue **1-PPS Actioncam-Synchronisation**.
 
 ## 1. Speicheranbindung & High-Speed SDIO (4-Bit @ 40 MHz)
 
-* **Schnittstelle:** Nativer 4-Bit SDIO-Bus @ 40 MHz an `J2` (Push-Push MicroSD-Slot) auf `PCBA 01`, direkt angebunden an den `ESP32-S31-WROOM-1U`: **`GPIO 38` (`SD_CLK`), `GPIO 39` (`SD_CMD`), `GPIO 33` (`SD_D0`), `GPIO 34` (`SD_D1`), `GPIO 35` (`SD_D2`), `GPIO 36` (`SD_D3`) und `GPIO 37` (`SD_CD` Card Detect)** (synchronisiert mit [`07_pcba_hardware_pinouts.md`](07_pcba_hardware_pinouts.md) und [`sdio_ring_buffer.h`](../../firmware/main_controller/src/sdio_ring_buffer.h)).
+* **Schnittstelle:** Nativer 4-Bit SDIO-Bus @ 40 MHz an `J2` (Push-Push MicroSD-Slot) auf `PCBA 01`, direkt angebunden an den `ESP32-S31-WROOM-1U`: **`GPIO 55` (`SD_CLK`), `GPIO 59` (`SD_CMD`), `GPIO 58` (`SD_DAT0`), `GPIO 50` (`SD_DAT1`), `GPIO 51` (`SD_DAT2`), `GPIO 52` (`SD_DAT3`)** (Rev 10.1 SSOT, synchronisiert mit [`07_pcba_hardware_pinouts.md`](07_pcba_hardware_pinouts.md) und [`sdio_ring_buffer.h`](../../firmware/main_controller/src/sdio_ring_buffer.h)).
 * **Durchsatz:** Kontinuierliche Schreibrate $> 12\,\text{MB/s}$ (unterbrechungsfreies 10 Hz GPX-, IMU-, Schräglagen- und Audio-Telemetrie-Logging über `esp_vfs_fat_sdmmc_mount()`).
 * **Dateisystem:** FAT32 mit dynamischer Sektor-Pufferung (Clustergröße 32 kB) und Echtzeit-Kapazitätsabfrage über `esp_vfs_fat_info()`.
 * **Ausfallsicherheit:** Der integrierte `BQ24075` USV-Puffer garantiert selbst bei plötzlichem Bordnetzabriss das saubere Schließen (`fsync` + `sdio_track_finalize()`) der FAT-Dateitabellen ohne Datenkorruption.
@@ -44,7 +44,7 @@ OpenMotorBridge löst diesen Kaltstart-Flaschenhals über den intelligenten **ES
 
 #### 2.3.2 Realer Start-Ablauf, Dynamische Hotspot-Ankündigung (COMM_69) & Hotspot-Latch
 * **Dynamische Hotspot-Ankündigung via Bluetooth (COMM_69 / USB-Paket `0x1D`):**
-  1. Beim Einschalten der Zündung (`KL15 ON`) koppelt sich das Smartphone automatisch per Bluetooth mit dem Front-Knoten (`U2` FSC-BT802) bzw. der Zentralbox (`U9` QCC3086).
+  1. Beim Einschalten der Zündung (`KL15 ON`) koppelt sich das Smartphone automatisch per Bluetooth mit dem Front-Knoten (`U2` FSC-BT802) bzw. der Zentralbox (`U9` FSC-BT802).
   2. Die Android Companion-App (`bar.f0o.omb`) bzw. eine hinterlegte Smartphone-Routine (z. B. Samsung Modi & Routinen / Automate / Tasker) startet den mobilen WLAN-Hotspot.
   3. **Keine Namensraterei / Kein SSID-Guessing (`*iPhone*`, `*Pixel*`):** Über den bestehenden Bluetooth-Kanal (BLE GATT Characteristic bzw. FSC-BT802 SPP Bridge) sendet das Smartphone das Paket `USB_PKT_PHONE_HOTSPOT_ANNOUNCE` (`0x1D` / `UsbPhoneHotspotAnnouncePkt` mit SSID, WPA-Passphrase, `hotspot_active` und `has_cellular_data`).
   4. Der Front-Node übernimmt die Zugangsdaten unmittelbar zur Laufzeit, ohne dass der Fahrer Hotspot-Namen manuell im System hinterlegen oder nach festen SSID-Mustern suchen muss.
@@ -177,34 +177,34 @@ Statt unübersichtlicher Einstellungsmenüs koppelt OpenMotorBridge die Telemetr
 
 In der WebApp PWA ermöglicht der Tour Inspector über drei Pills (`[ 🏍️ Sportlich ]`, `[ 👥 Gruppe / Funk ]`, `[ 🛣️ Cruising ]`) jederzeit den sofortigen Wechsel der Scorecard-Perspektive.
 
-### 3.5 GPS-Koexistenz & HF-Entstörung bei LoRa-Sendeimpulsen (+22 dBm)
+### 3.5 GPS-Koexistenz & HF-Entstörung bei LoRa-Sendeimpulsen (bis +22 dBm auf CH4)
 
-Bei +22 dBm (160 mW) LoRa-Sendeleistung auf 868 MHz besteht bei unbedachter Antennenplatzierung das Risiko einer Übersteuerung (De-Sensing) hochempfindlicher GNSS-Eingangsverstärker (1575,42 MHz). OpenMotorBridge löst dies durch eine kompromisslose HF-Architektur:
+Bei maximaler LoRa-Sendeleistung — insbesondere bei `+22 dBm` (`160 mW`) auf **Kanal 4 (`869.525 MHz`, ETSI `h1.6`)** sowie `+14 dBm` auf den Kanälen 1–3 (`868.0–868.6 MHz`, ETSI `h1.4`) — besteht bei unbedachter Antennenplatzierung das Risiko einer Übersteuerung (De-Sensing) hochempfindlicher GNSS-Eingangsverstärker (1575,42 MHz). OpenMotorBridge löst dies durch eine kompromisslose HF-Architektur:
 1. **Räumliche Maximal-Trennung ($> 1{,}2\,\text{m}$ Distanz):** Der Semtech SX1262 LoRa-Transceiver sitzt auf der Zentralbox (PCBA 01) unter der Sitzbank (mit Taoglas FXP895 Antenne in der Deckeltasche), während der SAM-M10Q GNSS-Empfänger ganz vorne in der Cockpitverkleidung arbeitet. Der Freiraumverlust zwischen beiden Funkstellen beträgt $> 45\,\text{dB}$.
-2. **Integrierte Bandpassfilterung:** Das SAM-M10Q Modul besitzt ein integriertes SAW-Vorfilter vor dem internen rauscharmen Verstärker (LNA) mit $> 50\,\text{dB}$ Dämpfung im 868-MHz-Band.
+2. **Integrierte Bandpassfilterung:** Das SAM-M10Q Modul besitzt ein integriertes SAW-Vorfilter vor dem internen rauscharmen Verstärker (LNA) mit $> 50\,\text{dB}$ Dämpfung im 868/869-MHz-Band.
 3. **Inertiale EKF-Stützung:** Bei transienten LoRa-Sende-Bursts überbrückt das 15-State Kalman-Filter eventuelle kurzzeitige SNR-Einbrüche nahtlos über die IMU-Koppelnavigation (Dead Reckoning).
 
-### 3.6 Fahrzeugübergreifender Telemetrie-Austausch über LoRa 868.3 MHz (Schwarm-Radar)
+### 3.6 Fahrzeugübergreifender Telemetrie-Austausch über LoRa Kanal 2 (`868.450 MHz`, Schwarm-Radar)
 
-Zur Erhöhung der Fahrsicherheit in der Gruppe tauschen alle gekoppelten Motorräder ihre fahrdynamischen Daten zyklisch über das verschlüsselte **LoRa-Kanal-2-Netzwerk (868.300 MHz / SF8 / 250 kHz)** aus:
+Zur Erhöhung der Fahrsicherheit in der Gruppe tauschen alle gekoppelten Motorräder ihre fahrdynamischen Daten zyklisch über das AES-128-GCM-verschlüsselte **LoRa-Kanal-2-Netzwerk (`868.450 MHz` / `SF8` / `BW 250 kHz`, max. `+14 dBm`, `PKT_GROUP_TELEMETRY 0x20`)** aus:
 
 ```
 +----------------------------------------------------------------------------------------+
 |                   FAHRZEUGÜBERGREIFENDER SCHWARM-TELEMETRIE-AUSTAUSCH                  |
 +----------------------------------------------------------------------------------------+
 |                                                                                        |
-| [ BIKE A (Führung) ] --> LoRa 16-Byte Telemetriepaket --> [ BIKE B (Nachfolgend) ]     |
-| * GPS-Pos (WGS84 1e7)    (Airtime ~18 ms @ 868.3 MHz)     * Relativ-Vektor berechnen   |
-| * Speed: 84 km/h                                          * Distanz: 240 m voraus      |
+| [ BIKE A (Führung) ] --> LoRa CH2 0x20 (32 B Wire) -----> [ BIKE B (Nachfolgend) ]     |
+| * GPS-Pos (WGS84 1e7)    (Airtime ~24 ms @ 868.450 MHz)   * Relativ-Vektor berechnen   |
+| * Speed: 84 km/h         (AES-128-GCM + 4 B Auth-Tag)     * Distanz: 240 m voraus      |
 | * Heading: 142°                                           * Peilung: 12° rechts        |
-| * Lean-Angle: 38°                                         * Anzeige im Live-Radar & AA |
+| * Lean-Angle: 38°                                         * Anzeige im Live-Radar & HUD|
 | * Gefahren-Flag: ABS / Vollbremsung (> -0.7g) ----------> * Akustische Warnung im Helm |
 +----------------------------------------------------------------------------------------+
 ```
 
-1. **Kompaktes 16-Byte Schwarm-Telemetriepaket:**
-   * Jeder Knoten broadcastet alle 2 bis 5 Sekunden (bei Kurvenfahrt und Bremsmanövern dynamisch auf $2\,\text{Hz}$ beschleunigt) ein ultrakompaktes 16-Byte-Paket mit Breitengrad, Längengrad, Höhe, Geschwindigkeit, Kurs, Schräglage und System-Flags.
-2. **Relativ-Positionsberechnung im lokalen ESP32-S3:**
+1. **Kompaktes CH2 Schwarm-Telemetriepaket (`0x20`):**
+   * Jeder Knoten broadcastet alle 2 bis 5 Sekunden (bei Kurvenfahrt und Bremsmanövern dynamisch auf $2\,\text{Hz}$ beschleunigt) ein ultrakompaktes Paket (18 B Nutzlast / 32 B Wire inkl. `0xAB`-Header und AES-128-GCM Tag) mit Breitengrad, Längengrad, Höhe, Geschwindigkeit, Kurs, Schräglage und System-Flags.
+2. **Relativ-Positionsberechnung im lokalen `ESP32-S31`:**
    * Aus den empfangenen GPS-Koordinaten berechnet der Kalman-Filter die relativen Vektoren (Entfernung $d$ in Metern und relativer Peilwinkel $\theta$ in Grad) zu allen Gruppenmitgliedern.
    * Auf dem PWA-Dashboard und im Apple CarPlay / Android Auto Display erscheint ein intuitives **taktisches Gruppenradar**, das die Position jedes Fahrers in Echtzeit visualisiert.
 3. **Proaktive Gefahren- & Kollisionswarnung:**
@@ -275,7 +275,7 @@ MOTORRAD ROLLT IN DIE GARAGE / PARKPOSITION (ZÜNDUNG AUS / KL15 = LOW)
 | 1. Zentralbox (PCBA 01) finalisiert GPX-Track auf MicroSD (sdio_track_finalize())                |
 | 2. Zentralbox triggert Front-Node (PCBA 05) via 4-Draht USB-Backbone (USB_PKT_WIFI_UPLOAD_TRIGGER)|
 | 3. Front-Node (ESP32-C5 5 GHz Wi-Fi 6) führt Uplink-Prüfkaskade durch:                           |
-|    a) Phone-Hotspot (5/6 GHz) erreichbar & Internet vorhanden?                                    |
+|    a) Phone-Hotspot (2.4 / 5 GHz Wi-Fi 6) erreichbar & Internet vorhanden?                          |
 |    b) Fallback: Bekanntes Heim-/Garagen-WLAN erreichbar?                                          |
 |    c) Weder noch (Tiefgarage / Funkloch) -> Status CLOUD_UPLINK_OFFLINE (0x00) an Zentralbox     |
 | 4. Zentralbox wertet USB_PKT_CLOUD_UPLINK_STATUS aus:                                             |
@@ -344,14 +344,14 @@ Während Power-User mit eigener Nextcloud oder Synology-NAS direkt deren native 
 
 ## 8. Minimaler USB Mass Storage Class (MSC) Modus
 
-Wird die Zentralbox über den nativen USB-C-Port an einen PC, Mac oder ein Tablet angeschlossen, während die Fahrzeugzündung (KL15) ausgeschaltet ist, startet der ESP32-S3 im **Minimalen USB MSC Modus**:
+Wird die Zentralbox über den nativen USB-C-Port an einen PC, Mac oder ein Tablet angeschlossen, während die Fahrzeugzündung (KL15) ausgeschaltet ist, startet der `ESP32-S31` im **Minimalen USB MSC Modus**:
 
 ```
 +-------------------------------------------------------------+
 |             MINIMALER USB MASS STORAGE CLASS MODUS          |
 +-------------------------------------------------------------+
 | * VBUS-Erkennung (5V am nativen USB-C Port)                 |
-| * Haupt-Relais & Audio-DSP (ES8388) bleiben STROMISOLIERT   |
+| * Smart Switch (U12) & BT-Transceiver bleiben STROMISOLIERT |
 | * Funkmodule (LoRa, Mesh, Bluetooth) bleiben DEAKTIVIERT    |
 | * Stromaufnahme aus USB-Port: < 80 mA (Keine Belastung Akku)|
 | * MicroSD-Karte wird als USB-Flash-Laufwerk bereitgestellt  |
@@ -372,7 +372,7 @@ OpenMotorBridge steuert gekoppelte Actioncams drahtlos über den Front-Knoten (`
 |               FRAMEGENAUE ACTIONCAM-STEUERUNG & SENSORDATEN-EINBETTUNG                 |
 +----------------------------------------------------------------------------------------+
 |                                                                                        |
-| [ u-blox SAM-M10Q GNSS ] -- 1-PPS Hardware-Puls (< 15 ns) --> [ ESP32-S3 FRONT-NODE ]  |
+| [ u-blox SAM-M10Q GNSS ] -- 1-PPS Hardware-Puls (< 15 ns) --> [ ESP32-S31 FRONT-NODE ] |
 |                                                                        |               |
 |                                            +---------------------------+-------------+ |
 |                                            v                                         v |
@@ -393,6 +393,6 @@ OpenMotorBridge steuert gekoppelte Actioncams drahtlos über den Front-Knoten (`
 3. **Lenkertaster-Gesten (Steuerung im IDLE-Zustand):**
    * **Kurzer Klick ($< 300\,\text{ms}$):** Aufnahme Start / Stopp (weckt die Kamera per BLE aus dem Tiefschlaf; Bestätigungs-Doppelton im Helm).
    * **Doppelklick ($2\times < 250\,\text{ms}$):** Video-Highlight-Marker (HiLight-Tag im MP4/INSV-Videocontainer und GPX-Wegpunkt setzen).
-   * **Automatischer Apex-Marker:** Erreicht die Schräglage in einer Kurve mehr als $45^\circ$, setzt der ESP32-S3 vollautomatisch einen Highlight-Tag in den Metadaten.
+   * **Automatischer Apex-Marker:** Erreicht die Schräglage in einer Kurve mehr als $45^\circ$, setzt der `ESP32-S31` vollautomatisch einen Highlight-Tag in den Metadaten.
    * *(Hinweis: Bei eingehendem Telefonat wird der Lenkertaster gemäß [03 - Audio-DSP & Telefonie](03_audio_dsp_acoustics.md) modal für die Rufannahme isoliert).*
 

@@ -1,6 +1,6 @@
 # 03 - Audio-DSP, Akustik & I2S MEMS Fahrtwind-Kompensation (MSM261S4030 / SPH0645)
 
-Dieses Dokument spezifiziert die systemweite Audio-Signalverarbeitung der OpenMotorBridge v10.0 Standardized Node Architecture: die Zero-Ground-Loop Digitalarchitektur via 4-Ader Automotive-USB-Bus, den dedizierten Bluetooth 5.4 Triple-Hub (3× Qualcomm QCC3086 Audio SoCs auf PCBA 01 für Phone-Link, Fahrer- und Sozius-Helm), den ESP32-S31 AI RISC-V DSP mit 128-bit SIMD AI-Beschleuniger, die FreeRTOS Core 1 DSP-Pipeline mit stetig differenzierbarem Raised-Cosine-Ducking, die Front-Node Infotainment-Bridge (FSC-BT802) sowie die dynamische **Helm-Lautstärkenachführung (AGC)** auf Basis des digitalen I2S MEMS Fahrtwind-Akustiksensors am Front-Knoten (Sipeed/Zilltek MSM261S4030H0R / Knowles SPH0645).
+Dieses Dokument spezifiziert die systemweite Audio-Signalverarbeitung der OpenMotorBridge v10.0 Standardized Node Architecture: die Zero-Ground-Loop Digitalarchitektur via 4-Ader Automotive-USB-Bus, den dedizierten Bluetooth 5.1 Triple-Hub (3× Feasycom `FSC-BT802` / Qualcomm CSR8670 Audio-Module auf `PCBA 01` für Phone-Link, Fahrer- und Sozius-Helm — rein digital via I2S, ohne analogen `ES8388` auf `PCBA 01`), den `ESP32-S31` AI RISC-V DSP mit 128-bit SIMD AI-Beschleuniger, die FreeRTOS Core 1 DSP-Pipeline mit stetig differenzierbarem Raised-Cosine-Ducking, die Front-Node Infotainment-Bridge (`FSC-BT802`) sowie die dynamische **Helm-Lautstärkenachführung (AGC)** auf Basis des digitalen I2S MEMS Fahrtwind-Akustiksensors am Front-Knoten (Sipeed/Zilltek MSM261S4030H0R / Knowles SPH0645).
 
 ---
 
@@ -11,16 +11,16 @@ In klassischen Motorrad-Audio-Installationen sind Masseschleifen, Zündfunk-Eins
 1. **Vollständiger Entfall analoger Fahrzeugleitungen:**
    * Es verlaufen **keinerlei analoge Audioleitungen** durch den Fahrzeugkabelbaum.
    * Sämtliche Audio- und Steuer-Interconnects zwischen Zentralbox (`PCBA 01`) und den Koffer-Pods (Pod 1 Links & Pod 2 Rechts) laufen in der Basis-Konfiguration über den **4-Ader Automotive-USB-Bus** (`VCC_BUS` 12V/PD, `GND`, `USB_D-`, `USB_D+`) mit lokaler Signalwandlung über den dedizierten **Everest Semi ES8388 Codec** und synchroner USB-DFU/CDC-Telemetrie ($< 0{,}2\,\text{ms}$ Latenz).
-   * Bei installiertem optionalen Radar-Knoten (`PCBA 08`, Stufe 2) erfolgt die Koffer-Pod-Anbindung komplett drahtlos über die beiden QCC3086 (`U4`, `U5`) des Radarknotens; die ES8388-Codecs auf `PCBA 03` gehen in den Cold Standby. Die Mechatronik (KL15-Einschaltimpuls, Pogo-Pins) bleibt 1:1 unverändert erhalten.
+   * Im wählbaren Wireless-Modus erfolgt die Nahfeld-Anbindung im Koffer-Pod direkt über das auf `PCBA 03` (`B.Cu`) bestückte **Feasycom `FSC-BT802` (`U8`) + `pSemi PE4312` DSA (`U9`)**; der lokale `ES8388` Codec (`U3`) auf `PCBA 03` geht dabei in den Cold Standby. Die Mechatronik (KL15-Einschaltimpuls, Pogo-Pins) bleibt 1:1 unverändert erhalten.
    * Durch die rein digitale, differenzielle Signalübertragung existiert galvanisch **keine analoge Masseschleife** zwischen Zentralbox und Pod-Headsets.
-2. **Triple-Bluetooth Audio Hub (3× Qualcomm QCC3086 U9, U13, U14):**
-   * **`U9` (Smartphone-Link):** A2DP Sink (Musik-Streaming), HFP 1.8 Low-Latency Voice-Rückkanal (< 20 ms Latenz für Telefonie und Sprachassistenten) sowie AVRCP 1.6 Lenkertasten-Steuerung.
-   * **`U13` (Fahrer-Helm):** A2DP Source mit aptX Adaptive Hi-Fi (< 20 ms Latenz) und HFP 1.8 Helmmikrofon-Uplink.
-   * **`U14` (Sozius-Helm):** A2DP Source mit synchronem Zweit-Stream (aptX/LC3) und HFP 1.8 Helmmikrofon-Uplink.
-   * Alle drei Chips sind **100% identische WLCSP-99 Gleichteile**.
+2. **Triple-Bluetooth 5.1 Audio Hub (3× Feasycom `FSC-BT802` `U9`, `U13`, `U14` auf `PCBA 01`):**
+   * **`U9` (Smartphone-Link):** A2DP Sink (Musik-Streaming aptX/AAC/SBC), HFP 1.8 Low-Latency Voice-Rückkanal (< 20 ms Latenz für Telefonie und Sprachassistenten) sowie AVRCP 1.6 Lenkertasten-Steuerung.
+   * **`U13` (Fahrer-Helm):** A2DP Source (aptX Low-Latency / AAC / SBC) und HFP 1.8 Helmmikrofon-Uplink.
+   * **`U14` (Sozius-Helm):** A2DP Source mit synchronem Zweit-Stream (aptX/SBC) und HFP 1.8 Helmmikrofon-Uplink.
+   * Alle drei Module sind **100% identische Feasycom `FSC-BT802` (CSR8670) Gleichteile** und rein digital per I2S an den `ESP32-S31` gekoppelt (kein analoger Codec auf `PCBA 01`).
    * Pod 1 und Pod 2 sind universelle Koffer-Dockingbuchten für externe Gruppen-Gateways (Sena Mesh, Cardo DMC, OMM 2.4 GHz oder Midland PMR446). Sie haben **keine feste Zuordnung zu Fahrer oder Sozius**.
-3. **Lokale Signalwandlung im Koffer-Pod (PCBA 03):**
-   * Jede Pod-Platine (`PCBA 03`) besitzt einen eigenen **ES8388 24-Bit / 48 kHz Stereo-Audio-Codec** direkt am Intercom-Anschluss (`J_AUDIO_PWR`).
+3. **Lokale Signalwandlung im Koffer-Pod (`PCBA 03`):**
+   * Jede Pod-Platine (`PCBA 03`) besitzt einen eigenen **ES8388 24-Bit / 48 kHz Stereo-Audio-Codec (`U3`)** direkt am Intercom-Anschluss (`J_AUDIO_PWR`).
    * Analoge Signale (Mikrofon-Einspeisung und Lautsprecher-Abgriff bei Sena, Cardo oder Midland PMR446) werden unmittelbar auf `PCBA 03` digitalisiert bzw. gewandelt. Die analogen Leiterbahnen sind auf $< 15\,\text{mm}$ beschränkt.
    * Der Transport zur Zentralbox (`PCBA 01`) erfolgt volldigital über den geschirmten 4-Draht Automotive-Bus (USB UAC2 / CDC-ACM, Latenz $< 0{,}2\,\text{ms}$).
    * Durch die strikte Trennung von Sternmasse (`PGND` vs. `AGND`) und Volldigital-Übertragung sind Masseschleifen, Lichtmaschinenpfeifen und Zündstörungen physikalisch ausgeschlossen. Veraltete Audio-Übertrager (Bourns-Trafos) und Optokoppler entfallen ersatzlos.
@@ -30,16 +30,16 @@ In klassischen Motorrad-Audio-Installationen sind Masseschleifen, Zündfunk-Eins
 |                      ZERO-GROUND-LOOP AUDIO-TOPOLOGIE (v10.0 ARCHITECTURE)               |
 +-----------------------------------------------------------------------------------------+
 |                                                                                         |
-|  [ FAHRER-HELM ] <-------- aptX Adaptive / HFP 1.8 --------> [ QCC3086 U13 ]           |
-|  [ SOZIUS-HELM ] <-------- aptX / LC3 / HFP 1.8 -----------> [ QCC3086 U14 ]           |
-|  [ SMARTPHONE  ] <-------- A2DP Sink / HFP 1.8 ------------> [ QCC3086 U9  ]           |
+|  [ FAHRER-HELM ] <-------- aptX LL / HFP 1.8 (BT 5.1) -----> [ FSC-BT802 U13 ]         |
+|  [ SOZIUS-HELM ] <-------- aptX / SBC / HFP 1.8 (BT 5.1) --> [ FSC-BT802 U14 ]         |
+|  [ SMARTPHONE  ] <-------- A2DP Sink / HFP 1.8 (BT 5.1) ---> [ FSC-BT802 U9  ]         |
 |                                                                    ^   ^                |
 |                                     I2S / PCM Digital Audio        |   |                |
 |                                                                    v   v                |
 |                                                        [ ESP32-S31 AI RISC-V DSP ]      |
 |                                                                    ^   ^                |
-|       Stufe 1 (Basis): 4-Ader USB-PD Bus (USB Audio UAC2)          |   |                |
-|       Stufe 2 (Opt. Radar): 2x QCC3086 Wireless BT Audio           |   |                |
+|       4-Ader USB-PD Bus (USB Audio / CDC-ACM)                      |   |                |
+|       (Auf PCBA 03 wahlweise ES8388 Kabel oder FSC-BT802+DSA)      |   |                |
 |                         +------------------------------------------+   |                |
 |                         v                                              v                |
 |              +----------------------+                      +----------------------+     |
@@ -71,20 +71,20 @@ Die Zentralbox (`PCBA 01`) agiert als unumstößliche **Single Source of Truth**
 +--------+--------------------------+---------------------+-------------------+---------------------+
 | Slot   | Bezeichnung & Quelle     | Codec & Bitrate     | Übertragungspfad  | Routing & Funktion  |
 +--------+--------------------------+---------------------+-------------------+---------------------+
-| **1**  | **Driver Voice Up**      | Opus HD 24k / HFP   | Bluetooth 5.4     | Fahrer-Sprache an   |
-|        | (Fahrer-Helm Mikrofon)   | (16-24 kbps)        | QCC3086 U13 -> DSP| Mesh/Funk-Gateways  |
+| **1**  | **Driver Voice Up**      | Opus HD 24k / HFP   | Bluetooth 5.1     | Fahrer-Sprache an   |
+|        | (Fahrer-Helm Mikrofon)   | (16-24 kbps)        | BT802 U13 -> DSP  | Mesh/Funk-Gateways  |
 +--------+--------------------------+---------------------+-------------------+---------------------+
-| **2**  | **Pillion Voice Up**     | Opus HD 24k / HFP   | Bluetooth 5.4     | Sozius-Sprache oder |
-|        | (Sozius-Helm Mikrofon)   | (16-24 kbps)        | QCC3086 U14 -> DSP| Private Cabin Mute  |
+| **2**  | **Pillion Voice Up**     | Opus HD 24k / HFP   | Bluetooth 5.1     | Sozius-Sprache oder |
+|        | (Sozius-Helm Mikrofon)   | (16-24 kbps)        | BT802 U14 -> DSP  | Private Cabin Mute  |
 +--------+--------------------------+---------------------+-------------------+---------------------+
-| **3**  | **Pod 1 Gateway Audio**  | Opus HD 24k         | USB (St.1)/BT(St.2)| Bucht 1 Stream     |
+| **3**  | **Pod 1 Gateway Audio**  | Opus HD 24k         | USB (Kabel/BT-Pod)| Bucht 1 Stream      |
 |        | (Sena Mesh 3.0 / OMM)    | (24-32 kbps)        | Strang 2 (PCBA 03)| (Up & Downlink)     |
 +--------+--------------------------+---------------------+-------------------+---------------------+
-| **4**  | **Pod 2 Gateway Audio**  | Vocoder / Opus 24k  | USB (St.1)/BT(St.2)| Bucht 2 Stream     |
+| **4**  | **Pod 2 Gateway Audio**  | Vocoder / Opus 24k  | USB (Kabel/BT-Pod)| Bucht 2 Stream      |
 |        | (Cardo DMC / PMR446)     | (6-8 bzw. 24 kbps)  | Strang 3 (PCBA 03)| (Up & Downlink)     |
 +--------+--------------------------+---------------------+-------------------+---------------------+
-| **5**  | **Media / Navigation**   | Opus HD 24k / A2DP  | Bluetooth 5.4     | Kontinuierliche     |
-|        | (Smartphone Musik/Navi)  | (32 kbps)           | QCC3086 U9 -> DSP | Hintergrund-Quelle  |
+| **5**  | **Media / Navigation**   | Opus HD 24k / A2DP  | Bluetooth 5.1     | Kontinuierliche     |
+|        | (Smartphone Musik/Navi)  | (32 kbps)           | BT802 U9 -> DSP   | Hintergrund-Quelle  |
 +--------+--------------------------+---------------------+-------------------+---------------------+
 ```
 
@@ -138,7 +138,7 @@ GAIN
 | Priorität | Signalquelle | Ducking-Dämpfung | Attack ($T_{\text{att}}$) | Hold ($T_{\text{hold}}$) | Release ($T_{\text{rel}}$) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **Prio 1** | **Radar-Ping / Notruf** | **$-18\,\text{dB}$** | $5\,\text{ms}$ | $800\,\text{ms}$ | $200\,\text{ms}$ |
-| **Prio 1.5** | **Telefonat aktiv / Klingeln** (QCC3086 U9 HFP 1.8) | **$-24\,\text{dB}$** (auf Musik/Intercom) | $10\,\text{ms}$ | Permanent | $300\,\text{ms}$ |
+| **Prio 1.5** | **Telefonat aktiv / Klingeln** (FSC-BT802 U9 HFP 1.8) | **$-24\,\text{dB}$** (auf Musik/Intercom) | $10\,\text{ms}$ | Permanent | $300\,\text{ms}$ |
 | **Prio 2** | **Navigations-Ansagen** (Smartphone / GPS) | **$-12\,\text{dB}$** | $15\,\text{ms}$ | $600\,\text{ms}$ | $250\,\text{ms}$ |
 | **Prio 3** | **Intercom Bucht 1 & 2** (Sena / Cardo / LoRa) | **$-8\,\text{dB}$** | $25\,\text{ms}$ | $400\,\text{ms}$ | $200\,\text{ms}$ |
 | **Prio 4** | **Musik-Streaming** (Bluetooth A2DP) | **$0\,\text{dB}$** (Basis) | -- | -- | -- |
@@ -152,11 +152,11 @@ GAIN
 |                    FREERTOS CORE 1 ECHTZEIT-AUDIO PIPELINE (48 kHz / 24 Bit)            |
 +-----------------------------------------------------------------------------------------+
 |                                                                                         |
-| [ ES8388 I2S RX DMA ] --> [ Double Buffer (2x 128 Samples @ 2.67 ms) ]                 |
+| [ FSC-BT802 I2S RX DMA ] -> [ Double Buffer (2x 128 Samples @ 2.67 ms) ]                 |
 |                                           |                                             |
 |                                           v                                             |
 | +-------------------------------------------------------------------------------------+ |
-| | 1. FAST PEAK DETECTOR: Erfasst Pegel & VOX-Schwellen auf LIN1/LIN2 in < 1 ms        | |
+| | 1. FAST PEAK DETECTOR: Erfasst Pegel & VOX-Schwellen auf I2S/USB-Slots in < 1 ms    | |
 | +-------------------------------------------------------------------------------------+ |
 | | 2. AGC GAIN-STAGE: Wendet Knowles MEMS Fahrtwind-Lautstärkeanhebung an               | |
 | +-------------------------------------------------------------------------------------+ |
@@ -166,20 +166,20 @@ GAIN
 | +-------------------------------------------------------------------------------------+ |
 |                                           |                                             |
 |                                           v                                             |
-| [ ES8388 I2S TX DMA ] <-- [ Double Buffer (2x 128 Samples @ 2.67 ms) ]                 |
+| [ FSC-BT802 I2S TX DMA ] <- [ Double Buffer (2x 128 Samples @ 2.67 ms) ]               |
 +-----------------------------------------------------------------------------------------+
 ```
 
-### 3.1 ES8388 Low-Level Registerkonfiguration & I2S DMA-Architektur
-* **Taktraten & Master-Clock:**
-  * Abtastrate $F_s = 48{,}0\,\text{kHz}$ (24-Bit Stereo).
-  * Master Clock: $MCLK = 256 \times F_s = 12{,}288\,\text{MHz}$ (generiert über ESP32-S3 Audio-PLL auf GPIO 0).
-  * Bit Clock: $BCLK = 64 \times F_s = 3{,}072\,\text{MHz}$ (32-Bit Frame-Slot für präzise 24-Bit Wortbreite).
-  * Left/Right Word Clock: $LRCK = F_s = 48{,}0\,\text{kHz}$.
+### 3.1 Rein digitale I2S DMA-Architektur (`PCBA 01`) & Lokaler Pod-Codec (`PCBA 03` / `PCBA 09/10`)
+* **Rein digitales I2S auf `PCBA 01` (analoger Codec entfällt):**
+  * Auf der Zentralbox (`PCBA 01`) verarbeitet der `ESP32-S31` sämtliche Audioströme rein digital via I2S (`3× Feasycom FSC-BT802`, `U9`/`U13`/`U14`) und USB-Backbone — ein analoger Audio-Codec ist auf `PCBA 01` ersatzlos entfallen.
+  * Abtastrate $F_s = 48{,}0\,\text{kHz}$ (24-Bit Stereo), Bit Clock $BCLK = 64 \times F_s = 3{,}072\,\text{MHz}$, Word Clock $LRCK = F_s = 48{,}0\,\text{kHz}$.
+* **Lokaler `ES8388` Codec ausschließlich auf `PCBA 03` (`U3`) und `PCBA 09/10` (`U4`):**
+  * Master Clock $MCLK = 256 \times F_s = 12{,}288\,\text{MHz}$ (lokal vom jeweiligen `ESP32-C6` generiert).
 * **DMA-Pufferstruktur:**
   * 4 verkettete DMA-Deskriptoren mit je 128 Stereo-Samples ($2{,}67\,\text{ms}$ Blockzeit).
-  * Gesamte Audio-Latenz (ADC $\rightarrow$ FreeRTOS DSP $\rightarrow$ DAC): **$7{,}85\,\text{ms}$** (unterhalb der Wahrnehmungsschwelle von $15\,\text{ms}$).
-* **Hardware-ALC Register-Set (`Reg 0x12 - 0x17`):**
+  * Gesamte Audio-Latenz (I2S RX $\rightarrow$ FreeRTOS DSP $\rightarrow$ I2S TX): **$7{,}85\,\text{ms}$** (unterhalb der Wahrnehmungsschwelle von $15\,\text{ms}$).
+* **Hardware-ALC Register-Set auf `PCBA 03` / `PCBA 09/10` (`Reg 0x12 - 0x17`):**
   * Target Level: $-6\,\text{dBFS}$, Max Gain: $+24\,\text{dB}$, Min Gain: $-12\,\text{dB}$.
   * Attack Time: $5\,\text{ms}$, Decay Time: $200\,\text{ms}$, Noise Gate Threshold: $-54\,\text{dBFS}$.
 
@@ -220,7 +220,7 @@ Zur automatischen Anpassung der Helm-Lautstärke an turbulente Windgeräusche be
 ```
                        AKUSTIK-PFAD (FRONT-KNOTEN -> HELM)
 +----------------------------+              +----------------------------+
-| I2S MEMS Mikrofon          |              | ESP32-S3 Front Controller  |
+| I2S MEMS Mikrofon          |              | ESP32-S31 Front Controller |
 | * MSM261S4030 / SPH0645    | I2S DMA Bus  | * Biquad A-Weighting nach  |
 | * Hydrophobe ePTFE-Membran |+------------>|   IEC 61672-1 Class 1      |
 | * 65.4 dB SNR, 120 dBA AOP |              | * 50 Hz RMS-Schallpegel dBA|
@@ -236,7 +236,7 @@ Zur automatischen Anpassung der Helm-Lautstärke an turbulente Windgeräusche be
 ```
 
 ### 4.1 Digitalfilterung: Biquad A-Weighting nach IEC 61672-1
-Um unhörbare niederfrequente Luftdruckschwankungen (Wirbelschleppen von LKWs, $10\dots 40\,\text{Hz}$) nicht als Lärm fehlzuinterpretieren, filtert der ESP32-S3 das Audiosignal in Echtzeit mit seinem Vektor-DSP über ein biquadratisches IIR-Filter:
+Um unhörbare niederfrequente Luftdruckschwankungen (Wirbelschleppen von LKWs, $10\dots 40\,\text{Hz}$) nicht als Lärm fehlzuinterpretieren, filtert der `ESP32-S31` das Audiosignal in Echtzeit mit seinem Vektor-DSP über ein biquadratisches IIR-Filter:
 * **Dämpfung bei $100\,\text{Hz}$:** $-19{,}1\,\text{dB}$ (korrespondierend zur menschlichen Hörempfindlichkeit).
 * **Durchlassbereich bei $1\dots 4\,\text{kHz}$:** $0{,}0\,\text{dB}$ (Sprachrelevanter Bereich).
 
@@ -258,16 +258,16 @@ FAHRWIND-PEGEL          FAHRGESCHWINDIGKEIT    AGC LAUTSTÄRKE-BOOST    AKUSTIK-
 3. **Modus 3 (Group-Mesh Bridge):** Pod 1 (Sena) und Pod 2 (Cardo) sind parallel aktiv. Cross-Mix verbindet beide Gruppen in Echtzeit.
 4. **Modus 4 (Emergency-Override):** LoRa-Notruffunk oder Radar-Kollisionsalarm (TTC < 3.5s) schalten alle anderen Audioquellen sofort auf $-24\,\text{dB}$ stumm und injizieren den Notruf bzw. Alarm-Doppelton mit maximalem Headroom.
 
-### 4.4 Telefonie- & Rufmanagement (Qualcomm QCC3086 U9 HFP 1.8 Wideband Voice)
+### 4.4 Telefonie- & Rufmanagement (Feasycom FSC-BT802 U9 HFP 1.8 Wideband Voice)
 
-Die Zentralbox (`PCBA 01`) integriert einen **Qualcomm QCC3086 Bluetooth 5.4 Transceiver (`U9`)**, der das **Hands-Free Profile (HFP 1.8 / mSBC / aptX Voice, 16 kHz Wideband)** mit einer Latenz $< 20\,\text{ms}$ bereitstellt. Das Telefonie-Routing ist nahtlos in den DSP eingebettet:
+Die Zentralbox (`PCBA 01`) integriert einen **Feasycom `FSC-BT802` Bluetooth 5.1 Transceiver (`U9`, CSR8670)**, der das **Hands-Free Profile (HFP 1.8 / mSBC, 16 kHz Wideband)** mit einer Latenz $< 20\,\text{ms}$ bereitstellt. Das Telefonie-Routing ist nahtlos in den DSP eingebettet:
 
 ```
 +----------------------------------------------------------------------------------------+
-|               MODALES TELEFONIE- & PTT-ROUTING (QUALCOMM QCC3086 U9 HFP 1.8)           |
+|              MODALES TELEFONIE- & PTT-ROUTING (FEASYCOM FSC-BT802 U9 HFP 1.8)          |
 +----------------------------------------------------------------------------------------+
 |                                                                                        |
-| [ SMARTPHONE ] ---------> HFP 1.8 ------> [ QCC3086 U9 ] ------> [ ESP32-S3 CORE 1 ]   |
+| [ SMARTPHONE ] ---------> HFP 1.8 ------> [ FSC-BT802 U9 ] ----> [ ESP32-S31 CORE 1 ]  |
 |                                                                        |               |
 |                                            +---------------------------+-------------+ |
 |                                            v                                         v |

@@ -21,7 +21,7 @@ Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die voll
 | **U9** | Feasycom FSC-BT802 | Feasycom (CSR8670) | 36-Pin LGA (9.7x11.5mm) | C-FSC-BT802 | Bluetooth 5.1 Dual-Mode Audio-Modul (Smartphone Link: A2DP Sink, HFP 1.8 Voice-Rückkanal, AVRCP 1.6) |
 | **U13** | Feasycom FSC-BT802 | Feasycom (CSR8670) | 36-Pin LGA (9.7x11.5mm) | C-FSC-BT802 | Bluetooth 5.1 Dual-Mode Audio-Modul (Fahrer-Helm: aptX/AAC/SBC A2DP Source, HFP 1.8 Mikrofon-Uplink) |
 | **U14** | Feasycom FSC-BT802 | Feasycom (CSR8670) | 36-Pin LGA (9.7x11.5mm) | C-FSC-BT802 | Bluetooth 5.1 Dual-Mode Audio-Modul (Sozius-Helm: aptX/AAC/SBC A2DP Source, HFP 1.8 Mikrofon-Uplink) |
-| **U10** | SX1262IMLTRT | Semtech | QFN-24 | C190184 | Onboard 868 MHz LoRa Transceiver (+22 dBm, 24/7 USV-gepuffert) |
+| **U10** | SX1262IMLTRT | Semtech | QFN-24 | C190184 | Onboard 868/869 MHz LoRa Transceiver (+14 dBm CH1–3 / +22 dBm CH4, 24/7 USV-gepuffert) |
 | **U11** | TPS7A0533 | Texas Instruments | SOT-23-5 (B.Cu)| C2845350 | 3.3V Ultra-Low-Noise LDO für analoge Signal- & Audio-Speisung |
 | **U12** | TPS4H160BQPWPRQ1 | Texas Instruments | HTSSOP-28-1EP | C969241 | Automotive 40V Quad High-Side Smart Switch (AEC-Q100, getrennte Absicherung Front, Pod 1, Pod 2, Radar) |
 | **D3** | LM66100DCKR | Texas Instruments | SOT-23-6 (B.Cu)| C443274 | Automotive Ideal-Diode für verlustarmes Dual-Power OR-ing (12V Bordnetz vs. USB-C 5V) |
@@ -165,7 +165,7 @@ Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die voll
 | Ref | Bauteil / Typ | Gehäuse | Spezifikation & Funktion | LCSC Part |
 | :--- | :--- | :--- | :--- | :--- |
 | **`U1`** | ESP32-C3FH4 | QFN-32 (5x5mm) | 32-Bit RISC-V SoC mit BLE 5.0, 4MB embedded Flash, 160MHz | `C2877543` |
-| **`U2`** | SX1262IMLTRT | QFN-24 (4x4mm) | Semtech 868 MHz LoRa Transceiver (+22 dBm, TCXO) | `C908200` |
+| **`U2`** | SX1262IMLTRT | QFN-24 (4x4mm) | Semtech 868/869 MHz LoRa Transceiver (CH3 max. +14 dBm ETSI h1.4, TCXO) | `C908200` |
 | **`U4`** | BQ51050BRHLR | VQFN-20 (3.5x4.5mm) | TI 5W Qi Wireless Receiver & integrierter LiPo-Direktladeregler (4.2V) | `C89715` |
 | **`U6`** | TPS7A0233PDBVR | SOT-23-5 | TI Ultra-Low-Iq (25 nA) 3.3V / 200mA LDO-Linearregler | `C444645` |
 | **`LS1`** | CPT-9019S-SMT | SMD 9x9mm | CUI Devices Piezo-Schallwandler (85 dBA @ 10 cm, 2.7–4.0 kHz) | `C966804` |

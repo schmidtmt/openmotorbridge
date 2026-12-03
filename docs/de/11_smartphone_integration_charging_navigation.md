@@ -16,13 +16,13 @@ Frühere Konzepte sahen vor, Apple CarPlay und Android Auto über USB-Dongles un
 3. **Kabelbaum-Verschlankung & EMV-Schutz:**
    * Durch den Entfall des Handschuhfach-USB-Hubs (`PCBA 05B`) entfallen empfindliche High-Speed USB-Differenzialdatenpaare im Cockpit-Kabelbaum. Das Handschuhfach wird über eine **reine 2-adrige DC-Leitung** gespeist – null EMV-Einkopplung, null Datenkollisionen.
 
-**Das Leitprinzip:** OpenMotorBridge konzentriert sich auf das, worin es unschlagbar ist: **Latenzfreie Audio-Hoheit (3× QCC3086), vollwertige HFP 1.8 Telefonie mit Helmmikrofon-Rückkanal, deterministisches DSP-Ducking und stabiles 30W Fast-Charging.**
+**Das Leitprinzip:** OpenMotorBridge konzentriert sich auf das, worin es unschlagbar ist: **Latenzfreie Audio-Hoheit (3× Feasycom `FSC-BT802`), vollwertige HFP 1.8 Telefonie mit Helmmikrofon-Rückkanal, deterministisches DSP-Ducking und stabiles 30W Fast-Charging.**
 
 ---
 
-## 2. Die reale Smartphone-Kopplung (Qualcomm QCC3086 `U9`)
+## 2. Die reale Smartphone-Kopplung (Feasycom `FSC-BT802` `U9`)
 
-Alle Interaktionen mit dem Smartphone laufen über den dedizierten Bluetooth 5.4 Audio-Transceiver **Qualcomm QCC3086 (`U9`)** und den System-DSP **ESP32-S31 (`U2`)**:
+Alle Interaktionen mit dem Smartphone laufen über den dedizierten Bluetooth 5.1 Audio-Transceiver **Feasycom `FSC-BT802` (`U9`, CSR8670)** und den System-DSP **ESP32-S31 (`U2`)**:
 
 ```
 +----------------------------------------------------------------------------------------+
@@ -30,16 +30,16 @@ Alle Interaktionen mit dem Smartphone laufen über den dedizierten Bluetooth 5.4
 +----------------------------------------------------------------------------------------+
   [Fahrer-Smartphone (im Handschuhfach oder am Lenker)]
         │
-        ├─► [Bluetooth A2DP Sink] ──────► Qualcomm QCC3086 (U9) ──► I2S ──► ESP32-S31 DSP
+        ├─► [Bluetooth A2DP Sink] ──────► Feasycom FSC-BT802 (U9) ─► I2S ─► ESP32-S31 DSP
         │   (Hi-Fi Musik Spotify/Apple)                             (Raised-Cosine Ducking)
         │
-        ◄─► [Bluetooth HFP 1.8] ────────► Qualcomm QCC3086 (U9) ◄─► I2S ◄─► ESP32-S31 DSP
-        │   (Vollduplex-Telefonie)        (mSBC / LC3 Speech)       ▲   (Helm-Mic Rückkanal)
+        ◄─► [Bluetooth HFP 1.8] ────────► Feasycom FSC-BT802 (U9) ◄► I2S ◄► ESP32-S31 DSP
+        │   (Vollduplex-Telefonie)        (mSBC Wideband Speech)    ▲   (Helm-Mic Rückkanal)
         │                                                           │
-        │                                                Fahrer-Helm (U13 QCC3086)
-        │                                                Sozius-Helm (U14 QCC3086)
+        │                                                Fahrer-Helm (U13 FSC-BT802)
+        │                                                Sozius-Helm (U14 FSC-BT802)
         │
-        ◄─► [Bluetooth AVRCP 1.6] ──────► QCC3086 UART ◄── CAN-Bus ◄── Werks-Lenkertasten
+        ◄─► [Bluetooth AVRCP 1.6] ──────► FSC-BT802 UART ◄── CAN-Bus ◄── Werks-Lenkertasten
         │   (Play/Pause, Next/Prev, Vol)                            (Harley LHCM / BMW Wheel)
         │
         ◄─► [BLE GATT Telemetrie] ──────► ESP32-S31 (U2) Onboard-Keramik (ANT3)
@@ -47,14 +47,14 @@ Alle Interaktionen mit dem Smartphone laufen über den dedizierten Bluetooth 5.4
 ```
 
 ### 2.1 Hi-Fi Musik-Streaming (A2DP Sink)
-* **Codecs:** aptX Adaptive, aptX Lossless, LC3, AAC, SBC.
+* **Codecs:** aptX, aptX Low Latency, AAC, SBC.
 * **Latenz & Link-Budget:** Empfangen über die hocheffiziente Taoglas FXP73 Flex-Antenne im Zentralbox-Deckel (`ANT2`). Maximale Empfangsreserve auch bei feuchter Lederjacke oder Distanz zum Bike.
 * **DSP-Ducking:** Das Mischpult im ESP32-S31 senkt die Musik bei Navigationshinweisen sanft um **-12 dB** und bei Radar-/Gefahrenwarnungen sofort um **-18 dB** ab.
 
 ### 2.2 Vollduplex-Telefonie & Freisprechen (HFP 1.8 mit Voice-Rückkanal)
 * **Das Problem bisheriger Lösungen:** Reine A2DP-Audio-Empfänger können keine Sprache an das Smartphone zurücksenden. Ein Anruf zwang den Fahrer zum Anhalten, Ausziehen der Handschuhe und Herausholen des Telefons.
-* **Die QCC3086-Lösung:**
-  * Unterstützt das vollwertige **Hands-Free Profile (HFP 1.8)** mit `mSBC`- und `LC3`-Breitband-Sprachübertragung.
+* **Die `FSC-BT802`-Lösung:**
+  * Unterstützt das vollwertige **Hands-Free Profile (HFP 1.8)** mit `mSBC`-Breitband-Sprachübertragung (16 kHz).
   * **Uplink (Voice-Rückkanal):** Das Fahrer-Helmmikrofon (empfangen über `U13`) wird vom DSP digital gefiltert (Windgeräuschunterdrückung) und mit **< 20 ms Latenz** als Rückkanal an das Smartphone übertragen.
   * Telefonate können während der Fahrt in glasklarer Qualität geführt werden.
 
@@ -64,8 +64,8 @@ Alle Interaktionen mit dem Smartphone laufen über den dedizierten Bluetooth 5.4
     * **Harley-Davidson:** Left Hand Control Module (LHCM) und Right Hand Control Module (RHCM).
     * **BMW Motorrad:** Multi-Controller (Wonderwheel) am linken Lenkergriff.
 * **Befehlsübersetzung:**
-  * **Musik:** Lautstärke (`Vol+`/`Vol-`), Track Vor/Zurück, Play/Pause ➔ Der ESP32-S31 übersetzt dies in **AVRCP 1.6** Steuerbefehle an den QCC3086 (`U9`).
-  * **Telefonie:** Eingehender Anruf im Helm ➔ Druck auf die Werks-Taste am Lenker sendet `ATA` (Anruf annehmen). Langer Druck sendet `AT+CHUP` (Auflegen/Ablehnen).
+  * **Musik:** Lautstärke (`Vol+`/`Vol-`), Track Vor/Zurück, Play/Pause ➔ Der ESP32-S31 übersetzt dies in **AVRCP 1.6** Steuerbefehle an den `FSC-BT802` (`U9`).
+  * **Telefonie:** Eingehender Anruf im Helm ➔ Druck auf die Werks-Taste am Lenker sendet `AT+HFPANSW` (Anruf annehmen). Langer Druck sendet `AT+HFPCHUP` (Auflegen/Ablehnen).
   * **Custom Bikes:** Für Motorräder ohne CAN-Bus stellt die Frontnode (`PCBA 05`) diskrete Tastereingänge (`BTN_L`, `BTN_R`, PTT) bereit.
 
 ---
@@ -112,7 +112,7 @@ Moderne Motorrad-Headunits sind geschlossene Systeme. OpenMotorBridge löst die 
      [Fahrer- & Soziushelm] ◄── (DSP Ducking -12 dB) ◄── Zentralbox ESP32-S31 DSP
 
   2. SMARTPHONE AUDIO-NAVIGATION (Kurviger, Calimoto, Google Maps)
-     [Smartphone im Fach] ──(Bluetooth A2DP/HFP)──► QCC3086 (U9) ──► ESP32-S31 DSP ──► Helme
+     [Smartphone im Fach] ──(Bluetooth A2DP/HFP)──► FSC-BT802 (U9) ──► ESP32-S31 DSP ──► Helme
 
   3. NATIVES OMB-COCKPIT DISPLAY (Custom Bikes & Naked Bikes)
      [Smartphone App] ──────(BLE GATT COMM_48)────► ESP32-S31 ──► Cockpit OLED/TFT Display
@@ -126,7 +126,7 @@ Moderne Motorrad-Headunits sind geschlossene Systeme. OpenMotorBridge löst die 
 
 ### 4.2 Smartphone Audio-Navigation (Kurviger / Calimoto)
 * Viele Tourenfahrer bevorzugen die Kurvenalgorithmen von Kurviger oder Calimoto.
-* Das Smartphone berechnet die Route im Handschuhfach. Die präzisen Sprachkommandos werden über den QCC3086 (`U9`) eingespielt. Der Fahrer navigiert zu **100 % über das Gehör**, ohne den Blick vom Asphalt abzuwenden.
+* Das Smartphone berechnet die Route im Handschuhfach. Die präzisen Sprachkommandos werden über den `FSC-BT802` (`U9`) eingespielt. Der Fahrer navigiert zu **100 % über das Gehör**, ohne den Blick vom Asphalt abzuwenden.
 
 ### 4.3 BLE-Turn-by-Turn Pfeilnavigation (`COMM_48`)
 * Für Motorräder mit dem **nativen OMB-Cockpit-Display** (z. B. Custom Bikes, ältere Harleys oder als Zusatz-Instrument):

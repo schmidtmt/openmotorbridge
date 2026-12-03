@@ -96,7 +96,7 @@ Models heat dissipation ($P \approx 2{,}0 - 2{,}6\,\text{W}$), thermal mass ($C_
 * **Extreme Summer (Worst-Case Desert Traffic Jam):**  
   Ambient $+45^\circ\text{C}$ + under-seat engine heat soak $= +58^\circ\text{C}$ stationary.
   * LM5164 DCDC Buck: $93{,}8^\circ\text{C}$ (Rated limit $150^\circ\text{C}$, $+56{,}2^\circ\text{C}$ margin).
-  * ESP32-S3 Dual-Core: $90{,}2^\circ\text{C}$ (Rated limit $105^\circ\text{C}$, $+14{,}8^\circ\text{C}$ margin $\rightarrow$ **Zero Throttling**).
+  * ESP32-S31 Dual-Core: $90{,}2^\circ\text{C}$ (Rated limit $105^\circ\text{C}$, $+14{,}8^\circ\text{C}$ margin $\rightarrow$ **Zero Throttling**).
   * 3.3V LDO: $110{,}4^\circ\text{C}$ (Rated limit $125^\circ\text{C}$, $+14{,}6^\circ\text{C}$ margin).
   * NTC JEITA Protection: Pauses LiPo charging at $> 45^\circ\text{C}$ cell temperature.
 * **Sub-Zero Winter ($-20^\circ\text{C}$ Cold Start $\rightarrow -5^\circ\text{C}$ Highway Tour):**  
@@ -202,7 +202,7 @@ The **Digital Twin Simulator** ([`openmotorbridge_digital_twin.py`](../../tools/
          v                                                               v
  +----------------------------------------+            +----------------------------------------+
  |          MOTORCYCLE A (LEADER)         |            |          MOTORCYCLE B (CHASER)         |
- |  * PCBA 01 (ESP32-S31 + 3x QCC3086 + LoRa) |            |  * PCBA 01 (ESP32-S31 + 3x QCC3086 + LoRa) |
+ |  * PCBA 01 (ESP32-S31 + 3x FSC-BT802 + LoRa) |          |  * PCBA 01 (ESP32-S31 + 3x FSC-BT802 + LoRa) |
  |  * Pods 1 & 2 (Monocoque, 2-Wire DC)   |            |  * Pods 1 & 2 (Monocoque, 2-Wire DC)   |
  |  * PCBA 03 (Pods 1/2 Smart Cartridges) |            |  * PCBA 03 (Pods 1/2 Smart Cartridges) |
  |  * PCBA 05 (Universal Front Node)      |            |  * PCBA 05 (Universal Front Node)      |
@@ -230,7 +230,7 @@ The **Digital Twin Simulator** ([`openmotorbridge_digital_twin.py`](../../tools/
 
 ### Core Components & Test Features:
 1. **Core Active Modules per Motorcycle:**
-   * **PCBA 01 (Central Box):** 15-State ADR-EKF filtering, Power Supervisor (Dual-Power: 12V DTM & USB-PD Sink), ESP32-S31 AI DSP, 3× Qualcomm QCC3086 BT 5.4 Audio Transceivers (U9, U13, U14) & Semtech SX1262 LoRa 868 MHz transceiver.
+   * **PCBA 01 (Central Box):** 15-State ADR-EKF filtering, Power Supervisor (Dual-Power: 12V DTM & 5V USB-C Service), `ESP32-S31` pure digital AI DSP, `3× Feasycom FSC-BT802` BT 5.1 Audio Transceivers (`U9`, `U13`, `U14`) & Semtech `SX1262` LoRa 868/869 MHz transceiver (`U10`).
    * **Pods 1 & 2 (Monocoque Pod Enclosures):** Seamless 1-piece monocoque with slide-in lid, EPDM dry-flap, and direct 4-wire bus connection (PCBA 02 retired).
    * **PCBA 03 (Saddlebag Pods, 2x):** 4-wire bus interface with ESP32-C6 host MCU, ES8388 audio codec, up to 30W/60W USB-PD charging port, OptoMOS K1 PTT relay (`sena_spider`, `cardo_edge`, `omm_ucs`, `pmr446`).
    * **PCBA 05 (Universal Front Node) & PCBA 05C (Mirror Pods, 2x):** u-blox SAM-M10Q Multi-GNSS via I2C, Knowles MEMS acoustic sensing, 4-wire bus interface and symmetrical under-perch mirror pods with 5-gesture switches and BSD LEDs.

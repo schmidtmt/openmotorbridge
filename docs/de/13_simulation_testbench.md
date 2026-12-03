@@ -87,7 +87,7 @@ Das Skript validiert die systemweiten logischen Abläufe über 10 Lebenszyklus-S
 * **Szenario 5 (77 GHz Radar Gefahrenerkennung & Halo Wings):** Wheeltec MR20 erfasst schnell herannahendes Fahrzeug ($18\,\text{m}$, $-45\,\text{km/h}$, TTC $1{,}44\,\text{s}$) $\rightarrow$ Stufe 2 Kollisionswarnung $\rightarrow$ 36x WS2812B Halo Wings zünden expandierenden Chevron-Strobe.
 * **Szenario 6 (Starter-Kaltstart 6.5V):** Starter zieht $150\,\text{A}$ $\rightarrow$ Bordnetz bricht für $350\,\text{ms}$ auf $6{,}50\,\text{V}$ ein $\rightarrow$ BQ24075 USV-Pufferung hält Systemspannung auf $4{,}12\,\text{V}$ $\rightarrow$ $0$ USB-Paket-Verluste, $0$ Reboots.
 * **Szenario 7 (SW1 Hardware Pairing-Fenster & Roaming):** Taster SW1 an Zentralbox aktiviert 60-Sekunden ECDH-Pairing-Fenster $\rightarrow$ Automatische Zuweisung von Roaming-Slots für Gast-Motorräder (z. B. *"BIKE_2_BMW_R1300GS"*).
-* **Szenario 8 (Universal Group Split Rescue Engine):** Konvoi verliert Peer hinter Bergkamm (RSSI $< -92\,\text{dBm}$) $\rightarrow$ Rescue Engine initiiert Fallback auf LoRa 868.3 MHz Positionstracking.
+* **Szenario 8 (Universal Group Split Rescue Engine):** Konvoi verliert Peer hinter Bergkamm (RSSI $< -92\,\text{dBm}$) $\rightarrow$ nach Ablauf des Doubt-Timers (`15–30 s`) initiiert die Rescue Engine den Fallback auf **LoRa Kanal 4 (`869.525 MHz`, `+22 dBm`)** Split-Rescue-Beacon (`0x41`) & diskrete Codec2 PTT-Voice-Bursts (`0x40`).
 * **Szenario 9 (Front Node CP2AA 1-Klick Reset & Auto-Café):** 1-Klick CarPlay Reboot ($2{,}5\,\text{s}$ TPS2051B VBUS-Kaltstart) und $60\,\text{s}$ Auto-Café Abschalt-Countdown nach Zündung AUS.
 * **Szenario 10 (15-Minuten GPX/WebDAV Run-Down):** Zündung AUS $\rightarrow$ 15-minütiger Nachlauf mit MicroSD Blackbox-Sync und WebDAV-Upload über Heim-WLAN $\rightarrow$ ULP-Tiefschlaf ($< 18\,\mu\text{A}$).
 
@@ -100,7 +100,7 @@ Modelliert die thermische Verlustleistung ($P \approx 2{,}0 - 2{,}6\,\text{W}$),
 * **Extrem-Sommer (Worst-Case Wüstenstau):**  
   Außentemperatur $45^\circ\text{C}$ + $58^\circ\text{C}$ Motorrad-Wärmestau unter der Sitzbank im Stillstand.
   * LM5164 DCDC Buck: $93{,}8^\circ\text{C}$ (Limit $150^\circ\text{C}$, $+56{,}2^\circ\text{C}$ Reserve).
-  * ESP32-S3 Dual-Core: $90{,}2^\circ\text{C}$ (Limit $105^\circ\text{C}$, $+14{,}8^\circ\text{C}$ Reserve $\rightarrow$ **Kein Throttling**).
+  * ESP32-S31 Dual-Core: $90{,}2^\circ\text{C}$ (Limit $105^\circ\text{C}$, $+14{,}8^\circ\text{C}$ Reserve $\rightarrow$ **Kein Throttling**).
   * 3.3V LDO: $110{,}4^\circ\text{C}$ (Limit $125^\circ\text{C}$, $+14{,}6^\circ\text{C}$ Reserve).
   * NTC JEITA-Schutz: Schaltet LiPo-Ladestrom bei $> 45^\circ\text{C}$ Zellentemperatur ab.
 * **Arktischer Winter ($-20^\circ\text{C}$ Kaltstart $\rightarrow -5^\circ\text{C}$ Tour):**  
@@ -206,7 +206,7 @@ Der **Digital Twin Simulator** ([`openmotorbridge_digital_twin.py`](../../tools/
          v                                                               v
  +----------------------------------------+            +----------------------------------------+
  |          MOTORRAD A (LEADER)           |            |          MOTORRAD B (CHASER)           |
- |  * PCBA 01 (ESP32-S31 + 3x QCC3086 + LoRa) |            |  * PCBA 01 (ESP32-S31 + 3x QCC3086 + LoRa) |
+ |  * PCBA 01 (ESP32-S31 + 3x FSC-BT802 + LoRa) |          |  * PCBA 01 (ESP32-S31 + 3x FSC-BT802 + LoRa) |
  |  * PCBA 03 (Pods 1/2 4-Draht Bus Inlays)   |            |  * PCBA 03 (Pods 1/2 4-Draht Bus Inlays)   |
  |  * PCBA 05 (Universal Front Node)      |            |  * PCBA 05 (Universal Front Node)      |
  +-------------------+--------------------+            +-------------------+--------------------+
@@ -233,7 +233,7 @@ Der **Digital Twin Simulator** ([`openmotorbridge_digital_twin.py`](../../tools/
 
 ### Die Kernkomponenten & Test-Features:
 1. **Aktive Platinenklassen pro Motorrad:**
-   * **PCBA 01 (Zentralbox):** 15-State ADR-EKF Filterung, Power Supervisor (Dual-Power: 12V DTM & USB-PD Sink), ESP32-S31 AI DSP, 3× Qualcomm QCC3086 BT 5.4 Audio Transceiver (U9, U13, U14) & Semtech SX1262 LoRa 868 MHz Transceiver.
+   * **PCBA 01 (Zentralbox):** 15-State ADR-EKF Filterung, Power Supervisor (Dual-Power: 12V DTM & 5V USB-C Service), `ESP32-S31` rein digitaler AI DSP, `3× Feasycom FSC-BT802` BT 5.1 Audio Transceiver (`U9`, `U13`, `U14`) & Semtech `SX1262` LoRa 868/869 MHz Transceiver (`U10`).
    * **PCBA 03 (Satelliten-Pods, 2x):** 4-Draht Bus Interface mit ESP32-C6 Host-MCU, ES8388 Audio-Codec, bis 30W/60W USB-PD Ladeport mit Dry-Flap, OptoMOS K1 PTT-Relais (`sena_spider`, `cardo_edge`, `omm_ucs`, `pmr446`).
    * **PCBA 05 (Universal Front Node) & PCBA 05C (Spiegel-Pods, 2x):** u-blox SAM-M10Q Multi-GNSS via I2C, Knowles MEMS Akustikmessung, 4-Draht Bus Interface und symmetrische Under-Perch Spiegel-Pods mit 5-Gesten Tastern und BSD LEDs.
 2. **Geodätischer Track (`wil_wattwil_ricken.py`):**
@@ -285,14 +285,14 @@ python3 tools/simulators/testbench_netlist_validator.py
 ### 13.1 Kern-Prüfungen der HIL/SIL Pipeline:
 1. **Automatischer KiCad S-Expression Netlist Parser:**
    * Liest `hardware/kicad_main_box/openmotorbridge_main.net` ein und verifiziert alle 72 Netze und Schlüsselbausteine:
-     - `U1` (TI LM5164-Q1 72V Buck), `U2` (ESP32-S31 AI RISC-V), `U3` (Everest Semi ES8388), `U6` (TI TCAN334G), `U7` (Semtech SX1262), `U8` (TI LM5050-Q1 Ideal-Diode), `U9`/`U13`/`U14` (Qualcomm QCC3086 BT 5.4 Triple), `U10` (TI TPS7A0533 LDO) und `ANT1` (Taoglas FXP895).
+     - `U1` (TI LM5164-Q1 100V Buck), `U2` (ESP32-S31-WROOM-1U AI RISC-V), `U4` (TI BQ24075 USV), `U6` (TI TCAN334G), `U8` (Microchip USB2517I 7-Port Hub), `U9`/`U13`/`U14` (Feasycom `FSC-BT802` BT 5.1 Triple), `U10` (Semtech `SX1262` LoRa), `U11` (TI TPS7A0533 LDO), `U12` (TI TPS4H160-Q1 Quad Smart Switch) und `ANT1` (Taoglas FXP895).
 2. **Firmware-GPIO-Kollisionsprüfung:**
    * Parst `firmware/front_node/src/front_node_config.h` sowie die Zentralbox-Treiber.
-   * Prüft alle 22 GPIO-Definitionen auf Mehrfachbelegungen, Floating-Pins und Pin-Multiplexing-Konflikte (0 Kollisionen zulässig).
+   * Prüft alle GPIO-Definitionen auf Mehrfachbelegungen, Floating-Pins und Pin-Multiplexing-Konflikte (0 Kollisionen zulässig).
 3. **SPI-Transceiver Hardware-Mocking (HIL/SIL):**
    * **4-Draht USB-Bus:** USB 2.0 High-Speed @ 480 Mbps, maximales Latenzbudget $< 200\,\mu\text{s}$ ($< 0{,}2\,\text{ms}$ Kriterium).
-   * **Semtech SX1262 LoRa:** SPI3 @ 10 MHz, maximales Latenzbudget $850\,\mu\text{s}$.
-   * **Everest Semi ES8388:** I2S0 @ 12.288 MHz, DMA-Pufferzeit $2670\,\mu\text{s}$.
+   * **Semtech SX1262 LoRa (`U10`):** SPI3 @ 10 MHz, maximales Latenzbudget $850\,\mu\text{s}$.
+   * **Digitaler I2S Audio-Bus (`3× FSC-BT802` auf `PCBA 01`; lokale Pod-/OMM-Audio-Codecs auf `PCBA 03`/`09`/`10`):** I2S @ 48 kHz / 24-Bit, DMA-Pufferzeit $2670\,\mu\text{s}$.
 4. **FreeRTOS Task-Profiler & Worst-Case Execution Time (WCET):**
    * Simuliert die Core-Auslastung unter Last (Gleichzeitiger USB-Bus-Stream, Audio-DSP, CAN-FD Empfang und EKF-Dead-Reckoning):
      - `USB_Bus_Task` (Prio 22, Core 0): WCET $110\,\mu\text{s}$ (Budget $250\,\mu\text{s}$, Marge $+140\,\mu\text{s}$).

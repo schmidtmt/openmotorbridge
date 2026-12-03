@@ -6,7 +6,7 @@ This document specifies the architecture of the standalone **Progressive Web App
 
 ## 1. Architecture & Offline Capability
 
-The dashboard is a fully self-contained Progressive Web App (PWA) built with standard HTML5, modern vanilla CSS3 (Glassmorphism theme), and modular ES6 JavaScript. The application communicates directly with the ESP32-S3 via the Web Bluetooth API (WebBLE)--completely free of cloud dependencies:
+The dashboard is a fully self-contained Progressive Web App (PWA) built with standard HTML5, modern vanilla CSS3 (Glassmorphism theme), and modular ES6 JavaScript. The application communicates directly with the `ESP32-S31` via the Web Bluetooth API (WebBLE)--completely free of cloud dependencies:
 
 - **Local Offline Storage (IndexedDB):** GPX rides can be downloaded via BLE directly from the internal MicroSD card and stored persistently in the browser's `omb_tours_db`.
 - **Service Worker Caching:** Employs a cache-first strategy for smooth offline operation on iOS and Android.

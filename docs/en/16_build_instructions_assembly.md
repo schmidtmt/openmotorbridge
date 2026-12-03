@@ -6,7 +6,7 @@ This document is the complete, hands-on step-by-step assembly manual for buildin
 
 ## 1. System Kit Overview (What is being built?)
 
-The v10.0 generation of OpenMotorBridge completely eliminates brittle short-range UWB wireless links, motorized cassettes, and servo actuators. Instead, it introduces the **Two-Cable Architecture of the Central Box**, a **ruggedized 4-wire Automotive USB-PD & USB 2.0 bus (`VBUS`, `GND`, `D+`, `D-`)** delivering up to 60 W to the Front Node and 30 W per saddlebag pod, paired with the **ESP32-S31** (Dual-Core 320 MHz RISC-V with 128-bit SIMD AI accelerator for on-device voice and audio classification), the **3× Qualcomm QCC3086** Bluetooth audio transceivers (Phone Link `U9`, Rider Helmet `U13`, Pillion Helmet `U14`), and **2 mechatronic cold-start pushers** per pod:
+The v10.0 generation of OpenMotorBridge completely eliminates brittle short-range UWB wireless links, motorized cassettes, and servo actuators. Instead, it introduces the **Two-Cable Architecture of the Central Box**, a **ruggedized 4-wire Automotive USB-PD & USB 2.0 bus (`VBUS`, `GND`, `D+`, `D-`)** delivering up to 60 W to the Front Node and 30 W per saddlebag pod, paired with the **`ESP32-S31`** (Dual-Core 320 MHz RISC-V with 128-bit SIMD AI accelerator for on-device voice and audio classification), the **3× Feasycom `FSC-BT802`** Bluetooth 5.1 audio transceivers (Phone Link `U9`, Rider Helmet `U13`, Pillion Helmet `U14`), and **2 mechatronic cold-start pushers** per pod:
 
 ```text
                       +-------------------------------------------------------------+
@@ -14,8 +14,8 @@ The v10.0 generation of OpenMotorBridge completely eliminates brittle short-rang
                       |            (Under seat / over battery bridge)               |
                       |    * Host MCU: ESP32-S31 (Dual-Core RISC-V @ 320 MHz,       |
                       |      128-bit SIMD AI Audio Engine, Native USB 2.0 480 Mbps) |
-                      |    * 3x QCC3086: Phone (U9), Rider (U13), Pillion (U14)     |
-                      |    * Emergency SOS: SX1262 LoRa 868 MHz (Taoglas FXP895)    |
+                      |    * 3x FSC-BT802: Phone (U9), Rider (U13), Pillion (U14)   |
+                      |    * Emergency SOS: SX1262 LoRa 868/869 MHz (Taoglas FXP895)|
                       |    * UPS Backup: 2,200 mAh LiPo with Molex Micro-Fit 3.0    |
                       +--+---------------------------------------+------------------+
                          |                                       |
@@ -116,7 +116,7 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
 ### Step 1: Central Box (Main Box v10 Dual-Rail Monocoque) Assembly
 1. **Insert Hex Nuts:** Press 4x DIN 934 M2.5/M3 stainless nuts into the captive hexagonal pockets on the underside of the monocoque tub ([`000_monocoque_tub.stl`](../../hardware/cad/stl/01_main_box/000_monocoque_tub.stl)).
 2. **Install Main Board:**
-   * Place the fully populated `PCBA 01` (with ESP32-S31-WROOM-1U, Microchip USB2517I Hub, 3x Qualcomm QCC3086, and Quad-eFuse) onto the integrated standoffs.
+   * Place the fully populated `PCBA 01` (with `ESP32-S31-WROOM-1U`, Microchip `USB2517I` Hub, 3x Feasycom `FSC-BT802`, and Quad-eFuse) onto the integrated standoffs.
    * Secure board with 4x M2.5 $\times 6\,\text{mm}$ screws.
 3. **Pre-Route Harnesses & Slide In Intermediate Tray (Rail 1 at $Z = 18.0\,\text{mm}$):**
    * Connect internal silicone wire harnesses from front bulkhead to vertical PCB headers on `PCBA 01`: Vehicle Power/CAN into `J1` (Molex Micro-Lock Plus 6P) and 4-channel periphery bus into `J6` (Molex Picoflex 16P). Pre-route UPS harness to `J5`/`J7`.
@@ -209,7 +209,7 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
 |   |  CENTRAL BOX  |================================================>|  FRONT NODE   |          |
 |   |  (PCBA 01)    |   (VBUS, GND, D+, D-)                            |  (PCBA 05)    |          |
 |   |  ESP32-S31    |                                                  +-------+-------+          |
-|   |  3x QCC3086   |                                                          |                  |
+|   |  3x FSC-BT802 |                                                          |                  |
 |   |  4-Branch Bus |                                                          v                  |
 |   +-------+-------+                                             +-------------------------+     |
 |           |                                                     | 2x SYMMETRICAL MIRROR   |     |
@@ -299,7 +299,7 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
 3. **Invisible Cable Routing (Zero Fairing Disassembly):**
    * The cable drops directly into the natural shadow seam at the bottom inner edge of the speaker surround and routes concealed downward into the steering head / triple tree area to the Front Node (`PCBA 05`).
    * **0 cm visible cable, 0 screws removed from the outer fairing!**
-4. **Functionality:** Driven locally by the ESP32-S3 on `PCBA 05` via SPI/QSPI (left: rear radar proximity bar & blind spot warnings; right: turn-by-turn navigation arrows, TPMS pressures, intercom channel/talking state, and smartphone charge status).
+4. **Functionality:** Driven locally by the `ESP32-S31` on `PCBA 05` via SPI/QSPI (left: rear radar proximity bar & blind spot warnings; right: turn-by-turn navigation arrows, TPMS pressures, intercom channel/talking state, and smartphone charge status).
 
 #### Step 5.1.4: Glovebox Fast-Charging Bay with Qi Puck & USB-C (Harley Touring)
 1. Open the right glove box.
@@ -392,7 +392,7 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
 | CENTRAL "CAR SUPPORT CORE UNIT" (Compact under passenger seat or center console):        |
 | +------------------------------------+     +------------------------------------------+ |
 | |        FRONT NODE (PCBA 05)        |<===>|           CENTRAL BOX (PCBA 01)          | |
-| | * 4-Port USB Hub for Infotainment  | 10cm| * ESP32-S31 AI Host & 3x QCC3086 Audio   | |
+| | * 4-Port USB Hub for Infotainment  | 10cm| * ESP32-S31 AI Host & 3x FSC-BT802 Audio | |
 | | * 20W USB-PD Charge Bypass Ottocast| Bus | * SX1262 LoRa Emergency & Theft Sentry  | |
 | +------------------------------------+     +--------------------+---------------------+ |
 +-----------------------------------------------------------------|-----------------------+
