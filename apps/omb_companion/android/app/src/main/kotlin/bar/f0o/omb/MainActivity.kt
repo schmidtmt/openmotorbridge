@@ -1,7 +1,9 @@
 package bar.f0o.omb
 
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -12,10 +14,18 @@ import java.io.File
 class MainActivity : FlutterActivity() {
 
     private val PROXY_CHANNEL = "bar.f0o.omb/proxy"
+    private val HOTSPOT_CHANNEL = "bar.f0o.omb/hotspot"
+    private val WAZE_CHANNEL = "bar.f0o.omb/waze"
     private val UPDATER_CHANNEL = "bar.f0o.omb/updater"
+
+    private var hotspotManager: OmbHotspotManager? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        if (hotspotManager == null) {
+            hotspotManager = OmbHotspotManager(applicationContext)
+        }
 
         // 1. Proxy Control Channel
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PROXY_CHANNEL).setMethodCallHandler { call, result ->
@@ -43,7 +53,70 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        // 2. In-App APK Self-Updater Channel
+        // 2. 5 GHz Hotspot & Smart-Docking Battery Telemetry Channel (COMM_69 / REQ-35)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, HOTSPOT_CHANNEL).setMethodCallHandler { call, result ->
+            val mgr = hotspotManager!!
+            when (call.method) {
+                "startAutoHotspot" -> {
+                    val preferSystem = call.argument<Boolean>("preferSystemHotspot") ?: true
+                    val ssid = call.argument<String>("ssid") ?: ""
+                    val pass = call.argument<String>("passphrase") ?: ""
+                    mgr.startAutoHotspot(preferSystem, ssid, pass) { statusMap ->
+                        result.success(statusMap)
+                    }
+                }
+                "stopHotspot" -> {
+                    mgr.stopHotspot()
+                    result.success(true)
+                }
+                "getHotspotStatus" -> {
+                    val ssid = call.argument<String>("ssid") ?: ""
+                    val pass = call.argument<String>("passphrase") ?: ""
+                    result.success(mgr.buildStatusMap(ssid, pass))
+                }
+                "openTetheringSettings" -> {
+                    mgr.openTetheringSettings()
+                    result.success(true)
+                }
+                "getBatteryChargingState" -> {
+                    val batteryIntent = applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                    val status = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+                    val plugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+                    val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                    val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+                    val pct = if (level >= 0 && scale > 0) ((level * 100) / scale).coerceIn(0, 100) else 100
+                    val isCharging = plugged != 0 ||
+                        status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                        status == BatteryManager.BATTERY_STATUS_FULL
+                    result.success(mapOf("isCharging" to isCharging, "batteryPct" to pct))
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // 3. Waze Auto-Click Accessibility Channel (REQ-36 / Ch 01 §6.2)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WAZE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "triggerWazeReport" -> {
+                    val hazard = call.argument<String>("hazardType") ?: "hazard"
+                    val ok = OmbWazeAccessibilityService.triggerHazardReport(applicationContext, hazard)
+                    result.success(ok)
+                }
+                "isAccessibilityEnabled" -> {
+                    result.success(OmbWazeAccessibilityService.isServiceRunning())
+                }
+                "isWazeInstalled" -> {
+                    result.success(OmbWazeAccessibilityService.isWazeInstalled(applicationContext))
+                }
+                "openAccessibilitySettings" -> {
+                    OmbWazeAccessibilityService.openAccessibilitySettings(applicationContext)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // 4. In-App APK Self-Updater Channel
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATER_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "installApk" -> {
@@ -81,5 +154,10 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onDestroy() {
+        hotspotManager?.stopHotspot()
+        super.onDestroy()
     }
 }

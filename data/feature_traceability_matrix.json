@@ -314,15 +314,16 @@
       "required_symbols": [
         "esp_wifi_set_config",
         "esp_wifi_set_max_tx_power",
-        "esp_http_client_open"
+        "esp_http_client_open",
+        "ip_napt_enable"
       ],
       "forbidden_stub_patterns": [],
       "comm_ids": [
         "COMM_65_COCKPIT_WIFI_SOFTAP"
       ],
-      "verification_test": "build_firmware.sh front_node",
+      "verification_test": "build_firmware.sh front_node + map symbol check (ip_napt_enable)",
       "status": "implemented_untested",
-      "honest_notes": "Real esp_wifi SoftAP with TX power limit, DHCP Option 6 DNS, and real esp_http_client calls for AssistNow A-GPS & WebDAV PUT (dependent on REQ-12 for actual 5 GHz internet route)."
+      "honest_notes": "Real esp_wifi 2.4 GHz SoftAP (+2 dBm, 192.168.4.0/24), DHCP Option 6 DNS, real lwIP IPV4 NAPT (CONFIG_LWIP_IPV4_NAPT=y, ip_napt_enable verified linked in openmotorbridge_front_node.map) routing Cockpit Navi traffic to 5 GHz C5 STA uplink, plus real esp_http_client calls for AssistNow A-GPS & WebDAV PUT."
     },
     {
       "id": "REQ-14-FRONT-SENSORS-OLED-SWITCHES",
@@ -802,18 +803,29 @@
     {
       "id": "REQ-36-COMPANION-SOCKS5-WAZE-OTM",
       "doc_chapter": "01 / 06",
-      "title": "Android Companion (bar.f0o.omb): L5 SOCKS5 Cellular Relay, AssistNow A-GPS, OpenTrafficMap Uplink & Waze Auto-Click",
+      "title": "Android Companion (bar.f0o.omb): 5 GHz Auto-Hotspot (COMM_69), L5 SOCKS5 Cellular Relay, AssistNow A-GPS, OpenTrafficMap Uplink & Waze Auto-Click",
       "target_pcba": "Android Companion",
       "firmware_files": [
+        "apps/omb_companion/lib/services/hotspot_service.dart",
+        "apps/omb_companion/lib/services/v2x_swarm_service.dart",
         "apps/omb_companion/lib/services/proxy_service.dart",
-        "apps/omb_companion/lib/services/assistnow_service.dart"
+        "apps/omb_companion/lib/services/assistnow_service.dart",
+        "apps/omb_companion/android/app/src/main/kotlin/bar/f0o/omb/OmbHotspotManager.kt",
+        "apps/omb_companion/android/app/src/main/kotlin/bar/f0o/omb/OmbWazeAccessibilityService.kt"
       ],
-      "required_symbols": [],
+      "required_symbols": [
+        "startAutoHotspot",
+        "announcePhoneHotspot",
+        "OmbWazeAccessibilityService",
+        "toGeoJsonFeature"
+      ],
       "forbidden_stub_patterns": [],
-      "comm_ids": [],
-      "verification_test": "NONE",
-      "status": "partial",
-      "honest_notes": "L5 SOCKS5 cellular proxy (ProxyService) and u-blox AssistNow Online (AssistNowService) are implemented; Waze Auto-Click (Android AccessibilityService) and OpenTrafficMap C-ITS cloud uplink are planned and not yet implemented."
+      "comm_ids": [
+        "COMM_69_PHONE_HOTSPOT_ANNOUNCEMENT"
+      ],
+      "verification_test": "flutter analyze + build_firmware.sh main_controller + build_firmware.sh front_node",
+      "status": "implemented_untested",
+      "honest_notes": "Implemented 5 GHz Auto-Hotspot & COMM_69 BLE announcement (0x45 -> PCBA 01 -> USB 0x1D -> PCBA 05 U9 ESP32-C5 -> lwIP NAPT -> 2.4 GHz Cockpit SoftAP), L5 SOCKS5 cellular relay (0.0.0.0:8080), Smart-Docking battery telemetry (0x3F), AssistNow UBX-MGA GATT (...00a00004 -> USB 0x1E), OpenTrafficMap GeoJSON uplink with offline queue, and opt-in Waze Auto-Click AccessibilityService."
     },
     {
       "id": "REQ-37-CAR-BLE-OBD2-CLIENT",

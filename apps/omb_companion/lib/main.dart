@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'services/assistnow_service.dart';
 import 'services/ble_bridge_service.dart';
 import 'services/firmware_service.dart';
+import 'services/hotspot_service.dart';
 import 'services/identity_service.dart';
 import 'services/omm_intercom_service.dart';
 import 'services/proxy_service.dart';
 import 'services/update_service.dart';
+import 'services/v2x_swarm_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,10 +63,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   final FirmwareService _firmwareService = FirmwareService();
   final IdentityService _identityService = IdentityService();
   final OmmIntercomService _ommService = OmmIntercomService();
+  final V2xSwarmService _v2xService = V2xSwarmService();
+  late final HotspotService _hotspotService;
 
   @override
   void initState() {
     super.initState();
+    _hotspotService = HotspotService(ble: _bleService, proxy: _proxyService);
     // Auto-check for updates silently on app startup
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _updateService.checkForUpdate();
@@ -73,6 +78,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   void dispose() {
+    _hotspotService.dispose();
+    _v2xService.dispose();
     _proxyService.dispose();
     _bleService.dispose();
     _firmwareService.dispose();
@@ -93,7 +100,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         onNavigateToIdentity: () => setState(() => _currentIndex = 1),
       ),
       IdentityScreen(identity: _identityService, ble: _bleService),
-      ProxyScreen(proxy: _proxyService),
+      ProxyScreen(
+        proxy: _proxyService,
+        hotspot: _hotspotService,
+        v2x: _v2xService,
+        ble: _bleService,
+      ),
       FirmwareScreen(firmware: _firmwareService, ble: _bleService),
       UpdateScreen(updater: _updateService),
     ];
@@ -181,7 +193,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           NavigationDestination(
             icon: Icon(Icons.cell_tower),
             selectedIcon: Icon(Icons.cell_tower, color: Color(0xFF00F2FE)),
-            label: 'Mobilfunk-Proxy',
+            label: 'Uplink & V2X',
           ),
           NavigationDestination(
             icon: Icon(Icons.memory),
@@ -1465,25 +1477,187 @@ class _IdentityScreenState extends State<IdentityScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Mobilfunk-Proxy Screen (Layer-5 SOCKS5/HTTP without VPN conflict)
+// 2. Uplink, 5 GHz Auto-Hotspot, L5 Proxy & V2X / Waze Screen
 // ---------------------------------------------------------------------------
-class ProxyScreen extends StatelessWidget {
+class ProxyScreen extends StatefulWidget {
   final ProxyService proxy;
+  final HotspotService hotspot;
+  final V2xSwarmService v2x;
+  final BleBridgeService ble;
 
-  const ProxyScreen({super.key, required this.proxy});
+  const ProxyScreen({
+    super.key,
+    required this.proxy,
+    required this.hotspot,
+    required this.v2x,
+    required this.ble,
+  });
+
+  @override
+  State<ProxyScreen> createState() => _ProxyScreenState();
+}
+
+class _ProxyScreenState extends State<ProxyScreen> {
+  late final TextEditingController _ssidCtrl;
+  late final TextEditingController _passCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ssidCtrl = TextEditingController(text: widget.hotspot.configuredSsid);
+    _passCtrl = TextEditingController(text: widget.hotspot.configuredPass);
+  }
+
+  @override
+  void dispose() {
+    _ssidCtrl.dispose();
+    _passCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final proxy = widget.proxy;
+    final hotspot = widget.hotspot;
+    final v2x = widget.v2x;
+    final ble = widget.ble;
+
     return ListenableBuilder(
-      listenable: proxy,
+      listenable: Listenable.merge([proxy, hotspot, v2x, ble]),
       builder: (context, _) {
         final isRunning = proxy.isRunning;
+        final hp = hotspot.status;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Main Control Card
+              // 0. 5 GHz Phone Hotspot & PCBA 05 NAPT Uplink Card (COMM_69)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.wifi_tethering,
+                                color: hp.active ? const Color(0xFF00E676) : const Color(0xFF00F2FE),
+                                size: 28,
+                              ),
+                              const SizedBox(width: 12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    '5 GHz Uplink-Hotspot (PCBA 05)',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                  ),
+                                  Text(
+                                    hp.active
+                                        ? 'AKTIV (${hp.mode == "system_tether" ? "5 GHz System-AP" : "Local-Only 5G"}) · ${hp.ssid}'
+                                        : 'Inaktiv · wartet auf BLE-Connect',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: hp.active ? const Color(0xFF00E676) : Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          Switch(
+                            value: hotspot.autoStartOnBle,
+                            activeThumbColor: const Color(0xFF00F2FE),
+                            onChanged: (val) => hotspot.saveConfig(autoStartOnBle: val),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Spannt bei OMB BLE-Verbindung den 5 GHz Uplink-AP auf und meldet SSID/Passwort via BLE (Opcode 0x45) an PCBA 05 (U9 ESP32-C5 -> lwIP NAPT -> 2.4 GHz Cockpit-Navi-AP).',
+                        style: TextStyle(fontSize: 11, color: Colors.white.withValues(alpha: 0.78)),
+                      ),
+                      const SizedBox(height: 12),
+                      SwitchListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('5 GHz System-Hotspot bevorzugen (volles Navi-NAT)', style: TextStyle(fontSize: 13)),
+                        subtitle: const Text(
+                          'Aus = automatischer Zero-Touch Local-Only-Hotspot + L5 Mobilfunk-Proxy (ohne Root)',
+                          style: TextStyle(fontSize: 11),
+                        ),
+                        value: hotspot.preferSystemHotspot,
+                        onChanged: (val) => hotspot.saveConfig(preferSystemHotspot: val),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _ssidCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Hotspot SSID (5 GHz)',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              controller: _passCtrl,
+                              obscureText: true,
+                              decoration: const InputDecoration(
+                                labelText: 'WPA2 Passwort',
+                                isDense: true,
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        hotspot.lastAnnouncedSummary,
+                        style: const TextStyle(fontSize: 11, color: Color(0xFF00F2FE)),
+                      ),
+                      if (hp.error.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(hp.error, style: const TextStyle(fontSize: 11, color: Colors.orangeAccent)),
+                      ],
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: () async {
+                              await hotspot.saveConfig(ssid: _ssidCtrl.text, passphrase: _passCtrl.text);
+                              await hotspot.startAutoHotspot();
+                            },
+                            icon: const Icon(Icons.play_arrow, size: 18),
+                            label: const Text('Starten & an OMB senden'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => hotspot.openTetheringSettings(),
+                            icon: const Icon(Icons.settings, size: 16),
+                            label: const Text('Hotspot-Einstellungen'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // 1. Main Control Card (L5 Cellular Proxy)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -1509,7 +1683,7 @@ class ProxyScreen extends StatelessWidget {
                                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                   ),
                                   Text(
-                                    isRunning ? 'Aktiv auf 127.0.0.1:${proxy.port}' : 'Gestoppt',
+                                    isRunning ? 'Aktiv auf 0.0.0.0:${proxy.port}' : 'Gestoppt',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: isRunning ? const Color(0xFF00E676) : Colors.grey,
@@ -1533,7 +1707,6 @@ class ProxyScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      // Architectural Badge: Tailscale / Zero VPN Conflict
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -1554,7 +1727,7 @@ class ProxyScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -1563,11 +1736,11 @@ class ProxyScreen extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.wifi_off, color: Color(0xFF00F2FE), size: 20),
+                            const Icon(Icons.router, color: Color(0xFF00F2FE), size: 20),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Bypasst das 5 GHz WLAN von Wireless CarPlay / Android Auto und routet Datenpakete der Zentralbox direkt über 4G/5G Mobilfunk.',
+                                'Bindet ausgehende Sockets strikt an 4G/5G Mobilfunk (TRANSPORT_CELLULAR) als root-freies Relay für Local-Only-AP & Telematik.',
                                 style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11),
                               ),
                             ),
@@ -1581,7 +1754,76 @@ class ProxyScreen extends StatelessWidget {
 
               const SizedBox(height: 16),
 
-              // Traffic Statistics Card
+              // 2. OpenTrafficMap (C-ITS) & Waze "Auto-Klick" Card (REQ-36)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.traffic, color: Color(0xFFFF6B00), size: 24),
+                          SizedBox(width: 10),
+                          Text(
+                            'V2X OpenTrafficMap & Waze Auto-Klick',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SwitchListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('OpenTrafficMap C-ITS Schwarm-Uplink', style: TextStyle(fontSize: 13)),
+                        subtitle: Text(
+                          'Hochgeladen: ${v2x.uploadedCount} · Offline-Puffer: ${v2x.queuedCount}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        value: v2x.otmEnabled,
+                        onChanged: (val) => v2x.setOtmConfig(enabled: val),
+                      ),
+                      SwitchListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Waze "Auto-Klick" Gefahrenmeldung', style: TextStyle(fontSize: 13)),
+                        subtitle: Text(
+                          v2x.wazeAccessibilityReady
+                              ? 'Bedienungshilfe AKTIV · Ausgelöst: ${v2x.wazeTriggerCount}x'
+                              : 'Bedienungshilfe inaktiv (Opt-In erforderlich)',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: v2x.wazeAccessibilityReady ? const Color(0xFF00E676) : Colors.orangeAccent,
+                          ),
+                        ),
+                        value: v2x.wazeAutoClickEnabled,
+                        onChanged: (val) => v2x.setWazeAutoClickEnabled(val),
+                      ),
+                      Text(v2x.lastStatus, style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => v2x.openAccessibilitySettings(),
+                            icon: const Icon(Icons.accessibility_new, size: 16),
+                            label: const Text('Bedienungshilfen öffnen'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => v2x.triggerWazeHazardReport('hazard'),
+                            icon: const Icon(Icons.warning_amber, size: 16),
+                            label: const Text('Waze Test-Meldung'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // 3. Traffic Statistics Card
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),

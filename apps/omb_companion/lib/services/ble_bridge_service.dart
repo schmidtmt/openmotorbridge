@@ -12,6 +12,7 @@ class BleBridgeService extends ChangeNotifier {
   static final Guid serviceUuid = Guid('23d113ef-5f78-2315-deef-121200a00000');
   static final Guid telemetryCharUuid = Guid('23d113ef-5f78-2315-deef-121200a00001');
   static final Guid controlCharUuid = Guid('23d113ef-5f78-2315-deef-121200a00002');
+  static final Guid loraProvisionCharUuid = Guid('23d113ef-5f78-2315-deef-121200a00003');
   static final Guid gpsAssistCharUuid = Guid('23d113ef-5f78-2315-deef-121200a00004');
 
   // Legacy fallback UUIDs
@@ -237,7 +238,57 @@ class BleBridgeService extends ChangeNotifier {
     return false;
   }
 
-  /// Injects u-blox AssistNow binary ephemeris frames into Front Node
+  /// Announces Smartphone 5 GHz Wi-Fi Hotspot credentials & cellular status (COMM_69, Opcode 0x45)
+  /// Central Box forwards this as USB_PKT_PHONE_HOTSPOT_ANNOUNCE (0x1D) to PCBA 05 Front Node (U9 ESP32-C5).
+  Future<bool> announcePhoneHotspot({
+    required String ssid,
+    required String passphrase,
+    required bool hotspotActive,
+    required bool hasCellularData,
+  }) async {
+    final ssidBytes = ssid.codeUnits.take(32).toList();
+    final passBytes = passphrase.codeUnits.take(64).toList();
+    final flags = (hotspotActive ? 0x01 : 0x00) | (hasCellularData ? 0x02 : 0x00);
+    final packet = <int>[
+      0x45,
+      flags,
+      ssidBytes.length,
+      ...ssidBytes,
+      passBytes.length,
+      ...passBytes,
+    ];
+    return sendControlCommand(packet);
+  }
+
+  /// Sends Smart-Docking OS charging state & battery level (REQ-35, Opcode 0x3F)
+  Future<bool> sendSmartDockChargingState({
+    required bool isCharging,
+    required int batteryPct,
+  }) async {
+    return sendControlCommand([0x3F, isCharging ? 1 : 0, batteryPct.clamp(0, 100)]);
+  }
+
+  /// Provisions an 18-byte LoRa CH3 Home Key (OmbHomeKeyProvision_t) via GATT ...00a00003
+  Future<bool> provisionLoraHomeKey(int keyId, Uint8List key16Bytes) async {
+    if (_connectedDevice == null || !isConnected || key16Bytes.length != 16) return false;
+    try {
+      final payload = <int>[keyId & 0xFF, (keyId >> 8) & 0xFF, ...key16Bytes];
+      final services = await _connectedDevice!.discoverServices();
+      for (final s in services) {
+        for (final c in s.characteristics) {
+          if (c.uuid == loraProvisionCharUuid) {
+            await c.write(payload, withoutResponse: false);
+            return true;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('LoRa key provision error: $e');
+    }
+    return false;
+  }
+
+  /// Injects u-blox AssistNow binary ephemeris frames into Front Node (GATT ...00a00004 -> USB 0x1E)
   Future<bool> injectAssistNowData(Uint8List ubxBytes) async {
     if (_connectedDevice == null || !isConnected) return false;
     try {

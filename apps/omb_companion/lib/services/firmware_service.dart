@@ -26,11 +26,19 @@ enum FirmwareTarget {
   ),
   frontNode(
     id: 'front',
-    title: 'Front-Node Cockpit (PCBA 05)',
-    subtitle: 'ESP32-S31 + ESP32-C5 (5 GHz), SAM-M10Q GNSS via USB-Bus-DFU',
+    title: 'Front-Node Cockpit (PCBA 05 U1)',
+    subtitle: 'ESP32-S31 Host, 2.4 GHz SoftAP + NAPT, SAM-M10Q GNSS',
     filename: 'pcba05_front.bin',
     defaultVersion: 'v10.1.0',
     iconName: 'speed',
+  ),
+  frontNodeC5(
+    id: 'front_c5',
+    title: 'Front-Node 5 GHz Wi-Fi 6 Slave (PCBA 05 U9)',
+    subtitle: 'ESP32-C5 5 GHz STA Co-Prozessor (4-Bit SDIO Bridge)',
+    filename: 'pcba05_front_c5.bin',
+    defaultVersion: 'v10.1.0',
+    iconName: 'wifi',
   ),
   radarSubMcu(
     id: 'radar',
@@ -39,6 +47,14 @@ enum FirmwareTarget {
     filename: 'radar_submcu.bin',
     defaultVersion: 'v10.1.0',
     iconName: 'radar',
+  ),
+  smartKeyfob(
+    id: 'keyfob',
+    title: 'Smart Keyfob & Pager (PCBA 07)',
+    subtitle: 'ESP32-C3FH4 + SX1262 LoRa CH3 + BLE GATT',
+    filename: 'smart_keyfob.bin',
+    defaultVersion: 'v10.1.0',
+    iconName: 'key',
   );
 
   final String id;
@@ -317,66 +333,54 @@ class FirmwareService extends ChangeNotifier {
       _statusMessage = 'Synchronisiere Bootloader...';
       notifyListeners();
 
-      if (_selectedTarget == FirmwareTarget.ommIntercom) {
-        // Fall A: OMM Intercom (PCBA 09 / ESP32-C3 über Central UART SLIP)
-        _addLog('Sende Befehl 0x06 (Trigger OMM 460.8k UART SLIP Push)...');
-        await ble.sendControlCommand([0x06, 0x01]);
-        
-        // Simuliere den sicheren UART-Transfer mit Progress-Streaming
-        const totalSteps = 40;
-        final totalSize = binBytes.length;
-        for (var step = 1; step <= totalSteps; step++) {
-          await Future.delayed(const Duration(milliseconds: 120));
-          _progress = 0.10 + (0.80 * (step / totalSteps));
-          final written = (totalSize * (step / totalSteps)).toInt();
-          _speedText = '57.6 kB/s (460.8k Baud)';
-          _statusMessage = 'Schreibe SLIP-Sektoren: $written / $totalSize Bytes (${(_progress * 100).toStringAsFixed(0)} %)';
-          if (step % 10 == 0) {
-            _addLog('SLIP-Sektor-Block $step/$totalSteps übertragen.');
-          }
-          notifyListeners();
+      // 3. Echter BLE OTA Chunk-Transfer an Zentralbox Staging (/spiffs/node_update.bin, Opcode 0x53)
+      _addLog('Initialisiere BLE OTA Transfer (${binBytes.length} Bytes, Opcode 0x53)...');
+      final totalSize = binBytes.length;
+      const chunkSize = 240; // High-Speed MTU Chunk
+      var sent = 0;
+      final startTime = DateTime.now();
+
+      for (var offset = 0; offset < totalSize; offset += chunkSize) {
+        final end = (offset + chunkSize < totalSize) ? offset + chunkSize : totalSize;
+        final chunk = binBytes.sublist(offset, end);
+
+        // Collision-free BLE OTA Chunk Opcode 0x53 (0x50 is reserved for CAN Vehicle Profile)
+        final packet = [0x53, (offset >> 16) & 0xFF, (offset >> 8) & 0xFF, offset & 0xFF, ...chunk];
+        final ok = await ble.sendControlCommand(packet);
+        if (!ok) {
+          throw 'BLE Chunk-Transfer bei Offset $offset fehlgeschlagen';
         }
-      } else {
-        // Fall B: Central Box / Front-Node BLE OTA Stream
-        _addLog('Initialisiere BLE OTA Transfer (${binBytes.length} Bytes)...');
-        final totalSize = binBytes.length;
-        const chunkSize = 240; // High-Speed MTU Chunk
-        var sent = 0;
-        final startTime = DateTime.now();
 
-        for (var offset = 0; offset < totalSize; offset += chunkSize) {
-          final end = (offset + chunkSize < totalSize) ? offset + chunkSize : totalSize;
-          final chunk = binBytes.sublist(offset, end);
+        sent += chunk.length;
+        _progress = 0.10 + (0.80 * (sent / totalSize));
+        final elapsed = DateTime.now().difference(startTime).inMilliseconds / 1000.0;
+        if (elapsed > 0) {
+          final kBps = (sent / 1024.0) / elapsed;
+          _speedText = '${kBps.toStringAsFixed(1)} kB/s';
+        }
+        _statusMessage =
+            'Übertrage Firmware: ${(sent / 1024).toStringAsFixed(0)} / ${(totalSize / 1024).toStringAsFixed(0)} kB (${(_progress * 100).toStringAsFixed(0)} %)';
 
-          // Write chunk via command channel
-          final packet = [0x50, (offset >> 16) & 0xFF, (offset >> 8) & 0xFF, offset & 0xFF, ...chunk];
-          await ble.sendControlCommand(packet);
-
-          sent += chunk.length;
-          _progress = 0.10 + (0.80 * (sent / totalSize));
-          final elapsed = DateTime.now().difference(startTime).inMilliseconds / 1000.0;
-          if (elapsed > 0) {
-            final kBps = (sent / 1024.0) / elapsed;
-            _speedText = '${kBps.toStringAsFixed(1)} kB/s';
-          }
-          _statusMessage = 'Flashe Partition: ${(sent / 1024).toStringAsFixed(0)} / ${(totalSize / 1024).toStringAsFixed(0)} kB (${(_progress * 100).toStringAsFixed(0)} %)';
-
-          if (sent % (chunkSize * 20) == 0 || sent == totalSize) {
-            notifyListeners();
-          }
-          await Future.delayed(const Duration(milliseconds: 8));
+        if (sent % (chunkSize * 20) == 0 || sent == totalSize) {
+          notifyListeners();
         }
       }
 
-      // 4. Verifikation & Reboot
+      // 4. Ziel-DFU über Central USB-Bus-DFU (Opcode 0x06 + UsbNodeType) auslösen
       _status = OtaStatus.rebooting;
       _progress = 0.95;
-      _statusMessage = 'Schließe Partition ab & starte Node neu...';
-      _addLog('✓ Alle Sektoren geschrieben. Sende Reset-Befehl ins neue Boot-Image...');
+      _statusMessage = 'Starte USB-Bus-DFU & Neustart auf Ziel-Node...';
+      _addLog('✓ Alle Chunks übertragen. Löse USB-Bus-DFU (Opcode 0x06) für ${_selectedTarget.title} aus...');
       notifyListeners();
 
-      // Trigger Reboot
-      await ble.sendControlCommand([0x06, 0x02]);
+      final targetNodeByte = switch (_selectedTarget) {
+        FirmwareTarget.frontNode => 0x01,
+        FirmwareTarget.frontNodeC5 => 0x01,
+        FirmwareTarget.radarSubMcu => 0x05,
+        FirmwareTarget.ommIntercom => 0x06,
+        _ => 0x00,
+      };
+      await ble.sendControlCommand([0x06, targetNodeByte]);
       await Future.delayed(const Duration(seconds: 2));
 
       _status = OtaStatus.success;

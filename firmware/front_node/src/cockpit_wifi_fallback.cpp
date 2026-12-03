@@ -11,7 +11,7 @@
 #include <string.h>
 #include <stdio.h>
 
-#if CONFIG_LWIP_IP_NAPT
+#if defined(CONFIG_LWIP_IPV4_NAPT) || defined(CONFIG_LWIP_IP_NAPT)
 #include "lwip/lwip_napt.h"
 #endif
 
@@ -140,8 +140,14 @@ void cockpit_wifi_on_e22_uplink_state_changed(E22UplinkState new_state, const ch
         s_internet_uplink_verified = true;
         s_uplink_source = WIFI_UPLINK_E22_PHONE_HOTSPOT;
 
-#if CONFIG_LWIP_IP_NAPT
-        // Enable NAPT Masquerading: Local 192.168.4.0/24 subnet -> E22 Uplink IP
+#if defined(CONFIG_LWIP_IPV4_NAPT) || defined(CONFIG_LWIP_IP_NAPT)
+        // Route all forwarded Cockpit-SoftAP (192.168.4.0/24) traffic out through the 5 GHz C5 STA uplink
+        esp_netif_t *uplink_netif = E22WifiUplinkManager::instance().get_netif();
+        if (uplink_netif) {
+            esp_netif_set_default_netif(uplink_netif);
+        }
+
+        // Enable NAPT Masquerading: Local 192.168.4.0/24 subnet -> U9 ESP32-C5 5 GHz Phone Uplink IP
         uint32_t ap_net_ip = 0;
         esp_netif_ip_info_t ip_info;
         if (s_ap_netif && esp_netif_get_ip_info(s_ap_netif, &ip_info) == ESP_OK) {
@@ -153,9 +159,9 @@ void cockpit_wifi_on_e22_uplink_state_changed(E22UplinkState new_state, const ch
         ip_napt_enable(ap_net_ip, 1);
         s_napt_active = true;
         ESP_LOGI(TAG, "================================================================================");
-        ESP_LOGI(TAG, "✓ NAPT ROUTING ACTIVE! Cockpit Bordnetz (192.168.4.0/24) -> Phone Uplink (%s)", ip_addr);
+        ESP_LOGI(TAG, "✓ NAPT ROUTING ACTIVE! Cockpit 2.4G SoftAP (192.168.4.0/24) -> 5G Phone Uplink (%s)", ip_addr);
         ESP_LOGI(TAG, "  Default Gateway: %s | DNS Server: %s", gateway_addr ? gateway_addr : "N/A", s_active_dns);
-        ESP_LOGI(TAG, "  Phone sees ONLY OpenMotorBridge IP %s (Transparent IP Masquerade)", ip_addr);
+        ESP_LOGI(TAG, "  Phone AP sees ONLY OpenMotorBridge IP %s (Transparent IP Masquerade)", ip_addr);
         ESP_LOGI(TAG, "================================================================================");
 #else
         ESP_LOGI(TAG, "E22 Uplink GOT IP (%s), NAPT config disabled in build", ip_addr);
@@ -163,7 +169,7 @@ void cockpit_wifi_on_e22_uplink_state_changed(E22UplinkState new_state, const ch
     } else {
         s_internet_uplink_verified = false;
 
-#if CONFIG_LWIP_IP_NAPT
+#if defined(CONFIG_LWIP_IPV4_NAPT) || defined(CONFIG_LWIP_IP_NAPT)
         if (s_napt_active) {
             uint32_t ap_net_ip = ipaddr_addr(COCKPIT_WIFI_AP_IP);
             ip_napt_enable(ap_net_ip, 0);

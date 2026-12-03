@@ -19,13 +19,18 @@ import java.util.concurrent.atomic.AtomicLong
  * OpenMotorBridge Layer-5 SOCKS5 & HTTP Relay Proxy
  * 
  * Specifically designed to route outbound telematics and internet requests strictly
- * through the cellular interface (TRANSPORT_CELLULAR) on Android, completely bypassing
- * the 5 GHz Wi-Fi link dedicated to Wireless CarPlay / Android Auto.
- * 
+ * through the cellular interface (TRANSPORT_CELLULAR) on Android, serving both local
+ * apps and the PCBA 05 Front Node (U9 ESP32-C5) over the 5 GHz Wi-Fi Hotspot when
+ * running in LocalOnlyHotspot fallback mode.
+ *
  * Crucially, this runs purely in user-space on L5 sockets and consumes ZERO VpnService slots,
  * allowing always-on VPNs like Tailscale (Home Assistant / Homesphere) to operate concurrently.
  */
-class OmbCellularProxyServer(private val context: Context, private val port: Int = 8080) {
+class OmbCellularProxyServer(
+    private val context: Context,
+    private val port: Int = 8080,
+    private val bindAddress: String = "0.0.0.0"
+) {
 
     companion object {
         private const val TAG = "OmbProxyServer"
@@ -51,8 +56,8 @@ class OmbCellularProxyServer(private val context: Context, private val port: Int
         // 2. Start local listening socket
         threadPool.execute {
             try {
-                serverSocket = ServerSocket(port, 50, InetAddress.getByName("127.0.0.1"))
-                Log.i(TAG, "OMB SOCKS5/HTTP Proxy listening on 127.0.0.1:$port")
+                serverSocket = ServerSocket(port, 50, InetAddress.getByName(bindAddress))
+                Log.i(TAG, "OMB SOCKS5/HTTP Proxy listening on $bindAddress:$port")
 
                 while (isRunning.get() && serverSocket?.isClosed == false) {
                     val clientSocket = serverSocket?.accept() ?: break

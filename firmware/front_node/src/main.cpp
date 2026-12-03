@@ -110,6 +110,12 @@ static void handle_usb_command(UsbBackbonePktType pkt_type, const uint8_t* paylo
             }
             break;
 
+        case USB_PKT_AGPS_MGA_CHUNK:
+            if (payload && len > 0) {
+                FrontSensorHub::instance().inject_assistnow_mga(payload, len);
+            }
+            break;
+
         default:
             break;
     }

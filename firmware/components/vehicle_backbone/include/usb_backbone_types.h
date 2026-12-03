@@ -92,6 +92,7 @@ enum UsbBackbonePktType : uint8_t {
     USB_PKT_GPX_TRANSFER_END    = 0x1B,  // Zentralbox -> Front-Node: Ende des GPX-Transfers (CRC32)
     USB_PKT_GPX_TRACK_RESULT    = 0x1C,  // Front-Node -> Zentralbox: Ergebnis pro Track (0 = OK/HTTP 201, 1 = ERROR)
     USB_PKT_PHONE_HOTSPOT_ANNOUNCE = 0x1D, // Smartphone -> Front-Node: Dynamische Hotspot-Credentials & Mobilfunkstatus via Bluetooth
+    USB_PKT_AGPS_MGA_CHUNK         = 0x1E, // Smartphone BLE -> Zentralbox -> Front-Node: u-blox AssistNow UBX-MGA Ephemeriden-Chunk
 
     // --- Monocoque-Pod & Smart-Interface-Protokoll (Pod 1 & Pod 2, PCBA 03) ---
     USB_DESC_POD_ANNOUNCE       = 0x20,  // Handshake: Hardware-Klasse (Sena/Cardo/OMM), OMM_DETECT, UID, VCC

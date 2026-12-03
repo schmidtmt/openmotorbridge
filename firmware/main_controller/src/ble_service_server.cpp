@@ -54,6 +54,11 @@ static const ble_uuid128_t gatt_svr_chr_control_uuid =
 static const ble_uuid128_t gatt_svr_chr_lora_provision_uuid =
     BLE_UUID128_INIT(0x03, 0x00, 0xA0, 0x00, 0x12, 0x12, 0xEF, 0xDE, 0x15, 0x23, 0x78, 0x5F, 0xEF, 0x13, 0xD1, 0x23);
 
+// u-blox AssistNow Online UBX-MGA Ephemeris Injection Characteristic:
+// 23d113ef-5f78-2315-deef-121200a00004 (Forwarded via USB Backbone 0x1E -> Front Node SAM-M10Q)
+static const ble_uuid128_t gatt_svr_chr_agps_assist_uuid =
+    BLE_UUID128_INIT(0x04, 0x00, 0xA0, 0x00, 0x12, 0x12, 0xEF, 0xDE, 0x15, 0x23, 0x78, 0x5F, 0xEF, 0x13, 0xD1, 0x23);
+
 static uint16_t telemetry_val_handle = 0;
 static uint16_t conn_handle_pwa = BLE_HS_CONN_HANDLE_NONE;
 
@@ -223,6 +228,25 @@ static int gatt_svr_chr_access_lora_provision(uint16_t conn_handle, uint16_t att
     esp_err_t err = sx1262_lora_provision_home_key(&prov);
     memset(&prov, 0, sizeof(prov));
     return (err == ESP_OK) ? 0 : BLE_ATT_ERR_UNLIKELY;
+}
+
+static int gatt_svr_chr_access_agps_assist(uint16_t conn_handle, uint16_t attr_handle,
+                                           struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    (void)conn_handle; (void)attr_handle; (void)arg;
+    if (ctxt->op != BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        return BLE_ATT_ERR_REQ_NOT_SUPPORTED;
+    }
+    uint8_t ubx_buf[256] = {};
+    uint16_t len = OS_MBUF_PKTLEN(ctxt->om);
+    if (len == 0) return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
+    if (len > sizeof(ubx_buf)) len = sizeof(ubx_buf);
+    os_mbuf_copydata(ctxt->om, 0, len, ubx_buf);
+
+    bool ok = UsbVehicleBackbone::instance().send_packet(
+        USB_NODE_FRONT_NODE, USB_PKT_AGPS_MGA_CHUNK, ubx_buf, len);
+    ESP_LOGD(TAG, "GATT AssistNow UBX-MGA chunk (%u B) forwarded to Front Node (ok=%d)",
+             (unsigned)len, ok ? 1 : 0);
+    return ok ? 0 : BLE_ATT_ERR_UNLIKELY;
 }
 
 static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
@@ -536,6 +560,42 @@ static int gatt_svr_chr_access_omb(uint16_t conn_handle, uint16_t attr_handle,
                 audio_trigger_driver_ptt(ptt_active, true);
                 ESP_LOGI(TAG, "GATT: OMM PTT Command (Opcode 0x44): %s", ptt_active ? "TRANSMIT (TX ACTIVE)" : "STANDBY (RX)");
             }
+        } else if (cmd[0] == 0x45) { // Phone Hotspot Announcement (COMM_69 -> USB_PKT_PHONE_HOTSPOT_ANNOUNCE 0x1D)
+            // Binary format: [0x45, flags(bit0=active, bit1=has_cellular), ssid_len, ...ssid..., pass_len, ...pass...]
+            if (len >= 4) {
+                uint8_t flags = cmd[1];
+                uint8_t ssid_len = cmd[2];
+                size_t pass_len_idx = (size_t)3 + ssid_len;
+                if (ssid_len <= 32 && pass_len_idx < len) {
+                    uint8_t pass_len = cmd[pass_len_idx];
+                    if (pass_len <= 64 && pass_len_idx + 1 + pass_len <= len) {
+                        UsbPhoneHotspotAnnouncePkt hp = {};
+                        memcpy(hp.ssid, &cmd[3], ssid_len);
+                        hp.ssid[ssid_len] = '\0';
+                        memcpy(hp.pass, &cmd[pass_len_idx + 1], pass_len);
+                        hp.pass[pass_len] = '\0';
+                        hp.hotspot_active = (flags & 0x01) ? 1 : 0;
+                        hp.has_cellular_data = (flags & 0x02) ? 1 : 0;
+                        UsbVehicleBackbone::instance().send_packet(
+                            USB_NODE_FRONT_NODE, USB_PKT_PHONE_HOTSPOT_ANNOUNCE, &hp, sizeof(hp));
+                        ESP_LOGI(TAG, "GATT: Phone Hotspot Announcement (0x45 -> USB 0x1D): SSID='%s', active=%u, cell=%u",
+                                 hp.ssid, (unsigned)hp.hotspot_active, (unsigned)hp.has_cellular_data);
+                    }
+                }
+            }
+        } else if (cmd[0] == 0x53) { // BLE Firmware Image Chunk Staging (/spiffs/node_update.bin)
+            // Format: [0x53, off_hi, off_mid, off_lo, ...chunk...]
+            if (len > 4) {
+                uint32_t offset = ((uint32_t)cmd[1] << 16) | ((uint32_t)cmd[2] << 8) | (uint32_t)cmd[3];
+                const char *mode = (offset == 0) ? "wb" : "r+b";
+                FILE *fp = fopen("/spiffs/node_update.bin", mode);
+                if (!fp && offset > 0) fp = fopen("/spiffs/node_update.bin", "ab");
+                if (fp) {
+                    fseek(fp, (long)offset, SEEK_SET);
+                    fwrite(&cmd[4], 1, len - 4, fp);
+                    fclose(fp);
+                }
+            }
         }
         return 0;
     } else if (ctxt->op == BLE_GATT_ACCESS_OP_READ_CHR) {
@@ -640,6 +700,11 @@ static const struct ble_gatt_svc_def gatt_svr_svcs[] = {
                 .uuid = &gatt_svr_chr_lora_provision_uuid.u,
                 .access_cb = gatt_svr_chr_access_lora_provision,
                 .flags = BLE_GATT_CHR_F_WRITE,
+            },
+            {
+                .uuid = &gatt_svr_chr_agps_assist_uuid.u,
+                .access_cb = gatt_svr_chr_access_agps_assist,
+                .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_WRITE_NO_RSP,
             },
             { 0 }
         },

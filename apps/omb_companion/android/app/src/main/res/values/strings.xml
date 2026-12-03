@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="waze_accessibility_description">OpenMotorBridge Waze Auto-Klick: Sendet bei OMB V2X- oder Notbrems-Warnungen automatisch Gefahrenmeldungen in Waze, ohne die Hände vom Lenker zu nehmen.</string>
+</resources>
