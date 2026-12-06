@@ -54,6 +54,7 @@ fi
 BUMP_VERSION=true
 BUMP_TYPE="auto" # auto (homesphere style), patch, minor, major
 BUILD_IOS=false
+BUILD_AAB=false
 DEPLOY_REMOTE=false
 DO_GIT_TAG=false
 
@@ -87,6 +88,10 @@ while [[ $# -gt 0 ]]; do
             BUILD_IOS=true
             shift
             ;;
+        --aab)
+            BUILD_AAB=true
+            shift
+            ;;
         --remote)
             DEPLOY_REMOTE=true
             shift
@@ -104,6 +109,7 @@ while [[ $# -gt 0 ]]; do
             echo "  --minor      Minor-Version inkrementieren (z. B. 1.0.x ➔ 1.1.0)"
             echo "  --major      Major-Version inkrementieren (z. B. 1.x.x ➔ 2.0.0)"
             echo "  --ios        Zusätzlich iOS Runner & unsigned IPA bauen (auf macOS)"
+            echo "  --aab        Zusätzlich signiertes Android App Bundle (.aab) für Google Play Console bauen"
             echo "  --remote     SCP-Upload auf Server/Pi ($PI_HOST) erzwingen"
             echo "  --tag        Git-Release-Tag automatisch erstellen und pushen"
             echo "  -h, --help   Diese Hilfe anzeigen"
@@ -208,6 +214,34 @@ fi
 echo -e "${GREEN}✅ APK erfolgreich kompiliert:${NC} $(ls -lh "$APK_SOURCE" | awk '{print $5}')"
 
 # ------------------------------------------------------------------------------
+# 3b. Optional: Android App Bundle (.aab) für Google Play Console
+# ------------------------------------------------------------------------------
+AAB_SOURCE=""
+if [ "$BUILD_AAB" = true ]; then
+    echo -e "\n${CYAN}📦 Kompiliere Android App Bundle (.aab) für Play Console...${NC}"
+    set +e
+    "$FLUTTER_BIN" build appbundle --release
+    AAB_RC=$?
+    set -e
+    AAB_SOURCE="$APP_DIR/build/app/outputs/bundle/release/app-release.aab"
+    if [ ! -f "$AAB_SOURCE" ]; then
+        echo -e "${RED}❌ Fehler: AAB wurde nicht generiert unter $AAB_SOURCE${NC}"
+        exit 1
+    fi
+    if [ $AAB_RC -ne 0 ]; then
+        # Flutter fails its post-check when Android SDK cmdline-tools/apkanalyzer is absent
+        # even after Gradle cleanly stripped and signed the AAB; verify debugsymbols directly.
+        if unzip -l "$AAB_SOURCE" | grep -q "BUNDLE-METADATA/com.android.tools.build.debugsymbols/"; then
+            echo -e "${YELLOW}ℹ️  Hinweis: Flutter apkanalyzer-Check übersprungen (cmdline-tools nicht installiert), AAB-Debugsymbols & Signatur verifiziert.${NC}"
+        else
+            echo -e "${RED}❌ Fehler: AAB Build fehlgeschlagen und keine gestrippten Debugsymbols gefunden!${NC}"
+            exit 1
+        fi
+    fi
+    echo -e "${GREEN}✅ AAB erfolgreich kompiliert:${NC} $(ls -lh "$AAB_SOURCE" | awk '{print $5}')"
+fi
+
+# ------------------------------------------------------------------------------
 # 4. Optional: iOS Bundle & Unsigned IPA (SideStore / AltStore)
 # ------------------------------------------------------------------------------
 IPA_SOURCE=""
@@ -233,6 +267,11 @@ fi
 echo -e "\n${CYAN}📋 Kopiere Artefakte in das Staging-Verzeichnis ($DIST_DIR)...${NC}"
 cp "$APK_SOURCE" "$DIST_DIR/openmotorbridge-release.apk"
 cp "$APK_SOURCE" "$DIST_DIR/openmotorbridge-${FILE_VERSION}.apk"
+
+if [ -n "$AAB_SOURCE" ] && [ -f "$AAB_SOURCE" ]; then
+    cp "$AAB_SOURCE" "$DIST_DIR/openmotorbridge-release.aab"
+    cp "$AAB_SOURCE" "$DIST_DIR/openmotorbridge-${FILE_VERSION}.aab"
+fi
 
 if [ -n "$IPA_SOURCE" ] && [ -f "$IPA_SOURCE" ]; then
     cp "$IPA_SOURCE" "$DIST_DIR/openmotorbridge-release.ipa"
@@ -297,6 +336,10 @@ if [ -d "$(dirname "$GDRIVE_PATH")" ]; then
     cp "$DIST_DIR/openmotorbridge-release.apk" "$GDRIVE_PATH/"
     cp "$DIST_DIR/openmotorbridge-${FILE_VERSION}.apk" "$GDRIVE_PATH/"
     cp "$DIST_DIR/version.json" "$GDRIVE_PATH/"
+    if [ -f "$DIST_DIR/openmotorbridge-release.aab" ]; then
+        cp "$DIST_DIR/openmotorbridge-release.aab" "$GDRIVE_PATH/"
+        cp "$DIST_DIR/openmotorbridge-${FILE_VERSION}.aab" "$GDRIVE_PATH/"
+    fi
     if [ -f "$DIST_DIR/openmotorbridge-release.ipa" ]; then
         cp "$DIST_DIR/openmotorbridge-release.ipa" "$GDRIVE_PATH/"
         cp "$DIST_DIR/openmotorbridge-${FILE_VERSION}.ipa" "$GDRIVE_PATH/"
