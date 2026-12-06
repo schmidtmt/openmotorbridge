@@ -84,7 +84,6 @@ object OmbWazeBroadcastBridge {
             putExtra(EXTRA_CAUSE_CODE, causeCode)
             putExtra(EXTRA_MSG_TYPE, msgType)
             putExtra(EXTRA_TIMESTAMP_MS, now)
-            addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
         }
 
         return try {

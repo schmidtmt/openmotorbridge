@@ -35,7 +35,6 @@ class OmbHotspotManager(private val context: Context) {
         private const val TAG = "OmbHotspotMgr"
         const val ACTION_REQUEST_HOTSPOT_ON = "bar.f0o.omb.ACTION_REQUEST_HOTSPOT_ON"
         const val ACTION_REQUEST_HOTSPOT_OFF = "bar.f0o.omb.ACTION_REQUEST_HOTSPOT_OFF"
-        private const val WIFI_AP_STATE_ENABLED = 13
     }
 
     private val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
@@ -62,16 +61,8 @@ class OmbHotspotManager(private val context: Context) {
     }
 
     fun isSystemTetheringHotspotActive(): Boolean {
-        // 1. Check WifiManager hidden getWifiApState() safely via reflection
-        try {
-            val method = wifiManager.javaClass.getDeclaredMethod("getWifiApState")
-            method.isAccessible = true
-            val state = method.invoke(wifiManager) as? Int ?: 0
-            if (state == WIFI_AP_STATE_ENABLED) return true
-        } catch (_: Exception) {
-        }
-
-        // 2. Fallback: inspect active tether network interfaces (ap0, swlan0, wlan1, wlan2)
+        // Inspect active tether network interfaces (ap0, swlan0, wlan1, wlan2)
+        // using standard public Java/Android NetworkInterface API (no hidden reflection).
         try {
             val ifaces = NetworkInterface.getNetworkInterfaces()
             while (ifaces != null && ifaces.hasMoreElements()) {
@@ -228,17 +219,12 @@ class OmbHotspotManager(private val context: Context) {
     }
 
     fun openTetheringSettings() {
-        val intents = listOf(
-            Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings"),
-            Intent(Settings.ACTION_WIRELESS_SETTINGS)
-        )
-        for (intent in intents) {
-            try {
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(intent)
-                return
-            } catch (_: Exception) {
+        try {
+            val intent = Intent(Settings.ACTION_WIRELESS_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
+            context.startActivity(intent)
+        } catch (_: Exception) {
         }
     }
 
