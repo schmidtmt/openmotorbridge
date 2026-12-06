@@ -1,6 +1,6 @@
 # 10 - WebApp PWA & Dashboard-Bedienung
 
-Dieses Dokument spezifiziert die Architektur des autarken **Progressive Web App (PWA) Dashboards**, die Web Bluetooth (WebBLE) Kommunikation, den lokalen **IndexedDB Offline-Speicher**, die Bedienoberfläche des **Universal Front-Knotens** (1-Klick CarPlay Kaltstart, Fahrtwind-VU-Meter, Auto-Café Timer) sowie die **Export-Engine für erweiterte GPX-Formate** (Navi Shaping Points & Video Telemetrie).
+Dieses Dokument spezifiziert die Architektur des autarken **Progressive Web App (PWA) Dashboards**, die Web Bluetooth (WebBLE) Kommunikation, den lokalen **IndexedDB Offline-Speicher**, die Bedienoberfläche des **Universal Front-Knotens** (5-GHz-Auto-Hotspot / NAPT-Routing, Fahrtwind-VU-Meter, Smart-Docking) sowie die **Export-Engine für erweiterte GPX-Formate** (Navi Shaping Points & Video Telemetrie).
 
 ---
 
@@ -94,9 +94,9 @@ Für Fahrer, die eine Installation über den Google Play Store, automatische Hin
   * `🔊 Lautstärke / Gain`: Digitale I2S/USB-Codec Pegelsteuerung ohne mechanische Verschleißteile.
   * `👥 Group Mesh / PTT`: Digitale Steuerung von Mesh-Kanälen und galvanisch getrenntem PTT-Keying via OptoMOS K1.
 
-### 2.3 Tab 3: Koffer-Pods & Lade-Management (`#tab-pods`)
+### 2.3 Tab 3: Intercom-Pods & Lade-Management (`#tab-pods`)
 
-![PWA Tab 3: Koffer-Pods & Lade-Management](../images/pwa/pwa_tab3_cartridges_dle_status.png)
+![PWA Tab 3: Intercom-Pods & Lade-Management](../images/pwa/pwa_tab3_cartridges_dle_status.png)
 
 * **Live-Status:** Anzeige der aktiven Pods in Bucht 1 (Links) und Bucht 2 (Rechts) mit Profilerkennung, Slide-in Deckel-Status und Dry-Flap Überwachung.
 * **Pod-Hardware Kennzeichnung:** Visualisierung von ESP32-C6 Host-MCU, USB Audio Class 2.0 Streaming, USB-PD Ladeleistung (W) und WebUSB DFU-Status.
@@ -118,7 +118,7 @@ Für Fahrer, die eine Installation über den Google Play Store, automatische Hin
 Der Geräte-Manager ist in zwei klar voneinander getrennte Bereiche strukturiert:
 
 #### Teil 1: Persönliche Geräte (Fahrer & Sozius)
-* **Fahrer- & Sozius-Smartphones:** WebBLE Verbindungsstatus, Signalstärke (RSSI), 1-Klick Kaltstart des CarPlay/AA CP2AA-Dongles (TPS2051B VBUS Power-Cycle), Audio-Share Toggle für Sozius.
+* **Fahrer- & Sozius-Smartphones:** WebBLE Verbindungsstatus, Signalstärke (RSSI), 5-GHz-Auto-Hotspot & Cockpit-Navi NAPT-Status, Audio-Share Toggle für Sozius.
 * **Dual-Headset Hub (Fahrer & Sozius):** Bluetooth Audio Manager für Schuberth/Sena, Cardo DMC und Bluetooth-Headsets (LC3/aptX Codec, Akkustand, Suchlauf).
 * **Dual Action-Cam Hub:** Verwaltung von GoPro (Hero 11/12/13), Insta360 (X3/X4/Ace) und DJI Action-Cams mit Auto-REC, Tankpausen-Filter und PTT-HiLight Marker.
 * **2-in-1 LoRa Smart-Keyfob (Alarm-Pager & Pod-Key):**
@@ -187,7 +187,7 @@ Ein Smartphone-Display am Motorradlenker (6,1" bis 6,7") hat im Vergleich zu 10,
     * Staumeldungen, Straßensperrungen, Wetterradar-Texte und Gruppen-Spritwarnungen werden während der Fahrt **unter keinen Umständen** als Pop-up oder animiertes Banner eingeblendet.
     * Es gibt keine modalen Fenster, die den Tacho, die Schräglage oder das Heck-Radar überlagern.
 * **Aufgabenteilung Navigation vs. Cockpit-Telemetrie:**
-  * Routenführung, dynamische Stauumfahrung und Sperrungs-Handling gehören exklusiv in die **spezialisierte Navigations-App** (Apple CarPlay / Android Auto via PCBA 05 Front-Knoten, Kurviger, Calimoto oder Garmin).
+  * Routenführung, dynamische Stauumfahrung und Sperrungs-Handling gehören exklusiv in die **spezialisierte Navigations-App** (z. B. Kurviger, Calimoto, Waze, Garmin Zūmo oder Werks-Bordnavi).
   * Die Navi-App berechnet Ausweichrouten geräuschlos im Hintergrund und leitet den Fahrer per dezenter Sprachansage im Helm um (*"In 300 Metern rechts abbiegen"*). Der Fahrer muss auf dem Motorrad keine Stauberichte lesen.
 * **Informationsausgabe ausschließlich im Stillstand ($v = 0\,\text{km/h}$):**
   * Erst wenn das Motorrad für mindestens **$5\,\text{Sekunden}$ vollständig steht** ($v = 0\,\text{km/h}$ an einer roten Ampel, Schranke oder Rastpause), blendet die PWA auf Wunsch eine ruhige, statische Informationskarte ein (Wetter-Trend, Streckensperrungen der Umgebung).

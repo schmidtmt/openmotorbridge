@@ -74,7 +74,7 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
   * **2x Symmetrical Under-Perch Mirror Pods (Left & Right):** Form-fitted brackets for mounting under both mirror perch nuts ([`under_perch_mirror_pod.stl`](../../hardware/cad/stl/05_accessories/under_perch_mirror_pod.stl)) with button guides (`PCBA 05C`, Left: PTT; Right: Cam-Tag) and integrated amber LED light tunnels for bilateral blind-spot detection.
   * **(Historically archived) 1x Glove Box 5-Port USB-C Hub Enclosure ($55 \times 25 \times 15\,\text{mm}$):** ([`glovebox_power_injection_hub.stl`](../../hardware/cad/stl/04_front_node/glovebox_power_injection_hub.stl)) for `PCBA 05B` (replaced in v10.5+ by 15W Qi Puck and 30W USB-C PD fast-charge port).
   * **1x Rear Radar Mount:** MR20 radar housing ([`radar_mr20_housing.stl`](../../hardware/cad/stl/05_accessories/radar_mr20_housing.stl)) with Hirth-joint swivel/tilt cradle, license plate bracket, and integrated roost deflector.
-* [ ] **Fully Assembled PCBs (SMT Production, all 10 active PCBAs):**
+* [ ] **Fully Assembled PCBs (SMT Production, all 9 active PCBAs):**
   * **1x PCBA 01 (Central Box):** Host board with **ESP32-S31-WROOM-1U**, **3x Qualcomm QCC3086**, Microchip USB2517I Hub, SX1262 LoRa 868 MHz, vertical SMD headers (Vehicle Power `J1` Molex Micro-Lock Plus 1.25mm 6P, OMB Periphery Bus `J6` Molex Picoflex 1.27mm 16P, UPS `J5` 4P, Status LED `J4` 3P, Spare `J7` 4P), Dual-Power Input (12V Main & 5V USB-C Service Port `J3` with LM66100 Ideal-Diode OR-ing), and DM3D MicroSD Slot `J2`. *(DW3110 UWB completely eliminated!)*
   * **2x PCBA 03 (Saddlebag Pod Gateway):** Universal interface board with ESP32-C6-WROOM-1, 30W USB-PD sink/buck regulator, internal USB-C charging port, intercom audio routing (Sena / Cardo / OMM / Midland), PTT keying, and `J_ACT` header with AO3400A MOSFETs for 2.0 s cold-start actuation.
   * **1x PCBA 05 (Front Node Riser Hub):** 4-layer compact board ($82 \times 50\,\text{mm}$) with ESP32-S31-WROOM-1U + ESP32-C5-WROOM-1U co-processor (480 Mbps High-Speed USB PHY, 5 GHz Wi-Fi 6 via 4-bit SDIO), 60W USB-PD engine (TPS54302 + SW3526), `J_SENSOR_EXT` 8-Pin JST-GH port for the sensor puck, and accessory power (30W phone fast charge, 15W dedicated motorcycle GPS nav, 10W cam lead).
@@ -287,7 +287,7 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
    * **Action-Cam (10W at `J8`):** Route the weather-sealed USB-C lead directly from `J8` on the Front Node to the camera at handlebars or windshield mount.
    > [!IMPORTANT]
    > **USB DATA LINE ISOLATION FOR NAVI & ACTION-CAM (POWER-ONLY / BC 1.2 DCP):**  
-   > Both cockpit feeds are **strictly Power-Only**! They have zero data connection to the `USB2514B` host hub. On the action-cam connector, data pins `D+` and `D-` are shorted per **USB BC 1.2 DCP** ($R < 200\,\Omega$). This ensures the GPS and action-cam recognize a dedicated vehicle charger, boot up immediately into active navigation or loop recording upon ignition ON, and **never** stall in a PC mass storage or webcam dialog! Direct Front Node connection also eliminates running camera cables through the glove compartment.
+   > Both cockpit feeds are **strictly Power-Only**! They carry zero USB host data lines. On the action-cam connector, data pins `D+` and `D-` are shorted per **USB BC 1.2 DCP** ($R < 200\,\Omega$). This ensures the GPS and action-cam recognize a dedicated vehicle charger, boot up immediately into active navigation or loop recording upon ignition ON, and **never** stall in a PC mass storage or webcam dialog! Direct Front Node connection also eliminates running camera cables through the glove compartment.
 
 #### Step 5.1.3b: Symmetrical Cockpit Displays (Dual Speaker Corner-Pods)
 1. **Ergonomic Principle (Bagger & Touring):**
@@ -392,17 +392,17 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
 | CENTRAL "CAR SUPPORT CORE UNIT" (Compact under passenger seat or center console):        |
 | +------------------------------------+     +------------------------------------------+ |
 | |        FRONT NODE (PCBA 05)        |<===>|           CENTRAL BOX (PCBA 01)          | |
-| | * 4-Port USB Hub for Infotainment  | 10cm| * ESP32-S31 AI Host & 3x FSC-BT802 Audio | |
-| | * 20W USB-PD Charge Bypass Ottocast| Bus | * SX1262 LoRa Emergency & Theft Sentry  | |
+| | * 30W USB-PD Charge Engine (SW3526)| 10cm| * ESP32-S31 AI Host & 3x FSC-BT802 Audio | |
+| | * 5 GHz Wi-Fi 6 & 2.4 GHz SoftAP   | Bus | * SX1262 LoRa Emergency & Theft Sentry   | |
 | +------------------------------------+     +--------------------+---------------------+ |
 +-----------------------------------------------------------------|-----------------------+
        |                                                          |
-       | USB Cable & PTT                                          | Coaxial Cable (RG-174)
+       | 30W USB-PD & PTT                                         | Coaxial Cable (RG-174)
        v                                                          v
 +--------------------------------------+      +-------------------------------------------+
 | CENTER CONSOLE (Controls):           |      | EXTERNAL 868 MHz MAGNETIC ROOF ANTENNA:   |
-| * OEM Media-USB (Data-only D+/D-)    |      | * Scratch-free magnetic mount on roof     |
-| * AAWireless/Ottocast to OMB (5V/3A) |      | * Vehicle roof ground plane delivers      |
+| * 30W USB-PD / 15W Qi (Phone/Tablet) |      | * Scratch-free magnetic mount on roof     |
+| * Dedicated 12V speaker / hand mic   |      | * Vehicle roof ground plane delivers      |
 | * PTT button at gear shift / handbrak|      |   15–25 km real-world LoRa range to group |
 +--------------------------------------+      +-------------------------------------------+
 ```
@@ -414,11 +414,9 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
    * **Up to the Roof:** A $2.5\,\text{m}$ thin RG-174 coaxial cable runs beneath the carpet through the rear hatch weatherstrip to the external $\varnothing 30\,\text{mm}$ magnetic roof antenna. Delivers $15\dots 25\,\text{km}$ LoRa range to the motorcycle group, overcoming metal car body shielding.
    * **To Windshield Base:** A thin 4-conductor lead routes to the SAM-M10Q GNSS puck at the windshield base (in the athermic glass cutout window).
    * **To Sun Visors:** Two 4-wire ribbon cables route along A-pillar door seals to Pod 1 (Driver: Sena/OMM) and Pod 2 (Passenger: Cardo/Midland).
-   * **To Center Console (AAWireless Clean Power Injection):**
-     * The AAWireless or Ottocast adapter plugs directly into OMB's dedicated $5\,\text{V}\,/\,3\,\text{A}$ ($15\,\text{W}$) USB port.
-     * A pure high-speed data cable (`D+`, `D-`, `GND` with isolated `VBUS`) connects into the car's OEM Media USB socket.
-     * **Result:** The car head unit receives stable Android Auto / Apple CarPlay without the endless bootloop cycles caused by weak OEM $500\,\text{mA}$ vehicle USB sockets!
-     * The PTT switch secures with Velcro to the gear shift lever or handbrake.
+   * **To Center Console (30W USB-PD Charge Feed & Mandatory PTT):**
+     * Front Node `J4` (`SW3526`) powers the smartphone or PWA fleet tablet with up to 30W USB-PD / 15W Qi and powers down cleanly on `KL15 = OFF`.
+     * A physical PTT switch (Velcro on gear shifter or handbrake) paired with a dedicated 12V cabin speaker / PTT speaker-mic is mandatory in support vehicles so cabin radio/road noise never keys into the motorcycle mesh.
 3. **Rental Car & Rally Readiness:** The entire setup installs in less than 10 minutes in any support van or chase car, and uninstalls cleanly with zero vehicle modifications.
 
 ---
@@ -436,8 +434,8 @@ All discrete components, PCB ordering files, and COTS sourcing lists are documen
 3. **Blind-Spot Radar Test:**
    * Assistant walks toward rear of stationary motorcycle: Amber LED on left mirror perch illuminates steadily at 25 m.
    * Activate left turn signal with target in blind spot: Mirror LED pulses rapidly at 8 Hz red/amber; rear radar LEDs strobe alert to trailing traffic.
-4. **Infotainment & Head Unit (CVO Road Glide ST):**
-   * 12.3" Skyline OS display connects wirelessly to Apple CarPlay / Android Auto within 15 seconds.
+4. **Infotainment & Companion App (CVO Road Glide ST):**
+   * Android Companion (`bar.f0o.omb`) connects over BLE; 5 GHz Auto-Hotspot (`COMM_69`) feeds `PCBA 05` (`ESP32-C5`) and the 2.4 GHz Cockpit-Navi SoftAP via lwIP NAPT; OEM audio bridges wirelessly via `FSC-BT802`.
    * Pressing the Under-Perch PTT button activates Siri / Google Assistant voice recognition instantly.
 5. **Road Test & Dynamics:**
    * Knowles wind noise sensor smoothly modulates helmet volume with road speed.

@@ -6,7 +6,7 @@ Dieses Dokument ist die vollständige, praxisorientierte Schritt-für-Schritt-Ba
 
 ## 1. Übersicht des Gesamtkits (Was wird gebaut?)
 
-Ein vollständiges OpenMotorBridge-Fahrzeugkit der Generation v10.0 verzichtet vollständig auf fehleranfällige UWB-Nahbereichsfunkstrecken, Motorschlitten und Kassetten-Servos. Stattdessen setzt es auf die **Zwei-Kabel-Architektur der Zentralbox**, einen **robusten 4-Draht Automotive USB-PD & USB 2.0 Bus (`VBUS`, `GND`, `D+`, `D-`)** mit bis zu 60 W am Front-Knoten und 30 W je Koffer-Pod, kombiniert mit dem **ESP32-S31** (Dual-Core 320 MHz RISC-V mit 128-bit SIMD AI-Beschleuniger für On-Device Sprach-/Audioerkennung), den **3× Feasycom `FSC-BT802`** Bluetooth-5.1-Audio-Transceivern (Phone-Link `U9`, Fahrerhelm `U13`, Soziushelm `U14`) und **2 mechatronischen Kaltstart-Drückern** je Pod:
+Ein vollständiges OpenMotorBridge-Fahrzeugkit der Generation v10.0 verzichtet vollständig auf fehleranfällige UWB-Nahbereichsfunkstrecken, Motorschlitten und Kassetten-Servos. Stattdessen setzt es auf die **Zwei-Kabel-Architektur der Zentralbox**, einen **robusten 4-Draht Automotive USB-PD & USB 2.0 Bus (`VBUS`, `GND`, `D+`, `D-`)** mit bis zu 60 W am Front-Knoten und 30 W je Intercom-Pod, kombiniert mit dem **ESP32-S31** (Dual-Core 320 MHz RISC-V mit 128-bit SIMD AI-Beschleuniger für On-Device Sprach-/Audioerkennung), den **3× Feasycom `FSC-BT802`** Bluetooth-5.1-Audio-Transceivern (Phone-Link `U9`, Fahrerhelm `U13`, Soziushelm `U14`) und **2 mechatronischen Kaltstart-Drückern** je Pod:
 
 ```text
                       +-------------------------------------------------------------+
@@ -67,16 +67,16 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 
 * [ ] **3D-Druckteile (MJF PA12 schwarz oder FDM ASA/PET-CF):**
   * **1x Main Box (v10 Dual-Rail Monocoque):** Monolithische Monocoque-Wanne mit Dämpferdomen ([`000_monocoque_tub.stl`](../../hardware/cad/stl/01_main_box/000_monocoque_tub.stl)), einschiebbarer Zwischenboden mit LiPo-Bett und Antennennestern ([`010_slide_tray.stl`](../../hardware/cad/stl/01_main_box/010_slide_tray.stl)), 100 % kabelfreier L-Schiebedeckel mit Slam-to-Shut Heckwand ([`020_slide_lid.stl`](../../hardware/cad/stl/01_main_box/020_slide_lid.stl)).
-  * **2x Koffer-Pods v10.0:** Monocoque Pod-Wannen mit fester $14{,}0\,\text{mm}$ Rückwand und optionalem SMA-Antennendurchbruch ([`002_pod_housing_base.stl`](../../hardware/cad/stl/02_pod_base/002_pod_housing_base.stl)), 2x eingelegte TPU/EPDM Spritzschutzklappe / Dry-Flap ($48 \times 56\,\text{mm}$, [`011_pod_slide_tray.stl`](../../hardware/cad/stl/02_pod_base/011_pod_slide_tray.stl)), 2x L-förmiger Slide-in Deckel mit integrierter Deckelrückwand und PA12 U-Joch Verriegelung mit nach unten greifenden **PA12-Plastikkrallen** ([`021_pod_slide_lid.stl`](../../hardware/cad/stl/02_pod_base/021_pod_slide_lid.stl)).
+  * **2x Intercom-Pods v10.0:** Monocoque Pod-Wannen mit fester $14{,}0\,\text{mm}$ Rückwand und optionalem SMA-Antennendurchbruch ([`002_pod_housing_base.stl`](../../hardware/cad/stl/02_pod_base/002_pod_housing_base.stl)), 2x eingelegte TPU/EPDM Spritzschutzklappe / Dry-Flap ($48 \times 56\,\text{mm}$, [`011_pod_slide_tray.stl`](../../hardware/cad/stl/02_pod_base/011_pod_slide_tray.stl)), 2x L-förmiger Slide-in Deckel mit integrierter Deckelrückwand und PA12 U-Joch Verriegelung mit nach unten greifenden **PA12-Plastikkrallen** ([`021_pod_slide_lid.stl`](../../hardware/cad/stl/02_pod_base/021_pod_slide_lid.stl)).
   * **2x Universelle Aktuator-Querstreben (wandgeführt in `Rail 1`):** ([`012_universal_actuator_slide_bracket.stl`](../../hardware/cad/stl/02_pod_base/012_universal_actuator_slide_bracket.stl)) mit zwei unabhängigen, in den Seitenwand-C-Nuten (`Rail 1`, $Z = 21{,}5\dots 24{,}5\,\text{mm}$) geführten Querstreben (15–85 mm Einstellbereich), bündigen `DIN 7991` Senkkopfschrauben und hinteren EPDM-Dichtstopfen.
   * **1x Front-Knoten Riser-Gehäuse (v10 Monocoque):** Monocoque-Unterwanne ([`001_front_node_monocoque_tub.stl`](../../hardware/cad/stl/04_front_node/001_front_node_monocoque_tub.stl)) mit 4-in-1 Montageboden / Riser-Klemmschelle ([`front_node_fairing_tube_clamp.stl`](../../hardware/cad/stl/04_front_node/front_node_fairing_tube_clamp.stl)), L-Schiebedeckel mit 2.4/5 GHz Antennen-Clips und Sensor-Puck-Rastdock ([`020_front_node_slide_lid.stl`](../../hardware/cad/stl/04_front_node/020_front_node_slide_lid.stl)) sowie TPU-Kabeltüllen ([`front_node_cable_glands_tpu.stl`](../../hardware/cad/stl/04_front_node/front_node_cable_glands_tpu.stl)).
   * **1x Modulares Schnapp-Sensor-Puck ($38 \times 38 \times 15\,\text{mm}$ Gehäuse mit $\varnothing\,28 \times 14\,\text{mm}$ Dom):** ([`sensor_puck_environmental.stl`](../../hardware/cad/stl/04_front_node/sensor_puck_environmental.stl) / [`sensor_puck_top.stl`](../../hardware/cad/stl/05_accessories/sensor_puck_top.stl) & [`sensor_puck_bottom.stl`](../../hardware/cad/stl/05_accessories/sensor_puck_bottom.stl)) passgenau für `PCBA 05D` (34 x 34 mm, SAM-M10Q GNSS, TMP117, OPT3001).
   * **2x Symmetrische Under-Perch Spiegel-Pods (Links & Rechts):** Formschöne Halterungen zur Montage unter beiden Spiegelschrauben ([`under_perch_mirror_pod.stl`](../../hardware/cad/stl/05_accessories/under_perch_mirror_pod.stl)) mit Führung für taktilen Taster (`PCBA 05C`, Links: PTT; Rechts: Cam-Highlight) und LED-Linsentrichter für bilaterale Totwinkel-Warnanzeige (BSD).
   * **1x Universelle Cockpit-/Handschuhfach Schnellladung:** SW3526-gespeiste Ladeleitung (30W USB-PD / 5V BC1.2 Dual-Mode) vom Front-Node `J4`, wahlweise für den Quad Lock Wireless Head am Lenker (BMW), einen flachen Qi-Puck im Handschuhfach (Harley) oder direktes kabelgebundenes Schnellladen von Smartphones und 5V-Legacy-Zubehör.
   * **1x Heck-Radar Halterung & Dämpfung:** MR20 Radar-Gehäuse ([`radar_mr20_housing.stl`](../../hardware/cad/stl/05_accessories/radar_mr20_housing.stl)) mit Schwerlast-Neigegelenk ([`radar_swivel_tilt_cradle.stl`](../../hardware/cad/stl/02_pod_base/radar_swivel_tilt_cradle.stl)), 1x EPDM-Schwingungsdämpfer-Pad ([`radar_vibration_damping_pad.stl`](../../hardware/cad/stl/02_pod_base/radar_vibration_damping_pad.stl), $58 \times 40 \times 2{,}0\,\text{mm}$ Shore 60A/70A EPDM bzw. TPU 85A), Kennzeichenträger ([`radar_license_plate_bracket.stl`](../../hardware/cad/stl/02_pod_base/radar_license_plate_bracket.stl)) und integriertem Schmutzfänger (Roost-Deflector).
-* [ ] **Vollautomatisch bestückte Platinen (SMT-gefertigt, alle 10 aktiven PCBAs):**
+* [ ] **Vollautomatisch bestückte Platinen (SMT-gefertigt, alle 9 aktiven PCBAs):**
   * **1x PCBA 01 (Zentralbox):** Host-Platine mit **ESP32-S31-WROOM-1U**, **3× Feasycom `FSC-BT802`** (U9 Smartphone Link, U13 Fahrer-Audio, U14 Sozius-Audio), Microchip USB2517I Hub, SX1262 LoRa 868/869 MHz, vertikalen SMD-Steckverbindern (Bordnetz `J1` Molex Micro-Lock Plus 1.25mm 6P, OMB Peripherie-Bus `J6` Molex Picoflex 1.27mm 16P, USV `J5` 4P, Status-LED `J4` 3P, Reserve `J7` 4P), Dual-Power Input (12V Bordnetz & 5V USB-C Service-Port `J3` mit LM66100 Ideal-Diode OR-ing) und DM3D MicroSD-Slot `J2`. *(Historisches UWB ist ersatzlos entfallen).*
-  * **2x PCBA 03 (Koffer-Pod Gateway):** Universal-Schnittstellenplatine mit ESP32-C6-WROOM-1, 30W USB-PD Sink/Buck-Regler, Koffer-USB-C Ladeport, Intercom-Audio-Routing (Sena / Cardo / OMM / Midland), PTT-Tastung und `J_ACT` Header mit AO3400A MOSFETs für 2,0 s Kaltstart-Tastendruck.
+  * **2x PCBA 03 (Intercom-Pod Gateway):** Universal-Schnittstellenplatine mit ESP32-C6-WROOM-1, 30W USB-PD Sink/Buck-Regler, Koffer-USB-C Ladeport, Intercom-Audio-Routing (Sena / Cardo / OMM / Midland), PTT-Tastung und `J_ACT` Header mit AO3400A MOSFETs für 2,0 s Kaltstart-Tastendruck.
   * **1x PCBA 05 (Front-Knoten Riser-Hub):** 4-Layer Kompakt-Platine ($82 \times 50\,\text{mm}$) mit ESP32-S31-WROOM-1U + FSC-BT802 Headunit-Bridge, 60W USB-PD Engine (TPS54302 + SW3526), `J_SENSOR_EXT` 8-Pin JST-GH Port für den Sensor-Puck und Zubehörspeisung (30W Handschuhfach Fast Charge, 15W dediziertes Motorrad-GPS Nav, 10W Cam-Lead).
   * **Handschuhfach Schnellladung (Ersatz PCBA 05B):** Qi-Ladepuck & USB-C Buchse (historisches 5-Port Hub `PCBA 05B` und CarPlay-Dongles entfallen ersatzlos).
   * **2x PCBA 05C (All-in-One Under-Perch Spiegel-Pod Platine):** Baugleiche 2-Layer Mini-Platinen ($18{,}25 \times 14{,}0\,\text{mm}$) für linken und rechten Spiegelfuß mit hochpräzisem Mikrotaster (Links: PTT; Rechts: Cam-Highlight) und ultraheller Amber-LED (BSD).
@@ -133,7 +133,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 
 ---
 
-### Schritt 2: Koffer-Pods v10.0 montieren (L-Slide-Deckel mit Plastikkrallen, Wandgeführte Aktuator-Streben & 30W Koffer-Lader)
+### Schritt 2: Intercom-Pods v10.0 montieren (L-Slide-Deckel mit Plastikkrallen, Wandgeführte Aktuator-Streben & 30W Koffer-Lader)
 1. **Das v10.0 Pod-Konzept verstehen (100 % servicefreundlich & mechatronisch automatisiert):**
    * Der Pod sitzt dauerhaft geschützt im vorderen Innenbereich des Hartschalenkoffers (bzw. im GSA Cage Dock / Transition Dock).
    * **L-förmiger Slide-in Deckel (`021_pod_slide_lid.stl` / `013_pod_slide_lid.scad`) & Feste $14{,}0\,\text{mm}$ Rückwand:** Die horizontale Deckelplatte läuft in den oberen Seitenwand-C-Nuten (`Rail 2`, $Z = 32{,}0\dots 35{,}2\,\text{mm}$) und geht hinten monolithisch in die vertikale Deckelrückwand (`Heckwand`) über. Die untere Rückwand der Monocoque-Wanne (`002_pod_housing_base.stl`) ist $14{,}0\,\text{mm}$ hoch ($Z = 0\dots 14{,}0\,\text{mm}$), sodass der **optionale SMA-Antennendurchbruch ($Z = 7{,}5\,\text{mm}$, $Y = 35{,}0\,\text{mm}$) fest in der Wanne verbleibt** und beim Öffnen des Deckels nicht mitbewegt wird.
@@ -197,7 +197,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 > Bei OpenMotorBridge v10.0 entfällt jegliches Hantieren mit externen USB-UART-Wandlern oder ein Einzel-Zerlegen der Knoten zum Flashen:  
 > * **5V USB-C Service- & Bench-Input (`J3` mit `LM66100` Ideal-Diode OR-ing):** Auf der Werkbank kann die Zentralbox für Ersteinrichtung, Logik-Tests, LiPo-Ladung (`BQ24075`), Batterie-Monitoring (`J5`) und das **Zentrale Bus-DFU aller Knoten** direkt über ein normales **5V USB-C Kabel an `J3`** (PC/Mac USB-Port oder 5V/3A USB-C Netzteil) versorgt werden – die `LM66100` Ideal-Diode speist rückstromfrei `VCC_5V_MAIN`, ohne die 12V-Schiene rückwärts aufzuladen.
 > * **12V Voll-Last-Test (`J1` KL30/KL15):** Für den Hochlast-Test des 12V-Peripherie-Switches (`TPS4H160-Q1` `U12`), der 60W/30W Abwärtswandler in Front-Node/Pods und der Kaltstart-Hubmagnete wird 12V DC an den Bordnetzstecker `J1` angelegt.
-> * **Native USB-DFU & Bus-Bootloader:** Der **ESP32-S31** der Zentralbox meldet sich über `J3` direkt als `ESP32-S31 USB JTAG/serial debug unit` am PC/Mac an und flasht über den internen `USB2517I` Hub bzw. den RS-485 Bus-Bootloader auch Front-Node (`PCBA 05`), beide Koffer-Pods (`PCBA 03`) und das Heck-Radar (`PCBA 08`) vollautomatisch.
+> * **Native USB-DFU & Bus-Bootloader:** Der **ESP32-S31** der Zentralbox meldet sich über `J3` direkt als `ESP32-S31 USB JTAG/serial debug unit` am PC/Mac an und flasht über den internen `USB2517I` Hub bzw. den RS-485 Bus-Bootloader auch Front-Node (`PCBA 05`), beide Intercom-Pods (`PCBA 03`) und das Heck-Radar (`PCBA 08`) vollautomatisch.
 
 ```text
 +-------------------------------------------------------------------------------------------------+
@@ -222,7 +222,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 |           | Strang 2 (30W PD)             | Strang 3 (30W PD)                                   |
 |           v                               v                                                     |
 |   +---------------+               +---------------+                                             |
-|   | KOFFER-POD 1  | (Links)       | KOFFER-POD 2  | (Rechts)                                    |
+|   | INTERCOM-POD 1| (Links)       | INTERCOM-POD 2| (Rechts)                                    |
 |   | PCBA 03 Smart |               | PCBA 03 Smart |                                             |
 |   | 2x Hubmagnete |               | 2x Hubmagnete |                                             |
 |   | 30W Koffer-USB|               | 30W Koffer-USB|                                             |
@@ -238,7 +238,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 
 ### Der geführte 4-Punkte v10.0 Smoke-Test
 1. [x] **Stromversorgung, USV & USB-PD (Check 1):** Zentralbox über USB-C Netzteil (oder 12V Labornetzteil) verbinden. Interne 5.0 V und 3.3 V Schienen stabil, USV-LiPo (2.200 mAh) lädt mit 4.18 V. USB-PD Power Negotiation versorgt alle Stränge sauber (60W Front-Knoten, 30W je Pod).
-2. [x] **Koffer-Pods, Mechatronik & Intercom (Check 2):** Beide Pods melden sich über den USB-2.0-Bus fehlerfrei an. Bei KL15 Zündung EIN ziehen die beiden Mini-Hubmagnete auf der Schlittenschiene für exakt 2,0 s synchron an (Kaltstart-Impuls). Intercom-Audio (Sena/Cardo/OMM) wird erkannt; PTT-Schaltung reagiert verzögerungsfrei. Integrierter 30W Koffer-USB-Port liefert volle Ladespannung.
+2. [x] **Intercom-Pods, Mechatronik & Intercom (Check 2):** Beide Pods melden sich über den USB-2.0-Bus fehlerfrei an. Bei KL15 Zündung EIN ziehen die beiden Mini-Hubmagnete auf der Schlittenschiene für exakt 2,0 s synchron an (Kaltstart-Impuls). Intercom-Audio (Sena/Cardo/OMM) wird erkannt; PTT-Schaltung reagiert verzögerungsfrei. Integrierter 30W Koffer-USB-Port liefert volle Ladespannung.
 3. [x] **Front-Knoten & Cockpit-Bedienung (Check 3):** SAM-M10Q im Sensor-Puck liefert 3D-GNSS-Fix, TMP117 liefert Umgebungstemperatur, Knowles MEMS reagiert auf Schnipsen. Betätigung der linken PTT-Taste schaltet Funk/Intercom, linke Spiegel-LED leuchtet bernsteinfarben auf. Betätigung der rechten Action-Cam Taste setzt einen Highlight-Marker, rechte Spiegel-LED leuchtet bernsteinfarben auf.
 4. [x] **LoRa Notfunk & 77 GHz Heck-Radar (Check 4):** SX1262 LoRa 868 MHz Ping-Echo erfolgreich; Wheeltec MR20 Radar meldet Zielerkennung und steuert die 36 Heck-Strobe-LEDs an.
 
@@ -314,7 +314,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
    * *(Hinweis: Der historische 5-Port Hub `PCBA 05B` und externe CarPlay-Dongles entfallen vollständig; die Audioanbindung des Bordnavis erfolgt drahtlos über die FSC-BT802 Headunit-Bridge des Front-Knotens).*
 5. Alle angeschlossenen Geräte und Kabel verbleiben vollständig im Handschuhfach. Null externe Kabeldurchzüge! Die Handschuhfachtür schließt hermetisch dicht – kein Kabel wird über die weiche Dichtlippe gequetscht!
 
-#### Schritt 5.1.5: Koffer-Pods & 100 % Zero-Drill Kofferwand-Durchführung (OEM Ø 19 mm)
+#### Schritt 5.1.5: Intercom-Pods & 100 % Zero-Drill Kofferwand-Durchführung (OEM Ø 19 mm)
 1. **Magnet-Abreißkupplung am Rahmenrohr:**
    * Die 2-Pin/4-Pin HytePro Magnet-Pogo Buchse (`cots_pogo_magnetic_2pin`, IP68) mit Klemmschelle am hinteren Rahmenrohr unter dem Sitzbanküberhang befestigen.
 2. **100 % Zero-Drill Kofferwand-Durchführung (OEM Ø 19,0 mm Bohrung):**
@@ -324,7 +324,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
    * **Geteilte TPU-Dichtung einsetzen:** Die zweischalige EPDM/TPU-Dichtung ([`010_saddlebag_hole_grommet_split.scad`](../../hardware/cad/scad/02_pod_base/parts/010_saddlebag_hole_grommet_split.scad), Halbschale A & B) von beiden Seiten um das Kabel und die OEM-M8-Stahlhülse legen und formschlüssig in die $\varnothing 19\,\text{mm}$ Bohrung einpressen (IP67).
    * **U-förmige Tunnel-Distanzscheibe aufschieben:** Die C-förmig geschlitzte 4 mm PA12-CF/Alu Distanzscheibe seitlich über das Kabel unter die OEM-$\varnothing 25\,\text{mm}$-Stahlscheibe schieben.
    * **OEM-Spannhebel festziehen:** Der OEM-Spannhebel wird eingedreht. Die $\varnothing 25\,\text{mm}$ OEM-Stahlscheibe liegt plan auf der Distanzscheibe auf; der Anzugsdruck wird zu 100 % metallisch auf die Stahlhülse übertragen. Das Kabel läuft völlig druck- und klemmfrei durch den 4 mm hohen Tunnel an der Innenwand nach oben. Der Hebel dreht beim Festspannen 360° frei über dem Kabelausgang!
-3. **Koffer-Pod montieren:**
+3. **Intercom-Pod montieren:**
    * Pod-Gehäuse im Kofferinneren (vorzugsweise im Kofferdeckel via [`saddlebag_lid_dock.scad`](../../hardware/cad/scad/02_pod_base/saddlebag_lid_dock.scad) an den Scharnierschrauben) montieren.
    * 4-Draht-Kabel an `PCBA 03` anstecken.
    * Intercom-Modul einsetzen und Slide-in Deckel einschieben, bis er magnetisch verriegelt.
@@ -369,7 +369,7 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
   > Der originale 3-Pin Cartool-Zubehörstecker am Lenkkopf/Steuerkopf bleibt für die OMB-Gesamtinstallation **vollständig unangetastet** (Werksreserve für separates Zubehör)! Es wird niemals ein Stromkabel von ganz vorne oben am Lenker nach hinten unter die Sitzbank gelegt. Die Zentralbox speist das gesamte System direkt aus dem unter der Sitzbank liegenden Bordnetz und versorgt den Front-Node über das geschirmte 4-Draht Automotive-Kabel (Kabel 2, Strang 1) mit vollen 60 W USB-PD nach vorne.
 * **Front-Knoten:** Direkt an der Ø 12 mm GPS-Querstrebe über dem 6.5" TFT-Display mit der 2-teiligen Klemmschelle fixieren. Wird über Strang 1 des 4-Draht-Busses von der Zentralbox versorgt; liefert Kaltluft-Sensorik, ungestörten GNSS-Empfang und 60W USB-PD Ladeleistung für Smartphones und Navigationsgeräte (Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride).
 * **All-in-One Under-Perch Spiegel-Pod:** An der linken Spiegelaufnahme montieren (Daumen-PTT + bernsteinfarbene BSD-Radar-Warn-LED).
-* **Koffer-Pods:** Strikt **fahrzeugfest** am Motorrad montieren – entweder am Rohr-Kofferträger über das geschützte [GSA Cage Dock](../../hardware/cad/scad/02_pod_base/adventure_gsa_cage_dock.scad) im 45 mm Totraum zwischen Alukoffer und Radkasten oder in der Sitzbank-Bügelfalte über das [Transition Dock](../../hardware/cad/scad/02_pod_base/adventure_transition_dock.scad). *(Wichtig: Pods niemals im Inneren von Aluminiumkoffern montieren, da Aluminium 2,4-GHz-Signale wie ein Faradayscher Käfig abschirmt!).*
+* **Intercom-Pods:** Strikt **fahrzeugfest** am Motorrad montieren – entweder am Rohr-Kofferträger über das geschützte [GSA Cage Dock](../../hardware/cad/scad/02_pod_base/adventure_gsa_cage_dock.scad) im 45 mm Totraum zwischen Alukoffer und Radkasten oder in der Sitzbank-Bügelfalte über das [Transition Dock](../../hardware/cad/scad/02_pod_base/adventure_transition_dock.scad). *(Wichtig: Pods niemals im Inneren von Aluminiumkoffern montieren, da Aluminium 2,4-GHz-Signale wie ein Faradayscher Käfig abschirmt!).*
 * **Heck-Radar:** Über den minimalen [Adventure Rack Radar Mount](../../hardware/cad/scad/02_pod_base/adventure_rack_radar_mount.scad) direkt an das hintere Ø 18 mm Rohr der Gepäckbrücke klemmen. Der $45^\circ$-Abweiserkeil schützt vor Steinschlag grobstolliger Enduroreifen; Topcases bleiben dank Montage von unten voll zugänglich und per Schnellverschluss abnehmbar.
 
 ---
@@ -395,17 +395,17 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
 | ZENTRALE "CAR SUPPORT CORE UNIT" (Kompakt unter Beifahrersitz oder Mittelkonsole):       |
 | +------------------------------------+     +------------------------------------------+ |
 | |        FRONT-NODE (PCBA 05)        |<===>|           ZENTRALBOX (PCBA 01)           | |
-| | * 4-Port USB-Hub für Infotainment  | 10cm| * ESP32-S31 AI-Host & 3x FSC-BT802 Audio | |
-| | * 20W USB-PD Lade-Bypass Ottocast  | Bus | * SX1262 LoRa Notfunk & Diebstahl-Sentry | |
+| | * 30W USB-PD Lade-Engine (SW3526)  | 10cm| * ESP32-S31 AI-Host & 3x FSC-BT802 Audio | |
+| | * 5 GHz Wi-Fi 6 & 2.4 GHz SoftAP   | Bus | * SX1262 LoRa Notfunk & Diebstahl-Sentry | |
 | +------------------------------------+     +--------------------+---------------------+ |
 +-----------------------------------------------------------------|-----------------------+
        |                                                          |
-       | USB-Kabel & PTT                                          | Koaxialkabel (RG-174)
+       | 30W USB-PD & PTT                                         | Koaxialkabel (RG-174)
        v                                                          v
 +--------------------------------------+      +-------------------------------------------+
 | MITTELKONSOLE (Bedienbereich):       |      | EXTERNE 868-MHz-MAGNETFUSS-DACHANTENNE:   |
-| * OEM Media-USB (Nur Daten D+/D-)    |      | * Haftet kratzfrei auf dem Autodach       |
-| * AAWireless/Ottocast an OMB (5V/3A) |      | * Dach als HF-Groundplane liefert         |
+| * 30W USB-PD / 15W Qi (Phone/Tablet) |      | * Haftet kratzfrei auf dem Autodach       |
+| * Externer 12V-Lautsprecher / Mic    |      | * Dach als HF-Groundplane liefert         |
 | * PTT-Taster an Schalthebel/Handbremse|      |   15–25 km echte LoRa-Reichweite zur Gruppe|
 +--------------------------------------+      +-------------------------------------------+
 ```
@@ -417,11 +417,9 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
    * **Nach oben zum Dach:** Ein $2{,}5\,\text{m}$ langes RG-174 Koaxialkabel führt unter dem Teppich nach hinten durch die Heckklappendichtung zur externen $\varnothing 30\,\text{mm}$ Magnetfuß-Dachantenne. Garantiert $15\dots 25\,\text{km}$ LoRa-Reichweite zur Motorradgruppe über Berge hinweg (überwindet die Faradaysche Dämpfung der Blechkarosserie).
    * **Zur Frontscheibe:** Ein dünnes 4-adriges Sensorkabel führt zur Scheibenbasis (Mautbox-Fenster) zum SAM-M10Q GNSS-Puck.
    * **Zu den Sonnenblenden:** Zwei 4-adrige Flachbandkabel führen verdeckt entlang der A-Säulen-Dichtungen zu Pod 1 (Fahrer: Sena/OMM) und Pod 2 (Beifahrer: Cardo/Midland).
-   * **Zur Mittelkonsole (AAWireless Clean Power-Injection & VBUS-Isolierung):**
-     * Der AAWireless- oder Ottocast-Adapter wird für die Stromversorgung direkt an den $5\,\text{V}\,/\,3\,\text{A}$ ($15\,\text{W}$) Port `J4` der Front-Node angeschlossen.
-     * Ein reines High-Speed Datenkabel führt in den OEM-Media-USB-Port des Autos – **wichtig: Pin 1 (`VBUS`) muss zwingend isoliert sein** (z. B. mit einem schmalen Streifen Kapton-Band auf dem USB-A-Stecker oder einem Data-Only-Blocker). Werkseitige Y-Kabel mancher Dongles schalten VBUS oft hart parallel, was bei Zündung-Aus durch Phantomspannungen des Autos die Starterbatterie leersaugen würde!
-     * **Effekt:** Das Auto-Radio empfängt sofort stabiles Android Auto / Apple CarPlay ohne Bootloops. Das Auto liefert 0,00 mA Strom, und OMB schaltet den Dongle bei Zündung AUS (`KL15 = OFF`) automatisch komplett stromlos. Ein manueller Wippschalter entfällt!
-     * **PTT-Pflicht für Sprache:** Da die Auto-Headunit Musik/Hörbücher abspielt und OMB nicht die Single Source im Audiopfad ist, ist ein physischer PTT-Taster (mit Klett am Schalthebel oder Handbremse) zwingend erforderlich, um ein Einsprechen der Pkw-Innenraummusik in den Motorradfunk sicher zu verhindern. Reines VOX ist im Pkw ungeeignet.
+   * **Zur Mittelkonsole (30W USB-PD Ladeabgang & PTT-Pflicht):**
+     * Port `J4` (`SW3526`) des Front-Nodes versorgt Smartphone oder PWA-Fleet-Tablet in der Mittelkonsole dauerhaft mit bis zu 30 W USB-PD bzw. 15 W Qi-Ladung und schaltet bei Zündung AUS (`KL15 = OFF`) automatisch ab.
+     * **PTT-Pflicht für Sprache:** Da die Auto-Headunit Musik/Hörbücher abspielt und OMB nicht die Single Source im Audiopfad ist, ist ein physischer PTT-Taster (mit Klett am Schalthebel oder Handbremse) sowie ein separater 12V-Bordnetzlautsprecher / PTT-Speaker-Mic zwingend erforderlich, um ein Einsprechen der Pkw-Innenraummusik in den Motorradfunk sicher zu verhindern. Reines VOX ist im Pkw ungeeignet.
 3. **Mietwagen- & Rallye-Tauglichkeit:** Das gesamte Setup ist in weniger als 10 Minuten in jedem beliebigen Begleitfahrzeug einsatzbereit und hinterlässt beim Ausbau null Montagespuren.
 
 ---
@@ -432,16 +430,16 @@ Alle Einzelteile, Platinen-Bestelldaten und COTS-Zukauflisten sind detailliert i
    * Zündung EIN: Zentralbox und Front-Node erwachen synchron in $< 500\,\text{ms}$.
    * USB-PD Schienen stabil; grüne Status-LED an `PCBA 01` leuchtet permanent.
    * Spiegel-LEDs quittieren für 1,0 s (Amber Selbsttest).
-2. **Koffer-Pods & Ladefunktion:**
+2. **Intercom-Pods & Ladefunktion:**
    * Slide-in Deckel mit Smart-Keyfob entriegeln und prüfen: Schnappt weich ein und aus.
    * Smartphone / Action-Cam an den Koffer-USB-Port anstecken: Lädt zuverlässig mit vollem PD-Ladestrom.
    * Intercom-Kommunikation prüfen: Audio wird verlustfrei und brummfrei über das Headset übertragen.
 3. **Totwinkel-Radar Test:**
    * Eine Person nähert sich von hinten dem stehenden Motorrad: Die Amber-LED am linken Under-Perch Spiegel-Pod leuchtet ab 25 m Entfernung kontinuierlich auf.
    * Linken Blinker setzen, während sich die Person im Erfassungsbereich befindet: Warn-LED blitzt mit 8 Hz Rot/Amber; Heck-Radar Strobe-LEDs warnen nach hinten.
-4. **Infotainment & Headunit (CVO Road Glide ST):**
-   * 12.3" Skyline OS Display verbindet sich binnen 15 Sekunden drahtlos mit Apple CarPlay / Android Auto über den Dongle im Handschuhfach.
-   * Sprachbedienung über den PTT-Taster am Spiegelfuß startet die Siri / Google Assistant Navigation ohne Fehltrigger.
+4. **Infotainment & Companion-App (CVO Road Glide ST):**
+   * Android Companion (`bar.f0o.omb`) verbindet sich per BLE; 5-GHz-Auto-Hotspot (`COMM_69`) versorgt `PCBA 05` (`ESP32-C5`) und den 2,4-GHz-Cockpit-Navi-SoftAP per lwIP-NAPT; Werks-Audio koppelt drahtlos über `FSC-BT802`.
+   * Sprachbedienung über den PTT-Taster am Spiegelfuß startet Siri / Google Assistant ohne Fehltrigger.
 5. **Probefahrt & Dynamik:**
    * Knowles Fahrtwind-Mikrofon regelt die Lautstärke des Helmsystems bei steigender Geschwindigkeit harmonisch nach.
    * Raised-Cosine Ducking senkt Musik bei Funksprüchen weich um $-18\,\text{dB}$ ab.

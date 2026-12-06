@@ -401,7 +401,7 @@ In der folgenden 4-Varianten-Inspektionsansicht (mit ergonomisch angeschnittener
 
 ### 4.5 Das 4-Draht Automotive-Backbone (Power & USB 2.0)
 
-Die Zuleitung von der Zentralbox zu beiden Seitenkoffer-Pods erfolgt über einen robusten, geschirmten **4-adrigen Automotive-Kabelbaum** ($4 \times 0{,}34\,\text{mm}^2$, FLRY-B):
+Die Zuleitung von der Zentralbox zu beiden Intercom-Pods erfolgt über einen robusten, geschirmten **4-adrigen Automotive-Kabelbaum** ($4 \times 0{,}34\,\text{mm}^2$, FLRY-B):
 
 | Ader | Kennzeichnung | Signal | Funktion & Schutz |
 | :---: | :--- | :---: | :--- |
@@ -546,63 +546,43 @@ Die Schnittstellenarchitektur von PCBA 05 ($82 \times 50\,\text{mm}$, [`openmoto
 
 ---
 
-### 5.3 Die Evolution von den Satelliten-Blöcken zum integrierten Handschuhfach-Ladesystem
+### 5.3 Die Evolution von den Satelliten-Blöcken zur integrierten Multi-Port- & 30W-Lade-Architektur
 
-> [!NOTE]
-> **Architekturstand v10.5+ (Harmonisierung):** Der vormalige 5-Port USB-Hub (`PCBA 05B` / `glovebox_power_injection_hub.scad`) und externe CarPlay/AA-Dongles sind im aktuellen Systemstand vollständig entfallen und **historisch archiviert**. An ihre Stelle tritt eine universelle, fertig ausgeregelte Schnellladeleitung von Port `J4` der Front Node (`PCBA 05`, SW3526 30W Dual-Mode: USB-PD 3.0 / 5V BC1.2), die wahlweise modular einen **magnetischen Qi-Schnellladepuck (15W induktiv / MagSafe / QuadLock)** speist oder direkt für kabelgebundenes Schnellladen bzw. 5V-Legacy-Zubehör genutzt wird.
-
-In früheren Entwicklungsständen von OpenMotorBridge waren zwei externe Satellitenblöcke vorgesehen: ein separater „Cockpit-Satellit“ und ein „Fahrzeug-Satellit“, die über Schwalbenschwanz-Führungen (Dovetail) gekoppelt werden konnten. **In Version 10.0 ist dieses Konzept durch die integrierte Multi-Port-Architektur grundlegend vereinfacht und professionalisiert worden:**
+In früheren Entwicklungsständen von OpenMotorBridge waren zwei externe Satellitenblöcke („Cockpit-Satellit“ und „Fahrzeug-Satellit“) sowie ein separater Handschuhfach-USB-Hub (`PCBA 05B`) mit externen CarPlay/AA-Dongles vorgesehen. **Im aktuellen Architekturstand (v10.5+) wurden sämtliche externen Verteilerboxen und USB-Hubs vollständig eliminiert:**
 
 ```
-                            DIE v10 HARDWARE-EVOLUTION (FRONT-BEREICH)
+                        DIE v10.5+ HARDWARE-EVOLUTION (FRONT-BEREICH)
   +-------------------------------------+             +-------------------------------------+
-  |   VORMALS: FAHRZEUG-SATELLIT        |             |   VORMALS: COCKPIT-SATELLIT         |
-  |   (vehicle_breakout_block.scad)     |             |   (cockpit_breakout_block.scad)     |
+  | VORMALS: FAHRZEUG- & COCKPIT-       |             | VORMALS: 5-PORT HANDSCHUHFACH-HUB   |
+  | SATELLITEN (Dovetail-Blöcke)        |             | (PCBA 05B + CarPlay/AA Dongles)     |
   +-------------------------------------+             +-------------------------------------+
                      |                                                   |
                      v                                                   v
-  [ IN FRONT-NODE INTEGRIERT (PCBA 05) ]              [ NEU: 5-PORT HANDSCHUHFACH-HUB (05B) ]
-  * Alle Fahrzeug- & Sensoranschlüsse                 * Spezieller Media- & Power-Hub für
-    sitzen bündig in der IP68 Wanne:                    Harley Media Compartment (Glovebox)
-    - MAIN (4P Backbone + 6P Hub)                     * 30W USB-PD Phone Fast Charge (J3)
-    - DONGLE (CarPlay/AA geschaltet)                  * 10W geschalteter Dongle-Port (J4)
-    - AUX 12V (Zusatzscheinwerfer)                    * USB 2.0 Host Pass-Through (J2)
-    - NAV 12V (Garmin / Chigee AIO-5)                 * USB 2.0 Media Pass-Through (J5)
-    - CAM 5V (Action-Cam entstört)                    * Integrierte thermische Louvers
-    - CKPT 1 & 2 (Spiegel-Pods / Disp)                * Kompakte Maße: 55 x 25 x 15 mm (Bauhülle 55 x 25 x 17 mm)
-  * Externe Box ERSATZLOS ENTFALLEN!                  * Dovetail-Verbinder ENTFALLEN!
+  [ IN FRONT-NODE INTEGRIERT (PCBA 05) ]              [ DIREKTE 30W PD / 15W Qi-SPEISUNG ]
+  * Alle Fahrzeug- & Sensoranschlüsse                 * Reine 2-Ader + CC Ladeleitung ab J4
+    sitzen bündig in der IP68 Wanne:                    (SW3526 30W USB-PD / 5V BC1.2)
+    - MAIN (4P Backbone)                              * Magnetischer 15W Qi-Puck oder USB-C
+    - CHARGE (J4: 30W PD / Qi-Puck)                     im Handschuhfach bzw. am Lenker
+    - AUX 12V (Zusatzscheinwerfer)                    * Kein USB-Daten-Hub, kein CarPlay-Hack
+    - NAV 12V (Garmin / Chigee AIO-5)                 * Audio/Navi-Uplink drahtlos via
+    - CAM 5V (Action-Cam entstört)                      FSC-BT802 (BT) & 2,4-GHz-Navi-SoftAP
+    - CKPT 1 & 2 (Spiegel-Pods / Disp)                * Null Hitzestau & Zero Bootloops
+  * Externe Boxen ERSATZLOS ENTFALLEN!                * PCBA 05B ERSATZLOS ENTFALLEN!
 ```
 
-1. **Vollständiger Entfall des externen Fahrzeug-Satelliten:**
-   - Durch die direkte Integration der bündigen IP68-Multi-Port-Dichtmanschetten in der Monocoque-Unterwanne des Front-Knotens (`PCBA 05`) werden alle Fahrzeug- und Sensorleitungen direkt steckbar am Hauptgehäuse abgewickelt.
-   - Ein separater Fahrzeug-Satellitenblock mit offenen JST-Steckern im Spritzwasserbereich ist **vollständig entfallen**. Das spart wertvollen Bauraum hinter Verkleidungen, eliminiert unnötige Übergangswiderstände und senkt die Fehleranfälligkeit bei Starkregen.
-
-2. **Aufgehen des Cockpit-Satelliten im 5-Port Handschuhfach-Hub (PCBA 05B / `glovebox_power_injection_hub.scad`):**
-   - Der vormalige Cockpit-Verteiler ist als spezialisierter, kompakter **5-Port Handschuhfach Media & Power-Injection Hub (`PCBA 05B`)** ([`glovebox_power_injection_hub.scad`](../../hardware/cad/scad/04_front_node/glovebox_power_injection_hub.scad)) für das rechte Handschuhfach (Media Compartment) moderner Touring-Bagger (Road Glide, Street Glide, CVO, CVO ST 2024+) aufgegangen.
-   - **Abmessungen:** Flache **$55{,}0 \times 25{,}0 \times 15{,}0\,\text{mm}$** (Bauhülle inkl. Montageflanschen $55{,}0 \times 25{,}0 \times 17{,}0\,\text{mm}$, Platine $50{,}0 \times 20{,}0\,\text{mm}$, HP MJF PA12 für die Dual-Edge USB-C Platine `PCBA 05B` mit **5× USB-C Buchsen**), werkzeuglos fixierbar über die integrierte 3M Dual-Lock Klettnut auf dem Fachboden.
-   - **Funktionale Schnittstellen & Rollenverteilung:**
-     - **Daten-Master:** **Skyline OS** an `J1` (`HOST`) ist der alleinige USB 2.0 Host.
-     - **Power-Master:** Der Front-Node (`PCBA 05`) speist den Hub über `J2` (`FRONT`) mit Leistung aus seiner 60W Power-Engine.
-     - **`J2` (`FRONT`, Nordkante, X = 13,68 mm):** Zuleitung vom Universal Front-Node (`PCBA 05`, Header `J4` zu USB-C) für Headset-Emulation und Versorgungsleistung.
-     - **`J1` (`HOST`, Nordkante, X = 27,18 mm):** Verbindet sich mit dem werksseitigen Harley USB-C Medienkabel zur Head Unit (Skyline OS / Boom! Box GTS) inkl. digitaler Harley Headset-Emulation für Apple CarPlay.
-     - **`J3` (`PHONE`, Südkante, X = 7,82 mm):** Thermisch optimierter 15W/30W USB-PD Schnellladeport (verhindert Akkuhitzestau im geschlossenen Fach).
-     - **`J4` (`DONGLE`, Südkante, X = 19,82 mm):** 10W geschalteter VBUS (`TPS2051B`) für drahtlose CarPlay/Android Auto Adapter (Ottocast / CarlinKit) mit fernsteuerbarem Kaltstart-Reset über WebUI.
-     - **`J5` (`MEDIA`, Südkante, X = 31,82 mm):** High-Speed USB 2.0 Schnittstelle für USB-Sticks mit Musikdateien (FLAC/MP3) oder offizielle Harley-Software-Updates.
-   - **Passive Konvektionskühlung:** Schräg angeordnete Entlüftungslamellen im Gehäusedeckel leiten die Abwärme zuverlässig nach oben ab.
-
-![Handschuhfach Media & Power-Injection Hub CAD](../images/cad/glovebox_power_injection_hub_cad.png)
-
-*Abbildung 8.24: 5-Port Handschuhfach Media & Power-Injection Hub (`PCBA 05B`, `glovebox_power_injection_hub.scad`, $55 \times 25 \times 15\,\text{mm}$, Bauhülle $55 \times 25 \times 17\,\text{mm}$) für das rechte Medienfach von Touring-Baggern mit 5x USB-C (Nord: `FRONT`, `HOST`; Süd: `PHONE` 15W/30W PD, `DONGLE` 10W geschaltet, `MEDIA`) und passiven Konvektionsschlitzen.*
-
-3. **Entfall der Schwalbenschwanz-Kupplung (Dovetail):**
-   - Da kein Fahrzeug-Satellit mehr existiert und der Handschuhfach-Hub fest im Medienfach sitzt, entfällt der kombinierte Schwalbenschwanz-Schieber ersatzlos.
-   - Bei unverkleideten Naked Cruisern (Road King Special) und Reiseenduros (BMW GS) dockt Zubehör (Lenker-Smartphone-Lader, Action-Cam, Navi, PTT-Schalter) direkt an den bündigen Ports des Front-Knotens an – vollkommen ohne Satellitengehäuse.
+1. **Vollständiger Entfall der externen Satellitenblöcke & Dovetail-Kupplungen:**
+   - Durch die direkte Integration bündiger IP68-Multi-Port-Dichtmanschetten in der Monocoque-Unterwanne des Front-Knotens (`PCBA 05`) docken alle Fahrzeug-, Cockpit- und Sensorleitungen direkt am Hauptgehäuse an.
+   - Das spart Bauraum hinter Verkleidungen, eliminiert Übergangswiderstände und senkt die Fehleranfälligkeit bei Starkregen.
+2. **Entfall von `PCBA 05B` (Handschuhfach-Hub) & CarPlay/AA-Dongles:**
+   - Der historische 5-Port USB-Hub (`PCBA 05B`) und externe Wireless-CarPlay/AA-Adapter sind ersatzlos gestrichen.
+   - Stattdessen führt eine geregelte **30W USB-PD / 5V BC1.2 Schnellladeleitung** von `PCBA 05` `J4` (SW3526) direkt zu einem magnetischen **15W Qi-Ladepuck** (MagSafe / QuadLock) oder einer wettergeschützten USB-C Ladebuchse im Handschuhfach bzw. am Lenker.
+   - Audio- und Telemetrie-Anbindung an Werks-Infotainments (z. B. Harley Skyline OS / Boom! Box GTS) erfolgen störungsfrei drahtlos über `FSC-BT802` (`U2`) und den 2,4-GHz-Cockpit-SoftAP (`ESP32-S31` + `ESP32-C5` NAPT).
 
 ---
 
 ### 5.4 Fahrzeugspezifische Montage- & Integrationskonzepte
 
-Die v10 Monocoque-Architektur des Front-Knotens in Verbindung mit dem Handschuhfach-Hub löst die spezifischen Herausforderungen der drei maßgeblichen Fahrzeug-Archetypen:
+Die v10.5+ Monocoque-Architektur des Front-Knotens löst die spezifischen Herausforderungen der drei maßgeblichen Fahrzeug-Archetypen ohne externe Hub-Boxen:
 
 ```
 +-----------------------------------------------------------------------------------------------------+
@@ -614,12 +594,12 @@ Die v10 Monocoque-Architektur des Front-Knotens in Verbindung mit dem Handschuhf
 |   unter dem Schnabel hinter den    |   Basis / Gabelbrücke unter    |   Verkleidungsgeweih          |
 |   Seitenverkleidungen (wie ezCAN)  |   Scheinwerfer & Windschild    |   (Ø 16-19 mm Rohr mit        |
 | * Kabelführung: Zuleitungen für    | * "Front-to-Back Flip":        |   front_node_fairing_clamp)   |
-|   Spiegel-Pods (CKPT 1/2) & Navi   |   - Flush-Ports treten NACH    | * Handschuhfach: 4-Port Hub   |
-|   führen direkt vibrationsfest am  |     VORNE in Nacelle-Schatten  |   (PCBA 05B) für 30W Phone-   |
-|   BMW Bremsleitungsstrang entlang  |   - Fahrer blickt auf cleane,  |   Laden, Dongle & Media-Stick |
+|   Spiegel-Pods (CKPT 1/2) & Navi   |   - Flush-Ports treten NACH    | * Handschuhfach: Reine 30W PD |
+|   führen direkt vibrationsfest am  |     VORNE in Nacelle-Schatten  |   / 15W Qi-Puck Zuleitung ab  |
+|   BMW Bremsleitungsstrang entlang  |   - Fahrer blickt auf cleane,  |   Front-Node J4 (Zero-Drill!) |
 | * Keine Satellitenboxen nötig:     |     geschlossene Gehäusewand   | * Zero Fairing Disassembly!   |
-|   AUX 12V & NAV 12V docken bündig  |   - Integriertes Dock für      | * Kürzeste Wege zu Skyline,   |
-|   direkt am Front-Node an          |     SAM-M10Q GNSS-Puck         |   Displays & Kaltluft-Sensor  |
+|   AUX 12V & NAV 12V docken bündig  |   - Integriertes Dock für      | * Drahtlos-Audio via BT802 &  |
+|   direkt am Front-Node an          |     SAM-M10Q GNSS-Puck         |   2,4-GHz-Navi-SoftAP (NAPT)  |
 | * Zero Kabelgewirr am Lenkkopf     | * Kein CAN nach vorne nötig    |                               |
 +------------------------------------+--------------------------------+-------------------------------+
 ```
@@ -627,32 +607,28 @@ Die v10 Monocoque-Architektur des Front-Knotens in Verbindung mit dem Handschuhf
 1. **BMW R 1200 / 1250 / 1300 GS & Adventure (Schnabel- & Geweihmontage):**
    - Das Front-Node-Gehäuse wird mit seiner universellen 4-in-1 Bodenaufnahme oder Silentblöcken geschützt im Hohlraum unter dem Schnabel hinter den Seitenverkleidungen am vorderen Verkleidungsgeweih montiert (in direkter Analogie zu professionellen Steuergeräten wie Hex ezCAN oder Denali CANsmart).
    - Vom Front-Node führen die Zuleitungen für Spiegel-Pods (`CKPT 1`/`CKPT 2`), Sensor-Puck und Smartphone-Lader direkt vibrationsgeschützt entlang der werkseitigen BMW Bremsleitungs- und Kabelbaumführung am Lenkkopf nach oben zum Lenker.
-   - Am Lenker versorgt Port `CKPT 1` bzw. `CKPT 2` die Spiegel-Pods mit Totwinkel-Warn-LEDs und PTT-Taster. Es ist kein externer Fahrzeug-Satellit erforderlich – Zusatzscheinwerfer (`AUX 12V`) und Motorrad-Navi (`NAV 12V`) docken direkt bündig an den Ports der Front-Node Monocoque-Unterwanne an.
+   - Am Lenker versorgt Port `CKPT 1` bzw. `CKPT 2` die Spiegel-Pods mit Totwinkel-Warn-LEDs und PTT-Taster. Zusatzscheinwerfer (`AUX 12V`) und Motorrad-Navi (`NAV 12V`) docken direkt bündig an den Ports der Front-Node Monocoque-Unterwanne an.
 2. **Harley-Davidson Road King Special (RKS) & Naked Cruiser ("Front-to-Back Flip"):**
    - Bei puristischen Motorrädern ohne Verkleidung sitzt der Front-Knoten tief an der Lenker-Riser-Basis bzw. der oberen Gabelbrücke vor dem Lenker.
    - **Das "Front-to-Back Flip" Montageprinzip:** Das Gehäuse wird um $180^\circ$ gedreht montiert:
      - Die bündigen Multi-Port-Dichtmanschetten treten **nach vorne / unten** aus und verschwinden unsichtbar im toten optischen Schatten der massiven Scheinwerfer-Nacelle bzw. der Gabelabdeckung.
      - Die dem Fahrer zugewandte Gehäusewand ist eine vollkommen geschlossene, homogene Sichtfläche ohne sichtbare Stecker, Buchsen oder Schraubenköpfe.
-     - Auf dieser Fahrerseite ist eine formschlüssige **Mikro-Halterung für den externen u-blox SAM-M10Q GNSS-Puck** integriert, der über ein kurzes, verdecktes Sensorkabel am Port `SENSOR` des Front-Knotens angebunden ist. Der Fahrer sieht eine elegante, technisch hochwertige Instrumenteneinheit anstelle von Kabelwirrwarr.
-     - Da die Road King Special kein Cockpit-CAN-Display besitzt, wird kein CAN-Bus nach vorne geführt – die Zentralbox unter der Sitzbank übernimmt das CAN-Logging direkt am 6-poligen HD-Diagnosestecker.
+     - Auf dieser Fahrerseite ist eine formschlüssige **Mikro-Halterung für den externen u-blox SAM-M10Q GNSS-Puck** integriert, der über ein kurzes, verdecktes Sensorkabel am Port `SENSOR` des Front-Knotens angebunden ist.
+     - Da die Road King Special kein Cockpit-CAN-Display besitzt, wird kein CAN-Bus nach vorne geführt – die Zentralbox unter der Sitzbank übernimmt das Listen-Only CAN-Logging direkt am 6-poligen HD-Diagnosestecker.
    - **Die 3 flexiblen Cockpit-Betriebsmodi (Zero-Hardware-Change):**
-     Durch die integrierte Multi-Port-Architektur stehen dem Fahrer an einem Naked Bike / RKS drei vollwertige, steckbare Betriebskonzepte zur Verfügung – ohne dass auch nur eine einzige Platine oder Gehäusekomponente getauscht werden muss:
+     Durch die integrierte Multi-Port-Architektur stehen dem Fahrer an einem Naked Bike / RKS drei vollwertige, steckbare Betriebskonzepte zur Verfügung – ohne Platinen- oder Gehäusetausch:
      
-     | Modus | Smartphone / Lenker-Lader | `[ DONGLE ]` Port | `[ NAV 12V ]` / `[ CAM 5V ]` |
+     | Modus | Smartphone / Lenker-Lader (`J4`) | `[ NAV 12V ]` (`J10`) | `[ CAM 5V ]` (`J8`) |
      | :--- | :--- | :--- | :--- |
-     | **Modus A: Purist / SP Connect** *(Default)* | Smartphone am Lenker (Navigation & Display) | *Frei / Blindstopfen* | Action-Cam (GoPro / Insta360) |
-     | **Modus B: Classic Navi** | Smartphone in Tasche (geladen) | *Frei / Blindstopfen* | Garmin Zūmo XT / TomTom Rider |
-     | **Modus C: Smart-Screen Upgrade** *(Optional)* | Smartphone in Tasche (geladen) | **Ottocast CP2AA Dongle** | Carpuride / Chigee Smart-Screen |
+     | **Modus A: Smartphone am Lenker** *(Default)* | 30W USB-PD / 15W Qi (SP Connect / QuadLock) | *Frei / Blindstopfen* | Action-Cam (GoPro / Insta360) |
+     | **Modus B: Klassisches Motorrad-Navi** | 30W USB-PD / Qi in Tasche oder Tankrucksack | Garmin Zūmo XT2 / TomTom Rider (Daten via OMB 2,4-GHz-SoftAP) | Action-Cam (GoPro / Insta360) |
+     | **Modus C: Autarkes Cockpit-Display** *(Optional)* | 30W USB-PD / Qi in Tasche | Carpuride / Chigee / DMD2-Tablet (12V Speisung + OMB NAPT-Uplink) | Action-Cam (GoPro / Insta360) |
 
-     * **Das clevere Prinzip von Modus C (Standalone Smart-Screen):**
-       * Anstelle eines OEM-Radios (wie bei der Road Glide) wird ein handelsüblicher 5"- oder 7"-Motorrad-Touchscreen (Carpuride W502/W702, Chigee AIO-5) an den Front-Node angebunden. Der Screen fungiert als USB-Host-Anzeigeeinheit.
-       * Über den internen Automotive-Hub (`USB2514B`) auf PCBA 05 kommuniziert dieser Screen direkt mit dem Wireless-Dongle am Port **`[ DONGLE ]`**. Selbst günstige Nachrüst-Displays, die ab Werk nur *kabelgebundenes* CarPlay/Android Auto beherrschen, werden dadurch sofort **vollwertig drahtlos (Wireless CarPlay & Wireless Android Auto)**!
-       * **Zero-Power-Penalty:** Ein 5"- oder 7"-Screen zieht bei maximaler Sonnenlicht-Helligkeit ca. 5V @ 1,5–2,0A (7,5–10W). Da der Smart-Screen das separate Navigationsgerät ersetzt, entfällt der Strombedarf von `[ NAV 12V ]` komplett – das Strom-Budget wird 1:1 vom Screen genutzt.
-       * **Helm-Audio & PTT:** Navigationsansagen und Musik werden weiterhin in voller Klangtreue direkt vom Smartphone via Bluetooth / OMM an das Helm-Headset (Cardo/Sena) gestreamt. Der PTT-Taster an den Spiegel-Pods triggert wie gewohnt Siri / Google Assistant.
+     * **Helm-Audio & PTT:** Navigationsansagen, Radar-Cues und Musik werden in voller Klangtreue über die Zentralbox (`FSC-BT802`) bzw. OMM an das Helm-Headset (Sena/Cardo/OMM) geroutet. Die Daumentaster an den Spiegel-Pods steuern PTT, Sprachassistent und Gefahrenmeldungen.
 3. **Harley-Davidson Road Glide / Street Glide (Touring Sharknose & Batwing Fairing):**
-   - Der Front-Knoten wird mit der 2-teiligen Rohrschelle ([`front_node_fairing_tube_clamp.scad`](../../hardware/cad/scad/04_front_node/front_node_fairing_tube_clamp.scad)) direkt an die runden Stahlrohre (Ø 16–19 mm) des inneren Verkleidungsgeweihs geklemmt.
-   - Das rechte Handschuhfach (Media Compartment) nimmt den **4-Port Handschuhfach-Hub** ([`glovebox_power_injection_hub.scad`](../../hardware/cad/scad/04_front_node/glovebox_power_injection_hub.scad)) auf. Die Zuleitung führt unsichtbar von unten durch die werksseitige Gummitülle direkt vom Port `MAIN` des Front-Knotens.
-   - Kürzeste Wege zu Harley Skyline OS / Boom! Box GTS, Ottocast CP2AA Wireless Dongle und Kaltluft-Sensorik.
+   - Der Front-Knoten wird mit der 2-teiligen Rohrschelle ([`front_node_fairing_tube_clamp.scad`](../../hardware/cad/scad/04_front_node/front_node_fairing_tube_clamp.scad)) direkt an die runden Stahlrohre ($\varnothing 16\dots 19\,\text{mm}$) des inneren Verkleidungsgeweihs geklemmt.
+   - Das rechte Handschuhfach (Media Compartment) erhält ausschließlich eine **reine 30W USB-PD / 15W Qi-Schnellladeleitung** von `PCBA 05` `J4`, die bohrungsfrei von unten durch die werkseitige Gummitülle eintritt.
+   - Audio-Anbindung an Harley Skyline OS / Boom! Box GTS erfolgt drahtlos über `FSC-BT802` (`U2`); Online-Verkehrsdaten für das Bordnavi laufen bei Bedarf über den 2,4-GHz-Cockpit-SoftAP (NAPT über `ESP32-C5` 5-GHz-Smartphone-Uplink).
 4. **Bagger & Touring Cockpit-Glance-Displays: Symmetrische Dual Speaker Corner-Pods ([`cockpit_speaker_corner_pod.scad`](../../hardware/cad/scad/04_front_node/cockpit_speaker_corner_pod.scad)):**
    - **Fahrpraxis & Ergonomie:** Bei modernen Touring-Baggern lädt das Fahrer-Smartphone wetter- und vibrationsgeschützt im rechten Handschuhfach (Media-Compartment) via USB-PD (schützt optische Bildstabilisatoren vor Vibrationen und Akkus vor Überhitzung in der Sonne). Für sicherheitskritische Blicke (Glanceable Telemetry) benötigt der Fahrer jedoch eine reflexionsarme, permanente Anzeige im primären Sichtfeld.
    - **Ausschluss ungeeigneter Montagepositionen:**
@@ -941,41 +917,33 @@ Das **Radar 2.0 Flügel-Gehäuse** ([`radar_mr20_housing.scad`](../../hardware/c
     3. **JST-JWPF 2-Pin Innenstecker:** Das 2-adrige FLRY-B Kabel führt zu einem vollständig silikongedichteten JST-JWPF Stecker im trockenen Gehäuseinnenraum (doppelte Dichtungsbarriere).
     4. **Abtropfschlaufe (Drip-Loop) im Träger:** Das Kabel wird verdeckt im Rückseitenkanal des Kennzeichenträgers geführt und tritt in einem Bogen von unten in die Verschraubung ein. Durch die Schwerkraft tropft abfließendes Wasser an der tiefsten Stelle des Bogens auf die Fahrbahn ab, anstatt zur Dichtung zu kriechen.
 
-### 8.4 Harley Touring: 5-Port Handschuhfach USB-C Media- & Power-Hub (`glovebox_power_injection_hub.scad`) & Cockpit-Peripherie
+### 8.4 Cockpit-Peripherie: 30W Handschuhfach-Schnellladung, Action-Cam Power-Only & Modulares Sensor-Puck (`PCBA 05D`)
 
-Der **5-Port Handschuhfach USB-C Media- & Power-Injection Hub** ([`glovebox_power_injection_hub.scad`](../../hardware/cad/scad/04_front_node/glovebox_power_injection_hub.scad), bestückt mit der `PCBA 05B` $50 \times 20\,\text{mm}$) löst die Stromversorgungs- und Infotainment-Herausforderungen im rechten Handschuhfach (Media-Compartment) der Harley-Davidson Touring Bagger (Street Glide, Road Glide, CVO, CVO ST) **zu 100 % bohrungsfrei und werterhaltend**:
-
-#### 8.4.1 Systemarchitektur & Clean Power-Injection (`PCBA 05B`, `J1..J5`)
+Anstelle des historisch archivierten 5-Port Handschuhfach-Hubs (`PCBA 05B`, ersatzlos entfallen) realisiert OpenMotorBridge v10.5+ die gesamte Cockpit- und Handschuhfach-Peripherie direkt ab dem Front-Knoten (`PCBA 05`) — **zu 100 % bohrungsfrei, ohne USB-Hub-Komplexität und ohne CarPlay/AA-Dongle-Abhängigkeit**:
 
 ```text
  +-------------------------------------------------------------------------+
  | HARLEY TOURING RECHTES HANDSCHUHFACH (CVO / ST / RG / SG)               |
  |                                                                         |
  |  +-------------------------------------------------------------------+  |
- |  | 5-PORT HANDSCHUHFACH USB-C HUB (glovebox_power_injection_hub.scad)|  |
- |  | * J1 (USB-C Upstream In): Zuleitung vom Front-Node PCBA 05        |  |
- |  | * J2 (USB-C Headunit Out): Direktanbindung Headunit (Boom! GTS)   |  |
- |  | * J3 (USB-C Geschaltet 10W): Wireless CarPlay / AA Dongle im Fach |  |
- |  | * J4 (USB-C 15W Fast-Charge): Smartphone-Ladung im Fach           |  |
- |  | * J5 (USB-C Media/Service): USB-Stick / Diagnose im Fach          |  |
+ |  | 30W USB-PD / 15W MAGNETISCHER Qi-LADEPPUCK (Direkt ab PCBA 05 J4) |  |
+ |  | * 15W Qi2 / MagSafe Ladepuck (vibrationsfrei am Fachboden)        |  |
+ |  | * Optional: USB-C 30W PD Buchse für kabelgebundenes Laden         |  |
+ |  | * Smart-Docking Diebstahlschutz (SW3526 Last-Sense + BLE RSSI)    |  |
  |  +-----------------------------------+-------------------------------+  |
  |                                      ^                                  |
  |                                      | Werkseitige Unterseiten-Tülle    |
  =======================================|===================================
    Handschuhfach-Boden (100% Zero-Drill! Dichtung bleibt hermetisch dicht)
                                         |
-       Zuleitung von Front-Node PCBA 05 (Power & USB 2.0 für Headset-Emulation)
+       Reine 30W USB-PD / 5V BC1.2 Ladeleitung ab Front-Node PCBA 05 (J4)
        [Action-Cam & Navi werden DIREKT am Front-Node angeschlossen - kein Umweg!]
 ```
 
-1. **Mechanischer Aufbau & Zero-Drill Montage:**
-   * **Passgenaue Bodenaufnahme:** Das kompakte Dual-Edge-Gehäuse ([`glovebox_power_injection_hub.stl`](../../hardware/cad/stl/04_front_node/glovebox_power_injection_hub.stl)) liegt vibrationsgedämpft am Boden des rechten Handschuhfachs.
-   * **OEM-Tüllen-Durchstich:** Die Zuleitung (`J1`) erfolgt ausschließlich von *unten* durch die ab Werk vorhandene Harley-Gummitülle. Die umlaufende Fach-Türdichtung bleibt unberührt, sodass das Handschuhfach absolut regendicht verschließt.
-2. **Infotainment Clean-Power Injection & Harley Headset-Emulation via USB:**
-   * **Harley Headset-Emulation via USB (`J2`):** Über das integrierte High-Speed Datenpaar (`FE1.1s` USB 2.0 Hub-IC `U1` auf `PCBA 05B`) meldet sich OpenMotorBridge an der Headunit (Skyline OS / Boom! Box GTS) als vollwertiges MFi / USB Audio Class Headset an. Apple CarPlay wird sofort freigeschaltet; Sprachbefehle und Intercom-Mikrofone werden digital ohne analoges Brummen direkt in die Headunit eingespeist.
-   * **Keine Headunit-Bootloops (`J3`):** Handelsübliche Wireless CarPlay / Android Auto Dongles (Ottocast U2-Air, Carlinkit 5.0, AAWireless) überfordern die schwach dimensionierte 500 mA OEM-USB-Buchse der Headunit (Skyline OS / Boom! Box GTS), was zu plötzlichen Reboots führt. Der OMB Hub trennt die Stromversorgung hardwareseitig ab und speist den Dongle aus einer dedizierten, gefilterten 5V-Schiene, während die USB-Datenleitungen (`D+`, `D-`) verlustfrei durchgeschleift werden.
-   * **Smartphone-Ladung & Medien (`J4`, `J5`):** Zwei weitere USB-C Ports versorgen das im Fach verstaute Smartphone (15W über Polyfuse `F1`) und einen USB-Medienstick.
-3. **Direktes Action-Cam Kabel am Front-Node (Power-Only / BC 1.2 DCP):**
+1. **Zero-Drill Handschuhfach-Schnellladung (`PCBA 05` `J4` / `SW3526`):**
+   * **OEM-Tüllen-Durchstich:** Die geschirmte Ladeleitung von `PCBA 05` `J4` tritt ausschließlich von *unten* durch die ab Werk vorhandene Harley-Gummitülle ein. Die umlaufende Fach-Türdichtung bleibt unberührt, sodass das Handschuhfach absolut regendicht verschließt.
+   * **Magnetischer 15W Qi-Ladepuck / 30W USB-C:** Lädt das Smartphone thermisch entspannt ohne dauerhaft aktives Video-Streaming-Abwärmeproblem im geschlossenen Fach. Über die Strommessung des `SW3526` erkennt OpenMotorBridge zudem automatisch, ob das Smartphone beim Abschalten der Zündung noch im Fach liegt (*Smart-Docking Diebstahlschutz*).
+2. **Direktes Action-Cam Kabel am Front-Node (Power-Only / BC 1.2 DCP):**
    * Statt ineffizienter und hitzeintensiver induktiver Qi-Übertragung durch die 2,8 mm dicke ABS-Verkleidungswand wird eine **direkte, wettergeschützte 10W USB-C Zuleitung (Power-Only / BC 1.2 DCP)** aus der 60W Power-Engine des Front-Knotens an die Actioncam (Insta360 X3/X4, GoPro Hero, DJI Osmo Action) geführt.
    * **Kein Kabelumweg durch das Handschuhfach:** Das Action-Cam Kabel muss weder ins Handschuhfach hinein noch aus der Bodentülle herausgeführt werden, sondern verläuft direkt am Cockpitträger / Riser zur Kamerahalterung.
    * **Schutz vor PC-Modus:** Die Datenleitungen `D+` und `D-` sind im Kamerastecker kurzgeschlossen ($R < 200\,\Omega$) und besitzen keinerlei Verbindung zum Host-Hub. Die Kamera erkennt ein reines Bordnetz-Ladegerät, startet bei Zündung-AN sofort die Schleifenaufnahme und blockiert niemals in einem "PC verbunden / Webcam / MTP"-Dialog!

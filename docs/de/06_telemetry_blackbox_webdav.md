@@ -206,7 +206,7 @@ Zur Erhöhung der Fahrsicherheit in der Gruppe tauschen alle gekoppelten Motorr�
    * Jeder Knoten broadcastet alle 2 bis 5 Sekunden (bei Kurvenfahrt und Bremsmanövern dynamisch auf $2\,\text{Hz}$ beschleunigt) ein ultrakompaktes Paket (18 B Nutzlast / 32 B Wire inkl. `0xAB`-Header und AES-128-GCM Tag) mit Breitengrad, Längengrad, Höhe, Geschwindigkeit, Kurs, Schräglage und System-Flags.
 2. **Relativ-Positionsberechnung im lokalen `ESP32-S31`:**
    * Aus den empfangenen GPS-Koordinaten berechnet der Kalman-Filter die relativen Vektoren (Entfernung $d$ in Metern und relativer Peilwinkel $\theta$ in Grad) zu allen Gruppenmitgliedern.
-   * Auf dem PWA-Dashboard und im Apple CarPlay / Android Auto Display erscheint ein intuitives **taktisches Gruppenradar**, das die Position jedes Fahrers in Echtzeit visualisiert.
+   * Auf dem PWA-Dashboard und in der OMB Companion-App erscheint ein intuitives **taktisches Gruppenradar**, das die Position jedes Fahrers in Echtzeit visualisiert.
 3. **Proaktive Gefahren- & Kollisionswarnung:**
    * Registriert die IMU eines vorausfahrenden Bikes eine Notbremsung ($a_{\text{lon}} < -0{,}7\,\text{g}$) oder ein Auslösen des ABS-Reglers, wird sofort das Notfall-Flag im Telemetriepaket gesetzt.
    * Nachfolgende Motorräder erhalten **in $< 35\,\text{ms}$** eine optische Warnung auf dem Cockpit-Display sowie einen akustischen Doppelton im Helm - lange bevor das Bremslicht hinter einer unübersichtlichen Kurve optisch sichtbar wird!

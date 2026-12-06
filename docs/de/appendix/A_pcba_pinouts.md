@@ -48,11 +48,11 @@ Dieser Anhang enthält sämtliche maschinengenerierten MCU-Pinbelegungen, Sub-Ch
 | **2** | `GND_PWR` | **Power Return** | Strang 1: Masse Rückstrom |
 | **3** | `BUS1_DM` | **USB 2.0 D-** | Strang 1: Front-Knoten USB 2.0 Datenleitung D- |
 | **4** | `BUS1_DP` | **USB 2.0 D+** | Strang 1: Front-Knoten USB 2.0 Datenleitung D+ |
-| **5** | `VBUS_POD1` | **Power Out (+12V/30W)** | Strang 2: Koffer-Pod 1 Links Stromversorgung (eFuse CH2) |
+| **5** | `VBUS_POD1` | **Power Out (+12V/30W)** | Strang 2: Intercom-Pod 1 Links Stromversorgung (eFuse CH2) |
 | **6** | `GND_PWR` | **Power Return** | Strang 2: Masse Rückstrom |
 | **7** | `BUS2_DM` | **USB 2.0 D-** | Strang 2: Pod 1 USB 2.0 Datenleitung D- |
 | **8** | `BUS2_DP` | **USB 2.0 D+** | Strang 2: Pod 1 USB 2.0 Datenleitung D+ |
-| **9** | `VBUS_POD2` | **Power Out (+12V/30W)** | Strang 3: Koffer-Pod 2 Rechts Stromversorgung (eFuse CH3) |
+| **9** | `VBUS_POD2` | **Power Out (+12V/30W)** | Strang 3: Intercom-Pod 2 Rechts Stromversorgung (eFuse CH3) |
 | **10** | `GND_PWR` | **Power Return** | Strang 3: Masse Rückstrom |
 | **11** | `BUS3_DM` | **USB 2.0 D-** | Strang 3: Pod 2 USB 2.0 Datenleitung D- |
 | **12** | `BUS3_DP` | **USB 2.0 D+** | Strang 3: Pod 2 USB 2.0 Datenleitung D+ |

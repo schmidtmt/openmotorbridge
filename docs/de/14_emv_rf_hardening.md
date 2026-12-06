@@ -18,7 +18,7 @@ Dieses Dokument spezifiziert die Schutzschaltungen gegen Kfz-Bordnetz-Transiente
 
 * **2,4-GHz-Koexistenz (Sena vs. Cardo vs. OMM):** Durch die räumliche Trennung von Pod 1 (Koffer links) und Pod 2 (Koffer rechts) über das metallische Fahrzeugchassis wird eine minimale Freiraumdämpfung von $> 35\,\text{dB}$ sichergestellt. Dies verhindert De-Sensing und HF-Intermodulation effektiv.
 * **Geschirmter 4-Ader Automotive-Bus (Ersatz von UWB):**
-  * In v10.0 ist das experimentelle 6.5-GHz-UWB-System (DW3110) vollständig entfallen. Die Verbindung zwischen Zentralbox (`PCBA 01`), Koffer-Pods (`PCBA 03`) und Front-Knoten (`PCBA 05`) erfolgt über einen hochrobusten, geschirmten **4-Ader Automotive-Bus** (`VCC_BUS` 12V/PD, `GND`, `USB_D-`, `USB_D+`).
+  * In v10.0 ist das experimentelle 6.5-GHz-UWB-System (DW3110) vollständig entfallen. Die Verbindung zwischen Zentralbox (`PCBA 01`), Intercom-Pods (`PCBA 03`) und Front-Knoten (`PCBA 05`) erfolgt über einen hochrobusten, geschirmten **4-Ader Automotive-Bus** (`VCC_BUS` 12V/PD, `GND`, `USB_D-`, `USB_D+`).
   * **Gleichtakt-Entstörung (Common-Mode Chokes):** Auf allen differentiellen USB-Datenleitungen ($90\,\Omega$ Differenzimpedanz) sitzen Murata DLW21SN900HQ2L Gleichtaktdrosseln ($90\,\Omega$ @ $100\,\text{MHz}$), die Störeinstrahlungen von Zündfunken, Lichtmaschine und Schaltreglern wirksam unterdrücken.
   * **TVS ESD-Schutznetzwerk:** Jede Schnittstelle ist mit STMicroelectronics USBLC6-2SC6 / Littelfuse SP3012 Arrays geschützt (parasitäre Kapazität $< 0{,}5\,\text{pF}$, $\pm 15\,\text{kV}$ Luft- / $\pm 8\,\text{kV}$ Kontaktentladung nach IEC 61000-4-2 Level 4).
   * **Sternmassen-Trennung & Dual-Power Schutz:** Strikte galvanische Trennung von Power-Ground (`PGND`) und Analog-Audio-Masse (`AGND`). Auf `PCBA 01` verhindert der TI LM5050 Ideal-Dioden-Controller Rückspeisungen zwischen dem 12V-Bordnetz und dem USB-PD Sink.
@@ -44,8 +44,8 @@ Um Interferenzen zwischen den nunmehr 8 simultan aktiven Funksystemen der OpenMo
 | **868 MHz LoRa (SX1262)** | 863.0 - 870.0 MHz | +14 dBm (25 mW) | Zentralbox / Taoglas FXP895 Flex | Harmonischen-Tiefpass ($f_{\text{cut}} = 1{,}0\,\text{GHz}$); 24/7 USV-Dauerbetrieb |
 | **1.575 GHz GNSS (SAM-M10Q)** | 1559 - 1610 MHz | Nur Empfang (-167 dBm) | Front-Knoten (`PCBA 05`) / 15x15 Keramik-Patch | SAW-Vorfilter im LNA; räumlich maximal entfernt von 868M/2.4G |
 | **2.4 GHz ISM (Sena/Cardo/OMM/BLE)** | 2402 - 2480 MHz | +10 bis +20 dBm | Pod 1 (Links), Pod 2 (Rechts), Cockpit | $> 35\,\text{dB}$ Freiraumdämpfung über Fahrzeugrahmen; AFH & TDMA |
-| **5 GHz Wi-Fi (CarPlay / AA)** | 5180 - 5825 MHz | +14 dBm (25 mW) | Cockpit / Front-Knoten (Integrierter Dongle) | Begrenzt auf Cockpit-Nahfeld; koexistiert störungsfrei mit 2.4 GHz und 5.9 GHz V2X |
-| **5.9 GHz C-V2X / DSRC (ETSI)** | 5855 - 5925 MHz | +23 dBm (200 mW) | Fahrzeug-Heck (`PCBA 08`) / Taoglas FXP524 | Striktes Bandpassfilter; 2.4 GHz am Heck deaktiviert |
+| **5 GHz Wi-Fi 6 (TCU-Uplink)** | 5180 - 5825 MHz | +14 dBm (25 mW) | Cockpit / Front-Knoten (`ESP32-C5`) | Smartphone-Uplink & Garagen-Sync; koexistiert störungsfrei mit 2.4 GHz und 5.9 GHz V2X |
+| **5.9 GHz ITS-G5 / C-ITS (ETSI)** | 5855 - 5925 MHz | Nur Empfang (RX-only) | Fahrzeug-Heck (`PCBA 08`) / Taoglas FXP524 | Passiver 802.11p OCB-Sniffer (Zero TX); 2.4 GHz am Heck deaktiviert |
 | **77 GHz mmWave Radar (MR20)** | 76.0 - 81.0 GHz | +30 dBm EIRP | Kennzeichen- / Heck-Bracket (`PCBA 08`) | Vollkommen entkoppelt; Millimeterwellen-Spektrum ohne HF-Kopplung |
 
 ### 2.2 Verbindliche Gesamtsystem-Antennenmatrix & Exakte Positionen

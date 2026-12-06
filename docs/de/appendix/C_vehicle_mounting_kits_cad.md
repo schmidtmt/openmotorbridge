@@ -26,7 +26,7 @@ Aufgrund der werkseitigen Showa Inverted-Remote-Reservoir-Stoßdämpfer mit dick
 |    * Symmetrische Dual Under-Perch Spiegel-Pods (PTT & BSD-Warn-LEDs)        |
 |    * Dual Speaker Corner-Pods: 2x Cockpit-Displays an Rockford-Gittern      |
 |      (Radar-Balken, Turn-by-Turn, TPMS, Akku - 0 cm sichtbares Kabel)       |
-|    * Handschuhfach-Hub: 4-Port Media- & Power-Hub (PCBA 05B, 5x USB-C)        |
+|    * Handschuhfach: Reine 30W USB-PD / 15W Qi-Puck Ladeleitung (ab PCBA 05 J4) |
 |    * Sensor-Puck (PCBA 05D): SAM-M10Q GNSS + TMP117 + Knowles MEMS            |
 +-----------------------------------------------------------------------------+
 | 2. VERKABELUNG (Backbone Wire Caddy - Zero Tank Lifting):                   |
@@ -87,10 +87,10 @@ OpenMotorBridge v10.0 differenziert strikt und präzise zwischen der **FL Tourin
 |    * MITTE: Zentralbox auf Batteriebrücke, Backbone im Rahmentunnel-Caddy.  |
 |    * DIE 2 SYSTEMUNTERSCHIEDE:                                               |
 |      1. Faired Bagger (RG/SG/CVO): Front-Node in Verkleidung, Dual Speaker   |
-|         Corner Pods (Displays), 5-Port Handschuhfach Hub (30W PD + Dongle). |
+|         Corner Pods (Displays), 30W PD / 15W Qi-Ladepuck im Handschuhfach.  |
 |      2. Road King Special (RKS): Unverkleideter Bagger. Smartphone/Garmin   |
 |         direkt am Lenker, Front-Node im "Front-to-Back Flip" an Nacelle/Riser|
-|         (kein Handschuhfach-Hub erforderlich).                              |
+|         mit direktem 30W PD Lenker-Ladeabgang.                              |
 +-----------------------------------------------------------------------------+
 | B. SOFTAIL-CRUISER (Low Rider ST, Fat Bob, Breakout, Heritage Classic):     |
 |    * RAHMEN-MONTAGE: Modelle ohne Koffer montieren Pod 1 & 2 extern an      |
@@ -109,23 +109,17 @@ Für alle Harley-Davidson Cockpit-Konzepte stehen robuste, vibrationsentkoppelte
 1. **Smartphone- & Navihalterung (COTS SP Connect / QuadLock & Garmin Zūmo):**
    * **Montage:** Über universelle 1-Zoll / 1,25-Zoll Lenkerklemme oder AMPS-4-Loch-Flansch an den Risern oder der inneren Verkleidungsstrebe.
    * **Speisung:** Direkt angebunden an den 60W USB-PD Zweig des Front-Knotens (`PCBA 05`). Liefert bis zu **27W USB-PD Fast Charging** für das Smartphone am Lenker sowie **15W Dauerleistung (Power-Only)** für dedizierte Motorrad-Navis (Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride). Da keine USB-Host Datenleitungen anliegen, bootet das Navi sofort in den Routenbetrieb ohne PC-Verbindungsdialog.
-   * **Handschuhfach-Laden (Faired Bagger):** Alternativ lädt das Smartphone wetter- und vibrationsgeschützt im rechten Handschuhfach über den **4-Port Handschuhfach Hub** ([`glovebox_power_injection_hub.scad`](../../../hardware/cad/scad/04_front_node/glovebox_power_injection_hub.scad)) mit thermisch begrenzten **30W USB-PD**.
+   * **Handschuhfach-Laden (Faired Bagger):** Alternativ lädt das Smartphone wetter- und vibrationsgeschützt im rechten Handschuhfach direkt über die geregelte **30W USB-PD / 15W Qi-Ladeleitung** von `PCBA 05` `J4` (`SW3526`).
 
 2. **Action-Cam Dauerstromversorgung (10W Power-Only via wetterfestem USB-C):**
    * **Reales Bordnetz statt induktiver Verluste:** Auf verkleidungsinterne Qi-Kamera-Docks wird bewusst verzichtet (hohe thermische Verluste durch dicke ABS-Wände, Ineffizienz).
    * **Direkte Front-Node Anbindung:** Eine wetterfeste, formschlüssig dichtende USB-C Zuleitung führt direkt von Port `J8` des Front-Knotens zur Action-Cam (GoPro Hero 12/13, Insta360 X3/X4, DJI Osmo) am Lenker oder Verkleidungsbug. Das Kabel muss nicht umständlich durch das Handschuhfach und dessen Bodentülle geführt werden.
-   * **Power-Only / BC 1.2 DCP Beschaltung:** Die Datenleitungen `D+` und `D-` sind im Kamerastecker kurzgeschlossen ($R < 200\,\Omega$) und besitzen null Verbindung zum `USB2514B` Host-Controller. Die Action-Cam erkennt ein Hochstrom-Ladegerät und verharrt niemals im PC-Verbindungs- oder Webcam-Modus.
+   * **Power-Only / BC 1.2 DCP Beschaltung:** Die Datenleitungen `D+` und `D-` sind im Kamerastecker kurzgeschlossen ($R < 200\,\Omega$) ohne Verbindung zu einem USB-Host. Die Action-Cam erkennt ein Hochstrom-Ladegerät und verharrt niemals im PC-Verbindungs- oder Webcam-Modus.
    * **Automatischer BLE-Shutter:** Startet und stoppt die Kameraaufzeichnung automatisch bei Zündung EIN/AUS und setzt Video-Bookmarks per Doppelklick am rechten Under-Perch Taster.
 
-3. **5-Port Handschuhfach Media & Power-Injection Hub (`PCBA 05B`, `glovebox_power_injection_hub.scad`):**
-   * Kompaktes Gehäuse ($82{,}0 \times 54{,}0 \times 15{,}0\,\text{mm}$) mit **5× USB-C Buchsen (`J1..J5`)** für das rechte Medienfach von Touring-Baggern.
-   * Gespeist vom Front-Node (`PCBA 05`) an **`J1` (`FRONT`)** über ein kombiniertes High-Power & USB 2.0 High-Speed Kabel.
-   * Tappt an **`J2` (`HOST`)** den werksseitigen OEM USB-C Port zur Head Unit (Skyline OS / Boom! Box GTS) inkl. digitaler Harley Headset-Emulation via USB.
-   * Bietet auf der Südseite:
-     - **`J3` (`PHONE`):** **30W USB-PD Schnellladeport** für Smartphone (thermisch optimiert gegen Akkuhitzestau).
-     - **`J4` (`DONGLE`):** **10W geschalteter Dongle-Port** für Wireless CarPlay / Android Auto (Ottocast / CarlinKit) mit Kaltstart-Reset via `TPS2051B`.
-     - **`J5` (`MEDIA`):** **Freier USB 2.0 Media-Port** für USB-Sticks mit FLAC/MP3-Musik oder OEM-Softwareupdates.
-   * **Ergebnis:** Alle angeschlossenen Geräte verbleiben zu 100 % im Handschuhfach. Null externe Kabeldurchzüge!
+3. **Zero-Drill Handschuhfach-Schnellladung (`PCBA 05` `J4` / `SW3526`, Ersatz für archiviertes `PCBA 05B`):**
+   * Der historische 5-Port Handschuhfach-USB-Hub (`PCBA 05B`) und externe CarPlay/AA-Dongles sind ab v10.5+ ersatzlos entfallen.
+   * Stattdessen führt eine geschirmte **30W USB-PD / 5V BC1.2 Ladeleitung** von `PCBA 05` `J4` durch die werksseitige Gummitülle am Fachboden direkt zu einem **magnetischen 15W Qi-Ladepuck** (MagSafe / QuadLock) oder einer USB-C Buchse im Handschuhfach — null Hitzestau, null externe Kabeldurchzüge!
 
 4. **Modularer Snap-On Environmental Sensor-Puck ("Körbchen" / `sensor_puck_environmental.scad`, `PCBA 05D`):**
    * Kompakte Schnapp-Kapsel ($38{,}0 \times 38{,}0 \times 15{,}0\,\text{mm}$ Unterschale, $17{,}2\,\text{mm}$ Bauhöhe mit flacher 2,2-mm-Deckelplatte, $21{,}7\,\text{mm}$ gesamte Bauhülle inkl. Rastfüßen), passgenau für die $34 \times 34\,\text{mm}$ `PCBA 05D`, die u-blox SAM-M10Q Multi-GNSS, TI TMP117 Präzisionsthermometer und OPT3001 Umgebungslichtsensor beherbergt (das Knowles MEMS-Mikrofon `MK1` sitzt im Boden des Front-Nodes vor dem ePTFE-Akustikvent).
@@ -553,7 +547,7 @@ Für den professionellen Einsatz in Begleitfahrzeugen (Support-Vans bei geführt
 
 Mechanisch und fahrzeugintegrativ basiert das Car Support Kit auf durchdachten, schraub- und bohrungsfreien Komponenten:
 1. Dem **Universal Sonnenblenden-Clip für Pod 1 & 2 (2x)** ([`car_sun_visor_pod_clip.scad`](../../../hardware/cad/scad/05_accessories/car_sun_visor_pod_clip.scad) / [`car_sun_visor_pod_clip.stl`](../../../hardware/cad/stl/05_accessories/car_sun_visor_pod_clip.stl)) zur reflexionsfreien Abstrahlung durch die Frontscheibe.
-2. Dem kompakten **Handschuhfach- / Mittelkonsolen-Hub (`PCBA 05B`)** in der Mittelkonsole / Armlehne mit $75\,\text{cm}$ Schleppketten-Kabel zum Front-Node unterm Fahrersitz.
+2. Dem kompakten **Mittelkonsolen-Bedien- & 30W-USB-PD-Ladeabgang** ab `PCBA 05` `J4` (inkl. physischem PTT-Taster am Schalthebel / Mittelkonsole).
 3. Der **Unter-Sitz-Montage** von Front-Node (Fahrersitz) und Zentralbox (Beifahrersitz) mit thermischem Schutz und kreuzungsfreier Leitungsführung.
 4. Der **externen 868-MHz-Magnetfuß-Dachantenne** mit $2{,}5\,\text{m}$ RG-174 Koaxialkabel für ungehinderte $360^\circ$-Rundumreichweite ($15\dots 25\,\text{km}$) zur Motorradgruppe.
 5. Dem abgesetzten **SAM-M10Q Multi-GNSS-Puck** an der A-Säule / Scheibenbasis.
@@ -620,7 +614,7 @@ Da Ultra-Wideband (UWB) komplett durch den drahtgebundenen 4-Draht Automotive US
 | UNTERM BEIFAHRERSITZ ODER IM MITTELTUNNEL:                                              |
 | [ GEMEINSAME CAR SUPPORT CORE UNIT (PCBA 01 + PCBA 05) ]                                |
 | * Zentralbox (ESP32-S31 AI-Host, 3x FSC-BT802 Audio, SX1262 LoRa Notfunk, LiPo-USV)     |
-| * Front-Node (Automotive USB-Hub, 20W PD Ottocast-Bypass, Cockpit-Audio-Routing)       |
+| * Front-Node (30W USB-PD Lade-Engine, 5 GHz Wi-Fi 6 Uplink, 2.4 GHz Navi-SoftAP)         |
 | * Interner 10 cm 4-Draht Bus (USB-PD / USB 2.0); gemeinsame 12V-Bordnetzeinspeisung     |
 | * SMA-Ausgang: 2,5 m RG-174 Koaxialkabel nach hinten zur 868-MHz-Magnetfuß-Dachantenne  |
 +-----------------------------------------------------------------------------------------+
@@ -628,11 +622,10 @@ Da Ultra-Wideband (UWB) komplett durch den drahtgebundenen 4-Draht Automotive US
        v 75 cm geschirmtes Kabel
 +-----------------------------------------------------------------------------------------+
 | MITTELKONSOLE / MITTELARMLEHNE (Der einzige sichtbare Bedienpunkt):                     |
-| [ COCKPIT-BEDIENBLOCK & AAWIRELESS / CARPLAY CLEAN POWER-INJECTION ]                    |
-| * [ HOST ]: USB-Kabel zum Werks-Radio (Reine Datenverbindung D+/D-, VBUS blockiert)     |
-| * [ DONGLE 5V/3A ]: AAWireless / Ottocast / Carlinkit sauber versorgt (keine Reboots!)  |
-| * [ PHONE 20W ]: USB-PD Schnellladekabel für Smartphone                                 |
-| * [ BTN_PTT ]: Taster an Schalthebel oder Handbremse                                    |
+| [ COCKPIT-BEDIEN- & SCHNELLLADE-ABGANG (Direkt ab PCBA 05 J4) ]                         |
+| * [ PHONE 30W ]: USB-PD Schnellladekabel / 15W Qi-Pad für Smartphone oder Tablet        |
+| * [ BTN_PTT ]: Physischer PTT-Taster an Schalthebel, Mittelkonsole oder Handmikrofon    |
+| * [ AUDIO ]: Separater 12V-Bordnetzlautsprecher / PTT-Speaker-Mic (kein Pkw-Radio-Echo) |
 +-----------------------------------------------------------------------------------------+
 ```
 
@@ -640,7 +633,7 @@ Da Ultra-Wideband (UWB) komplett durch den drahtgebundenen 4-Draht Automotive US
    * **10-Minuten-Rüstzeit:** Das Gesamtsystem lässt sich in jedem Begleitwagen, Mietfahrzeug oder Rallye-Van in 10 Minuten ohne Werkzeug installieren.
    * **Sternförmige Leitungsführung:** Alle Leitungen gehen von einem einzigen Punkt aus (nach oben zur Scheibe/Dach, zur Mittelkonsole und zu den Sonnenblenden).
    * **Optimaler Hitzeschutz:** Unterm Beifahrersitz herrscht der kühlste Bereich der Fahrgastzelle – kein Sonnenlicht, ständige Kühlung durch die Fußraum-Klimadüsen. Der 2.200-mAh LiPo-USV-Akku wird thermisch geschont.
-   * **Stabile Stromversorgung & AAWireless / CarPlay Power-Bypass:** Der interne 12V-Schaltregler liefert saubere $5\,\text{V}\,/\,3\,\text{A}$ ($15\,\text{W}$) an den AAWireless- / Ottocast-Adapter. Zum OEM-Media-Port des Autos führt nur ein reines USB-Datenkabel (`D+`, `D-`, `GND` bei getrenntem `VBUS`). Dadurch entfallen die gefürchteten Abstürze und Bootloops durch überlastete Werks-USB-Buchsen ($500\,\text{mA}$) vollständig!
+   * **Saubere 30W USB-PD Mittelkonsolen-Speisung:** `PCBA 05` `J4` (`SW3526`) versorgt Smartphone oder PWA-Fleet-Tablet in der Mittelkonsole dauerhaft mit bis zu 30 W USB-PD, während Audio im Begleitfahrzeug strikt per physischem PTT-Taster und separatem Bordnetzlautsprecher geführt wird.
 
 ---
 

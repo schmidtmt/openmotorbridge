@@ -190,9 +190,9 @@ In OpenMotorBridge v10.0, wireless communication is strictly partitioned by **RF
 |                            GEOMETRIC MOTORCYCLE WIRELESS TOPOLOGY (v10.0)                                     |
 +---------------------------------------------------------------------------------------------------------------+
 |                                    [ HANDLEBAR / COCKPIT: FRONT NODE ]                                        |
-|                                       • 5 GHz / 6 GHz Wi-Fi (C5 / E22)                                        |
-|                                       • Wireless Android Auto / Apple CarPlay (10 cm)                         |
-|                                       • High-Speed Dashcam Video-Sync & PWA Webserver                         |
+|                                       • 5 GHz Wi-Fi 6 Uplink (ESP32-C5 SDIO Slave)                            |
+|                                       • 2.4 GHz Cockpit-Navi SoftAP (lwIP NAPT Routing, +2 dBm)               |
+|                                       • High-Speed Dashcam Video-Sync & WebDAV Upload                         |
 |                                       • Freed from BLE (zero channel saturation!)                             |
 |                                                       ▲                                                       |
 |                                                       │  Cable 2 Branch 1: USB 2.0 High-Speed                 |

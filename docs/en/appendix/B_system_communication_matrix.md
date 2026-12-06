@@ -59,7 +59,7 @@ Comprehensive definition of all logical and physical communication relationships
 | `BUS_VEHICLE_CAN` | Zweiadriger verdrillter Automotive CAN-Bus (Motorrad-Kabelbaum <-> Zentralbox U6 TCAN334G) |
 | `BUS_POWER_NAVI_J10` | 2-polige abgesicherte +12V_PROT Stromleitung (Frontnode J10 -> Garmin/TomTom Cradle) |
 | `BUS_BLE_ACTIONCAM` | Drahtlose Bluetooth Low Energy 5.0 Funkverbindung (Zentralbox ANT3 / Frontnode <-> Actioncam: GATT Shutter Control, Hilight-Tags, Telemetrie) |
-| `BUS_A2DP_POD_MESH` | Drahtlose Classic Bluetooth A2DP Audio-Verbindung (Onboard FSC-BT802 U8 + PE4312 DSA U9 auf PCBA 03 B.Cu -> OEM-Adapter Sena/Cardo im Koffer-Pod: Stereo A2DP Musikstream für natives Mesh-Music-Sharing) |
+| `BUS_A2DP_POD_MESH` | Drahtlose Classic Bluetooth A2DP Audio-Verbindung (Onboard FSC-BT802 U8 + PE4312 DSA U9 auf PCBA 03 B.Cu -> OEM-Adapter Sena/Cardo im Intercom-Pod: Stereo A2DP Musikstream für natives Mesh-Music-Sharing) |
 | `BUS_FRONT_I2S` | 4-Draht synchroner I2S Digital-Audiobus auf PCBA 05 (U1 ESP32-S31 <-> U2 FSC-BT802): BT_I2S_BCLK, BT_I2S_WS, BT_I2S_DOUT, BT_I2S_DIN für latenzfreie Audioübertragung zu SkylineOS / Bordlautsprechern und Mikrofon-Rückkanal |
 | `BUS_BT_RF_FRONT` | 2.45 GHz Bluetooth 5.1 RF Verbindung von U2 (FSC-BT802) über 50-Ohm Microstrip und Keramik-Chipantenne ANT3 (Johanson 2450AT18A100) zu Cockpit-Navi / SkylineOS |
 | `BUS_POWER_GLOVEBOX_J4` | 6-Pin JST-GH Handschuhfach-Versorgung (J4): 30W USB-PD (SW3526 U5) + 5V/3A Dauerstrom (TPS54302 U3) für Qi-Lader und Zubehör |
@@ -218,7 +218,7 @@ Comprehensive definition of all logical and physical communication relationships
 
 | ID | From $\rightarrow$ To | Bus & Protocol | Packet / Type | Rate | Payload Data | Purpose & Function | Firmware Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| **COMM_57_POD_A2DP_MUSIC_SHARE** | `POD_L` $\rightarrow$<br>`OEM_ADAPTER_L` | `BUS_A2DP_POD_MESH`<br>*Classic Bluetooth A2DP Source (aptX / SBC via FSC-BT802 U8 + PE4312 DSA U9 auf PCBA 03)* | `A2DP Stereo Media Audio Stream` | Dauerhafter Audio-Stream bei aktivem Music-Sharing | • Stereo_Media_Audio_Stream (vom Smartphone/DSP)<br>• AVRCP_Playback_State<br>• Track_Metadata | Cartridge PCBA 03 streamt über ihr Onboard FSC-BT802 (U8) mit PE4312 DSA (U9) drahtlos A2DP Musik an den Sena/Cardo Adapter im Koffer-Pod, wodurch die gesamte externe Mesh-Gruppe Hi-Fi Music-Sharing empfängt | ✅ Implemented |
+| **COMM_57_POD_A2DP_MUSIC_SHARE** | `POD_L` $\rightarrow$<br>`OEM_ADAPTER_L` | `BUS_A2DP_POD_MESH`<br>*Classic Bluetooth A2DP Source (aptX / SBC via FSC-BT802 U8 + PE4312 DSA U9 auf PCBA 03)* | `A2DP Stereo Media Audio Stream` | Dauerhafter Audio-Stream bei aktivem Music-Sharing | • Stereo_Media_Audio_Stream (vom Smartphone/DSP)<br>• AVRCP_Playback_State<br>• Track_Metadata | Cartridge PCBA 03 streamt über ihr Onboard FSC-BT802 (U8) mit PE4312 DSA (U9) drahtlos A2DP Musik an den Sena/Cardo Adapter im Intercom-Pod, wodurch die gesamte externe Mesh-Gruppe Hi-Fi Music-Sharing empfängt | ✅ Implemented |
 
 ---
 

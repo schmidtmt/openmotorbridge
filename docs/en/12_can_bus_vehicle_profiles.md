@@ -316,8 +316,8 @@ Because motorcycle CAN networks link safety-critical control modules (ABS modula
   4. SOURCE-AWARE HANDLEBAR GATING (COLLISION PROTECTION)
      * To prevent handlebar buttons from accidentally starting smartphone media while the rider
        listens to FM radio or an MP3 thumb drive, OMB cross-references the active audio source
-       (e.g. 0x388 `infotainment_source_active`) and USB hub port sensing (USB2514B Port 3).
-     * Key events only forward to the phone when OMB/CarPlay/BT is active!
+       (e.g. 0x388 `infotainment_source_active`) and active Bluetooth audio state (`FSC-BT802`).
+     * Key events only forward to the phone when OMB / Bluetooth audio is active!
 ```
 
 ---

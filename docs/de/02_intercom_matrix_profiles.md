@@ -109,8 +109,8 @@ Im Gegensatz zu vereinfachten ESP32-Software-A2DP-Lösungen wird die gesamte dra
 3. **Vollduplex-Sprachübertragung & Mikrofon-Uplink:**
    * Die FSC-BT802 Module übernehmen das Bluetooth Hands-Free Profile (HFP 1.8 mit mSBC / aptX Voice, $16\,\text{kHz}$ Wideband Speech).
    * Die von den Helm-Headsets aufgenommenen Mikrofonsignale von Fahrer und Sozius werden von `U13` und `U14` digital decodiert und über synchrone `I2S_DIN`-Leitungen verlustfrei und jitterfrei in die DSP-Pipeline des ESP32-S31 zurückgespeist.
-4. **Koffer-Pod Audio: Autarkes Onboard-BT mit PE4312 Dämpfer (DSA) & ES8388 Codec:**
-   * Jeder Koffer-Pod (`PCBA 03`) besitzt einen eigenen **Feasycom FSC-BT802 (`U8`)** und einen softwaregesteuerten **pSemi PE4312 Digital Step Attenuator (`U9`)** mit Keramik-Chipantenne `ANT1` auf der Platinenunterseite (`B.Cu`).
+4. **Intercom-Pod Audio: Autarkes Onboard-BT mit PE4312 Dämpfer (DSA) & ES8388 Codec:**
+   * Jeder Intercom-Pod (`PCBA 03`) besitzt einen eigenen **Feasycom FSC-BT802 (`U8`)** und einen softwaregesteuerten **pSemi PE4312 Digital Step Attenuator (`U9`)** mit Keramik-Chipantenne `ANT1` auf der Platinenunterseite (`B.Cu`).
    * **Nahfeld-Dämpfung:** Der PE4312 DSA dämpft das Signal per 6-Bit SPI (0 bis 31,5 dB), wodurch der Intercom-Empfänger im geschlossenen Koffer bei 3–5 cm Abstand nicht übersteuert wird.
    * **PWA Wahl-Modus:** Der Fahrer kann in der PWA zwischen *Wireless Hi-Fi (FSC-BT802 + DSA)* und *Zero-Delay Kabel-Audio (ES8388 Codec)* wählen.
    * **Radar-Node (`PCBA 08`):** Ist als 2-lagige Platine vollständig von synthetischen Bluetooth-Chips befreit und arbeitet als reiner mmWave-Sensor.
@@ -131,7 +131,7 @@ Im Gegensatz zu vereinfachten ESP32-Software-A2DP-Lösungen wird die gesamte dra
    * *Vollständige Gruppenbrücke:* Über die Zentralbox kann der Fahrer mit beiden Welten sprechen; OMB überbrückt bei Bedarf sogar zwischen der Sena- und Cardo-Gruppe.
 2. **Profil B: „Helmet-Agnostic“ (Dumb Helmet / Universeller Helm):**
    * Der Fahrer setzt auf einen günstigen Standardhelm (oder ECE 22.06 UCS mit OMM 2.4).
-   * Beide Koffer-Pods am Bike sind bestückt (Sena + Cardo).
+   * Beide Intercom-Pods am Bike sind bestückt (Sena + Cardo).
    * *Vorteil:* Helmwechsel ist jederzeit kostenlos und ohne Markenbindung möglich.
 3. **Profil C: „Autarkes OMB Lite“ (Dual-Engine UCS-Helm & Standalone Intercom):**
    * Der Fahrer nutzt das autarke **OMM UCS-Modul (`PCBA 09` oder `PCBA 10`)** direkt im Helm oder in der Tasche.
@@ -503,7 +503,7 @@ Jede Satelliten-Pod Trägerplatine (`PCBA 03`) ist über den geschirmten 4-Draht
 |    * T=500ms: Heckradar (+12V DC geschaltet)                |
 +-------------------------------------------------------------+
 | 2. USB 2.0 HIGH-SPEED ENUMERATION & DESKRIPTOR-HANDSHAKE:   |
-|    * PCBA 03 enumeriert am internen USB2514B Hub            |
+|    * PCBA 03 enumeriert am internen USB2517I Hub            |
 |    * Überträgt 64-Bit UID & Hardware-Deskriptor             |
 |    * Handelt USB-PD Ladeleistung aus (bis 30W je Pod)       |
 +-------------------------------------------------------------+

@@ -318,8 +318,8 @@ Da der CAN-Bus eines Motorrads sicherheitskritische Steuergeräte (ABS-Modulator
   4. SOURCE-AWARE HANDLEBAR GATING (KOLLISIONSSCHUTZ)
      * Um zu verhindern, dass Lenkertasten bei Radio- oder MP3-Stick-Wiedergabe versehentlich
        parallel das Smartphone-Streaming starten, wertet OMB die aktive Audioquelle
-       (z. B. 0x388 `infotainment_source_active`) und den USB2514B Hub-Status (Port 3 Sense) aus.
-     * Events werden nur an das Smartphone durchgereicht, wenn OMB/CarPlay/BT aktiv ist!
+       (z. B. 0x388 `infotainment_source_active`) und den aktiven Bluetooth-Audio-Status (`FSC-BT802`) aus.
+     * Events werden nur an das Smartphone durchgereicht, wenn OMB / Bluetooth-Audio aktiv ist!
 ```
 
 ---

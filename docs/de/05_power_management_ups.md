@@ -28,7 +28,7 @@ Die Speicherinduktivität $L$ der Abwärtswandler ist für lückenlosen Betrieb 
 $$L = \frac{V_{\text{OUT}} \cdot (V_{\text{IN,max}} - V_{\text{OUT}})}{V_{\text{IN,max}} \cdot \Delta I_L \cdot f_{\text{sw}}}$$
 
 * **Zentralbox (`PCBA 01`, `U1 LM5164-Q1`):** Geschirmte $47\,\mu\text{H} / 68\,\mu\text{H}$ Power-Induktivität ($I_{\text{sat}} \ge 1{,}8\,\text{A}$), kombiniert mit dem rauscharmen Ultra-Low-IQ LDO `U11 TPS7A0533` (für `VCC_3V3` Digital/MCU/Hub und Audio-DSP).
-* **Front-Knoten (`PCBA 05`, `U1 TPS54302` & `U4 SW3526`):** `TPS54302` ($400\,\text{kHz}$ synchroner Buck, $3{,}0\,\text{A}$) für Logik, `USB2514Bi` Hub, Dual-OLEDs und FSC-BT802 sowie ein dedizierter **`SW3526` 65W Synchronous Buck-Boost PD-Source Controller (`U4`)** für die 30W USB-PD Fast-Charge Versorgung zum Handschuhfach (magnetischer Qi-Ladepuck 15W induktiv + companion USB-C PD Fast-Charge Buchse).
+* **Front-Knoten (`PCBA 05`, `U3 TPS54302` & `U5 SW3526`):** `TPS54302` ($400\,\text{kHz}$ synchroner Buck, $3{,}0\,\text{A}$) für Logik (`ESP32-S31` + `ESP32-C5`), Dual-OLEDs und `FSC-BT802` sowie ein dedizierter **`SW3526` 65W Synchronous Buck-Boost PD-Source Controller (`U5`)** für die 30W USB-PD Fast-Charge Versorgung zum Handschuhfach bzw. Lenker (magnetischer Qi-Ladepuck 15W induktiv + USB-C PD Fast-Charge Buchse).
 * **Eingangskapazität:** Mehrstufige 100V X7R Vielschichtkeramik (MLCC) und Elektrolyt-Puffer dämpfen Leitungsinduktivitäten des Motorrad-Kabelbaums zuverlässig.
 
 ### 1.2 Labor-Messwerte des Systemstroms (INA226 Präzisionsmessung @ 12.0 V Bordnetz)
@@ -69,7 +69,7 @@ Für Firmware-Entwicklung, Konfiguration und Diagnose der Zentralbox (`PCBA 01`)
       * Zentralbox (`PCBA 01`): $\approx 1{,}6\,\text{W}$ ($320\,\text{mA}$)
       * Front-Node & Sensor-Puck (`PCBA 05` + `05D`): $\approx 1{,}4\,\text{W}$ ($280\,\text{mA}$)
       * Heck-Radar (`PCBA 08` inkl. MR20 Standby): $\approx 2{,}1\,\text{W}$ ($420\,\text{mA}$)
-      * 2x Koffer-Pods (`PCBA 03` inkl. beider OEM-Intercoms im Standby-Audiobetrieb): $\approx 2{,}2\,\text{W}$ ($440\,\text{mA}$)
+      * 2x Intercom-Pods (`PCBA 03` inkl. beider OEM-Intercoms im Standby-Audiobetrieb): $\approx 2{,}2\,\text{W}$ ($440\,\text{mA}$)
       * Leitungs- und Schaltverluste: $\approx 0{,}3\,\text{W}$
       * **Gesamtleistungsaufnahme im Werkstatt-Vollbetrieb:** **$\approx 7{,}6\,\text{W}$ ($5{,}0\,\text{V} / 1{,}52\,\text{A}$)**.
       * *(Reiner Flash-/Programmierbetrieb bei ruhender Radar-HF und inaktiven Intercoms: nur $\approx 4{,}5\,\text{W}$ bzw. $0{,}9\,\text{A}$, voll kompatibel zu Standard USB 3.0).*
@@ -103,11 +103,11 @@ Für Firmware-Entwicklung, Konfiguration und Diagnose der Zentralbox (`PCBA 01`)
 ### 3.1 Zwei-Kabel-Architektur & Leistungsverteilung mit TI TPS4H160-Q1 Smart Switch
 Sämtliche Peripherie-Anbindungen der Zentralbox (`PCBA 01`) werden über die **Zwei-Kabel-Architektur** (Kabel 1: 6-Pin Deutsch DTM `J1` für Bordnetz/CAN; Kabel 2: 16-Pin Automotive Connector `J4` für den Peripheriebus) geführt. Jeder externe Zweig ist auf `PCBA 01` hardwareseitig durch einen eigenen Kanal des **TI TPS4H160-Q1 Smart Switch (`U12`, `IN1..IN4 = GPIO 53 / 35 / 40 / 42`, Rev 10.1 SSOT)** geschützt:
 * **Strang 1 (Front-Node & Cockpit):** **60W Budget** (lokal auf `PCBA 05` über den **`SW3526` QFN-24 USB-PD Buck-Controller `U5`**, `TPS54302` `U3` und `SMBJ36CA` `D4` geregelt). Versorgt Driver Smartphone Fast-Charging (30W USB-PD/QC über `J4` Handschuhfach-Abgang), dediziertes Motorrad-Navi (15W für Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride über `TPS1H100-Q1` `Q2`), Action-Cam Dauerstrom, Under-Perch Mirror-Pods (`PCBA 05C`) sowie Host-MCU (`ESP32-S31-WROOM-1U` + `ESP32-C5-WROOM-1U` 5 GHz Wi-Fi 6) & Sensor-Puck (`PCBA 05D`).
-* **Strang 2 (Koffer-Pod Links):** **30W USB-PD Budget** (lokal auf `PCBA 03` über **`SW3516` `U2`** geregelt) für interne Koffer-Ladedose (`J2`), `ESP32-C6-MINI-1U` Host, `ES8388` Audio-Codec (`U3`) + `CH554E` (`U7`) und mechatronischen Kaltstart-Impuls.
-* **Strang 3 (Koffer-Pod Rechts):** **30W USB-PD Budget** für Bucht 2, identisch zu Strang 2.
+* **Strang 2 (Intercom-Pod Links):** **30W USB-PD Budget** (lokal auf `PCBA 03` über **`SW3516` `U2`** geregelt) für interne Koffer-Ladedose (`J2`), `ESP32-C6-MINI-1U` Host, `ES8388` Audio-Codec (`U3`) + `CH554E` (`U7`) und mechatronischen Kaltstart-Impuls.
+* **Strang 3 (Intercom-Pod Rechts):** **30W USB-PD Budget** für Bucht 2, identisch zu Strang 2.
 * **Strang 4 (Heck-Radar MR20):** **12V geschaltet** (1,0A Max) für 77-GHz Radarsensor und Strobe-Warn-LEDs.
 * **Mechatronischer Kaltstart-Impuls:**
-  * Jeder Koffer-Pod besitzt zwei mechatronische Drücker (Mini-Hubmagnete auf `012_universal_actuator_slide_bracket.scad`), die auf `PCBA 03` über duale AO3400A MOSFETs geschaltet werden.
+  * Jeder Intercom-Pod besitzt zwei mechatronische Drücker (Mini-Hubmagnete auf `012_universal_actuator_slide_bracket.scad`), die auf `PCBA 03` über duale AO3400A MOSFETs geschaltet werden.
   * Bei Zündung-AN (KL15) feuern die Magnete für exakt 2,0 Sekunden ($\sim 4\,\text{N}$ Betätigungskraft mit Shore A50 Silikon-Stößeln auf die Ein-/Ausschalttasten von Cardo oder Sena), um komplett ausgeschaltete Headsets aus dem Null-Watt-Zustand zu wecken; die laufende Steuerung im Fahrbetrieb erfolgt anschließend verschleißfrei digital per BLE GATT bzw. Audio-Bus.
   * **Vorteil:** Headsets bleiben nach Touren vollständig spannungsfrei (kein Marketing-Standby-Batteriefraß nach 1-2 Wochen Standzeit!). Beim Einschalten der Zündung booten sie verlässlich und sofort, ohne dass der Kofferpod geöffnet werden muss.
 * **Universelle Cockpit- & Handschuhfach-Schnelllade-Architektur (Ersatz von PCBA 05B):**
@@ -235,7 +235,7 @@ Die Zentralbox verfügt über eine interne 1S LiPo-Zelle (2.200 mAh) an `J5`, ge
 ### 6.4 OMM UCS Intercom-Modul (PCBA 09 / 10): LiPo & Autonome Akustik-Ansagen
 Das universelle ECE 22.06 Intercom-Modul (`PCBA 09` / `PCBA 10`) nutzt eine interne 1S LiPo-Zelle (1.000 mAh `Typ 603040 / 602840`) an `BAT1` (JST-SH auf der Platinenunterseite):
 * **Betriebsarten-Umschaltung:**
-  * *Im Koffer-Pod (Bucht 1 / Bucht 2):* Kontinuierliche Ladung über den Kassetten-Schlitten (`VCC_5V_PROT` via `U4` TS5A23157 / `J1` USB-C).
+  * *Im Intercom-Pod (Bucht 1 / Bucht 2):* Kontinuierliche Ladung über den Kassetten-Schlitten (`VCC_5V_PROT` via `U4` TS5A23157 / `J1` USB-C).
   * *Im Helm (autark):* Autarker Akkubetrieb für 13–18 Stunden kontinuierlichen Vollduplex-Betrieb.
 * **Akustische Sprachansagen (Voice Prompts) direkt im Helm:**
   Da das OMM-Modul im Helm autark am Stereo-Codec `ES8388` (`U4`) und den Helmlautsprechern (`J_HELMET`) arbeitet, werden Batteriewarnungen prioritär und ablenkungsfrei akustisch direkt ins Ohr des Fahrers eingespielt:

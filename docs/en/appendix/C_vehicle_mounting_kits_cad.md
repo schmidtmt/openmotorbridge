@@ -26,7 +26,7 @@ Due to factory Showa inverted remote-reservoir shock absorbers with heavy hydrau
 |    * Symmetrical Dual Under-Perch Mirror Pods (PTT & BSD Warning LEDs)      |
 |    * Dual Speaker Corner-Pods: 2x Cockpit Displays on Rockford Grilles      |
 |      (Radar Bar, Turn-by-Turn, TPMS, Battery - 0 cm visible cable!)         |
-|    * Glove Box Hub: 4-Port Media & Power Hub (PCBA 05B, 5x USB-C)            |
+|    * Glove Box: Direct 30W USB-PD / 15W Qi puck charge feed (from PCBA 05 J4)  |
 |    * Sensor Puck (PCBA 05D): SAM-M10Q GNSS + TMP117 + Knowles MEMS           |
 +-----------------------------------------------------------------------------+
 | 2. WIRING (Backbone Wire Caddy - Zero Tank Lifting):                        |
@@ -87,7 +87,7 @@ OpenMotorBridge v10.0 strictly differentiates between the **FL Touring Platform 
 |    * CENTER: Central Box on battery bridge, backbone inside frame tunnel caddy|
 |    * THE 2 ARCHITECTURAL DIFFERENCES:                                       |
 |      1. Faired Baggers (RG/SG/CVO): Front Node in fairing, Dual Speaker      |
-|         Corner Pods (Displays), 5-Port Glovebox Hub (30W PD + Dongle).      |
+|         Corner Pods (Displays), 30W PD / 15W Qi puck in glove box.          |
 |      2. Road King Special (RKS): Unfaired bagger. Smartphone/Garmin mounted |
 |         on handlebar, Front Node in "Front-to-Back Flip" at nacelle/riser   |
 |         (no glovebox hub required).                                         |
@@ -109,22 +109,17 @@ For all Harley-Davidson cockpit concepts, robust, vibration-isolated solutions a
 1. **Smartphone & Navigation Mount (COTS SP Connect / QuadLock & Garmin Zūmo):**
    * **Mounting:** Clamped via 1-inch / 1.25-inch handlebar clamp or AMPS 4-hole flange on risers or inner fairing stay.
    * **Power:** Direct feed from the 60W USB-PD branch of Front Node (`PCBA 05`). Supplies up to **27W USB-PD Fast Charging** to phone on handlebars and **15W continuous power (Power-Only)** to dedicated motorcycle GPS (Garmin Zūmo XT2 / Tread / Chigee AIO-5 / Carpuride). Devoid of USB host data lines, the GPS starts navigation immediately on ignition ON without prompt dialogs.
-   * **Glove Box Charging (Faired Baggers):** Alternatively, phone charges vibration- and weather-protected in right glove box via the **4-Port Glovebox Hub** ([`glovebox_power_injection_hub.scad`](../../../hardware/cad/scad/04_front_node/glovebox_power_injection_hub.scad)) with thermally clamped **30W USB-PD**.
+   * **Glove Box Charging (Faired Baggers):** Alternatively, phone charges vibration- and weather-protected in right glove box directly from the regulated **30W USB-PD / 15W Qi charge feed** of `PCBA 05` `J4` (`SW3526`).
 
 2. **Action-Cam Continuous Power Feed (10W Power-Only via Weather-Sealed USB-C):**
    * **Real Vehicle Power vs. Inductive Losses:** Avoids through-fairing inductive Qi docks (which suffer heavy heat build-up through thick ABS panels and poor efficiency).
    * **Direct Front Node Cabling:** A weather-sealed, form-fitting USB-C lead routes directly from Front Node Port `J8` to action cam (GoPro Hero 12/13, Insta360 X3/X4, DJI Osmo) on handlebar or fairing beak. Avoids cumbersome routing in and out of the glovebox.
-   * **Power-Only / BC 1.2 DCP Wiring:** Data lines `D+` and `D-` are shorted ($R < 200\,\Omega$) inside the camera connector with zero connection to the `USB2514B` host hub. The camera detects a dedicated high-current bike charger and never halts in PC connection, MTP, or webcam mode!
+   * **Power-Only / BC 1.2 DCP Wiring:** Data lines `D+` and `D-` are shorted ($R < 200\,\Omega$) inside the camera connector with zero host connection. The camera detects a dedicated high-current bike charger and never halts in PC connection, MTP, or webcam mode!
    * **Automated BLE Shutter:** Starts and stops recording automatically on ignition ON/OFF and marks video highlight tags on double-clicking the right under-perch switch.
 
-3. **5-Port Glovebox USB-C Media & Power-Injection Hub (`glovebox_power_injection_hub.scad`):**
-   * Compact enclosure ($82.0 \times 54.0 \times 15.0\,\text{mm}$, PCB $50 \times 20\,\text{mm}$ with **5x USB-C ports `J1..J5`**) tailored for the right media compartment of Touring baggers.
-   * **`J1` (Upstream In):** Powered from Front Node (`PCBA 05`) via a combined High-Power & USB 2.0 High-Speed cable.
-   * **`J2` (Headunit Out & Harley Headset Emulation via USB):** Connects to the OEM Harley USB-C port of the head unit (Skyline OS / Boom! Box GTS) for native Apple CarPlay activation and digital helmet mic streaming.
-   * **`J3` (Switched 10W Dongle Port):** For Wireless CarPlay / Android Auto (Ottocast / CarlinKit) with remote reset.
-   * **`J4` (15W/30W USB-PD Fast-Charging Port):** For the stored smartphone (thermally optimized against heat trap).
-   * **`J5` (Free USB-C Media / Service Port):** For FLAC/MP3 USB sticks and dealer software updates.
-   * **Result:** All connected devices stay 100% inside the compartment. Zero external cable egress!
+3. **Zero-Drill Glovebox Fast Charging (`PCBA 05` `J4` / `SW3526`, replacing retired `PCBA 05B`):**
+   * The legacy 5-port glovebox USB hub (`PCBA 05B`) and external CarPlay/AA dongles have been retired as of v10.5+.
+   * Instead, a shielded **30W USB-PD / 5V BC1.2 charging lead** routes from `PCBA 05` `J4` through the factory rubber floor grommet directly to a **magnetic 15W Qi charging puck** (MagSafe / QuadLock) or USB-C socket inside the glovebox — zero heat traps, zero external cable egress!
 
 4. **Modular Snap-On Environmental Sensor-Puck ("Basket" / `sensor_puck_environmental.scad`):**
    * Compact aerodynamic enclosure ($38.0 \times 38.0 \times 15.0\,\text{mm}$ snap base with $\varnothing\,28.0 \times 14.0\,\text{mm}$ dome, tailored for $34 \times 34\,\text{mm}$ PCBA 05D) housing u-blox SAM-M10Q Multi-GNSS, TI TMP117 thermometer, and OPT3001 light sensor (while the Knowles MEMS wind microphone sits behind the acoustic floor vent on `PCBA 05`).
@@ -447,7 +442,7 @@ For professional deployment in support vehicles (sweep vans on guided motorcycle
 
 Mechanically and ergonomically, the Car Support Kit relies on well-engineered, non-destructive components:
 1. The **Universal Sun Visor Clip for Pods 1 & 2 (2x)** ([`car_sun_visor_pod_clip.scad`](../../../hardware/cad/scad/05_accessories/car_sun_visor_pod_clip.scad) / [`car_sun_visor_pod_clip.stl`](../../../hardware/cad/stl/05_accessories/car_sun_visor_pod_clip.stl)) providing unobstructed forward RF radiation through the front windshield glass.
-2. The compact **Glovebox / Center Console Hub (`PCBA 05B`)** in the center console / armrest storage bin with a $75\,\text{cm}$ drag-chain jacket cable routing to the Front Node under the driver seat.
+2. The compact **Center Console 30W USB-PD Charge & PTT Feed** from `PCBA 05` `J4` (including physical PTT switch on gear shifter or center console).
 3. The **Under-Seat Mounting Architecture** with the Front Node under the driver seat and the Central Box under the passenger seat, delivering thermal protection and cross-free cable routing.
 4. The **External 868 MHz Magnetic Mount Roof Antenna** with $2.5\,\text{m}$ RG-174 coaxial cable for omnidirectional $360^\circ$ line-of-sight range ($15\dots 25\,\text{km}$) to the motorcycle group.
 5. The remote **SAM-M10Q Multi-GNSS Puck** mounted near the base of the windshield / A-pillar.
@@ -514,7 +509,7 @@ Since Ultra-Wideband (UWB) is replaced by the wired 4-wire Automotive USB-PD bus
 | UNDER PASSENGER SEAT OR INSIDE CENTER CONSOLE:                                          |
 | [ UNIFIED CAR SUPPORT CORE UNIT (PCBA 01 + PCBA 05) ]                                   |
 | * Central Box (ESP32-S31 AI Host, 3x FSC-BT802 Audio, SX1262 LoRa SOS, LiPo UPS)         |
-| * Front Node (Automotive USB Hub, 20W PD Ottocast Bypass, Cockpit Audio Routing)       |
+| * Front Node (30W USB-PD Charge Engine, 5 GHz Wi-Fi 6 Uplink, 2.4 GHz Navi SoftAP)     |
 | * Internal 10 cm 4-Wire Bus (USB-PD / USB 2.0); unified 12V vehicle power feed          |
 | * SMA Output: 2.5 m RG-174 coaxial cable to rear 868 MHz magnetic roof antenna         |
 +-----------------------------------------------------------------------------------------+
@@ -522,11 +517,10 @@ Since Ultra-Wideband (UWB) is replaced by the wired 4-wire Automotive USB-PD bus
        v 75 cm shielded cable
 +-----------------------------------------------------------------------------------------+
 | CENTER CONSOLE / ARMREST (The Single Visible Touchpoint):                               |
-| [ COCKPIT CONTROLS & AAWIRELESS / CARPLAY CLEAN POWER-INJECTION ]                       |
-| * [ HOST ]: USB cable to factory radio (pure high-speed data D+/D-, VBUS blocked)       |
-| * [ DONGLE 5V/3A ]: AAWireless / Ottocast / Carlinkit with clean 5V 3A (zero crashes!)  |
-| * [ PHONE 20W ]: USB-PD Fast-Charge cable for smartphone                                |
-| * [ BTN_PTT ]: Tactile switch mounted on gear shift lever or handbrake                  |
+| [ COCKPIT CONTROL & 30W FAST-CHARGE FEED (Direct from PCBA 05 J4) ]                     |
+| * [ PHONE 30W ]: USB-PD Fast-Charge cable / 15W Qi pad for smartphone or fleet tablet   |
+| * [ BTN_PTT ]: Physical PTT switch on gear shift lever, center console, or hand mic     |
+| * [ AUDIO ]: Dedicated 12V vehicle speaker / PTT speaker-mic (zero car-radio echo)      |
 +-----------------------------------------------------------------------------------------+
 ```
 
@@ -534,7 +528,7 @@ Since Ultra-Wideband (UWB) is replaced by the wired 4-wire Automotive USB-PD bus
    * **10-Minute Rapid Setup:** The entire system deploys in any support van, rental car, or sweep vehicle in under 10 minutes without tools.
    * **Radial Clean Wiring:** All harnesses radiate from a single hidden location (up to roof/windshield, forward to center console, up to sun visors).
    * **Optimal Thermal Protection:** Under the passenger seat is the coolest cabin spot--shielded from direct sunlight and constantly cooled by footwell AC vents, preserving the 2,200 mAh LiPo UPS battery.
-   * **Rock-Solid AAWireless / CarPlay Power-Bypass:** The internal 12V switching buck delivers clean, stable $5\,\text{V}\,/\,3\,\text{A}$ ($15\,\text{W}$) power directly to the AAWireless / Ottocast adapter. The pure data cable (`D+`, `D-`, `GND` with isolated `VBUS`) feeds into the car's OEM Media USB socket, completely eliminating brownouts and bootloops caused by weak factory $500\,\text{mA}$ car USB ports!
+   * **Dedicated 30W USB-PD Console Power:** `PCBA 05` `J4` (`SW3526`) supplies up to 30W USB-PD to the rider's smartphone or PWA fleet tablet while intercom voice runs strictly via physical PTT and a dedicated cabin speaker.
 
 ---
 

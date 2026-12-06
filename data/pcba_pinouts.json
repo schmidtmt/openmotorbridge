@@ -1939,7 +1939,7 @@
               "pin": "5",
               "net": "VBUS_POD1",
               "type": "Power Out (+12V/30W)",
-              "spec": "Strang 2: Koffer-Pod 1 Links Stromversorgung (eFuse CH2)"
+              "spec": "Strang 2: Intercom-Pod 1 Links Stromversorgung (eFuse CH2)"
             },
             {
               "pin": "6",
@@ -1963,7 +1963,7 @@
               "pin": "9",
               "net": "VBUS_POD2",
               "type": "Power Out (+12V/30W)",
-              "spec": "Strang 3: Koffer-Pod 2 Rechts Stromversorgung (eFuse CH3)"
+              "spec": "Strang 3: Intercom-Pod 2 Rechts Stromversorgung (eFuse CH3)"
             },
             {
               "pin": "10",

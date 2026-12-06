@@ -195,9 +195,9 @@ In OpenMotorBridge v10.0 ist die drahtlose Kommunikation strikt nach **HF-Physik
 |                            GEOMETRISCHE FUNK-TOPOLOGIE DES MOTORRADS (v10.0)                                  |
 +---------------------------------------------------------------------------------------------------------------+
 |                                    [ LENKER / COCKPIT: FRONT NODE ]                                           |
-|                                       • 5 GHz / 6 GHz Wi-Fi (C5 / E22)                                        |
-|                                       • Wireless Android Auto / Apple CarPlay (10 cm)                         |
-|                                       • High-Speed Dashcam Video-Sync & PWA Webserver                         |
+|                                       • 5 GHz Wi-Fi 6 Uplink (ESP32-C5 SDIO Slave)                            |
+|                                       • 2.4 GHz Cockpit-Navi SoftAP (lwIP NAPT-Routing, +2 dBm)               |
+|                                       • High-Speed Dashcam Video-Sync & WebDAV-Upload                         |
 |                                       • Befreit von BLE (keine Kanalüberlastung!)                             |
 |                                                       ▲                                                       |
 |                                                       │  Kabel 2 Strang 1: USB 2.0 High-Speed                 |

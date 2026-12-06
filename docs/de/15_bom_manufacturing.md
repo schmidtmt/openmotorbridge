@@ -1,6 +1,6 @@
 # 15 - Stücklisten (BOM), COTS-Kaufteile & SMT-Fertigungsdaten (Das standardisierte v10.0 Lineup)
 
-Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die vollständige Bauteilliste (Bill of Materials), die Fertigungsspezifikationen aller aktiven Leiterplatten (`PCBA 01`, `03`, `05`, `05B`, `05C`, `05D`, `07`, `08`, `09`, `10` - `PCBA 02`, `04` und `06` sind in der v10.0 Standardized Node Architecture ersatzlos entfallen) bei JLCPCB / Eurocircuits, alle mechanischen 3D-Druck-Komponenten (MJF PA12), die COTS-Einkaufslisten sowie eine detaillierte Kosten- und Bestellkalkulation (Solo-Aufbau vs. Sammelbestellung).
+Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die vollständige Bauteilliste (Bill of Materials), die Fertigungsspezifikationen aller 9 aktiven Leiterplatten (`PCBA 01`, `03`, `05`, `05C`, `05D`, `07`, `08`, `09`, `10` – `PCBA 02`, `04`, `05B` und `06` sind im v10.5+ Stand ersatzlos entfallen) bei JLCPCB / Eurocircuits, alle mechanischen 3D-Druck-Komponenten (MJF PA12), die COTS-Einkaufslisten sowie eine detaillierte Kosten- und Bestellkalkulation (Solo-Aufbau vs. Sammelbestellung).
 
 > [!NOTE]
 > **v10.0 Stücklisten-Harmonisierung & Standardized Node Architecture:**  
@@ -43,7 +43,7 @@ Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die voll
 
 ---
 
-## 2. Koffer-Pod Gehäusesystem & Universelle Mechatronik (Entfall von PCBA 02)
+## 2. Intercom-Pod Gehäusesystem & Universelle Mechatronik (Entfall von PCBA 02)
 > **Architektur-Hinweis (v10.0 Standardized Node Architecture):**  
 > Die frühere Pod-Bodenplatine `PCBA 02` und kassettengebundene Spezialschlitten sind **vollständig und ersatzlos entfallen**.  
 > Das Pod-Gehäuse (`pod_base_housing.stl`) ist ein monolithisches Monocoque-3D-Druckteil. `PCBA 03` ruht vibrationsgedämpft am Gehäuseboden und wird über eine geschirmte 4-adrige Zuleitung (`VCC_BUS`, `GND`, `USB_D-`, `USB_D+`) mit 4-Pin IP67 Magnet-Abrissschnittstelle an der Koffertrennkante versorgt. Ein werkzeugfreier Slide-in Deckel verriegelt selbsttätig und öffnet kontaktlos via N52-Magnet im Smart-Keyfob (`PCBA 07`). Eine EPDM-Dry-Flap schützt die Elektronik und den internen 30W USB-PD Ladeport vor Feuchtigkeit.  
@@ -264,7 +264,7 @@ Alle Fertigungsdaten liegen im Repository unter `hardware/production_packages/` 
 
 ## 10. Mechanik- & Gehäuse-BOM (3D-Druck MJF PA12 & Normteile)
 
-Alle Hauptgehäuse (Zentralbox, Koffer-Pods, Front-Knoten) nutzen die **schraubenlose v10.0 Dual-Rail Monocoque Slide-In Architektur** (werkzeuglose Schwalbenschwanz-Einschübe mit Kompressions-O-Ring-Stirndeckel und magnetischer Verriegelung). Für sämtliche Halterungen und Schellen gilt das **IKEA-Prinzip**: **Kein Einschmelzen von Gewindeeinsätzen mit dem Lötkolben und kein Gewindeschneiden in Kunststoff erforderlich!** Alle Klemmschellen nutzen formschlüssig integrierte Sechskant-Mutterntaschen (Nut Pockets für Standard DIN 934 V4A-Edelstahlmuttern).
+Alle Hauptgehäuse (Zentralbox, Intercom-Pods, Front-Knoten) nutzen die **schraubenlose v10.0 Dual-Rail Monocoque Slide-In Architektur** (werkzeuglose Schwalbenschwanz-Einschübe mit Kompressions-O-Ring-Stirndeckel und magnetischer Verriegelung). Für sämtliche Halterungen und Schellen gilt das **IKEA-Prinzip**: **Kein Einschmelzen von Gewindeeinsätzen mit dem Lötkolben und kein Gewindeschneiden in Kunststoff erforderlich!** Alle Klemmschellen nutzen formschlüssig integrierte Sechskant-Mutterntaschen (Nut Pockets für Standard DIN 934 V4A-Edelstahlmuttern).
 
 ### 10.1 Basis-System (Universal für jedes Motorrad)
 | Baugruppe | STL-Dateiname | Stück | Material & Fertigung | Funktion & Beschreibung |
@@ -272,7 +272,7 @@ Alle Hauptgehäuse (Zentralbox, Koffer-Pods, Front-Knoten) nutzen die **schraube
 | **Main Box Monocoque-Wanne (Typ A)** | [`000_monocoque_tub.stl`](../../hardware/cad/stl/01_main_box/000_monocoque_tub.stl) | **1** | MJF PA12 / ASA | Schraubenlose Monocoque-Außenwanne ($140 \times 70 \times 35\,\text{mm}$) mit Schwalbenschwanz-Schienen & 4x M4 Silentblock-Flanschen |
 | **Main Box Einschub-Schublade** | [`010_slide_tray.stl`](../../hardware/cad/stl/01_main_box/010_slide_tray.stl) | **1** | MJF PA12 / ASA | Werkzeugloser Inneneinschub für `PCBA 01` & 2.200 mAh Flat-LiPo ($68 \times 39 \times 5{,}0\,\text{mm}$) |
 | **Main Box Einschub-Deckel** | [`020_slide_lid.stl`](../../hardware/cad/stl/01_main_box/020_slide_lid.stl) | **1** | MJF PA12 / ASA | L-Profil Stirndeckel mit 1,5 mm Silikondichtnut, Gore ePTFE-Ventilsitz & Zwei-Kabel-Durchführung |
-| **Pod Monocoque-Wanne (Typ B)** | [`002_pod_housing_base.stl`](../../hardware/cad/stl/02_pod_base/002_pod_housing_base.stl) | **2** | MJF PA12 / ASA | Schraubenlose Koffer-Pod Monocoque-Wanne ($150 \times 70 \times 38\,\text{mm}$) für Pod 1 & Pod 2 |
+| **Pod Monocoque-Wanne (Typ B)** | [`002_pod_housing_base.stl`](../../hardware/cad/stl/02_pod_base/002_pod_housing_base.stl) | **2** | MJF PA12 / ASA | Schraubenlose Intercom-Pod Monocoque-Wanne ($150 \times 70 \times 38\,\text{mm}$) für Pod 1 & Pod 2 |
 | **Pod Einschub-Schublade (Slide-Tray)** | [`011_pod_slide_tray.stl`](../../hardware/cad/stl/02_pod_base/011_pod_slide_tray.stl) | **2** | MJF PA12 + TPU 95A | Einschub-Tray für `PCBA 03` mit universellem TPU-Elastomerbett für OEM-Headsets & OMM UCS |
 | **Pod Slide-in Deckel** | [`021_pod_slide_lid.stl`](../../hardware/cad/stl/02_pod_base/021_pod_slide_lid.stl) | **2** | MJF PA12 / ASA | Werkzeugloser L-Profil Stirndeckel mit 1,5 mm Dichtnut & 4-Pin Bus-Durchführung |
 | **Universelle Aktuator-Schlittenschiene**| [`012_universal_actuator_slide_bracket.stl`](../../hardware/cad/stl/02_pod_base/012_universal_actuator_slide_bracket.stl) | **2** | MJF PA12 / ASA | Stufenlose 15–85 mm Schlittenführung für 2x Mini-Hubmagnete (`JF-0530B`) zum Kaltstart |
@@ -359,7 +359,7 @@ Deutsch DTM06-6S (IP68)  16-Pin Automotive Header (IP68)
 
 Für Laborprüfungen (Tisch-Inbetriebnahme ohne Motorrad-Kabelbaum) sowie den mobilen Einsatz im Begleitfahrzeug (Support-Van, Mietwagen, Pkw-Rennleitung) wird das universelle **12V-Y-Adapterkabel** eingesetzt. Es versorgt Front-Node und Zentralbox parallel aus einer beliebigen 12V-DC-Quelle.
 
-**Architektur-Vorteil:** Der USB-C Port der Zentralbox bleibt hardwareseitig komplett frei für die kabelgebundene Verbindung zur Infotainment-Head-Unit des Autos (Apple CarPlay / Android Auto Audio- und Display-Mirroring) oder zum Laptop (WebSerial Flashing):
+**Architektur-Vorteil:** Der USB-C Port der Zentralbox bleibt hardwareseitig komplett frei für Service, Diagnose und direktes WebSerial-/DFU-Flashing am Laptop:
 
 | Komponente / Baugruppe | Spezifikation / Herstellernummer | Bezugsquelle / P/N | Menge | Funktion |
 | :--- | :--- | :--- | :---: | :--- |
@@ -381,7 +381,7 @@ Für Laborprüfungen (Tisch-Inbetriebnahme ohne Motorrad-Kabelbaum) sowie den mo
 
 ### 11.4 Vorkonfektioniertes COTS-Kabelset für Front-Node & Peripherie (v10 Multi-Port)
 
-Für alle Verbindungen zwischen dem hermetischen IP68 Front-Node, dem Handschuhfach-Hub und der Cockpit-/Fahrzeugperipherie kommen **ausschließlich industriell vorkonfektionierte COTS-Kabel (Plug & Play)** zum Einsatz. Es muss kein einziger Steckkontakt von Hand gecrimpt werden:
+Für alle Verbindungen zwischen dem hermetischen IP68 Front-Node, der 30W Handschuhfach-Schnellladung und der Cockpit-/Fahrzeugperipherie kommen **ausschließlich industriell vorkonfektionierte COTS-Kabel (Plug & Play)** zum Einsatz. Es muss kein einziger Steckkontakt von Hand gecrimpt werden:
 
 | Funktion / Baugruppe | Header auf Platine | Steckertyp & Raster | Gegenstück / Gehäuseauslass | Länge | Bezugsquelle / Typ |
 | :--- | :--- | :--- | :--- | :---: | :--- |
@@ -395,7 +395,7 @@ Für alle Verbindungen zwischen dem hermetischen IP68 Front-Node, dem Handschuhf
 | **Rechter Spiegel-Pod (CAM & BSD)**| Front-Node `J_POD_R` | JST-GH 4-Pin (1.25 mm Latch) | `PCBA 05C` im rechten Under-Perch Spiegel-Pod (`J1`) | 45 cm | COTS JST-GH 4P Kabel (Action-Cam Taster & 2x BSD-LEDs) |
 | **Sensor-Puck (GNSS / Klima / Licht / Baro)** | Front-Node `J_SENSOR_EXT` | JST-GH 8-Pin (1.25 mm Latch) | `PCBA 05D` im Sensor-Puck Gehäuse (`J1`) | 15–30 cm | COTS JST-GH 8P Kabel (`3V3`, `GND`, `I2C_SDA`, `I2C_SCL`, `GNSS_TIMEPULSE`, `GNSS_TX`, `GNSS_RX`, `GNSS_RESET_N`) |
 | **MR20 Radar Pigtail-Adapter** | Radar `PCBA 08` `J2` | JST-SH 4-Pin (1.0 mm) | Y-Kabeladapter: JST-SH 4P auf DC 5,5/2,1mm 90° (12V) + JST-PH 6P Kupplung (TX/RX/GND) | 8–10 cm | Modulares Pigtail-Kabel (schwingungsentkoppelnd) |
-| **Zentralbox Service/CarPlay Port**| Zentralbox `PCBA 01` `J3` | USB-C SMD Buchse | Wasserdichte USB-C Buchse (IP67) am Stirndeckel | Direkt | Integriert im `020_slide_lid.stl` |
+| **Zentralbox Service/Flash Port**| Zentralbox `PCBA 01` `J3` | USB-C SMD Buchse | Wasserdichte USB-C Buchse (IP67) am Stirndeckel | Direkt | Integriert im `020_slide_lid.stl` |
 | **USV LiPo-Akku Anschluss**| Zentralbox `PCBA 01` `J5` | Micro-Lock Plus 4-Pin (1.25 mm) | Anschlusskabel mit 10k NTC-Sensor des 2.200 mAh LiPo Flat-Packs | 8 cm | Am LiPo-Pouch vorkonfektioniert |
 
 ### 11.5 Die Gateway-Adapterkabel für OEM-Intercoms (Header `J_AUDIO_PWR` / 8-Pin JST-SH)
@@ -441,7 +441,7 @@ Anstelle der früheren proprietären Platine `PCBA 06` wird die werkzeuglose Kof
   +-----------|--------+                                    +---------|----------+
               | 4-Ader PUR (AWG20/24 geschirmt)                       | 4-Ader PUR (AWG20/24)
               v                                                       v (am Deckel-Fangband)
-    [Zentralbox J6 Strang 2/3]                              [Koffer-Pod PCBA 03 J_BUS]
+    [Zentralbox J6 Strang 2/3]                              [Intercom-Pod PCBA 03 J_BUS]
 ```
 
 1. **Die Magnetkupplung (COTS):**
@@ -512,8 +512,8 @@ Für den Standalone-Einsatz der beiden Intercom-Module (**PCBA 09: OMM 2.4 GHz H
 | **M2 Halteplattenschraube (Senkkopf)** | DIN 7991 V4A M2 x 6 mm | Normteil / Amazon | 8 Stk. | Fixierung der Aktuator-Niederhalteplatten (4x pro Gateway-Kassette) |
 | **M2 Kassetten-Platinenschraube** | DIN 7985 / DIN 912 V4A M2 x 6 mm | Normteil / Amazon | 8 Stk. | Befestigung von PCBA 03 im Kassetten-Schlitten (4x pro Kassette; Schottwandschrauben entfallen) |
 | **M2 UCS Modul-Schraube** | DIN 912 V4A M2 x 8 mm | Normteil / Amazon | 10 Stk. | Verschraubung OMM UCS Gehäuseschalen (4x pro Modul) sowie Zentraldom H1 der Under-Perch Spiegel-Pods (1x pro Pod) |
-| **M2.5 Edelstahlmutter (Captive)** | DIN 934 M2.5 V4A | Normteil / Amazon | 18 Stk. | Formschlüssig eingelegt in Sechskanttaschen (4x PCBA 01 Slide-Tray, 4x PCBA 05 Front-Node, 2x PCBA 05B Hub, 4x Aktuator-Schlittenbrücke) |
-| **M2.5 Platinenschraube** | DIN 912 V4A M2.5 x 6 mm | Normteil / Amazon | 12 Stk. | Befestigung der Platinen & Klemmen (4x PCBA 01, 4x PCBA 05, 2x PCBA 05B Handschuhfach-Hub, 2x OMM Helm-Klemmschelle) |
+| **M2.5 Edelstahlmutter (Captive)** | DIN 934 M2.5 V4A | Normteil / Amazon | 16 Stk. | Formschlüssig eingelegt in Sechskanttaschen (4x PCBA 01 Slide-Tray, 4x PCBA 05 Front-Node, 4x Aktuator-Schlittenbrücke, 4x Reserve) |
+| **M2.5 Platinenschraube** | DIN 912 V4A M2.5 x 6 mm | Normteil / Amazon | 10 Stk. | Befestigung der Platinen & Klemmen (4x PCBA 01, 4x PCBA 05, 2x OMM Helm-Klemmschelle) |
 | **M4 Edelstahlmutter (AMPS & Radar)** | DIN 934 M4 V4A | Normteil / Amazon | 10 Stk. | 4x Zentralbox M4-Silentblöcke, 4x Front-Node Wanne (AMPS-Taschen), 2x Radar 2.0 Gehäuserückwand |
 | **M4 Schraube (Radar-Cradle)** | DIN 912 V4A M4 x 12 mm | Normteil / Amazon | 2 Stk. | Verschraubung Adapterplatte radar_swivel_tilt_cradle an Radar 2.0 Gehäuse |
 | **M4 Silentblöcke / Gummipuffer** | Typ A M4 Außen/Innen Ø 15 x 10 mm | Ganter / Normteil | 4 Stk. | Schwingungsentkoppelte 4-Punkt Zentralbox-Montage am Motorradrahmen (dämpft 10-100 Hz) |
@@ -552,7 +552,7 @@ Für den Standalone-Einsatz der beiden Intercom-Module (**PCBA 09: OMM 2.4 GHz H
 | **Sensor-Puck 8-Pin JST-GH Anschlusskabel** | 8-Pin JST-GH 1.25 mm (SM08B-GHS-TB) geschirmte Silikon-/PUR-Leitung, 25 cm | COTS Standard | 1 Stk. | Direkte 8-polige Verbindung vom Front-Node (J6) zum ausgelagerten Sensor-Puck PCBA 05D (3V3, GND, I2C_SDA, I2C_SCL, TIMEPULSE, GNSS_TXD, GNSS_RXD, GNSS_RESET_N) |
 | **Spiegel-Pod 4-Pin JST-GH Zuleitung (PUR)** | 4-Pin JST-GH 1.25 mm (SM04B-GHS-TB) auf geschirmtes Ø 2.8 mm PUR-Rundkabel, 60 cm | COTS Standard | 2 Stk. | Verbindet den linken und rechten Under-Perch Spiegel-Pod (PCBA 05C J1) mit dem Front-Node (J_POD_L / J_POD_R: VCC_3V3, LED_CTRL, BTN_SIG, GND) |
 | **Universal Pigtail Adapterset (JST-JWPF auf offene Enden)** | JST-JWPF 2-Pin & 3-Pin mit verzinnten Aderenden (AWG20) und 4x Posi-Tap Zerstörungsfrei-Klemmen | Posi-Products / COTS | 1 Set | Für Motorräder ohne vorkonfektionierte Stecker: Zerstörungsfreier Abgriff via Posi-Tap Klemmen |
-| **Zentralbox USB-C Flashing Pigtail** | IDC 10-Pin auf wasserdichte Panel-Mount USB-C Buchse IP67 | COTS Standard | 1 Stk. | CarPlay / Flashing Port an der Flanke der Zentralbox |
+| **Zentralbox USB-C Flashing Pigtail** | IDC 10-Pin auf wasserdichte Panel-Mount USB-C Buchse IP67 | COTS Standard | 1 Stk. | Service- & Flashing-Port an der Flanke der Zentralbox |
 | **Zwei-Kabel-Hauptkabelbaum (6-Pin Power/CAN & 16-Pin Backbone)** | Molex Micro-Lock Plus 6-Pin (J1) + Molex Picoflex 16-Pin (J6) mit 4x 4-Ader Satellitensträngen | COTS / Deutsch | 1 Stk. | Zentraler v10 Zwei-Kabel-Kabelbaum: J1 (Bordnetz & CAN) und J6 (4x 4-Ader Stern-Backbone zu Front-Node, Pod 1/2 & Radar) |
 
 <!-- AUTOGEN_BOM_TABLE_END -->
@@ -634,7 +634,7 @@ Wer für Bucht 1 oder Bucht 2 kommerzielle Fremd-Intercoms zukaufen möchte, sol
 | Baugruppe / Funktion | Primärbauteil | JLCPCB / LCSC Part | Status / Verfügbarkeit | Empfohlene Second-Source / Drop-In Alternative |
 | :--- | :--- | :--- | :--- | :--- |
 | **Zentralbox DCDC 12V Buck** | TI LM5164-Q1 | `C2843477` | Active (TI), oft JLCPCB Extended | **TI LMR36015** (60V 1.5A, `C2843480`) oder **XLSEMI XL7005A** (80V) |
-| **Front-Node USB-Hub** | Microchip USB2514Bi | `C16251` | Active, Industrie (-40..+85°C) | **Terminus FE1.1s / FE8.1** (JLCPCB Basic Part, Cent-Artikel) |
+| **Zentralbox USB-Hub (`PCBA 01`)** | Microchip USB2517I-JZX | `C16251` | Active, Industrie (-40..+85°C) | 7-Port High-Speed Automotive Backbone Hub (kein Hub auf `PCBA 05`) |
 | **CAN-FD Transceiver (3.3V)** | TI TCAN334GDCNR | `C842340` | Active (TI) | **TI TCAN332G / TCAN337G** oder **SITCORE SIT1051T/3** |
 | **Audio-Übertrager (1500V)**| Bourns LM-NP-1001-B1L| `C114402` | Active, oft JLCPCB Extended | **Triad Magnetics SP-66** oder **Bourns SM-LP-5001** |
 | **Stereo DSP Codec** | Everest Semi ES8388 | `C365736` | Active (Standard in ESP-ADF) | **Everest Semi ES8311** oder **TI TLV320AIC3104** |
@@ -643,7 +643,7 @@ Wer für Bucht 1 oder Bucht 2 kommerzielle Fremd-Intercoms zukaufen möchte, sol
 
 ## 16. Fertigungs- & Schutzlackierungs-Richtlinien (Conformal Coating IPC-CC-830B)
 
-Um eine 100%ige Langzeitausfallsicherheit nach Automotive-Standard zu gewährleisten, werden alle 10 aktiven PCBAs im Serienbestellprozess schutzlackiert:
+Um eine 100%ige Langzeitausfallsicherheit nach Automotive-Standard zu gewährleisten, werden alle 9 aktiven PCBAs im Serienbestellprozess schutzlackiert:
 
 ### 16.1 Lackspezifikation & Qualifikation
 * **Standard:** Zertifiziert nach **IPC-CC-830B** und **MIL-I-46058C**.

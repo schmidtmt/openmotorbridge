@@ -20,9 +20,9 @@ Um Missverständnissen zwischen der Träger-Mechatronik und dem universellen Int
 +---------------------------------------------------------------------------------------------------+
 |                   ARCHITEKTUR-TRENNUNG: TRÄGERPLATINE VS. UNIVERSAL OMM-MODUL                     |
 +----------------------------------------------------+----------------------------------------------+
-| 1. POD-INTERFACEPLATINE (PCBA 03 im Koffer-Pod)    | 2. UNIVERSAL OMM TRI-BAND MODUL (PCBA 09/10) |
+| 1. POD-INTERFACEPLATINE (PCBA 03 im Intercom-Pod)    | 2. UNIVERSAL OMM TRI-BAND MODUL (PCBA 09/10) |
 +----------------------------------------------------+----------------------------------------------+
-| * Verbleibt dauerhaft am Boden des Koffer-Pods     | * Entnehmbares ECE 22.06 UCS-Modul           |
+| * Verbleibt dauerhaft am Boden des Intercom-Pods     | * Entnehmbares ECE 22.06 UCS-Modul           |
 | * 4-Ader Automotive-USB-Bus (12V/PD, USB 2.0)      | * Gehäusemaße: 68.0 x 36.0 x 16.0 mm         |
 | * Dedizierter Audio-Signalpfad & CDC/DFU-Link       | * Integrierter 1000-mAh-LiPo-Akku (3.7 Wh)   |
 |   (Latenz < 0.2 ms, jitterfrei)                    | * BAT1 auf B.Cu direkt unter USB-C Port (J1) |
@@ -207,7 +207,7 @@ flowchart TD
 ```
 
 ### 3.0 Akkuzustandsüberwachung & Autonome Sprachansagen im Helm (Voice Prompts)
-Im autarken Helmbetrieb (Standby & Fahrt abseits des Koffer-Pods) überwacht der `ESP32-C6` die Zellspannung der internen 1.000-mAh-LiPo-Zelle (`BAT1` an `BQ24075`) kontinuierlich. Fällt die Akkukapazität unter definierte Schwellwerte, spielt der Audio-Codec `ES8388` (`U4`) über `J_HELMET` direkt in die Helmlautsprecher mehrstufige, ablenkungsfreie Audio-Hinweise ein:
+Im autarken Helmbetrieb (Standby & Fahrt abseits des Intercom-Pods) überwacht der `ESP32-C6` die Zellspannung der internen 1.000-mAh-LiPo-Zelle (`BAT1` an `BQ24075`) kontinuierlich. Fällt die Akkukapazität unter definierte Schwellwerte, spielt der Audio-Codec `ES8388` (`U4`) über `J_HELMET` direkt in die Helmlautsprecher mehrstufige, ablenkungsfreie Audio-Hinweise ein:
 * **20 % SoC:** Sanfter Doppelton (Chime) + Sprachansage: *„Battery low – 20 percent remaining“*.
 * **10 % SoC:** Dringlicher Doppelton + Sprachansage: *„Battery critical – please recharge“*.
 * **5 % SoC:** Sprachansage: *„Battery empty – shutting down“* mit anschließendem geordneten Übergang in den ULP-Tiefschlaf zum Schutz der LiPo-Zelle vor Tiefentladung.
@@ -385,11 +385,11 @@ Das **NiceRF DMR818S** Modul steuert den Betriebs-/Sleep-Zustand über Pin 13 `C
 | Betriebsmodus | UART CMD `0x17` | ERP-Sendeleistung | Reichweite (Freifeld) | Anwendungsbereich / Zulassung |
 | :--- | :--- | :--- | :--- | :--- |
 | **Helm- / PMR446-Modus** | **`0x00` (Low)** | **$0{,}5\,\text{W}$ ($500\,\text{mW}$)** | **$2{,}0\dots 4{,}0\,\text{km}$** | **PMR446-Gesetzeslimit & SAR-Safe:** Schont den **1000-mAh-LiPo-Akku (Laufzeit 13–18 h)**. |
-| **Pod- / Export-Modus** | **`0x01` (High)** | **$2{,}0\,\text{W}$ ($2000\,\text{mW}$)** | **$4{,}0\dots 8{,}0\,\text{km}$** | **Maximale Modul-Leistung (Export/Off-Road):** Speisung über 5V-Bordnetz im Koffer-Pod. |
+| **Pod- / Export-Modus** | **`0x01` (High)** | **$2{,}0\,\text{W}$ ($2000\,\text{mW}$)** | **$4{,}0\dots 8{,}0\,\text{km}$** | **Maximale Modul-Leistung (Export/Off-Road):** Speisung über 5V-Bordnetz im Intercom-Pod. |
 
-* **Autonome Modus-Erkennung:** Wird das Modul in den Koffer-Pod (`PCBA 03`) eingesetzt, erkennt der ESP32-C6 die 5V-Bordnetzspeisung an Pin 2 (`VCC_5V_PROT`) und treibt Pin 6 (`OMM_DETECT`) aktiv auf HIGH ($3{,}3\,\text{V}$). Dies schaltet den SPDT-Umschalter `U4` (`TS5A3159DBVR`) auf `PCBA 03` in $< 35\,\text{ns}$ auf den verlustfreien digitalen USB-Audiopfad (`USB_DP` / `USB_DN`) und veranlasst das OMM-Modul zugleich, die Sendeleistung via `SA818_PWR_HL` automatisch von 0,2 W auf 0,5 W hochzuregeln. Außerhalb des Pods fällt das Modul sicherheitshalber in den 0,2-W-Helm-Modus zurück.
+* **Autonome Modus-Erkennung:** Wird das Modul in den Intercom-Pod (`PCBA 03`) eingesetzt, erkennt der ESP32-C6 die 5V-Bordnetzspeisung an Pin 2 (`VCC_5V_PROT`) und treibt Pin 6 (`OMM_DETECT`) aktiv auf HIGH ($3{,}3\,\text{V}$). Dies schaltet den SPDT-Umschalter `U4` (`TS5A3159DBVR`) auf `PCBA 03` in $< 35\,\text{ns}$ auf den verlustfreien digitalen USB-Audiopfad (`USB_DP` / `USB_DN`) und veranlasst das OMM-Modul zugleich, die Sendeleistung via `SA818_PWR_HL` automatisch von 0,2 W auf 0,5 W hochzuregeln. Außerhalb des Pods fällt das Modul sicherheitshalber in den 0,2-W-Helm-Modus zurück.
 
-### 6.2 Antennen-Architektur: Symmetrischer Twin-SMA-Port ($Y=12{,}5\,\text{mm}$ & $Y=23{,}5\,\text{mm}$) für Helm & Koffer-Pod
+### 6.2 Antennen-Architektur: Symmetrischer Twin-SMA-Port ($Y=12{,}5\,\text{mm}$ & $Y=23{,}5\,\text{mm}$) für Helm & Intercom-Pod
 
 Das vereinheitlichte **Universal Tri-Band OMM Modul (`PCBA 09/10`)** nutzt eine durchdachte, **100 % wartungssichere Twin-SMA-Antennenarchitektur** (ohne Kabel im abnehmbaren Deckel):
 
@@ -573,7 +573,7 @@ flowchart TB
         D10["Midland D-10\n(Digital DMR)"] <-->|DMR Tier I 4FSK| P10
     end
 
-    subgraph Pod2["Koffer-Pod 2 (Gateway Rechts, PCBA 03)"]
+    subgraph Pod2["Intercom-Pod 2 (Gateway Rechts, PCBA 03)"]
         P10 <-->|USB Full-Speed Host| CH554E["WCH CH554E (U7)\nUSB 2.0 Host"]
         CH554E <-->|3.0 Mbps UART| C6_2["ESP32-C6 (U1)\nPod 2 Controller"]
     end
@@ -589,7 +589,7 @@ flowchart TB
         H_PAX["Sozius-Helm (Direct BT 5.1 an U14)\n* Sitzt im Windschatten\n* Sozius-PTT Whisper-Modus"] <-->|Bluetooth HD| BT802
     end
 
-    subgraph Pod1["Koffer-Pod 1 (Gateway Links, PCBA 03)"]
+    subgraph Pod1["Intercom-Pod 1 (Gateway Links, PCBA 03)"]
         C6_1["ESP32-C6 (U1)\nPod 1 Controller"] <-->|Line-In / DAC Mic| SLED["Sena SPIDER X Slim\n(OEM Kassetten-Adapter)"]
     end
 
@@ -611,7 +611,7 @@ Anstelle veralteter, unkomprimierter PCM-Streams, die den geteilten USB-Backbone
   4. `Slot 4: Pod 2 Gateway Audio Down/Up` (OMM Tri-Band / Cardo DMC Stream über Strang 3)
   5. `Slot 5: Media / Navigation Down` (Smartphone-Musik & Navigation via `FSC-BT802 U9`)
 * **WCH CH554E USB-Host & UART-Brücke (`PCBA 03`):**
-  Das im Koffer-Pod eingedockte OMM-Modul wird vom On-Board-Host `CH554E` (`U7`) per USB Full-Speed abgefragt. Die Audiodaten fließen über eine **$3{,}0\,\text{Mbps}$ UART-Brücke** (`CH554_UART_TX/RX` an GPIO 20/21) in den ESP32-C6 (`U1`), der sie in 10-ms-Backbone-Frames (`USB_PKT_AUDIO_STREAM_UP/DOWN`) verpackt.
+  Das im Intercom-Pod eingedockte OMM-Modul wird vom On-Board-Host `CH554E` (`U7`) per USB Full-Speed abgefragt. Die Audiodaten fließen über eine **$3{,}0\,\text{Mbps}$ UART-Brücke** (`CH554_UART_TX/RX` an GPIO 20/21) in den ESP32-C6 (`U1`), der sie in 10-ms-Backbone-Frames (`USB_PKT_AUDIO_STREAM_UP/DOWN`) verpackt.
 * **Bus-Auslastung:** Sämtliche 5 Audio-Streams belegen zusammen **unter $8\,\%$ der USB 2.0 Bandbreite**. Es gibt keinen Flaschenhals, null Jitter und eine Systemlatenz von $< 0{,}2\,\text{ms}$.
 
 ### 10.2 Fahrer- und Sozius-Dynamik: Wind-Asymmetrie & Private Cabin Whisper

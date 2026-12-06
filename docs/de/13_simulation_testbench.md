@@ -69,7 +69,7 @@ Um das Zusammenspiel von Hardware, Akustik, Fahrdynamik, Thermik, Hochfrequenz-P
   7. **Geschirmter 4-Draht-Automotive-Kabelbaum & JST-GH:** Spannungsabfall über Bordnetz $< 150\,\text{mV}$ (Front Node $130{,}6\,\text{mV}$, Radar $81{,}1\,\text{mV}$, Cartridge $7{,}5\,\text{mV}$).
   8. **4-Draht Automotive-USB-Bus Backbone:** Front Node ($< 0{,}20\,\text{ms}$), Pod ($< 0{,}15\,\text{ms}$), Radar UART ($< 0{,}25\,\text{ms}$) $\rightarrow$ Deterministische Gesamtlatenz $< 0{,}20\,\text{ms}$.
   9. **Symmetrische Under-Perch Taster (PCBA 05C) 5-Gesten Engine:** Vom Tastendruck am Spiegel-Pod über den 4-Draht USB-Bus zum OptoMOS K1 in nur **$< 0{,}20\,\text{ms}$**.
-  10. **Ottocast Auto-Café VBUS-Abschaltung:** Automatischer $60\,\text{s}$ Countdown nach Zündung AUS zur Freigabe des Smartphone-WLANs sowie 1-Klick Hard-Reboot ($2{,}5\,\text{s}$ Power-Cut).
+  10. **Front-Node VBUS-Nachlauf & Abschaltung (v10.0 Baseline):** Automatischer $60\,\text{s}$ Nachlauf-Countdown nach Zündung AUS sowie sicherer $2{,}5\,\text{s}$ Lastschalter-Reset-Zyklus.
 
 ---
 
@@ -88,7 +88,7 @@ Das Skript validiert die systemweiten logischen Abläufe über 10 Lebenszyklus-S
 * **Szenario 6 (Starter-Kaltstart 6.5V):** Starter zieht $150\,\text{A}$ $\rightarrow$ Bordnetz bricht für $350\,\text{ms}$ auf $6{,}50\,\text{V}$ ein $\rightarrow$ BQ24075 USV-Pufferung hält Systemspannung auf $4{,}12\,\text{V}$ $\rightarrow$ $0$ USB-Paket-Verluste, $0$ Reboots.
 * **Szenario 7 (SW1 Hardware Pairing-Fenster & Roaming):** Taster SW1 an Zentralbox aktiviert 60-Sekunden ECDH-Pairing-Fenster $\rightarrow$ Automatische Zuweisung von Roaming-Slots für Gast-Motorräder (z. B. *"BIKE_2_BMW_R1300GS"*).
 * **Szenario 8 (Universal Group Split Rescue Engine):** Konvoi verliert Peer hinter Bergkamm (RSSI $< -92\,\text{dBm}$) $\rightarrow$ nach Ablauf des Doubt-Timers (`15–30 s`) initiiert die Rescue Engine den Fallback auf **LoRa Kanal 4 (`869.525 MHz`, `+22 dBm`)** Split-Rescue-Beacon (`0x41`) & diskrete Codec2 PTT-Voice-Bursts (`0x40`).
-* **Szenario 9 (Front Node CP2AA 1-Klick Reset & Auto-Café):** 1-Klick CarPlay Reboot ($2{,}5\,\text{s}$ TPS2051B VBUS-Kaltstart) und $60\,\text{s}$ Auto-Café Abschalt-Countdown nach Zündung AUS.
+* **Szenario 9 (Front Node VBUS-Abschaltung & Nachlauf-Timer):** $2{,}5\,\text{s}$ VBUS-Kaltstart-Zyklus und $60\,\text{s}$ Nachlauf-Countdown nach Zündung AUS.
 * **Szenario 10 (15-Minuten GPX/WebDAV Run-Down):** Zündung AUS $\rightarrow$ 15-minütiger Nachlauf mit MicroSD Blackbox-Sync und WebDAV-Upload über Heim-WLAN $\rightarrow$ ULP-Tiefschlaf ($< 18\,\mu\text{A}$).
 
 ---
@@ -167,14 +167,14 @@ Berechnet die Dämpfung nach ITU-R P.838-3 (Regen), ITU-R P.840-9 (Nebel) und IT
 
 Verifiziert alle hochfrequenten, leistungselektronischen und funktechnischen Subsysteme der Front-Knoten-Baugruppe (PCBA 05):
 
-1. **USB 2.0 High-Speed Augendiagramm (Microchip USB2514B):**
+1. **USB 2.0 High-Speed Augendiagramm (4-Draht Automotive-Backbone / v10.0 Baseline-Sim):**
    * Datenrate: $480{,}0\,\text{Mbps}$ mit $Z_{\text{diff}} = 90{,}2\,\Omega$ (Toleranzfenster: $90 \pm 9\,\Omega$).
    * Intra-Pair Laufzeitversatz: nur $2{,}38\,\text{ps}$ (Spezifikation: $< 45\,\text{ps}$).
-   * Augenöffnung: $89{,}4\,\%$ Augenbreite ($1863\,\text{ps}$) und $362{,}7\,\text{mV}$ differentielle Höhe $\rightarrow$ Perfekt rauschfreie Datenübertragung zu Dongle und Handschuhfach.
-2. **TI TPS2051B VBUS Lastschalter & Schutzschaltung:**
-   * Soft-Start Einschaltstrom: sanfter Anstieg in $1{,}20\,\text{ms}$ begrenzt Spitzenstrom bei $100\,\mu\text{F}$ Dongle-Pufferung auf $0{,}417\,\text{A}$ ($< 1{,}0\,\text{A}$ Limit).
+   * Augenöffnung: $89{,}4\,\%$ Augenbreite ($1863\,\text{ps}$) und $362{,}7\,\text{mV}$ differentielle Höhe $\rightarrow$ Perfekt rauschfreie High-Speed-Backbone-Übertragung.
+2. **VBUS Lastschalter & Schutzschaltung (Soft-Start & Kurzschluss-Simulation):**
+   * Soft-Start Einschaltstrom: sanfter Anstieg in $1{,}20\,\text{ms}$ begrenzt Spitzenstrom bei $100\,\mu\text{F}$ kapazitiver Last auf $0{,}417\,\text{A}$ ($< 1{,}0\,\text{A}$ Limit).
    * Kurzschlussabschaltung: $6{,}2\,\mu\text{s}$ Reaktionszeit auf `FAULT_N` bei Überstrom.
-   * 1-Klick Kaltstart: $2{,}50\,\text{s}$ kompletter VBUS-Power-Cycle zum zuverlässigen Rebooten hängender Wireless-Dongles.
+   * *(Hinweis: Die frühere CarPlay/Dongle-Reset-Simulation in `front_node_wireless_hub_sim.py` ist mit Entfall von `PCBA 05B` historisch; die 30W-PD-Ausgangsregelung übernimmt im v10.5+ Stand `SW3526` `U5`.)*
 3. **Knowles SPH0645 Digitales I2S MEMS & A-Weighting Filter:**
    * Abtastung: $16\,\text{kHz}$ / 24-Bit über Direct Memory Access (DMA).
    * Biquad Direct Form II Digitalfilter nach IEC 61672-1 Class 1 ($100\,\text{Hz}$ Winddruck-Dämpfung $-19{,}1\,\text{dB}$).

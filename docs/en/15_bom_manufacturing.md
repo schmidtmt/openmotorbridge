@@ -1,6 +1,6 @@
-# 15 - Bill of Materials (BOM), COTS Sourcing & SMT Manufacturing (All 10 PCBAs)
+# 15 - Bill of Materials (BOM), COTS Sourcing & SMT Manufacturing (9 Active PCBAs)
 
-This document serves as the master reference (Single Source of Truth) for the complete Bill of Materials (BOM), manufacturing specifications for all 10 active printed circuit board assemblies (`PCBA 01`, `PCBA 03`, `PCBA 05`, `PCBA 05B`, `PCBA 05C`, `PCBA 05D`, `PCBA 07`, `PCBA 08`, `PCBA 09`, `PCBA 10` - `PCBA 02`, `PCBA 04` and `PCBA 06` are retired without replacement) at JLCPCB / Eurocircuits, all mechanical 3D printed components, COTS procurement lists, and a comprehensive cost and ordering strategy (Solo builder vs. Community group buy).
+This document serves as the master reference (Single Source of Truth) for the complete Bill of Materials (BOM), manufacturing specifications for all 9 active printed circuit board assemblies (`PCBA 01`, `PCBA 03`, `PCBA 05`, `PCBA 05C`, `PCBA 05D`, `PCBA 07`, `PCBA 08`, `PCBA 09`, `PCBA 10` – `PCBA 02`, `PCBA 04`, `PCBA 05B`, and `PCBA 06` are retired without replacement) at JLCPCB / Eurocircuits, all mechanical 3D printed components, COTS procurement lists, and a comprehensive cost and ordering strategy (Solo builder vs. Community group buy).
 
 ---
 
@@ -352,7 +352,7 @@ Deutsch DTM06-6S (IP68) 16-Pin Automotive Header (IP68)
 
 For laboratory testing (bench commissioning without motorcycle harness) as well as mobile deployment in convoy chase vehicles (support van, rental car, race director car), the universal **12V Y-adapter harness** is utilized. It powers Front Node and Central Box in parallel from any 12V DC power source.
 
-**Architectural Advantage:** The USB-C port of the Central Box remains completely free on the hardware level for wired connections to the car's infotainment head unit (Apple CarPlay / Android Auto audio and display mirroring) or to a laptop (WebSerial flashing):
+**Architectural Advantage:** The USB-C port of the Central Box remains completely free on the hardware level for service, diagnostics, and direct laptop WebSerial/DFU flashing:
 
 | Component / Subassembly | Specification / Part Number | Sourcing / P/N | Qty | Function |
 | :--- | :--- | :--- | :---: | :--- |
@@ -374,7 +374,7 @@ For laboratory testing (bench commissioning without motorcycle harness) as well 
 
 ### 11.4 Pre-Assembled COTS Harnesses for Front Node & Peripherals (v10 Multi-Port)
 
-For all interconnections between the hermetic IP68 Front Node, the Glovebox Hub, and cockpit/vehicle peripherals, **factory pre-crimped COTS cables (Plug & Play)** are utilized exclusively. Zero manual crimping or field soldering is required:
+For all interconnections between the hermetic IP68 Front Node, the 30W glovebox fast-charging feed, and cockpit/vehicle peripherals, **factory pre-crimped COTS cables (Plug & Play)** are utilized exclusively. Zero manual crimping or field soldering is required:
 
 | Function / Assembly | Header on PCB | Connector Type & Pitch | Mating End / Enclosure Outlet | Length | Sourcing / Model |
 | :--- | :--- | :--- | :--- | :---: | :--- |
@@ -505,8 +505,8 @@ For standalone helmet operation of both intercom modules (**PCBA 09: OMM 2.4 GHz
 | **M2 Retainer Plate Screw (Countersunk)** | DIN 7991 V4A M2 x 6 mm | Normteil / Amazon | 8 pcs | Retaining actuator clamping bridge plates (4x per gateway cartridge) |
 | **M2 Cartridge PCB Screw** | DIN 7985 / DIN 912 V4A M2 x 6 mm | Normteil / Amazon | 8 pcs | Securing PCBA 03 in cartridge sled (4x per cartridge; bulkhead screws eliminated) |
 | **M2 UCS Module Screw** | DIN 912 V4A M2 x 8 mm | Normteil / Amazon | 10 pcs | Fastening OMM UCS housing shells (4x per module) and central boss H1 of under-perch mirror pods (1x per pod) |
-| **M2.5 Stainless Nut (Captive)** | DIN 934 M2.5 V4A | Normteil / Amazon | 18 pcs | Captive in hex nut pockets (4x PCBA 01 slide tray, 4x PCBA 05 Front Node, 2x PCBA 05B hub, 4x actuator slide bracket) |
-| **M2.5 PCB Mounting Screw** | DIN 912 V4A M2.5 x 6 mm | Normteil / Amazon | 12 pcs | Fastening boards & clamps (4x PCBA 01, 4x PCBA 05, 2x PCBA 05B glovebox hub, 2x OMM helmet rim clamp) |
+| **M2.5 Stainless Nut (Captive)** | DIN 934 M2.5 V4A | Normteil / Amazon | 16 pcs | Captive in hex nut pockets (4x PCBA 01 slide tray, 4x PCBA 05 Front Node, 4x actuator slide bracket, 4x spare) |
+| **M2.5 PCB Mounting Screw** | DIN 912 V4A M2.5 x 6 mm | Normteil / Amazon | 10 pcs | Fastening boards & clamps (4x PCBA 01, 4x PCBA 05, 2x OMM helmet rim clamp) |
 | **M4 Stainless Nut (AMPS & Radar)** | DIN 934 M4 V4A | Normteil / Amazon | 10 pcs | 4x Central Box M4 silentblocks, 4x Front Node tub (AMPS pockets), 2x Radar 2.0 rear housing |
 | **M4 Screw (Radar Cradle)** | DIN 912 V4A M4 x 12 mm | Normteil / Amazon | 2 pcs | Securing adapter bracket radar_swivel_tilt_cradle to Radar 2.0 housing |
 | **M4 Anti-Vibration Silentblocks** | Typ A M4 Außen/Innen Ø 15 x 10 mm | Ganter / Normteil | 4 pcs | Vibration-decoupled 4-point mounting of Central Box on bike frame (damps 10-100 Hz) |
@@ -545,7 +545,7 @@ For standalone helmet operation of both intercom modules (**PCBA 09: OMM 2.4 GHz
 | **Sensor Puck 8-Pin JST-GH Link Cable** | 8-Pin JST-GH 1.25 mm (SM08B-GHS-TB) geschirmte Silikon-/PUR-Leitung, 25 cm | COTS Standard | 1 pcs | Direct 8-pin link from Front Node (J6) to external Sensor Puck PCBA 05D (3V3, GND, I2C_SDA, I2C_SCL, TIMEPULSE, GNSS_TXD, GNSS_RXD, GNSS_RESET_N) |
 | **Mirror Pod 4-Pin JST-GH Lead (PUR)** | 4-Pin JST-GH 1.25 mm (SM04B-GHS-TB) auf geschirmtes Ø 2.8 mm PUR-Rundkabel, 60 cm | COTS Standard | 2 pcs | Connects left and right under-perch mirror pods (PCBA 05C J1) to Front Node (J_POD_L / J_POD_R: VCC_3V3, LED_CTRL, BTN_SIG, GND) |
 | **Universal Pigtail Adapter Set (JST-JWPF to Open Wire Posi-Tap)** | JST-JWPF 2-Pin & 3-Pin mit verzinnten Aderenden (AWG20) und 4x Posi-Tap Zerstörungsfrei-Klemmen | Posi-Products / COTS | 1 Set | For bikes without pre-assembled plugs: Non-destructive wire tap via Posi-Tap connectors |
-| **Central Box USB-C Flashing Pigtail** | IDC 10-Pin auf wasserdichte Panel-Mount USB-C Buchse IP67 | COTS Standard | 1 pcs | CarPlay / firmware flashing port on Central Box flank |
+| **Central Box USB-C Flashing Pigtail** | IDC 10-Pin auf wasserdichte Panel-Mount USB-C Buchse IP67 | COTS Standard | 1 pcs | Service & firmware flashing port on Central Box flank |
 | **Two-Cable Main Harness (6-Pin Power/CAN & 16-Pin Backbone)** | Molex Micro-Lock Plus 6-Pin (J1) + Molex Picoflex 16-Pin (J6) mit 4x 4-Ader Satellitensträngen | COTS / Deutsch | 1 pcs | Central v10 two-cable harness: J1 (bike power & CAN) and J6 (4x 4-wire star backbone to Front Node, Pod 1/2 & Radar) |
 
 <!-- AUTOGEN_BOM_TABLE_END -->
@@ -627,7 +627,7 @@ Builders intending to purchase commercial third-party intercoms for Bay 1 or Bay
 | Subassembly / Function | Primary Component | JLCPCB / LCSC Part | Status / Sourcing | Recommended Second-Source / Drop-In Alternative |
 | :--- | :--- | :--- | :--- | :--- |
 | **Central Box 12V Buck** | TI LM5164-Q1 | `C2843477` | Active (TI), JLCPCB Extended | **TI LMR36015** (60V 1.5A, `C2843480`) or **XLSEMI XL7005A** (80V) |
-| **Front Node USB Hub** | Microchip USB2514Bi | `C16251` | Active, Industrial (-40..+85°C) | **Terminus FE1.1s / FE8.1** (JLCPCB Basic Part, cents-level price) |
+| **Central Box USB Hub (`PCBA 01`)** | Microchip USB2517I-JZX | `C16251` | Active, Industrial (-40..+85°C) | 7-Port High-Speed Automotive Backbone Hub (no hub on `PCBA 05`) |
 | **CAN-FD Transceiver (3.3V)** | TI TCAN334GDCNR | `C842340` | Active (TI) | **TI TCAN332G / TCAN337G** or **SITCORE SIT1051T/3** |
 | **Audio Transformer (1500V)**| Bourns LM-NP-1001-B1L| `C114402` | Active, JLCPCB Extended | **Triad Magnetics SP-66** or **Bourns SM-LP-5001** |
 | **Stereo DSP Codec** | Everest Semi ES8388 | `C365736` | Active (Standard in ESP-ADF) | **Everest Semi ES8311** or **TI TLV320AIC3104** |
@@ -636,7 +636,7 @@ Builders intending to purchase commercial third-party intercoms for Bay 1 or Bay
 
 ## 16. Conformal Coating Manufacturing Guidelines (IPC-CC-830B)
 
-To ensure 100% automotive-grade reliability against vibration, condensation, and road salt, all 10 active PCBAs are conformal coated during the assembly process:
+To ensure 100% automotive-grade reliability against vibration, condensation, and road salt, all 9 active PCBAs are conformal coated during the assembly process:
 
 ### 16.1 Coating Specification
 * **Standard:** Certified to **IPC-CC-830B** and **MIL-I-46058C**.

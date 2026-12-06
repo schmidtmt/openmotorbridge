@@ -10,8 +10,8 @@ In klassischen Motorrad-Audio-Installationen sind Masseschleifen, Zündfunk-Eins
 
 1. **Vollständiger Entfall analoger Fahrzeugleitungen:**
    * Es verlaufen **keinerlei analoge Audioleitungen** durch den Fahrzeugkabelbaum.
-   * Sämtliche Audio- und Steuer-Interconnects zwischen Zentralbox (`PCBA 01`) und den Koffer-Pods (Pod 1 Links & Pod 2 Rechts) laufen in der Basis-Konfiguration über den **4-Ader Automotive-USB-Bus** (`VCC_BUS` 12V/PD, `GND`, `USB_D-`, `USB_D+`) mit lokaler Signalwandlung über den dedizierten **Everest Semi ES8388 Codec** und synchroner USB-DFU/CDC-Telemetrie ($< 0{,}2\,\text{ms}$ Latenz).
-   * Im wählbaren Wireless-Modus erfolgt die Nahfeld-Anbindung im Koffer-Pod direkt über das auf `PCBA 03` (`B.Cu`) bestückte **Feasycom `FSC-BT802` (`U8`) + `pSemi PE4312` DSA (`U9`)**; der lokale `ES8388` Codec (`U3`) auf `PCBA 03` geht dabei in den Cold Standby. Die Mechatronik (KL15-Einschaltimpuls, Pogo-Pins) bleibt 1:1 unverändert erhalten.
+   * Sämtliche Audio- und Steuer-Interconnects zwischen Zentralbox (`PCBA 01`) und den Intercom-Pods (Pod 1 Links & Pod 2 Rechts) laufen in der Basis-Konfiguration über den **4-Ader Automotive-USB-Bus** (`VCC_BUS` 12V/PD, `GND`, `USB_D-`, `USB_D+`) mit lokaler Signalwandlung über den dedizierten **Everest Semi ES8388 Codec** und synchroner USB-DFU/CDC-Telemetrie ($< 0{,}2\,\text{ms}$ Latenz).
+   * Im wählbaren Wireless-Modus erfolgt die Nahfeld-Anbindung im Intercom-Pod direkt über das auf `PCBA 03` (`B.Cu`) bestückte **Feasycom `FSC-BT802` (`U8`) + `pSemi PE4312` DSA (`U9`)**; der lokale `ES8388` Codec (`U3`) auf `PCBA 03` geht dabei in den Cold Standby. Die Mechatronik (KL15-Einschaltimpuls, Pogo-Pins) bleibt 1:1 unverändert erhalten.
    * Durch die rein digitale, differenzielle Signalübertragung existiert galvanisch **keine analoge Masseschleife** zwischen Zentralbox und Pod-Headsets.
 2. **Triple-Bluetooth 5.1 Audio Hub (3× Feasycom `FSC-BT802` `U9`, `U13`, `U14` auf `PCBA 01`):**
    * **`U9` (Smartphone-Link):** A2DP Sink (Musik-Streaming aptX/AAC/SBC), HFP 1.8 Low-Latency Voice-Rückkanal (< 20 ms Latenz für Telefonie und Sprachassistenten) sowie AVRCP 1.6 Lenkertasten-Steuerung.
@@ -19,7 +19,7 @@ In klassischen Motorrad-Audio-Installationen sind Masseschleifen, Zündfunk-Eins
    * **`U14` (Sozius-Helm):** A2DP Source mit synchronem Zweit-Stream (aptX/SBC) und HFP 1.8 Helmmikrofon-Uplink.
    * Alle drei Module sind **100% identische Feasycom `FSC-BT802` (CSR8670) Gleichteile** und rein digital per I2S an den `ESP32-S31` gekoppelt (kein analoger Codec auf `PCBA 01`).
    * Pod 1 und Pod 2 sind universelle Koffer-Dockingbuchten für externe Gruppen-Gateways (Sena Mesh, Cardo DMC, OMM 2.4 GHz oder Midland PMR446). Sie haben **keine feste Zuordnung zu Fahrer oder Sozius**.
-3. **Lokale Signalwandlung im Koffer-Pod (`PCBA 03`):**
+3. **Lokale Signalwandlung im Intercom-Pod (`PCBA 03`):**
    * Jede Pod-Platine (`PCBA 03`) besitzt einen eigenen **ES8388 24-Bit / 48 kHz Stereo-Audio-Codec (`U3`)** direkt am Intercom-Anschluss (`J_AUDIO_PWR`).
    * Analoge Signale (Mikrofon-Einspeisung und Lautsprecher-Abgriff bei Sena, Cardo oder Midland PMR446) werden unmittelbar auf `PCBA 03` digitalisiert bzw. gewandelt. Die analogen Leiterbahnen sind auf $< 15\,\text{mm}$ beschränkt.
    * Der Transport zur Zentralbox (`PCBA 01`) erfolgt volldigital über den geschirmten 4-Draht Automotive-Bus (USB UAC2 / CDC-ACM, Latenz $< 0{,}2\,\text{ms}$).

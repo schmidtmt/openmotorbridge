@@ -1,6 +1,6 @@
 # 10 - WebApp PWA & Dashboard Operation
 
-This document specifies the architecture of the standalone **Progressive Web App (PWA) Dashboard**, the Web Bluetooth (WebBLE) communication layer, local **IndexedDB offline storage**, the control interface for the **Universal Front Node** (1-click CarPlay hard reboot, wind noise VU meter, Auto-Café countdown), and the **advanced GPX export engine** (Navi Shaping Points & Video Telemetry).
+This document specifies the architecture of the standalone **Progressive Web App (PWA) Dashboard**, the Web Bluetooth (WebBLE) communication layer, local **IndexedDB offline storage**, the control interface for the **Universal Front Node** (5 GHz Auto-Hotspot / NAPT routing, wind noise VU meter, Smart-Docking), and the **advanced GPX export engine** (Navi Shaping Points & Video Telemetry).
 
 ---
 
@@ -175,7 +175,7 @@ A smartphone screen mounted to a motorcycle handlebar (6.1" to 6.7") offers seve
     * Traffic jam alerts, road closures, weather radar text summaries, and group fuel alerts are **strictly forbidden** from displaying as pop-ups or animated banners while moving.
     * No modal dialogs ever overlay speed, lean angle, or rear radar widgets.
 * **Division of Responsibility: Navigation vs. Cockpit Telemetry:**
-  * Turn-by-turn routing, dynamic traffic rerouting, and road closure handling belong exclusively inside the **dedicated navigation application** (Apple CarPlay / Android Auto via PCBA 05 Front Node, Kurviger, Calimoto, or Garmin).
+  * Turn-by-turn routing, dynamic traffic rerouting, and road closure handling belong exclusively inside the **dedicated navigation application** (e.g. Kurviger, Calimoto, Waze, Garmin Zūmo, or OEM onboard navigation).
   * The navigation engine calculates alternate routes silently in the background and delivers concise voice cues over the helmet intercom (*"In 300 meters, turn right"*). The rider never needs to parse text congestion reports while riding.
 * **Information Delivery Exclusively at Standstill ($v = 0\,\text{km/h}$):**
   * Only when the motorcycle comes to a **complete stop for at least 5 seconds** ($v = 0\,\text{km/h}$ at a red traffic light, railroad crossing, or scenic stop) does the PWA present a calm, static informational summary card (local weather trend, upcoming regional closures).

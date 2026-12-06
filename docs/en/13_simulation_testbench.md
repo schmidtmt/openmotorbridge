@@ -163,14 +163,14 @@ Calculates atmospheric and precipitation attenuation according to ITU-R P.838-3 
 
 Simulates and verifies all high-speed, power, and wireless subsystems of the Front Node (PCBA 05):
 
-1. **USB 2.0 High-Speed Eye Diagram (Microchip USB2514B):**
+1. **USB 2.0 High-Speed Eye Diagram (4-Wire Automotive Backbone / v10.0 Baseline Sim):**
    * Data rate: $480{,}0\,\text{Mbps}$ with $Z_{\text{diff}} = 90{,}2\,\Omega$ (target: $90 \pm 9\,\Omega$).
    * Intra-pair skew: only $2{,}38\,\text{ps}$ (spec allows up to $< 45\,\text{ps}$).
-   * Eye opening: $89{,}4\,\%$ eye width ($1,863\,\text{ps}$) and $362{,}7\,\text{mV}$ differential height $\rightarrow$ Flawless, jitter-free link to Ottocast and phone.
-2. **TI TPS2051B VBUS Power Gate:**
-   * Soft-start inrush control: $1{,}20\,\text{ms}$ slew rate limits inrush current into $100\,\mu\text{F}$ dongle capacitors to $0{,}417\,\text{A}$ (well below the $1{,}0\,\text{A}$ trip threshold).
+   * Eye opening: $89{,}4\,\%$ eye width ($1,863\,\text{ps}$) and $362{,}7\,\text{mV}$ differential height $\rightarrow$ Flawless, jitter-free high-speed backbone signaling.
+2. **VBUS Load Switch & Overcurrent Protection Simulation:**
+   * Soft-start inrush control: $1{,}20\,\text{ms}$ slew rate limits inrush current into $100\,\mu\text{F}$ capacitive loads to $0{,}417\,\text{A}$ (well below the $1{,}0\,\text{A}$ trip threshold).
    * Short-circuit response: $6{,}2\,\mu\text{s}$ trip time on `FAULT_N`.
-   * 1-Click Cold Reboot: $2{,}50\,\text{s}$ full power cycle cleanly restarts hung wireless CarPlay adapters.
+   * *(Note: Legacy CarPlay dongle power-cycle checks in `front_node_wireless_hub_sim.py` are historical following `PCBA 05B` retirement; v10.5+ 30W PD charging is handled by `SW3526` `U5`.)*
 3. **Knowles SPH0645 I2S Digital MEMS & A-Weighting Filter:**
    * Sampling: $16\,\text{kHz}$ / 24-Bit via DMA.
    * Biquad Direct Form II digital filter compliant with IEC 61672-1 Class 1 ($-19{,}1\,\text{dB}$ attenuation of $100\,\text{Hz}$ wind rumble).

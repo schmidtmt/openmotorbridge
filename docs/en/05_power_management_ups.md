@@ -28,7 +28,7 @@ The energy storage inductance $L$ of the buck converters is dimensioned for cont
 $$L = \frac{V_{\text{OUT}} \cdot (V_{\text{IN,max}} - V_{\text{OUT}})}{V_{\text{IN,max}} \cdot \Delta I_L \cdot f_{\text{sw}}}$$
 
 * **Central Box (`PCBA 01`, `U1 LM5164-Q1`):** Shielded $47\,\mu\text{H} / 68\,\mu\text{H}$ power inductor ($I_{\text{sat}} \ge 1{,}8\,\text{A}$), feeding ultra-low-IQ LDO `U11 TPS7A0533` (for `VCC_3V3` logic, digital hub, and audio DSP).
-* **Front Node (`PCBA 05`, `U1 TPS54302` & `U4 SW3526`):** `TPS54302` ($400\,\text{kHz}$ synchronous buck, $3{,}0\,\text{A}$) for logic, `USB2514Bi` hub, dual OLEDs, and FSC-BT802, paired with an onboard **`SW3526` 65W Synchronous Buck-Boost PD-Source Controller (`U4`)** supplying the glovebox charging bay (15W inductive magnetic Qi puck + companion USB-C PD fast-charge port).
+* **Front Node (`PCBA 05`, `U3 TPS54302` & `U5 SW3526`):** `TPS54302` ($400\,\text{kHz}$ synchronous buck, $3.0\,\text{A}$) for logic (`ESP32-S31` + `ESP32-C5`), dual OLEDs, and `FSC-BT802`, paired with an onboard **`SW3526` 65W Synchronous Buck-Boost PD-Source Controller (`U5`)** supplying the glovebox or handlebar charging bay (15W inductive magnetic Qi puck + USB-C PD fast-charge port).
 * **Input Capacitance:** Multi-stage 100V X7R multilayer ceramic capacitors (MLCC) and bulk capacitors reliably damp wiring harness inductances.
 
 ### 1.2 Laboratory Current Measurements (INA226 Precision Log @ 12.0 V Vehicle Net)
