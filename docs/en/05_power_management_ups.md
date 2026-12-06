@@ -6,7 +6,7 @@ This document specifies the dynamic power and protection management of OpenMotor
 
 ## 1. Primary Switching Regulators of the Assemblies
 
-To achieve high efficiency and thermal headroom inside sealed IP67 enclosures, the regulator architecture is synchronized with [`07_pcba_hardware_pinouts.md`](07_pcba_hardware_pinouts.md):
+To achieve high efficiency and thermal headroom inside sealed IP67 enclosures, the regulator architecture is synchronized with [`07_pcba_hardware_architecture.md`](07_pcba_hardware_architecture.md):
 
 ```
 +-----------------------------------------------------------------------------+

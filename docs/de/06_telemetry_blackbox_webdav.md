@@ -4,7 +4,7 @@ Dieses Dokument spezifiziert das Telemetrie-, Navigations- und Speichersystem de
 
 ## 1. Speicheranbindung & High-Speed SDIO (4-Bit @ 40 MHz)
 
-* **Schnittstelle:** Nativer 4-Bit SDIO-Bus @ 40 MHz an `J2` (Push-Push MicroSD-Slot) auf `PCBA 01`, direkt angebunden an den `ESP32-S31-WROOM-1U`: **`GPIO 55` (`SD_CLK`), `GPIO 59` (`SD_CMD`), `GPIO 58` (`SD_DAT0`), `GPIO 50` (`SD_DAT1`), `GPIO 51` (`SD_DAT2`), `GPIO 52` (`SD_DAT3`)** (Rev 10.1 SSOT, synchronisiert mit [`07_pcba_hardware_pinouts.md`](07_pcba_hardware_pinouts.md) und [`sdio_ring_buffer.h`](../../firmware/main_controller/src/sdio_ring_buffer.h)).
+* **Schnittstelle:** Nativer 4-Bit SDIO-Bus @ 40 MHz an `J2` (Push-Push MicroSD-Slot) auf `PCBA 01`, direkt angebunden an den `ESP32-S31-WROOM-1U`: **`GPIO 55` (`SD_CLK`), `GPIO 59` (`SD_CMD`), `GPIO 58` (`SD_DAT0`), `GPIO 50` (`SD_DAT1`), `GPIO 51` (`SD_DAT2`), `GPIO 52` (`SD_DAT3`)** (Rev 10.1 SSOT, synchronisiert mit [`07_pcba_hardware_architecture.md`](07_pcba_hardware_architecture.md) und [`sdio_ring_buffer.h`](../../firmware/main_controller/src/sdio_ring_buffer.h)).
 * **Durchsatz:** Kontinuierliche Schreibrate $> 12\,\text{MB/s}$ (unterbrechungsfreies 10 Hz GPX-, IMU-, Schräglagen- und Audio-Telemetrie-Logging über `esp_vfs_fat_sdmmc_mount()`).
 * **Dateisystem:** FAT32 mit dynamischer Sektor-Pufferung (Clustergröße 32 kB) und Echtzeit-Kapazitätsabfrage über `esp_vfs_fat_info()`.
 * **Ausfallsicherheit:** Der integrierte `BQ24075` USV-Puffer garantiert selbst bei plötzlichem Bordnetzabriss das saubere Schließen (`fsync` + `sdio_track_finalize()`) der FAT-Dateitabellen ohne Datenkorruption.

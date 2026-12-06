@@ -1,9 +1,10 @@
-# OpenMotorBridge System Communication Matrix (SSOT)
+# Anhang B – System-Kommunikationsmatrix (SSOT)
 
 > **Dokumenten-ID:** `OMB-COMM-SSOT-2026-V10`  
 > **Version:** `10.0` | **Datum:** `2026-12-03`  
 > **Status:** `Verbindliche Systemvorgabe (Architectural Ground Truth)`  
-> **SSOT-Quelldatei:** [`data/system_communication_matrix.json`](../../data/system_communication_matrix.json)  
+> **SSOT-Quelldatei:** [`data/system_communication_matrix.json`](../../../data/system_communication_matrix.json)  
+> **Architektur-Übersicht:** [Kapitel 01 – Systemarchitektur](../01_system_architecture.md)  
 
 Lückenlose Definition sämtlicher logischer und physischer Kommunikationsbeziehungen zwischen allen Knoten, Controllern, Peripheriegeräten, OEM-Adaptern, Helmen und dem Smartphone im OpenMotorBridge Gesamtsystem.
 
@@ -149,7 +150,7 @@ Lückenlose Definition sämtlicher logischer und physischer Kommunikationsbezieh
 
 ---
 
-## 8. Koffer-Gateways (Bay 1 & Bay 2) <-> Externe Gruppen-Teilnehmer (Drahtloses Mesh & Funk)
+## 8. Intercom-Pod-Gateways (Bay 1 & Bay 2) <-> Externe Gruppen-Teilnehmer (Drahtloses Mesh & Funk)
 
 | ID | Von $\rightarrow$ Nach | Bus & Protokoll | Paket / Typ | Rate | Nutzdaten / Payload | Zweck & Funktion | Firmware-Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |

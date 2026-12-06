@@ -6,7 +6,7 @@ This document specifies the storage and telemetry subsystem of OpenMotorBridge v
 
 ## 1. High-Speed SDIO Storage Interface (4-Bit @ 40 MHz)
 
-* **Interface:** Native 4-bit SDIO bus operating at 40 MHz on `J2` (Push-Push MicroSD slot) of `PCBA 01`, wired directly to `ESP32-S31-WROOM-1U`: **`GPIO 55` (`SD_CLK`), `GPIO 59` (`SD_CMD`), `GPIO 58` (`SD_DAT0`), `GPIO 50` (`SD_DAT1`), `GPIO 51` (`SD_DAT2`), `GPIO 52` (`SD_DAT3`)** (Rev 10.1 SSOT, synchronized with [`07_pcba_hardware_pinouts.md`](07_pcba_hardware_pinouts.md) and [`sdio_ring_buffer.h`](../../firmware/main_controller/src/sdio_ring_buffer.h)).
+* **Interface:** Native 4-bit SDIO bus operating at 40 MHz on `J2` (Push-Push MicroSD slot) of `PCBA 01`, wired directly to `ESP32-S31-WROOM-1U`: **`GPIO 55` (`SD_CLK`), `GPIO 59` (`SD_CMD`), `GPIO 58` (`SD_DAT0`), `GPIO 50` (`SD_DAT1`), `GPIO 51` (`SD_DAT2`), `GPIO 52` (`SD_DAT3`)** (Rev 10.1 SSOT, synchronized with [`07_pcba_hardware_architecture.md`](07_pcba_hardware_architecture.md) and [`sdio_ring_buffer.h`](../../firmware/main_controller/src/sdio_ring_buffer.h)).
 * **Throughput:** Continuous write speeds $> 12\,\text{MB/s}$ (enabling uninterrupted 10 Hz GPX, IMU, and audio telemetry logging via `esp_vfs_fat_sdmmc_mount()`).
 * **Filesystem:** FAT32 with dynamic sector buffering (32 kB cluster size) and real-time capacity queries via `esp_vfs_fat_info()`.
 * **Failsafe:** The integrated `BQ24075` UPS buffer guarantees clean `fsync` + `sdio_track_finalize()` closing of FAT file allocation tables during abrupt power losses.

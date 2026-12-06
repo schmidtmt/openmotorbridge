@@ -25,10 +25,11 @@ For riders who prefer installation directly via the Google Play Store, automated
 * **Integration & Architecture Paths:**
   1. **Trusted Web Activity (TWA):** Lightweight Android wrapper package leveraging Chrome Custom Tabs and Google Digital Asset Links (`.well-known/assetlinks.json`). Delivers 1-click Google Play installation, full-screen immersive rendering without browser chrome, and native Web Bluetooth performance with zero maintenance overhead compared to the PWA.
   2. **Native Foreground Service (BLE Auto-Reconnect & Background Sync):** Optional native companion service with a persistent sticky notification (*"OpenMotorBridge Active"*). Maintains a rock-solid BLE GATT link to the Central Box even when the smartphone is locked in a riding jacket pocket, initiates automated GPX trip logging upon ignition ON, and dispatches eCall crash telemetry without foreground app launch requirements.
-  3. **Integrated Internet Uplink Proxy (Layer-5 SOCKS5 / HTTP Relay):** Functions as a transparent local uplink proxy for the Front Node (PCBA 05) and OEM head units (such as Harley Skyline OS / Boom! Box GTS for HERE real-time traffic data).
-     * **Zero VPN Conflicts:** Operates strictly at application layer (L5 POSIX sockets) and consumes **no** Android `VpnService` slot. Always-on VPNs such as **Tailscale** (used for smart home access / *Homesphere* / Home Assistant) remain 100% active and unhindered.
-     * **No Hotspot Requirement:** Eliminates the need to manually toggle the battery-draining phone Wi-Fi hotspot; head unit telemetry requests route silently through the companion app via 4G/5G cellular data.
-     * **Automated Cloud & WebDAV Synchronization:** Telemetry data, battery health, and completed GPX tours can be synced automatically to private clouds or MQTT brokers live during rides or upon ignition cutoff.
+  3. **5 GHz Auto-Hotspot (`COMM_69`), Cockpit NAPT & Layer-5 SOCKS5 Cellular Relay:**
+     * **5 GHz Auto-Hotspot & 2.4 GHz Cockpit NAPT:** Upon BLE connection, `bar.f0o.omb` announces the phone's 5 GHz hotspot credentials via GATT `0x45` to `PCBA 01` → `PCBA 05` (`U9 ESP32-C5`), enabling lwIP NAPT routing from the Front Node's 2.4 GHz Cockpit-Navi SoftAP to mobile cellular data.
+     * **Zero VPN Conflicts (L5 SOCKS5 / HTTP Relay):** Operates strictly at application layer (L5 POSIX sockets, bound to `TRANSPORT_CELLULAR`) and consumes **no** Android `VpnService` slot. Always-on VPNs such as **Tailscale** remain 100% active and unhindered.
+     * **OpenTrafficMap V2X, AssistNow A-GPS & Waze Broadcast Bridge:** Streams anonymized C-ITS GeoJSON events to OpenTrafficMap, injects u-blox AssistNow Online UBX-MGA data over BLE, and emits Play-Protect-clean `bar.f0o.omb.ACTION_WAZE_REPORT` broadcasts for Tasker/MacroDroid automation.
+     * **Automated Cloud & WebDAV Synchronization:** Telemetry data, battery health, and completed GPX tours sync automatically to private clouds or Nextcloud/WebDAV.
 
 ---
 

@@ -530,10 +530,10 @@ To eliminate redundancy and enforce strict ownership of topics, the OpenMotorBri
 | **OMM Intercom Modules (2.4G & 446M)** | **[Chapter 04b](04b_omm_intercom_module.md)** | PCBA 09 (2.4 GHz HD-Mesh) & PCBA 10 (446 MHz PMR/DMR), ECE 22.06 UCS |
 | **Power Management & UPS** | **[Chapter 05](05_power_management_ups.md)** | LM5164 Step-Down, BQ24075 UPS, Dual-Battery Cold Boot, JEITA Thermal |
 | **Telemetry & Blackbox** | **[Chapter 06](06_telemetry_blackbox_webdav.md)** | MicroSD-FAT32 Ring Buffer, 15-State EKF Lean Angle, WebDAV / Cloud Sync |
-| **PCBA Hardware & Pinouts (SSOT)**| **[Chapter 07](07_pcba_hardware_pinouts.md)** | **All Boards (PCBA 01 through 10)**, Complete Pinouts, Component Specs |
-| **Enclosures, Mechanics & CAD (SSOT)**| **[Chapter 08](08_enclosures_mechanics_cad.md)** | **All CAD Models**, OpenSCAD Parameters, ECE Standards, Captive Hex Nuts |
+| **PCBA Hardware Architecture (SSOT)**| **[Chapter 07](07_pcba_hardware_architecture.md)** | **All 9 Active Boards**, 4-Layer Stackup, 3D Renders, Functional Zoning |
+| **Enclosures, Mechanics & CAD (SSOT)**| **[Chapter 08](08_enclosures_mechanics_cad.md)** | **All Enclosure Types A–D**, OpenSCAD Parameters, ECE Standards, Printing |
 | **Firmware Architecture** | **[Chapter 09](09_firmware_architecture.md)** | FreeRTOS Task Matrix, 4-Wire USB-PD & USB 2.0 Protocol, 5-Gesture Engine |
-| **WebApp PWA Dashboard** | **[Chapter 10](10_webapp_pwa_dashboard.md)** | Ride HUD, WebBLE Protocol, Pod & Profile Config, Offline OSM Vector Maps |
+| **WebApp PWA & Companion** | **[Chapter 10](10_webapp_pwa_dashboard.md)** | Ride HUD, WebBLE Protocol, Android Companion (`bar.f0o.omb`), Offline OSM |
 | **Smartphone & Navigation** | **[Chapter 11](11_smartphone_integration_charging_navigation.md)**| 30W Fast Charging, Qi Puck, FSC-BT802 HFP 1.8, BLE Navigation |
 | **CAN Bus Vehicle Profiles** | **[Chapter 12](12_can_bus_vehicle_profiles.md)** | BMW, KTM, Ducati, Harley CAN Matrices, LIN/K-Line Interfaces |
 | **Simulation & Testbench (HIL/SIL)**| **[Chapter 13](13_simulation_testbench.md)** | Python Netlist Validator, FreeRTOS Timing Verification, Signal Integrity |
@@ -542,4 +542,7 @@ To eliminate redundancy and enforce strict ownership of topics, the OpenMotorBri
 | **Assembly Instructions** | **[Chapter 16](16_build_instructions_assembly.md)** | Step-by-Step Build Guide, Harness Fabrication, Torques, Commissioning |
 | **Standards & References** | **[Chapter 17](17_standards_references.md)** | ECE 22.06, DIN/ISO Standards, IEEE 802.11, Bluetooth SIG, USB-IF Specs |
 | **Legal Compliance & Privacy** | **[Chapter 18](18_legal_compliance_dsgvo.md)** | RED 2014/53/EU, FCC Part 15, CE Marking, GDPR Telemetry Compliance |
+| **Appendix A: PCBA Pinouts (SSOT)** | **[Appendix A](appendix/A_pcba_pinouts.md)** | Auto-generated MCU, Sub-Chip & Connector Tables from `data/pcba_pinouts.json` |
+| **Appendix B: Comm Matrix (SSOT)** | **[Appendix B](appendix/B_system_communication_matrix.md)** | Auto-generated Bus & Channel Matrix (79 channels) from `data/system_communication_matrix.json` |
+| **Appendix C: Mounting Kits & CAD** | **[Appendix C](appendix/C_vehicle_mounting_kits_cad.md)** | Vehicle-Specific Zero-Drill Mounting Kits & OpenSCAD/STL Library |
 

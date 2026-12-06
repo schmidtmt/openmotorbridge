@@ -191,7 +191,7 @@ Zur flexiblen Anbindung moderner OEM-Intercoms ohne mechanische Hubmagnete nutzt
 | **`0x0000`** | Klasse 0 | **Dry-Box / Gepäckbucht** | Keine Audio-Endgeräte | Reiner 30W/60W USB-PD Ladeport für Smartphone/Powerbank |
 
 ### 5.2 Symmetrische Dual Under-Perch Spiegel-Pods & 5-Gesten-Engine (`PCBA 05C`)
-Die beiden identischen Spiegel-Pods ([`PCBA 05C`](07_pcba_hardware_pinouts.md#73-pcba-05c-symmetrischer-under-perch-spiegel-pod)) unter den Spiegelschrauben bieten taktile Daumenbedienung und bilaterale Totwinkel-Warnung (BSD):
+Die beiden identischen Spiegel-Pods ([`PCBA 05C`](07_pcba_hardware_architecture.md#73-pcba-05c-symmetrischer-under-perch-spiegel-pod)) unter den Spiegelschrauben bieten taktile Daumenbedienung und bilaterale Totwinkel-Warnung (BSD):
 * **5 Gesten-Trigger:** Jeder Taster erfasst autark `SHORT_CLICK`, `DOUBLE_CLICK`, `TRIPLE_CLICK`, `LONG_PRESS` und `HOLD_GATE`.
 * **100 % Freie Tastenbelegung:** Über das PWA Dashboard kann jede Geste frei einer Aktion zugewiesen werden (z. B. Push-to-Talk, Sprachassistent Siri/Google, Waze 1-Click Gefahren-Marker, Action-Cam Tags für Insta360/GoPro/DJI, Radar-Mute, Garagentor via BLE).
 

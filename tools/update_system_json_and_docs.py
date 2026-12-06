@@ -5,8 +5,8 @@ Synchronizes JSON SSOT files and regenerates Markdown documentation:
 - tools/build_ssot_pinouts.py & data/pcba_pinouts.json
 - data/system_communication_matrix.json
 - data/bom_parts.json
-- docs/de/07_pcba_hardware_pinouts.md & docs/en/07_pcba_hardware_pinouts.md
-- docs/de/12_system_communication_matrix.md & docs/en/12_system_communication_matrix.md
+- docs/de/07_pcba_hardware_architecture.md & docs/en/07_pcba_hardware_architecture.md
+- docs/de/appendix/B_system_communication_matrix.md & docs/en/appendix/B_system_communication_matrix.md
 """
 
 import json

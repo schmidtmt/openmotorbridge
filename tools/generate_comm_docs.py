@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 OpenMotorBridge System Communication Matrix Documentation Generator
-Generates docs/de/12_system_communication_matrix.md & docs/en/12_system_communication_matrix.md
+Generates docs/de/appendix/B_system_communication_matrix.md & docs/en/appendix/B_system_communication_matrix.md
 from data/system_communication_matrix.json
 """
 
@@ -10,8 +10,8 @@ import os
 import sys
 
 JSON_PATH = os.path.join(os.path.dirname(__file__), "../data/system_communication_matrix.json")
-OUTPUT_DE = os.path.join(os.path.dirname(__file__), "../docs/de/12_system_communication_matrix.md")
-OUTPUT_EN = os.path.join(os.path.dirname(__file__), "../docs/en/12_system_communication_matrix.md")
+OUTPUT_DE = os.path.join(os.path.dirname(__file__), "../docs/de/appendix/B_system_communication_matrix.md")
+OUTPUT_EN = os.path.join(os.path.dirname(__file__), "../docs/en/appendix/B_system_communication_matrix.md")
 
 def status_badge(status, lang="de"):
     if lang == "de":
@@ -45,9 +45,7 @@ def generate_doc(data, lang="de"):
     channels = data.get("channels", [])
 
     lines = []
-    title = meta.get('title', 'System Communication Matrix')
-    if lang == "en":
-        title = "OpenMotorBridge System Communication Matrix (SSOT)"
+    title = "Anhang B – System-Kommunikationsmatrix (SSOT)" if lang == "de" else "Appendix B – System Communication Matrix (SSOT)"
     lines.append(f"# {title}")
     lines.append("")
     
@@ -55,14 +53,16 @@ def generate_doc(data, lang="de"):
         lines.append(f"> **Dokumenten-ID:** `{meta.get('doc_id')}`  ")
         lines.append(f"> **Version:** `{meta.get('version')}` | **Datum:** `{meta.get('last_updated')}`  ")
         lines.append(f"> **Status:** `{meta.get('status')}`  ")
-        lines.append(f"> **SSOT-Quelldatei:** [`data/system_communication_matrix.json`](../../data/system_communication_matrix.json)  ")
+        lines.append(f"> **SSOT-Quelldatei:** [`data/system_communication_matrix.json`](../../../data/system_communication_matrix.json)  ")
+        lines.append(f"> **Architektur-Übersicht:** [Kapitel 01 – Systemarchitektur](../01_system_architecture.md)  ")
         lines.append("")
         lines.append(f"{meta.get('description', '')}")
     else:
         lines.append(f"> **Document ID:** `{meta.get('doc_id')}`  ")
         lines.append(f"> **Version:** `{meta.get('version')}` | **Date:** `{meta.get('last_updated')}`  ")
         lines.append(f"> **Status:** Architectural Ground Truth  ")
-        lines.append(f"> **SSOT Source File:** [`data/system_communication_matrix.json`](../../data/system_communication_matrix.json)  ")
+        lines.append(f"> **SSOT Source File:** [`data/system_communication_matrix.json`](../../../data/system_communication_matrix.json)  ")
+        lines.append(f"> **Architecture Overview:** [Chapter 01 – System Architecture](../01_system_architecture.md)  ")
         lines.append("")
         lines.append("Comprehensive definition of all logical and physical communication relationships across all nodes, controllers, peripheral devices, OEM adapters, helmets, and the rider smartphone within the OpenMotorBridge system.")
     
@@ -110,7 +110,7 @@ def generate_doc(data, lang="de"):
             ("5. Schiene 2: Frontnode <-> Infotainment & Werks-Audio (SkylineOS & Boom! Box)", ["BUS_FRONT_INFOTAINMENT_MUX", "BUS_POWER_NAVI_J10", "BUS_BT_RF_FRONT"]),
             ("6. Pod-Cartridges <-> Zentralbox (USB-Backbone Strang 2 & 3)", ["BUS_USB_BACKBONE_CH2", "BUS_USB_BACKBONE_CH3"]),
             ("7. Pod-Cartridge <-> OEM-Adapter & OMM-Module (Stecker J4)", ["BUS_POD_J4_HYBRID_L", "BUS_POD_J4_HYBRID_R"]),
-            ("8. Koffer-Gateways (Bay 1 & Bay 2) <-> Externe Gruppen-Teilnehmer (Drahtloses Mesh & Funk)", ["BUS_RF_INTERCOM_L", "BUS_RF_INTERCOM_R"]),
+            ("8. Intercom-Pod-Gateways (Bay 1 & Bay 2) <-> Externe Gruppen-Teilnehmer (Drahtloses Mesh & Funk)", ["BUS_RF_INTERCOM_L", "BUS_RF_INTERCOM_R"]),
             ("9. Zentralbox <-> Heck-Radar 2.0 & V2X (USB-Backbone Strang 4)", ["BUS_USB_BACKBONE_CH4"]),
             ("10. Zentralbox <-> Smartphone & Helm-Headsets (Bluetooth 5.1 Triple FSC-BT802: A2DP & HFP 1.8)", ["BUS_BLUETOOTH_CENTRAL"]),
             ("11. Smartphone <-> Frontnode & Handschuhfach (Companion App, SOCKS5-Proxy, Qi-Puck & Pfeilnavigation)", ["BUS_BLE_NAVIGATION", "BUS_POWER_GLOVEBOX_J4"]),
@@ -127,7 +127,7 @@ def generate_doc(data, lang="de"):
             ("5. Rail 2: Front Node <-> Infotainment & OEM Audio (SkylineOS & Boom! Box)", ["BUS_FRONT_INFOTAINMENT_MUX", "BUS_POWER_NAVI_J10", "BUS_BT_RF_FRONT"]),
             ("6. Pod Cartridges <-> Central Box (USB Backbone Legs 2 & 3)", ["BUS_USB_BACKBONE_CH2", "BUS_USB_BACKBONE_CH3"]),
             ("7. Pod Cartridge <-> OEM Adapter & OMM Modules (Connector J4)", ["BUS_POD_J4_HYBRID_L", "BUS_POD_J4_HYBRID_R"]),
-            ("8. Luggage Gateways (Bay 1 & Bay 2) <-> External Group Participants (Wireless Mesh & Radio)", ["BUS_RF_INTERCOM_L", "BUS_RF_INTERCOM_R"]),
+            ("8. Intercom Pod Gateways (Bay 1 & Bay 2) <-> External Group Participants (Wireless Mesh & Radio)", ["BUS_RF_INTERCOM_L", "BUS_RF_INTERCOM_R"]),
             ("9. Central Box <-> Rear Radar 2.0 & V2X (USB Backbone Leg 4)", ["BUS_USB_BACKBONE_CH4"]),
             ("10. Central Box <-> Smartphone & Helmet Headsets (Bluetooth 5.1 Triple FSC-BT802: A2DP & HFP 1.8)", ["BUS_BLUETOOTH_CENTRAL"]),
             ("11. Smartphone <-> Front Node & Glovebox (Companion App, SOCKS5 Proxy, Qi Puck & Turn-by-Turn Navigation)", ["BUS_BLE_NAVIGATION", "BUS_POWER_GLOVEBOX_J4"]),

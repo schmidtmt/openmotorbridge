@@ -20,13 +20,13 @@
 
 ## 📚 Technical Documentation
 
-The comprehensive technical specification is split into 18 logically organized chapters:
+The modular technical specification is organized into **19 thematic chapters** plus **3 machine-generated / reference appendices**:
 
 1. [**01 - System Architecture & Satellite Topology**](docs/en/01_system_architecture.md)  
-   *The 5 standardized functional nodes, de-sensing philosophy, RF diversity, whitepaper engineering decisions, and cockpit integration.*
+   *The standardized functional nodes, Intercom Pods, de-sensing philosophy, RF diversity, Support-Van kit, and Android Companion integration.*
 
 2. [**02 - Intercom Matrix, Hardware Profiles & Routing**](docs/en/02_intercom_matrix_profiles.md)  
-   *The 5 OEM adapter classes A-E, LittleFS profile engine, zero-latency PTT (< 1.8 ms), and audio cross-matrix.*
+   *The 5 OEM adapter classes A–E, LittleFS profile engine, zero-latency PTT (< 1.8 ms), and audio cross-matrix.*
 
 3. [**03 - Audio DSP, Acoustics & Knowles MEMS Wind Tracking**](docs/en/03_audio_dsp_acoustics.md)  
    *1500V Bourns isolation, ES8388 Codec, Knowles MEMS acoustic wind sampling, and Raised-Cosine Ducking.*
@@ -34,26 +34,29 @@ The comprehensive technical specification is split into 18 logically organized c
 4. [**04 - Mesh Network, LoRa & GNSS Navigation**](docs/en/04_mesh_lora_navigation.md)  
    *OpenMotorMesh (OMM), Dynamic Leader Election (DLE), 868 MHz LoRa fallback, and 10 Hz Multi-GNSS.*
 
+4b. [**04b - OMM Autonomous Intercom Modules (2.4 GHz & 446 MHz PMR/DMR)**](docs/en/04b_omm_intercom_module.md)  
+    *Shared-PCB `PCBA 09` (2.4 GHz HD-Mesh) & `PCBA 10` (Tri-Band 2.4 GHz + BT + 446 MHz PMR/DMR) for ECE 22.06 UCS helmets and Intercom Pods.*
+
 5. [**05 - Power Management, UPS Battery & Power Gate**](docs/en/05_power_management_ups.md)  
-   *LM5164-Q1 72V buck, BQ24075 UPS, TPS4H160-Q1 Quad Smart Switch, Front Node TPS54302 / SW3526 30W PD & 1-click CarPlay hard reboot.*
+   *LM5164-Q1 72V buck, BQ24075 UPS, TPS4H160-Q1 Quad Smart Switch, and Front Node TPS54302 / SW3526 30W USB-PD.*
 
 6. [**06 - Telemetry Blackbox, SDIO Ringbuffer & WebDAV Sync**](docs/en/06_telemetry_blackbox_webdav.md)  
    *4-bit high-speed SDIO, GDPR/court-compliant ringbuffer, ECDSA SHA-256, and automated private cloud sync.*
 
-7. [**07 - Hardware Architecture & Board Pinouts (All 10 PCBAs)**](docs/en/07_pcba_hardware_pinouts.md)  
-   *All 10 active circuit boards: layer stackup, controlled impedance, net classes, functional zoning, and pinout tables (`PCBA 01`, `03`, `05`, `05B`, `05C`, `05D`, `07`, `08`, `09`, `10`).*
+7. [**07 - Hardware Architecture & Board Lineup (9 Active PCBAs)**](docs/en/07_pcba_hardware_architecture.md)  
+   *All 9 active circuit boards (`PCBA 01`, `03`, `05`, `05C`, `05D`, `07`, `08`, `09`, `10`): layer stackup, impedance control, 3D renders, and functional zoning. Full pinout tables live in [Appendix A](docs/en/appendix/A_pcba_pinouts.md).*
 
-8. [**08 - Mechanical Enclosures, CAD & Reference Mounting Kits**](docs/en/08_enclosures_mechanics_cad.md)  
-   *Screwless Dual-Rail Slide-In Monocoques (Type A & B), Under-Perch Mirror Pod (`PCBA 05C`), 5-Port Glovebox Hub (`PCBA 05B`), Sensor Puck (`PCBA 05D`), Radar 2.0 Winged Housing with Garmin Bayonet, and 4-pin IP67 magnetic breakaway couplers.*
+8. [**08 - Mechanical Enclosures, CAD & Manufacturing Specs**](docs/en/08_enclosures_mechanics_cad.md)  
+   *Screwless Dual-Rail Slide-In Monocoques (Type A & B), Universal Front Node (Type C), Mirror Pod (`PCBA 05C`), Sensor Puck (`PCBA 05D`), Radar 2.0 Winged Housing, and Smart-Keyfob (Type D). Vehicle kits & STL catalog live in [Appendix C](docs/en/appendix/C_vehicle_mounting_kits_cad.md).*
 
 9. [**09 - Firmware Architecture, FreeRTOS & Rollback-OTA**](docs/en/09_firmware_architecture.md)  
-   *Multi-core ESP32-S31 (Main) & ESP32-S31 + ESP32-C5 5 GHz Wi-Fi 6 (Front), Pod Co-Processors (ESP32-C6), ESP-NOW low-latency protocol (< 1.8 ms), and dual-bank rollback OTA.*
+   *Multi-core `ESP32-S31` (Main) & `ESP32-S31` + `ESP32-C5` 5 GHz Wi-Fi 6 (Front), Pod Co-Processors (`ESP32-C6`), ESP-NOW low-latency protocol (< 1.8 ms), and dual-bank rollback OTA.*
 
-10. [**10 - WebApp PWA & Dashboard Operation**](docs/en/10_webapp_pwa_dashboard.md)  
-    *Zero-cloud PWA web app, Web Bluetooth API (WebBLE), vehicle dynamics HUD, Front Node controls, Support-Van / Convoy profile modes, and 4-tier GPX export.*
+10. [**10 - WebApp PWA & Android Companion Operation**](docs/en/10_webapp_pwa_dashboard.md)  
+    *Zero-cloud PWA WebBLE dashboard, native Android Companion (`bar.f0o.omb`), 5 GHz Auto-Hotspot & lwIP NAPT routing, L5 SOCKS5 cellular relay, OpenTrafficMap V2X, and 4-tier GPX export.*
 
-11. [**11 - Smart-Managed CarPlay & Android Auto Bridge Architecture (PCBA 05)**](docs/en/11_carplay_android_auto_bridge_architecture.md)  
-    *Harley Skyline OS / Boom! Box integration, CP2AA protocol bridge, Virtual WHIM bypass, source-gated handlebar controls & headless dongle management.*
+11. [**11 - Smartphone Integration, Fast Charging & Cockpit Navigation**](docs/en/11_smartphone_integration_charging_navigation.md)  
+    *30W USB-PD / 15W magnetic Qi charging, FSC-BT802 HFP 1.8 / A2DP audio, 2.4 GHz Cockpit-Navi SoftAP with NAPT routing, and Smart-Docking anti-theft telemetry.*
 
 12. [**12 - Vehicle CAN-Bus Profiles, DBC JSON Schema & Universal Telemetry Engine**](docs/en/12_can_bus_vehicle_profiles.md)  
     *Data-driven LittleFS profiles for Harley-Davidson, BMW Motorrad, KTM, and OBD2, passive listen-only protection, and EKF tunnel dead reckoning.*
@@ -64,11 +67,11 @@ The comprehensive technical specification is split into 18 logically organized c
 14. [**14 - EMC Hardening, RF Shielding & Environmental Protection**](docs/en/14_emv_rf_hardening.md)  
     *Automotive transient immunity (ISO 7637-2), 2.4 GHz vs 868 MHz isolation, IPC-CC-830B coating, and shock damping.*
 
-15. [**15 - Bill of Materials (BOM) & SMT Manufacturing (All 10 PCBAs)**](docs/en/15_bom_manufacturing.md)  
-    *Complete 10-board BOM for JLCPCB SMT production, ordering checklist, two-cable backbone harness, and COTS items.*
+15. [**15 - Bill of Materials (BOM) & SMT Manufacturing**](docs/en/15_bom_manufacturing.md)  
+    *Complete BOM for JLCPCB SMT production, ordering checklist, 4-wire backbone harness, and COTS items.*
 
 16. [**16 - Build Instructions, Wiring & Vehicle Installation**](docs/en/16_build_instructions_assembly.md)  
-    *Step-by-step assembly guide for screwless v10 Slide-In Monocoques, 3D printing parameters (FDM vs. MJF), Front Node & Glovebox Hub mounting, Harley 4-pin magnetic side-wall pass-through, Smart-Keyfob build, and commissioning.*
+    *Step-by-step assembly guide for screwless v10 Slide-In Monocoques, 3D printing parameters (FDM vs. MJF), Front Node & Intercom Pod mounting, Smart-Keyfob build, and commissioning.*
 
 17. [**17 - Automotive Standards & Technical References**](docs/en/17_standards_references.md)  
     *Index for ISO 7637-2, ISO 16750, ECE R10, RED 2014/53/EU, IEC 61672-1 Class 1, and Bluetooth SIG.*
@@ -76,20 +79,28 @@ The comprehensive technical specification is split into 18 logically organized c
 18. [**18 - Legal Compliance, Privacy (GDPR) & Licensing**](docs/en/18_legal_compliance_dsgvo.md)  
     *Open-source licenses (GPL-3.0, CERN-OHL-S v2, CC BY-SA 4.0), GDPR compliance, and liability disclaimer.*
 
+### 📎 Reference Appendices (SSOT & Catalogs)
+
+* [**Appendix A - Complete PCBA Pinout, Sub-Chip & Connector Tables (SSOT)**](docs/en/appendix/A_pcba_pinouts.md) *(auto-generated from `data/pcba_pinouts.json`)*
+* [**Appendix B - System Communication Matrix (SSOT)**](docs/en/appendix/B_system_communication_matrix.md) *(auto-generated from `data/system_communication_matrix.json`)*
+* [**Appendix C - Vehicle-Specific Reference Mounting Kits & CAD/STL Catalog**](docs/en/appendix/C_vehicle_mounting_kits_cad.md)
+
 ---
 
 ## 🛠️ Repository Layout
 
-* **`docs/de/`**: Complete technical specifications in German.
-* **`docs/en/`**: Complete technical specifications in English.
-* **`firmware/main_controller/`**: ESP-IDF / C++ source code for the central main box (ESP32-S31, PCBA 01).
-* **`firmware/front_node/`**: ESP-IDF / C++ source code for the Universal Front Node (ESP32-S31 + ESP32-C5-WROOM-1U, PCBA 05).
-* **`firmware/smart_cartridge/`**: ESP-IDF / C++ source code for Saddlebag Pod Gateways Pod 1 & 2 (ESP32-C6, PCBA 03).
-* **`firmware/radar_submcu/`**: ESP-IDF / C++ source code for Heck-Radar 2.0 Sub-MCU & Halo Wings (ESP32-C5, PCBA 08).
+* **`docs/de/` & `docs/en/`**: Complete technical specifications in German and English (including `appendix/` reference tables).
+* **`data/`**: Machine-readable Single Source of Truth (SSOT) JSON registries (`pcba_pinouts.json`, `system_communication_matrix.json`, `feature_traceability_matrix.json`).
+* **`firmware/main_controller/`**: ESP-IDF / C++ firmware for the Central Box (`ESP32-S31`, `PCBA 01`).
+* **`firmware/front_node/` & `firmware/front_node_c5/`**: ESP-IDF / C++ firmware for the Universal Front Node (`ESP32-S31` + `ESP32-C5` 5 GHz Wi-Fi 6 SDIO Slave, `PCBA 05`).
+* **`firmware/smart_cartridge/`**: ESP-IDF / C++ firmware for Intercom Pod Gateways Pod 1 & 2 (`ESP32-C6`, `PCBA 03`).
+* **`firmware/smart_keyfob/`**: ESP-IDF / C++ firmware for the 2-in-1 LoRa Smart-Keyfob (`ESP32-C3`, `PCBA 07`).
+* **`firmware/radar_submcu/`**: ESP-IDF / C++ firmware for Rear Radar 2.0, 36-LED Halo Wings & 5.9 GHz ITS-G5 V2X sniffer (`ESP32-C5`, `PCBA 08`).
+* **`firmware/omm_module/` & `firmware/omm446_module/`**: ESP-IDF / C++ firmware for the OMM 2.4 GHz & 446 MHz PMR/DMR Intercom Modules (`ESP32-C6`, `PCBA 09/10`).
+* **`apps/omb_companion/`**: Native Flutter/Kotlin Android Companion App (`bar.f0o.omb`) for 5 GHz Auto-Hotspot (`COMM_69`), L5 SOCKS5 cellular proxy, AssistNow A-GPS, OpenTrafficMap V2X & BLE OTA.
 * **`webapp_pwa/`**: Zero-cloud offline WebBLE dashboard (HTML5, Vanilla JS, CSS3, Service Worker, i18n).
-* **`hardware/`**: KiCad schematics, Gerber files, and 3D enclosure CAD models.
-* **`tools/audio_testbench/`**: **Interactive Live Audio DSP Studio & Real-Time Testbench** (`python3 tools/audio_testbench/server.py` $\rightarrow$ Web Audio testbench with live mic, Spacebar PTT, speedometer & ducking).
-* **`tools/simulators/`**: 9 modular Python simulation testbenches (`python3 tools/run_all_simulations.py`).
+* **`hardware/`**: KiCad schematics, PCB layouts, and OpenSCAD/STL 3D enclosure CAD models.
+* **`tools/`**: Consistency/truth-gate auditors (`audit_repo_consistency.py`, `audit_firmware_reality.py`), SSOT doc generators, audio DSP testbench, and 9 multi-physics Python simulators.
 
 ---
 

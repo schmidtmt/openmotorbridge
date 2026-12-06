@@ -2,32 +2,42 @@
 """
 tools/generate_pinout_docs.py
 =============================
-Synchronizes Markdown pinout documentation tables from the Single Source of Truth (SSOT):
+Generates the authoritative PCBA Pinout Reference Appendices directly from the
+Single Source of Truth (SSOT):
   data/pcba_pinouts.json
 
-Supports automated injection of:
-  - MCU / Main Module Pinouts:   <!-- AUTO_PINOUT_START: BOARD_ID --> ... <!-- AUTO_PINOUT_END: BOARD_ID -->
-  - Sub-Chips & Peripherals:     <!-- AUTO_SUBCHIPS_START: BOARD_ID --> ... <!-- AUTO_SUBCHIPS_END: BOARD_ID -->
-  - External Connectors:         <!-- AUTO_CONNECTORS_START: BOARD_ID --> ... <!-- AUTO_CONNECTORS_END: BOARD_ID -->
+Outputs:
+  - docs/de/appendix/A_pcba_pinouts.md
+  - docs/en/appendix/A_pcba_pinouts.md
 
 Usage:
-  python3 tools/generate_pinout_docs.py         # Syncs docs/de/07_pcba_hardware_pinouts.md & docs/en/07_pcba_hardware_pinouts.md
+  python3 tools/generate_pinout_docs.py
 """
 
 import json
 import os
-import re
 import sys
 
 JSON_PATH = os.path.join(os.path.dirname(__file__), "../data/pcba_pinouts.json")
-OUTPUT_DE = os.path.join(os.path.dirname(__file__), "../docs/de/07_pcba_hardware_pinouts.md")
-OUTPUT_EN = os.path.join(os.path.dirname(__file__), "../docs/en/07_pcba_hardware_pinouts.md")
+OUTPUT_DE = os.path.join(os.path.dirname(__file__), "../docs/de/appendix/A_pcba_pinouts.md")
+OUTPUT_EN = os.path.join(os.path.dirname(__file__), "../docs/en/appendix/A_pcba_pinouts.md")
+
+BOARD_ORDER = [
+    "PCBA_01",
+    "PCBA_03",
+    "PCBA_05",
+    "PCBA_07",
+    "PCBA_08",
+    "PCBA_09",
+    "PCBA_10",
+]
+
 
 def render_mcu_table(b, lang="de"):
     pins = b.get("pins", [])
     if not pins:
-        return ""
-    
+        return "*Keine MCU-Pinbelegung definiert.*" if lang == "de" else "*No MCU pinout defined.*"
+
     lines = []
     if lang == "de":
         lines.append("| Pad | Signal / KiCad Net | ESP32 GPIO | Firmware Define | Ziel / IC | Signal-Typ & Elektr. Spezifikation |")
@@ -35,30 +45,28 @@ def render_mcu_table(b, lang="de"):
     else:
         lines.append("| Pad | Signal / KiCad Net | ESP32 GPIO | Firmware Define | Target / IC | Signal Type & Electrical Spec |")
         lines.append("| :---: | :--- | :---: | :--- | :--- | :--- |")
-        
+
     for p in pins:
         pad = str(p.get("pad", "-"))
         net = f"`{p['net']}`" if p.get("net") else "-"
         gpio = f"GPIO {p['gpio']}" if p.get("gpio") is not None else "-"
         fw = f"`{p['fw_define']}`" if p.get("fw_define") else "-"
         target = p.get("target", "-")
-        
+
         desc = p.get("description", "-")
         sig_type = p.get("signal_type")
-        if sig_type:
-            detail = f"**{sig_type}** – {desc}"
-        else:
-            detail = desc
-            
+        detail = f"**{sig_type}** – {desc}" if sig_type else desc
+
         lines.append(f"| {pad} | {net} | {gpio} | {fw} | {target} | {detail} |")
-        
+
     return "\n".join(lines)
+
 
 def render_subchips_tables(b, lang="de"):
     sub_chips = b.get("sub_chips", {})
     if not sub_chips:
-        return ""
-    
+        return "*Keine separaten Sub-Chips auf dieser Baugruppe.*" if lang == "de" else "*No separate sub-chips on this assembly.*"
+
     blocks = []
     for sc_key, sc in sub_chips.items():
         lines = []
@@ -68,7 +76,7 @@ def render_subchips_tables(b, lang="de"):
         ds_url = sc.get("datasheet_url")
         pin_url = sc.get("pin_description_url", ds_url)
         table_ref = sc.get("table_ref", "Pinout & Pin Functions")
-        
+
         lines.append(f"#### Sub-Chip `{ref}`: {name} ({pkg})")
         if ds_url:
             if lang == "de":
@@ -76,14 +84,14 @@ def render_subchips_tables(b, lang="de"):
             else:
                 lines.append(f"> **Manufacturer Datasheet:** [{name}]({ds_url}) | **Pin Definitions:** [{table_ref}]({pin_url})  ")
         lines.append("")
-        
+
         if lang == "de":
             lines.append("| Pad | Pin-Name | Signal / KiCad Net | Signal-Typ | Ziel / Quelle | Funktion & Elektr. Spezifikation |")
             lines.append("| :---: | :--- | :--- | :---: | :--- | :--- |")
         else:
             lines.append("| Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |")
             lines.append("| :---: | :--- | :--- | :---: | :--- | :--- |")
-        
+
         for p in sc.get("pins", []):
             pad = str(p.get("pad", "-"))
             pname = p.get("pin_name", "-")
@@ -92,16 +100,17 @@ def render_subchips_tables(b, lang="de"):
             target = p.get("target", "-")
             spec = p.get("spec", "-")
             lines.append(f"| {pad} | `{pname}` | {net} | **{stype}** | {target} | {spec} |")
-            
+
         blocks.append("\n".join(lines))
-        
+
     return "\n\n".join(blocks)
+
 
 def render_connectors_tables(b, lang="de"):
     connectors = b.get("connectors", {})
     if not connectors:
-        return ""
-        
+        return "*Keine externen Steckverbinder auf dieser Baugruppe.*" if lang == "de" else "*No external connectors on this assembly.*"
+
     blocks = []
     for c_key, c in connectors.items():
         lines = []
@@ -109,7 +118,7 @@ def render_connectors_tables(b, lang="de"):
         name = c.get("name", "")
         ctype = c.get("type", "")
         mating = c.get("mating", "")
-        
+
         if lang == "de":
             lines.append(f"#### Stecker `{ref}`: {name}")
         else:
@@ -122,93 +131,126 @@ def render_connectors_tables(b, lang="de"):
         if meta_info:
             lines.append(f"> {' | '.join(meta_info)}  ")
         lines.append("")
-        
+
         if lang == "de":
             lines.append("| Pin | Signal / KiCad Net | Signal-Typ | Elektrische Spezifikation & Funktion |")
             lines.append("| :---: | :--- | :---: | :--- |")
         else:
             lines.append("| Pin | Signal / KiCad Net | Signal Type | Electrical Specification & Function |")
             lines.append("| :---: | :--- | :---: | :--- |")
-        
+
         for p in c.get("pins", []):
             pin = str(p.get("pin", "-"))
             net = f"`{p['net']}`" if p.get("net") else "-"
             stype = p.get("type", "-")
             spec = p.get("spec", "-")
             lines.append(f"| **{pin}** | {net} | **{stype}** | {spec} |")
-            
+
         blocks.append("\n".join(lines))
-        
+
     return "\n\n".join(blocks)
 
-def sync_markdown_file(doc_path, boards_data, lang="de"):
-    if not os.path.exists(doc_path):
-        print(f"Warning: {doc_path} not found, skipping.")
-        return 0
-        
-    with open(doc_path, "r", encoding="utf-8") as f:
-        content = f.read()
 
-    replacements = 0
+def generate_appendix(data, lang="de"):
+    boards = data.get("boards", {})
+    meta = data.get("_meta", {})
+    ordered_keys = [k for k in BOARD_ORDER if k in boards] + [k for k in boards if k not in BOARD_ORDER]
 
-    # 1. MCU Pinouts
-    pattern_mcu = re.compile(r"(<!-- AUTO_PINOUT_START:\s*([A-Za-z0-9_]+)\s*-->)(.*?)(<!-- AUTO_PINOUT_END:\s*\2\s*-->)", re.DOTALL)
-    def _replace_mcu(match):
-        nonlocal replacements
-        tag_start = match.group(1)
-        board_id = match.group(2).strip()
-        tag_end = match.group(4)
-        b = boards_data.get(board_id) or boards_data.get(board_id.replace(" ", "_"))
-        if b:
-            table_md = render_mcu_table(b, lang)
-            replacements += 1
-            return f"{tag_start}\n\n{table_md}\n\n{tag_end}"
-        return match.group(0)
-    content = pattern_mcu.sub(_replace_mcu, content)
+    lines = []
+    if lang == "de":
+        lines.append("# Anhang A – Vollständige PCBA Pinout-, Sub-Chip- & Stecker-Tabellen (SSOT)")
+        lines.append("")
+        lines.append(f"> **SSOT-Quelldatei:** [`data/pcba_pinouts.json`](../../../data/pcba_pinouts.json)  ")
+        lines.append(f"> **Architektur-Hauptkapitel:** [Kapitel 07 – Hardware-Architektur & Platinen-Lineup](../07_pcba_hardware_architecture.md)  ")
+        if meta.get("version"):
+            lines.append(f"> **Revision:** `{meta.get('version')}`  ")
+        lines.append("")
+        lines.append("Dieser Anhang enthält sämtliche maschinengenerierten MCU-Pinbelegungen, Sub-Chip-Matrizen und Steckverbinder-Pinouts aller aktiven OpenMotorBridge-Platinen. Die zugehörige Architektur-, Stackup- und Funktionsbeschreibung befindet sich in [Kapitel 07](../07_pcba_hardware_architecture.md).")
+        lines.append("")
+        lines.append("## Schnellnavigation")
+        lines.append("")
+        lines.append("| Platinen-ID | Bezeichnung | MCU / SoC | MCU-Pins | Sub-Chips | Stecker |")
+        lines.append("| :--- | :--- | :--- | :---: | :---: | :---: |")
+    else:
+        lines.append("# Appendix A – Complete PCBA Pinout, Sub-Chip & Connector Reference Tables (SSOT)")
+        lines.append("")
+        lines.append(f"> **SSOT Source File:** [`data/pcba_pinouts.json`](../../../data/pcba_pinouts.json)  ")
+        lines.append(f"> **Main Architecture Chapter:** [Chapter 07 – Hardware Architecture & Board Lineup](../07_pcba_hardware_architecture.md)  ")
+        if meta.get("version"):
+            lines.append(f"> **Revision:** `{meta.get('version')}`  ")
+        lines.append("")
+        lines.append("This appendix contains all machine-generated MCU pinout tables, sub-chip matrices, and external connector pinouts for every active OpenMotorBridge PCB assembly. For board architecture, layer stackup, 3D renders, and functional descriptions, see [Chapter 07](../07_pcba_hardware_architecture.md).")
+        lines.append("")
+        lines.append("## Quick Navigation")
+        lines.append("")
+        lines.append("| Board ID | Designation | MCU / SoC | MCU Pins | Sub-Chips | Connectors |")
+        lines.append("| :--- | :--- | :--- | :---: | :---: | :---: |")
 
-    # 2. Sub-Chips
-    pattern_sc = re.compile(r"(<!-- AUTO_SUBCHIPS_START:\s*([A-Za-z0-9_]+)\s*-->)(.*?)(<!-- AUTO_SUBCHIPS_END:\s*\2\s*-->)", re.DOTALL)
-    def _replace_sc(match):
-        nonlocal replacements
-        tag_start = match.group(1)
-        board_id = match.group(2).strip()
-        tag_end = match.group(4)
-        b = boards_data.get(board_id) or boards_data.get(board_id.replace(" ", "_"))
-        if b and b.get("sub_chips"):
-            table_md = render_subchips_tables(b, lang)
-            replacements += 1
-            return f"{tag_start}\n\n{table_md}\n\n{tag_end}"
-        elif b:
-            replacements += 1
-            empty_msg = "*Keine separaten Sub-Chips auf dieser Baugruppe.*" if lang == "de" else "*No separate sub-chips on this assembly.*"
-            return f"{tag_start}\n\n{empty_msg}\n\n{tag_end}"
-        return match.group(0)
-    content = pattern_sc.sub(_replace_sc, content)
+    for k in ordered_keys:
+        b = boards[k]
+        anchor = k.lower().replace("_", "-")
+        label = k.replace("_", " ")
+        mcu = b.get("mcu", "-")
+        lines.append(
+            f"| [**{label}**](#{anchor}) | {b.get('name', '-')} | `{mcu}` | {len(b.get('pins', []))} | {len(b.get('sub_chips', {}))} | {len(b.get('connectors', {}))} |"
+        )
 
-    # 3. Connectors
-    pattern_conn = re.compile(r"(<!-- AUTO_CONNECTORS_START:\s*([A-Za-z0-9_]+)\s*-->)(.*?)(<!-- AUTO_CONNECTORS_END:\s*\2\s*-->)", re.DOTALL)
-    def _replace_conn(match):
-        nonlocal replacements
-        tag_start = match.group(1)
-        board_id = match.group(2).strip()
-        tag_end = match.group(4)
-        b = boards_data.get(board_id) or boards_data.get(board_id.replace(" ", "_"))
-        if b and b.get("connectors"):
-            table_md = render_connectors_tables(b, lang)
-            replacements += 1
-            return f"{tag_start}\n\n{table_md}\n\n{tag_end}"
-        elif b:
-            replacements += 1
-            empty_msg = "*Keine externen Steckverbinder auf dieser Baugruppe.*" if lang == "de" else "*No external connectors on this assembly.*"
-            return f"{tag_start}\n\n{empty_msg}\n\n{tag_end}"
-        return match.group(0)
-    content = pattern_conn.sub(_replace_conn, content)
+    lines.append("")
+    lines.append("---")
+    lines.append("")
 
-    with open(doc_path, "w", encoding="utf-8") as f:
-        f.write(content)
-        
-    print(f"[OK] Injected {replacements} table section(s) into {doc_path}")
-    return replacements
+    for k in ordered_keys:
+        b = boards[k]
+        anchor = k.lower().replace("_", "-")
+        label = k.replace("_", " ")
+        mcu = b.get("mcu", "-")
+        kicad = b.get("kicad_pcb", "")
+        fw_hdr = b.get("fw_header", "")
+
+        lines.append(f'<a id="{anchor}"></a>')
+        lines.append(f"## {label}: {b.get('name', '')}")
+        lines.append("")
+        meta_parts = [f"**MCU:** `{mcu}`"]
+        if kicad:
+            meta_parts.append(f"**KiCad PCB:** `{kicad}`")
+        if fw_hdr:
+            meta_parts.append(f"**Firmware Header:** `{fw_hdr}`")
+        lines.append("> " + " | ".join(meta_parts))
+        lines.append("")
+
+        if lang == "de":
+            lines.append(f"### {label} – Externe Steckverbinder")
+        else:
+            lines.append(f"### {label} – External Connectors")
+        lines.append("")
+        lines.append(render_connectors_tables(b, lang))
+        lines.append("")
+
+        if lang == "de":
+            lines.append(f"### {label} – MCU-Pinout-Matrix (`{mcu}`)")
+        else:
+            lines.append(f"### {label} – MCU Pinout Matrix (`{mcu}`)")
+        lines.append("")
+        lines.append(render_mcu_table(b, lang))
+        lines.append("")
+
+        if lang == "de":
+            lines.append(f"### {label} – Sub-Chips & Peripherie-Bausteine")
+        else:
+            lines.append(f"### {label} – Sub-Chips & Peripheral ICs")
+        lines.append("")
+        lines.append(render_subchips_tables(b, lang))
+        lines.append("")
+        lines.append("---")
+        lines.append("")
+
+    if lang == "de":
+        lines.append("*Automatisch generiert durch `tools/generate_pinout_docs.py` aus `data/pcba_pinouts.json`.*")
+    else:
+        lines.append("*Automatically generated by `tools/generate_pinout_docs.py` from `data/pcba_pinouts.json`.*")
+
+    return "\n".join(lines) + "\n"
+
 
 def main():
     if not os.path.exists(JSON_PATH):
@@ -218,10 +260,13 @@ def main():
     with open(JSON_PATH, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    boards = data.get("boards", {})
-    sync_markdown_file(OUTPUT_DE, boards, lang="de")
-    if os.path.exists(OUTPUT_EN):
-        sync_markdown_file(OUTPUT_EN, boards, lang="en")
+    for out_path, lang in [(OUTPUT_DE, "de"), (OUTPUT_EN, "en")]:
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        content = generate_appendix(data, lang=lang)
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write(content)
+        print(f"[OK] Generated {out_path} ({len(content.splitlines())} lines)")
+
 
 if __name__ == "__main__":
     main()

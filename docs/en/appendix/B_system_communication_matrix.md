@@ -1,9 +1,10 @@
-# OpenMotorBridge System Communication Matrix (SSOT)
+# Appendix B – System Communication Matrix (SSOT)
 
 > **Document ID:** `OMB-COMM-SSOT-2026-V10`  
 > **Version:** `10.0` | **Date:** `2026-12-03`  
 > **Status:** Architectural Ground Truth  
-> **SSOT Source File:** [`data/system_communication_matrix.json`](../../data/system_communication_matrix.json)  
+> **SSOT Source File:** [`data/system_communication_matrix.json`](../../../data/system_communication_matrix.json)  
+> **Architecture Overview:** [Chapter 01 – System Architecture](../01_system_architecture.md)  
 
 Comprehensive definition of all logical and physical communication relationships across all nodes, controllers, peripheral devices, OEM adapters, helmets, and the rider smartphone within the OpenMotorBridge system.
 
@@ -149,7 +150,7 @@ Comprehensive definition of all logical and physical communication relationships
 
 ---
 
-## 8. Luggage Gateways (Bay 1 & Bay 2) <-> External Group Participants (Wireless Mesh & Radio)
+## 8. Intercom Pod Gateways (Bay 1 & Bay 2) <-> External Group Participants (Wireless Mesh & Radio)
 
 | ID | From $\rightarrow$ To | Bus & Protocol | Packet / Type | Rate | Payload Data | Purpose & Function | Firmware Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |

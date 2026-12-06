@@ -526,10 +526,10 @@ Zur Vermeidung von Redundanzen und zur Gewährleistung klarer Zuständigkeiten i
 | **OMM Intercom-Module (2.4G & 446M)** | **[Kapitel 04b](04b_omm_intercom_module.md)** | PCBA 09 (2.4 GHz HD-Mesh) & PCBA 10 (446 MHz PMR/DMR), ECE 22.06 UCS |
 | **Power Management & USV** | **[Kapitel 05](05_power_management_ups.md)** | LM5164 Step-Down, BQ24075 USV, Dual-Batterie Kaltstart, JEITA-Thermomanagement |
 | **Telemetrie & Blackbox** | **[Kapitel 06](06_telemetry_blackbox_webdav.md)** | MicroSD-FAT32 Ringpuffer, 15-State EKF Schräglage, WebDAV / Nextcloud Sync |
-| **PCBA Hardware & Pinouts (SSOT)**| **[Kapitel 07](07_pcba_hardware_pinouts.md)** | **Alle Platinen (PCBA 01 bis 10)**, vollständige Pinbelegungen, Bauteilwerte |
-| **Gehäuse, Mechanik & CAD (SSOT)**| **[Kapitel 08](08_enclosures_mechanics_cad.md)** | **Alle CAD-Modelle**, OpenSCAD Parameter, ECE-Normen, unverlierbare Muttern |
+| **PCBA Hardware-Architektur (SSOT)**| **[Kapitel 07](07_pcba_hardware_architecture.md)** | **Alle 9 aktiven Platinen**, 4-Lagen-Stackup, 3D-Renderings, Funktionszonen |
+| **Gehäuse, Mechanik & CAD (SSOT)**| **[Kapitel 08](08_enclosures_mechanics_cad.md)** | **Alle Gehäuse-Typen A–D**, OpenSCAD Parameter, ECE-Normen, Fertigung |
 | **Firmware-Architektur** | **[Kapitel 09](09_firmware_architecture.md)** | FreeRTOS Task-Matrix, 4-Draht USB-PD & USB 2.0 Protokoll, 5-Gesten-Engine |
-| **WebApp PWA Dashboard** | **[Kapitel 10](10_webapp_pwa_dashboard.md)** | Ride HUD, WebBLE Protokoll, Pod- & Profil-Konfiguration, Offline-OSM-Vektorkarten |
+| **WebApp PWA & Companion** | **[Kapitel 10](10_webapp_pwa_dashboard.md)** | Ride HUD, WebBLE Protokoll, Android Companion (`bar.f0o.omb`), Offline-OSM |
 | **Smartphone-Integration & Laden** | **[Kapitel 11](11_smartphone_integration_charging_navigation.md)**| FSC-BT802 Audio/HFP 1.8, 30W Fast-Charging Qi-Puck, Werks-Bordnavi, Lenkertasten |
 | **CAN-Bus Fahrzeugprofile** | **[Kapitel 12](12_can_bus_vehicle_profiles.md)** | BMW, KTM, Ducati, Harley CAN-Matrizen, LIN/K-Line Interfaces |
 | **Simulation & Testbench (HIL/SIL)**| **[Kapitel 13](13_simulation_testbench.md)** | Python Netlist Validator, FreeRTOS Timing-Verifikation, Signalintegrität |
@@ -538,4 +538,7 @@ Zur Vermeidung von Redundanzen und zur Gewährleistung klarer Zuständigkeiten i
 | **Bauanleitung & Montage** | **[Kapitel 16](16_build_instructions_assembly.md)** | Schritt-für-Schritt Aufbau, Kabelkonfektionierung, Drehmomente, Inbetriebnahmetests |
 | **Normen & Referenzen** | **[Kapitel 17](17_standards_references.md)** | ECE 22.06, DIN/ISO-Normen, IEEE 802.11, Bluetooth SIG, USB-IF Spezifikationen |
 | **Rechtliche Konformität & Datenschutz** | **[Kapitel 18](18_legal_compliance_dsgvo.md)** | RED 2014/53/EU, FCC Part 15, CE-Kennzeichnung, DSGVO Telemetrie-Konformität |
+| **Anhang A: PCBA Pinouts (SSOT)** | **[Anhang A](appendix/A_pcba_pinouts.md)** | Auto-generierte MCU-, Sub-Chip- & Stecker-Tabellen aus `data/pcba_pinouts.json` |
+| **Anhang B: Kommunikationsmatrix (SSOT)** | **[Anhang B](appendix/B_system_communication_matrix.md)** | Auto-generierte Bus- & Kanalmatrix (79 Kanäle) aus `data/system_communication_matrix.json` |
+| **Anhang C: Montagekits & STL-Katalog** | **[Anhang C](appendix/C_vehicle_mounting_kits_cad.md)** | Fahrzeugspezifische Zero-Drill Montagekits & OpenSCAD/STL-Bibliothek |
 

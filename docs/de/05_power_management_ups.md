@@ -6,7 +6,7 @@ Dieses Dokument spezifiziert das dynamische Energie- und Schutzmanagement der Op
 
 ## 1. Primär-Schaltregler der Baugruppen
 
-Um hohe Wirkungsgrade und thermische Reserven im geschlossenen IP67-Gehäuse zu erzielen, ist die Wandler-Topologie exakt mit den Stücklisten aus [`07_pcba_hardware_pinouts.md`](07_pcba_hardware_pinouts.md) synchronisiert:
+Um hohe Wirkungsgrade und thermische Reserven im geschlossenen IP67-Gehäuse zu erzielen, ist die Wandler-Topologie exakt mit den Stücklisten aus [`07_pcba_hardware_architecture.md`](07_pcba_hardware_architecture.md) synchronisiert:
 
 ```
 +-----------------------------------------------------------------------------+

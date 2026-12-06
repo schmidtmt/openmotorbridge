@@ -4,7 +4,7 @@ Dieses Dokument ist die zentrale Referenz (Single Source of Truth) für die voll
 
 > [!NOTE]
 > **v10.0 Stücklisten-Harmonisierung & Standardized Node Architecture:**  
-> Alle Bauteile, LCSC-Teilenummern und Steckverbinder wurden mit den finalen Schaltplänen und Layouts in [Spezifikation 07 (PCBA Hardware & Pinouts)](07_pcba_hardware_pinouts.md) abgeglichen. Frühere Zwischenplatinen (`PCBA 02`, `04`, `06`) und das experimentelle UWB-Funkbackbone (DW3110) sind vollständig entfallen. OpenMotorBridge v10.0 setzt auf einen hochrobusten, geschirmten **4-Ader Automotive-Bus** (`VCC_BUS` 12V/PD, `GND`, `USB_D-`, `USB_D+`) mit bis zu 60W Ladeleistung und nativer USB 2.0 Datenübertragung. Koffer-Pods (`PCBA 03`) verfügen über interne USB-C Schnellladeports mit EPDM-Dry-Flap und kontaktlos entriegelbaren Slide-in Deckeln.
+> Alle Bauteile, LCSC-Teilenummern und Steckverbinder wurden mit den finalen Schaltplänen und Layouts in [Spezifikation 07 (PCBA Hardware & Pinouts)](07_pcba_hardware_architecture.md) abgeglichen. Frühere Zwischenplatinen (`PCBA 02`, `04`, `06`) und das experimentelle UWB-Funkbackbone (DW3110) sind vollständig entfallen. OpenMotorBridge v10.0 setzt auf einen hochrobusten, geschirmten **4-Ader Automotive-Bus** (`VCC_BUS` 12V/PD, `GND`, `USB_D-`, `USB_D+`) mit bis zu 60W Ladeleistung und nativer USB 2.0 Datenübertragung. Intercom-Pods (`PCBA 03`) verfügen über interne USB-C Schnellladeports mit EPDM-Dry-Flap und kontaktlos entriegelbaren Slide-in Deckeln.
 
 ---
 

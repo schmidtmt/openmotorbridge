@@ -1762,9 +1762,9 @@
               "pad": "10",
               "pin_name": "RFI_P / RFO",
               "net": "LORA_RF_868",
-              "type": "RF 868 MHz",
+              "type": "RF Sub-GHz",
               "target": "ANT1 (U.FL)",
-              "spec": "LoRa HF-Ausgang (+22 dBm PA)"
+              "spec": "LoRa HF-Ausgang (ETSI h1.4 +14 dBm / h1.6 CH4 869.525 MHz bis +22 dBm PA)"
             },
             {
               "pad": "14",
