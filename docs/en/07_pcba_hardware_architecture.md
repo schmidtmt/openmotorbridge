@@ -149,23 +149,6 @@ All 4-layer boards (`PCBA 01` and `PCBA 05`) utilize the identical, strictly imp
 > 📋 **PCBA 01 Connector Pinouts:** See [Appendix A – PCBA 01](appendix/A_pcba_pinouts.md#pcba-01) *(auto-generated from `data/pcba_pinouts.json`)*.
 
 *Status LED note:* Status indication uses the onboard **WS2812B RGB LED (`D1`)** next to USB-C `J3` (via a $\varnothing 3.2\,\text{mm}$ PMMA lightpipe in the front wall); the legacy external `J4` header has been retired.
-+---------------------------------------------------------------------------------------------------------------+
-| CARD SLOT J2: HIROSE DM3D-SF PUSH-PULL MICROSD SOCKET (4-BIT SDIO)                                            |
-+-----+----------------+--------------------------+---------------------+---------------------------------------+
-| Pin | Signal Name    | Signal Type / Level      | Connected to        | Function & Specification              |
-+-----+----------------+--------------------------+---------------------+---------------------------------------+
-|  1  | SD_DAT2        | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 34)  | SDIO Data Line 2 (10k Pull-Up)        |
-|  2  | SD_DAT3        | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 38)  | SDIO Data Line 3 / Card Select        |
-|  3  | SD_CMD         | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 36)  | SDIO Command / Response Line          |
-|  4  | VCC_3V3        | Power In (+3.3V DC)      | 3.3V LDO Rail       | MicroSD Power Supply (100nF+10µF)     |
-|  5  | SD_CLK         | Digital Out (Clock)      | ESP32-S31 (Pin 35)  | SDIO Bus Clock (up to 40 MHz)         |
-|  6  | GND_PWR        | Ground (0V)              | GND_PWR Plane       | Supply Ground                         |
-|  7  | SD_DAT0        | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 37)  | SDIO Data Line 0                      |
-|  8  | SD_DAT1        | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 33)  | SDIO Data Line 1                      |
-|  9  | SD_CD          | Digital In (Active Low)  | ESP32-S31 (Pin 39)  | Card Detect Switch (Card Inserted)    |
-| SH  | GND_PWR        | Enclosure Shield         | GND_PWR Plane       | 3x Ground Retention Pads (SH1-SH3)    |
-+-----+----------------+--------------------------+---------------------+---------------------------------------+
-```
 
 ---
 

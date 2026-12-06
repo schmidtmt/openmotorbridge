@@ -152,23 +152,6 @@ Für alle 4-Lagen-Platinen (`PCBA 01`, `PCBA 03`, `PCBA 05`, `PCBA 05D` und `PCB
 > 📋 **PCBA 01 Steckverbinder-Pinouts:** Siehe [Anhang A – PCBA 01](appendix/A_pcba_pinouts.md#pcba-01) *(auto-generiert aus `data/pcba_pinouts.json`)*.
 
 *Hinweis zur Status-LED:* Die Status-Anzeige erfolgt über die onboard platzierte **WS2812B RGB-LED (`D1`)** direkt neben USB-C `J3` (mit $\varnothing 3{,}2\,\text{mm}$ PMMA-Lightpipe in der Frontwand); der frühere externe Header `J4` ist entfallen.
-+---------------------------------------------------------------------------------------------------------------+
-| KARTENSLOT J2: HIROSE DM3D-SF PUSH-PULL MICROSD-HALTER (4-BIT SDIO)                                           |
-+-----+----------------+--------------------------+---------------------+---------------------------------------+
-| Pin | Signalname     | Signalart / Pegel        | Verbunden mit       | Funktion & Spezifikation              |
-+-----+----------------+--------------------------+---------------------+---------------------------------------+
-|  1  | SD_DAT2        | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 34)  | SDIO Datenleitung 2 (Pull-Up 10k)     |
-|  2  | SD_DAT3        | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 38)  | SDIO Datenleitung 3 / Card Select     |
-|  3  | SD_CMD         | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 36)  | SDIO Command / Response Leitung       |
-|  4  | VCC_3V3        | Power In (+3.3V DC)      | 3.3V LDO Rail       | MicroSD Betriebsspannung (100nF+10µF) |
-|  5  | SD_CLK         | Digital Out (Clock)      | ESP32-S31 (Pin 35)  | SDIO Bus-Takt (bis 40 MHz)            |
-|  6  | GND_PWR        | Masse (0V)               | GND_PWR Masseplane  | Versorgungsmasse                      |
-|  7  | SD_DAT0        | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 37)  | SDIO Datenleitung 0                   |
-|  8  | SD_DAT1        | Digital I/O (3.3V SDIO)  | ESP32-S31 (Pin 33)  | SDIO Datenleitung 1                   |
-|  9  | SD_CD          | Digital In (Active Low)  | ESP32-S31 (Pin 39)  | Card Detect Schalter (Karte gesteckt) |
-| SH  | GND_PWR        | Gehäuseschirmung         | GND_PWR Masseplane  | 3x Schirm- und Halte-Lötpads (SH1-SH3)|
-+-----+----------------+--------------------------+---------------------+---------------------------------------+
-```
 
 ---
 
