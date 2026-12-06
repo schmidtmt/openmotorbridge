@@ -31,10 +31,6 @@ OpenMotorBridge v10.0 replaces the legacy experimental UWB wireless backbone wit
 |       | (Cockpit Riser Hub, GNSS/Sens)| (4x M2.5)     | (ENIG)  | 5 GHz Wi-Fi 6, BT802,|
 |       | 4-Wire Bus (Zero Tank Lift!)  |               |         | 60W Power, Knowles   |
 +-------+-------------------------------+---------------+---------+----------------------+
-| **PCBA 05B**| **Glovebox Hub (Archived)**   | 50 x 20 mm    | 2 Layer | *Historically archived* (rep-|
-|       | (4-Port Media & Power-Inject) | (2x M2.5)     | (ENIG)  | laced by 30W Qi puck & USB-C; |
-|       | Harley Skyline OS Upstream    | 2-Sided SMT   |         | eliminated in v10.5+)         |
-+-------+-------------------------------+---------------+---------+----------------------+
 | **PCBA 05C**| **Symmetrical Mirror Pod**    | 18.25 x 14 mm | 2 Layer | 2x Amber BSD LED,    |
 |       | (2x Identical for Left/Right  | (M8/M10 Stud) | (ENIG)  | IP67 Tactile Sw (B), |
 |       | 100% Software-Defined Gestures)| 2-Sided SMT  |         | TVS ESD, JST-GH 4P   |
@@ -47,7 +43,7 @@ OpenMotorBridge v10.0 replaces the legacy experimental UWB wireless backbone wit
 |       | (Silent Pager, N52 Key & Qi)  | (Pocket M2)   | (ENIG)  | SX1262 LoRa, BQ51050B |
 |       | Opens Pod Slide-in Lid Latch  |               |         | 9mm Piezo Buzzer, Qi  |
 +-------+-------------------------------+---------------+---------+----------------------+
-| **PCBA 08**| **Radar 2.0 Sub-MCU & Wings** | 115 x 65 mm   | 2 Layer | ESP32-C3/C5 Sub-MCU, |
+| **PCBA 08**| **Radar 2.0 Sub-MCU & Wings** | 115 x 65 mm   | 2 Layer | ESP32-C5-WROOM-1U,   |
 |       | (Wheeltec 77GHz & V2X Patch)  | (Wing M3)     | (ENIG)  | Wheeltec MR20 (AoP), |
 |       | 12V & Bus Hardwire Link       |               |         | 36x WS2812B, JST-GH  |
 +-------+-------------------------------+---------------+---------+----------------------+
@@ -625,7 +621,7 @@ The PCBA 07 assembly constitutes the electronics core inside the pocket keyfob e
 
 ![PCBA 08 Radar 2.0 Sub-MCU & Warning Wings Bottom 3D](../images/pcba/pcba08_radar_submcu_bottom_3d.png)
 
-*Figure 7.8b: 3D CAD view of the PCBA 08 bottom side -- Right: 12V -> 5V/3.3V TI TPS54302 buck converter and TPS7A0533 LDO power stage; Left: ESP32-C3-WROOM-02U sub-MCU with external U.FL gold port; Bottom: Vertical JST-GH (J1, Bus/12V) and JST-SH (J2, Radar) connectors.*
+*Figure 7.8b: 3D CAD view of the PCBA 08 bottom side -- Right: 12V -> 5V/3.3V TI TPS54302 buck converter and TPS7A0533 LDO power stage; Left: ESP32-C5-WROOM-1U sub-MCU with external U.FL gold port; Bottom: Vertical JST-GH (J1, Bus/12V) and JST-SH (J2, Radar) connectors.*
 
 ### 10.1 Technical Board Specifications & Layer Stackup
 * **Dimensions:** $115.0 \times 65.0 \times 1.6\,\text{mm}$ ($R = 5.0\,\text{mm}$ corner radii).
