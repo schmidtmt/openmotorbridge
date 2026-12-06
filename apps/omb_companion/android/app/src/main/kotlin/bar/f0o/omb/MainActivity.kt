@@ -94,23 +94,34 @@ class MainActivity : FlutterActivity() {
             }
         }
 
-        // 3. Waze Auto-Click Accessibility Channel (REQ-36 / Ch 01 §6.2)
+        // 3. Waze Broadcast Bridge Channel (REQ-36 / Ch 01 §6.2 — Play-Protect clean)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WAZE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "triggerWazeReport" -> {
                     val hazard = call.argument<String>("hazardType") ?: "hazard"
-                    val ok = OmbWazeAccessibilityService.triggerHazardReport(applicationContext, hazard)
+                    val lat = call.argument<Double>("latitude") ?: 0.0
+                    val lon = call.argument<Double>("longitude") ?: 0.0
+                    val causeCode = call.argument<Int>("causeCode") ?: 0
+                    val msgType = call.argument<String>("msgType") ?: "DENM"
+                    val launchWaze = call.argument<Boolean>("launchWaze") ?: false
+                    val bypassCooldown = call.argument<Boolean>("bypassCooldown") ?: false
+                    val ok = OmbWazeBroadcastBridge.sendHazardReportBroadcast(
+                        context = applicationContext,
+                        hazardType = hazard,
+                        latitude = lat,
+                        longitude = lon,
+                        causeCode = causeCode,
+                        msgType = msgType,
+                        launchWazeApp = launchWaze,
+                        bypassCooldown = bypassCooldown,
+                    )
                     result.success(ok)
                 }
-                "isAccessibilityEnabled" -> {
-                    result.success(OmbWazeAccessibilityService.isServiceRunning())
-                }
                 "isWazeInstalled" -> {
-                    result.success(OmbWazeAccessibilityService.isWazeInstalled(applicationContext))
+                    result.success(OmbWazeBroadcastBridge.isWazeInstalled(applicationContext))
                 }
-                "openAccessibilitySettings" -> {
-                    OmbWazeAccessibilityService.openAccessibilitySettings(applicationContext)
-                    result.success(true)
+                "openWaze" -> {
+                    result.success(OmbWazeBroadcastBridge.launchWaze(applicationContext))
                 }
                 else -> result.notImplemented()
             }

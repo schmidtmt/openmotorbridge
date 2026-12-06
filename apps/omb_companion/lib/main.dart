@@ -1754,7 +1754,7 @@ class _ProxyScreenState extends State<ProxyScreen> {
 
               const SizedBox(height: 16),
 
-              // 2. OpenTrafficMap (C-ITS) & Waze "Auto-Klick" Card (REQ-36)
+              // 2. OpenTrafficMap (C-ITS) & Waze Broadcast-Bridge Card (REQ-36)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -1765,9 +1765,11 @@ class _ProxyScreenState extends State<ProxyScreen> {
                         children: [
                           Icon(Icons.traffic, color: Color(0xFFFF6B00), size: 24),
                           SizedBox(width: 10),
-                          Text(
-                            'V2X OpenTrafficMap & Waze Auto-Klick',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          Expanded(
+                            child: Text(
+                              'V2X OpenTrafficMap & Waze Broadcast-Bridge',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            ),
                           ),
                         ],
                       ),
@@ -1786,18 +1788,16 @@ class _ProxyScreenState extends State<ProxyScreen> {
                       SwitchListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Waze "Auto-Klick" Gefahrenmeldung', style: TextStyle(fontSize: 13)),
+                        title: const Text('Waze Broadcast-Bridge (Tasker / MacroDroid)', style: TextStyle(fontSize: 13)),
                         subtitle: Text(
-                          v2x.wazeAccessibilityReady
-                              ? 'Bedienungshilfe AKTIV · Ausgelöst: ${v2x.wazeTriggerCount}x'
-                              : 'Bedienungshilfe inaktiv (Opt-In erforderlich)',
+                          'Intent bar.f0o.omb.ACTION_WAZE_REPORT · Waze: ${v2x.wazeInstalled ? "installiert" : "nicht gefunden"} · Gesendet: ${v2x.wazeTriggerCount}x',
                           style: TextStyle(
                             fontSize: 11,
-                            color: v2x.wazeAccessibilityReady ? const Color(0xFF00E676) : Colors.orangeAccent,
+                            color: v2x.wazeBroadcastEnabled ? const Color(0xFF00E676) : Colors.white70,
                           ),
                         ),
-                        value: v2x.wazeAutoClickEnabled,
-                        onChanged: (val) => v2x.setWazeAutoClickEnabled(val),
+                        value: v2x.wazeBroadcastEnabled,
+                        onChanged: (val) => v2x.setWazeBroadcastEnabled(val),
                       ),
                       Text(v2x.lastStatus, style: const TextStyle(fontSize: 11, color: Colors.white70)),
                       const SizedBox(height: 8),
@@ -1805,15 +1805,16 @@ class _ProxyScreenState extends State<ProxyScreen> {
                         spacing: 8,
                         children: [
                           OutlinedButton.icon(
-                            onPressed: () => v2x.openAccessibilitySettings(),
-                            icon: const Icon(Icons.accessibility_new, size: 16),
-                            label: const Text('Bedienungshilfen öffnen'),
+                            onPressed: () => v2x.triggerWazeHazardReport('hazard', bypassCooldown: true),
+                            icon: const Icon(Icons.sensors, size: 16),
+                            label: const Text('Test-Broadcast senden'),
                           ),
-                          OutlinedButton.icon(
-                            onPressed: () => v2x.triggerWazeHazardReport('hazard'),
-                            icon: const Icon(Icons.warning_amber, size: 16),
-                            label: const Text('Waze Test-Meldung'),
-                          ),
+                          if (v2x.wazeInstalled)
+                            OutlinedButton.icon(
+                              onPressed: () => v2x.openWazeApp(),
+                              icon: const Icon(Icons.navigation, size: 16),
+                              label: const Text('Waze öffnen'),
+                            ),
                         ],
                       ),
                     ],

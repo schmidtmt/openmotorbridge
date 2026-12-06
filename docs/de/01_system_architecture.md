@@ -498,7 +498,7 @@ Auf Android-Geräten bietet die Companion-App (`bar.f0o.omb`) im Hintergrund mä
    * Um die Community-Warnungen von Waze während der Fahrt ohne gefährliche Touchscreen-Bedienung zu nutzen:
    * Erkennt OMB über V2X ein relevantes Ereignis (Ampel rot, Baustelle, Unfall) oder über die 6-Achs-IMU eine Gefahrensituation (Vollbremsung $> 0{,}6\,\text{g}$, Notbremsstrobe, Sturz):
      - Sendet OMB ein Trigger-Telegramm an die Android Companion-App.
-     - Die App nutzt den Android **AccessibilityService oder Intents**, um in Waze **vollautomatisch die Gefahrenmeldung abzusetzen ("Auto-Klick")**.
+     - Die App feuert daraufhin einen standardisierten Android-Broadcast-Intent (`bar.f0o.omb.ACTION_WAZE_REPORT` inkl. Gefahrentyp & GNSS-Koordinaten), der über Play-Store-vertraute Automatisierungs-Apps (**Tasker + AutoInput**, **MacroDroid**) oder eine optionale separate Helper-APK das automatische Absetzen der Gefahrenmeldung in Waze (**„Auto-Klick“**) auslöst – bewusst **ohne** `BIND_ACCESSIBILITY_SERVICE` in der Haupt-APK `bar.f0o.omb`, damit Sideload-Installationen und In-App-Updates nicht durch Google Play Protect blockiert werden.
      - Der Fahrer behält beide Hände am Lenker; die Waze-Community wird in Echtzeit gewarnt und die Route bei Bedarf dynamisch angepasst.
 4. **A-GPS Kaltstart-Beschleunigung (u-blox AssistNow Online):**
    * **Das Problem beim Kaltstart:** Nach längerer Standzeit oder beim Start in der Garage muss der GNSS-Chip die Satellitenbahnen (Ephemeriden) mit extrem langsamen $50\,\text{Bit/s}$ direkt aus dem Satellitensignal empfangen. Bei freiem Himmel dauert dieser Kaltstart mindestens $28\dots 36\,\text{Sekunden}$, unter Carports, Vordächern oder Bäumen oft $45\dots 90\,\text{Sekunden}$ (Time-To-First-Fix / TTFF).

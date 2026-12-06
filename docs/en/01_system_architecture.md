@@ -506,7 +506,7 @@ On Android devices, the background companion app (`bar.f0o.omb`) delivers powerf
 3. **Waze "Auto-Click" & Swarm Automation:**
    * When OMB detects a hazard via V2X or IMU ($a_x < -0.6\,\text{g}$ emergency braking, crash, or obstacle):
      - Dispatches a trigger packet to the companion app.
-     - Uses Android AccessibilityService/Intents to **automatically dispatch the hazard pin into Waze without touchscreen touching**.
+     - Dispatches a standardized Android broadcast intent (`bar.f0o.omb.ACTION_WAZE_REPORT` with hazard type & GNSS coordinates) that Play-Store-trusted automation tools (**Tasker + AutoInput**, **MacroDroid**) or an optional standalone helper APK consume to **automatically submit the hazard pin into Waze** — intentionally keeping `BIND_ACCESSIBILITY_SERVICE` out of the main `bar.f0o.omb` APK so sideloading and in-app OTA updates are never blocked by Google Play Protect.
      - Hands remain on the handlebar while the Waze crowd is updated instantly.
 4. **A-GPS Cold-Start Acceleration (u-blox AssistNow Online):**
    * Companion app fetches compact AssistNow Online ephemeris data ($3\dots 8\,\text{kB}$) on KL15 ignition ON.

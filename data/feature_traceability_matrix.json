@@ -811,12 +811,12 @@
         "apps/omb_companion/lib/services/proxy_service.dart",
         "apps/omb_companion/lib/services/assistnow_service.dart",
         "apps/omb_companion/android/app/src/main/kotlin/bar/f0o/omb/OmbHotspotManager.kt",
-        "apps/omb_companion/android/app/src/main/kotlin/bar/f0o/omb/OmbWazeAccessibilityService.kt"
+        "apps/omb_companion/android/app/src/main/kotlin/bar/f0o/omb/OmbWazeBroadcastBridge.kt"
       ],
       "required_symbols": [
         "startAutoHotspot",
         "announcePhoneHotspot",
-        "OmbWazeAccessibilityService",
+        "OmbWazeBroadcastBridge",
         "toGeoJsonFeature"
       ],
       "forbidden_stub_patterns": [],
@@ -825,7 +825,7 @@
       ],
       "verification_test": "flutter analyze + build_firmware.sh main_controller + build_firmware.sh front_node",
       "status": "implemented_untested",
-      "honest_notes": "Implemented 5 GHz Auto-Hotspot & COMM_69 BLE announcement (0x45 -> PCBA 01 -> USB 0x1D -> PCBA 05 U9 ESP32-C5 -> lwIP NAPT -> 2.4 GHz Cockpit SoftAP), L5 SOCKS5 cellular relay (0.0.0.0:8080), Smart-Docking battery telemetry (0x3F), AssistNow UBX-MGA GATT (...00a00004 -> USB 0x1E), OpenTrafficMap GeoJSON uplink with offline queue, and opt-in Waze Auto-Click AccessibilityService."
+      "honest_notes": "Implemented 5 GHz Auto-Hotspot & COMM_69 BLE announcement (0x45 -> PCBA 01 -> USB 0x1D -> PCBA 05 U9 ESP32-C5 -> lwIP NAPT -> 2.4 GHz Cockpit SoftAP), L5 SOCKS5 cellular relay (0.0.0.0:8080), Smart-Docking battery telemetry (0x3F), AssistNow UBX-MGA GATT (...00a00004 -> USB 0x1E), OpenTrafficMap GeoJSON uplink with offline queue, and Play-Protect-clean Waze Broadcast Bridge (bar.f0o.omb.ACTION_WAZE_REPORT for Tasker/MacroDroid/AutoInput or external helper APK; BIND_ACCESSIBILITY_SERVICE intentionally kept out of main APK to avoid Play Protect sideload hard-blocks)."
     },
     {
       "id": "REQ-37-CAR-BLE-OBD2-CLIENT",

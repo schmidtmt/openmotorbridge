@@ -43,7 +43,8 @@ class V2xSwarmEvent {
 }
 
 /// Manages REQ-36 OpenTrafficMap (cits-to-go / GeoJSON) V2X crowd upload
-/// and Waze "Auto-Klick" Android Accessibility integration.
+/// and Play-Protect-safe Waze Broadcast-Intent integration
+/// (`bar.f0o.omb.ACTION_WAZE_REPORT` for Tasker/MacroDroid/AutoInput or helper APK).
 class V2xSwarmService extends ChangeNotifier {
   static const MethodChannel _wazeChannel = MethodChannel('bar.f0o.omb/waze');
 
@@ -55,8 +56,7 @@ class V2xSwarmService extends ChangeNotifier {
 
   bool _otmEnabled = true;
   String _otmEndpoint = defaultOtmEndpoint;
-  bool _wazeAutoClickEnabled = false;
-  bool _wazeAccessibilityReady = false;
+  bool _wazeBroadcastEnabled = false;
   bool _wazeInstalled = false;
 
   int _uploadedCount = 0;
@@ -69,8 +69,7 @@ class V2xSwarmService extends ChangeNotifier {
 
   bool get otmEnabled => _otmEnabled;
   String get otmEndpoint => _otmEndpoint;
-  bool get wazeAutoClickEnabled => _wazeAutoClickEnabled;
-  bool get wazeAccessibilityReady => _wazeAccessibilityReady;
+  bool get wazeBroadcastEnabled => _wazeBroadcastEnabled;
   bool get wazeInstalled => _wazeInstalled;
   int get uploadedCount => _uploadedCount;
   int get queuedCount => _queuedCount;
@@ -92,7 +91,7 @@ class V2xSwarmService extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _otmEnabled = prefs.getBool(prefOtmEnabled) ?? true;
     _otmEndpoint = prefs.getString(prefOtmEndpoint) ?? defaultOtmEndpoint;
-    _wazeAutoClickEnabled = prefs.getBool(prefWazeAutoClick) ?? false;
+    _wazeBroadcastEnabled = prefs.getBool(prefWazeAutoClick) ?? false;
     await refreshWazeStatus();
   }
 
@@ -109,8 +108,8 @@ class V2xSwarmService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setWazeAutoClickEnabled(bool enabled) async {
-    _wazeAutoClickEnabled = enabled;
+  Future<void> setWazeBroadcastEnabled(bool enabled) async {
+    _wazeBroadcastEnabled = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(prefWazeAutoClick, enabled);
     await refreshWazeStatus();
@@ -122,22 +121,23 @@ class V2xSwarmService extends ChangeNotifier {
       return;
     }
     try {
-      _wazeAccessibilityReady = await _wazeChannel.invokeMethod<bool>('isAccessibilityEnabled') ?? false;
       _wazeInstalled = await _wazeChannel.invokeMethod<bool>('isWazeInstalled') ?? false;
     } catch (_) {}
     notifyListeners();
   }
 
-  Future<void> openAccessibilitySettings() async {
-    if (!Platform.isAndroid) return;
+  Future<bool> openWazeApp() async {
+    if (!Platform.isAndroid) return false;
     try {
-      await _wazeChannel.invokeMethod<bool>('openAccessibilitySettings');
-    } catch (_) {}
+      return await _wazeChannel.invokeMethod<bool>('openWaze') ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Processes an incoming V2X / ESS hazard event from OpenMotorBridge:
   /// 1. Uploads anonymized GeoJSON to OpenTrafficMap (with offline queue fallback)
-  /// 2. Optionally triggers Waze Auto-Click via Android AccessibilityService
+  /// 2. Optionally dispatches `bar.f0o.omb.ACTION_WAZE_REPORT` broadcast intent
   Future<void> handleIncomingHazard(V2xSwarmEvent event) async {
     if (_otmEnabled) {
       final ok = await _postEventToOpenTrafficMap(event);
@@ -149,10 +149,16 @@ class V2xSwarmService extends ChangeNotifier {
       }
     }
 
-    if (_wazeAutoClickEnabled &&
+    if (_wazeBroadcastEnabled &&
         (event.msgType == 'DENM' || event.msgType == 'ESS_BRAKE')) {
       final hazardType = _mapCauseCodeToWazeType(event.causeCode, event.msgType);
-      await triggerWazeHazardReport(hazardType);
+      await triggerWazeHazardReport(
+        hazardType,
+        latitude: event.latitude,
+        longitude: event.longitude,
+        causeCode: event.causeCode,
+        msgType: event.msgType,
+      );
     }
     notifyListeners();
   }
@@ -211,21 +217,35 @@ class V2xSwarmService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> triggerWazeHazardReport(String hazardType) async {
+  Future<bool> triggerWazeHazardReport(
+    String hazardType, {
+    double latitude = 0.0,
+    double longitude = 0.0,
+    int causeCode = 0,
+    String msgType = 'DENM',
+    bool launchWaze = false,
+    bool bypassCooldown = false,
+  }) async {
     if (!Platform.isAndroid) return false;
     try {
       final ok = await _wazeChannel.invokeMethod<bool>('triggerWazeReport', {
-        'hazardType': hazardType,
-      }) ??
+            'hazardType': hazardType,
+            'latitude': latitude,
+            'longitude': longitude,
+            'causeCode': causeCode,
+            'msgType': msgType,
+            'launchWaze': launchWaze,
+            'bypassCooldown': bypassCooldown,
+          }) ??
           false;
       if (ok) {
         _wazeTriggerCount++;
-        _lastStatus = 'Waze Auto-Klick ausgelöst ($hazardType)';
+        _lastStatus = 'Waze Broadcast gesendet (ACTION_WAZE_REPORT: $hazardType)';
         notifyListeners();
       }
       return ok;
     } catch (e) {
-      debugPrint('Waze Auto-Click trigger failed: $e');
+      debugPrint('Waze Broadcast trigger failed: $e');
       return false;
     }
   }

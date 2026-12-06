@@ -192,7 +192,7 @@ rm -rf "$APP_DIR/build/app" "$APP_DIR/build/ios/ipa" "$APP_DIR/build/ios/iphoneo
 mkdir -p "$DIST_DIR"
 
 echo -e "${CYAN}📦 Hole Flutter Abhängigkeiten...${NC}"
-"$FLUTTER_BIN" pub get
+"$FLUTTER_BIN" pub get || "$FLUTTER_BIN" pub get --offline
 
 # ------------------------------------------------------------------------------
 # 3. Android APK Release bauen
