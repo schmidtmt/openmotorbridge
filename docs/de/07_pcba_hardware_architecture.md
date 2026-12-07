@@ -176,7 +176,7 @@ Die auf der Zentralbox platzierten **3× Feasycom `FSC-BT802`** (Qualcomm CSR867
 
 ### 3.5 Quad Automotive Smart High-Side Switch (`U12`)
 
-Der integrierte 4-Kanal High-Side Smart Switch (TI TPS4H160-Q1 im HTSSOP-28 Gehäuse) schützt die 12V-Peripheriezweige vor Kabelkurzschlüssen, Verpolung und Überlastung. Die Steuereingänge IN1–IN4 (Pins 3–6) sind an `VCC_3V3` hardware-aktiviert (autonome Bestromung sobald die 3,3V-Schiene steht; Kaltstarts und gestaffelte Freigabe der Peripherie erfolgen auf Protokoll-/Knotenebene):
+Der integrierte 4-Kanal High-Side Smart Switch (TI TPS4H160-Q1 im HTSSOP-28 Gehäuse) schützt die 12V-Peripheriezweige vor Kabelkurzschlüssen, Verpolung und Überlastung. Er wird über Dual-Schottky-OR-ing (`D4` `KL30_IN → KL30_PROT` und `D5` `USBC_VBUS → KL30_PROT`, jeweils `PMEG4050EP`) gespeist, sodass sowohl im 12V-Fahrbetrieb als auch im 5V-USB-Werkstattbetrieb das Gesamtsystem versorgt wird. Die Steuereingänge `IN1–IN4` (Pins 3–6) werden direkt vom `ESP32-S31` über `SW_FRONT_EN` (`GPIO 53`), `SW_POD1_EN` (`GPIO 35`), `SW_POD2_EN` (`GPIO 40`) und `SW_RADAR_EN` (`GPIO 42`) für gestaffeltes Power-Sequencing und saubere KL15-OFF-Trennung geschaltet:
 
 ---
 

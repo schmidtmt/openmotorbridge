@@ -3,7 +3,11 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "driver/gpio.h"
-#if defined(CONFIG_SOC_USB_SERIAL_JTAG_SUPPORTED) && CONFIG_SOC_USB_SERIAL_JTAG_SUPPORTED
+// ESP32-S31 routes USB-Serial/JTAG to GPIO 33/34, which on PCBA 01/05 are occupied by FSC-BT802 UART!
+// Therefore ESP32-S31 MUST NEVER install usb_serial_jtag_driver_install(); it uses the dedicated
+// HS-OTG USB 2.0 PHY on Pads 54/55 (USB Host on PCBA 01, TinyUSB CDC Device on PCBA 05).
+#if defined(CONFIG_SOC_USB_SERIAL_JTAG_SUPPORTED) && CONFIG_SOC_USB_SERIAL_JTAG_SUPPORTED \
+    && !defined(CONFIG_IDF_TARGET_ESP32S31)
 #include "driver/usb_serial_jtag.h"
 #define OMB_HAS_USB_SERIAL_JTAG 1
 #else
@@ -17,7 +21,36 @@
 #define OMB_HAS_USB_OTG_HOST 0
 #endif
 
+#if defined(CONFIG_IDF_TARGET_ESP32S31) && !OMB_HAS_USB_OTG_HOST
+#if __has_include("tinyusb.h") && __has_include("tusb_cdc_acm.h")
+#include "tinyusb.h"
+#include "tusb_cdc_acm.h"
+#define OMB_HAS_S31_TINYUSB_CDC 1
+#else
+#define OMB_HAS_S31_TINYUSB_CDC 0
+#endif
+#else
+#define OMB_HAS_S31_TINYUSB_CDC 0
+#endif
+
 static const char *TAG = "USB_BACKBONE";
+
+#if OMB_HAS_S31_TINYUSB_CDC
+namespace {
+static UsbVehicleBackbone *s_tusb_owner = nullptr;
+static bool                s_tusb_cdc_ready = false;
+
+static void tusb_cdc_rx_cb(int itf, cdcacm_event_t *event) {
+    (void)event;
+    if (!s_tusb_owner) return;
+    uint8_t buf[64];
+    size_t rx_size = 0;
+    while (tinyusb_cdcacm_read((tinyusb_cdcacm_itf_t)itf, buf, sizeof(buf), &rx_size) == ESP_OK && rx_size > 0) {
+        s_tusb_owner->feed_rx_bytes(buf, rx_size);
+    }
+}
+} // namespace
+#endif
 
 #if OMB_HAS_USB_OTG_HOST
 // =============================================================================
@@ -361,6 +394,37 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
     }
 #endif
 
+#if OMB_HAS_S31_TINYUSB_CDC
+    if (m_local_node_type != USB_NODE_CENTRAL_BOX && !s_tusb_cdc_ready) {
+        s_tusb_owner = this;
+        const tinyusb_config_t tusb_cfg = {
+            .external_phy = false,
+        };
+        esp_err_t tret = tinyusb_driver_install(&tusb_cfg);
+        if (tret == ESP_OK || tret == ESP_ERR_INVALID_STATE) {
+            tinyusb_config_cdcacm_t acm_cfg = {
+                .usb_dev = TINYUSB_USBDEV_0,
+                .cdc_port = TINYUSB_CDC_ACM_0,
+                .rx_unread_buf_sz = 1024,
+                .callback_rx = tusb_cdc_rx_cb,
+                .callback_rx_wanted_char = nullptr,
+                .callback_line_state_changed = nullptr,
+                .callback_line_coding_changed = nullptr,
+            };
+            if (tusb_cdc_acm_init(&acm_cfg) == ESP_OK) {
+                s_tusb_cdc_ready = true;
+                ESP_LOGI(TAG, "ESP32-S31 HS-OTG TinyUSB CDC Device transport active (Pads 54/55)");
+            }
+        } else {
+            ESP_LOGE(TAG, "ESP32-S31 HS-OTG TinyUSB install failed: %s", esp_err_to_name(tret));
+        }
+    }
+#elif defined(CONFIG_IDF_TARGET_ESP32S31) && !OMB_HAS_USB_OTG_HOST
+    if (m_local_node_type != USB_NODE_CENTRAL_BOX && !m_physical_tx_handler) {
+        ESP_LOGW(TAG, "ESP32-S31 HS-OTG Client requires TinyUSB CDC component (Pads 54/55) or custom physical TX/RX handler; USB-Serial-JTAG on GPIO 33/34 is intentionally disabled!");
+    }
+#endif
+
 #if OMB_HAS_USB_SERIAL_JTAG
     if (m_local_node_type != USB_NODE_CENTRAL_BOX && !m_usb_jtag_ready) {
         usb_serial_jtag_driver_config_t usj_cfg = {
@@ -403,7 +467,9 @@ bool UsbVehicleBackbone::is_physical_transport_ready() const {
         return false;
     }
 #endif
-#if OMB_HAS_USB_SERIAL_JTAG
+#if OMB_HAS_S31_TINYUSB_CDC
+    return s_tusb_cdc_ready && tud_cdc_n_connected(TINYUSB_CDC_ACM_0);
+#elif OMB_HAS_USB_SERIAL_JTAG
     return m_usb_jtag_ready && usb_serial_jtag_is_connected();
 #else
     return false;
@@ -866,9 +932,13 @@ esp_err_t UsbVehicleBackbone::send_packet(UsbNodeType target, UsbBackbonePktType
     size_t frame_len = sizeof(UsbBackboneHeader) + len + 2;
     m_tx_count++;
 
-    esp_err_t tx_ret = ESP_OK;
+    esp_err_t tx_ret = ESP_ERR_INVALID_STATE;
+    bool mutex_taken = false;
     if (m_tx_mutex) {
-        xSemaphoreTake(m_tx_mutex, pdMS_TO_TICKS(10));
+        if (xSemaphoreTake(m_tx_mutex, pdMS_TO_TICKS(10)) != pdTRUE) {
+            return ESP_ERR_TIMEOUT;
+        }
+        mutex_taken = true;
     }
 
     if (m_physical_tx_handler) {
@@ -879,6 +949,13 @@ esp_err_t UsbVehicleBackbone::send_packet(UsbNodeType target, UsbBackbonePktType
         tx_ret = usb_host_broadcast_frame(frame, frame_len);
     }
 #endif
+#if OMB_HAS_S31_TINYUSB_CDC
+    else if (s_tusb_cdc_ready && tud_cdc_n_connected(TINYUSB_CDC_ACM_0)) {
+        size_t queued = tinyusb_cdcacm_write_queue(TINYUSB_CDC_ACM_0, frame, frame_len);
+        esp_err_t flush_ret = tinyusb_cdcacm_write_flush(TINYUSB_CDC_ACM_0, pdMS_TO_TICKS(5));
+        tx_ret = (queued == frame_len && flush_ret == ESP_OK) ? ESP_OK : ESP_ERR_TIMEOUT;
+    }
+#endif
 #if OMB_HAS_USB_SERIAL_JTAG
     else if (m_usb_jtag_ready && usb_serial_jtag_is_connected()) {
         int written = usb_serial_jtag_write_bytes(frame, frame_len, pdMS_TO_TICKS(5));
@@ -886,7 +963,7 @@ esp_err_t UsbVehicleBackbone::send_packet(UsbNodeType target, UsbBackbonePktType
     }
 #endif
 
-    if (m_tx_mutex) {
+    if (mutex_taken) {
         xSemaphoreGive(m_tx_mutex);
     }
     return tx_ret;

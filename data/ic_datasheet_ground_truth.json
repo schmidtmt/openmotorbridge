@@ -1,25 +1,33 @@
 {
   "_meta": {
-    "description": "Independent Manufacturer Datasheet Ground Truth for all non-host ICs in OpenMotorBridge. NEVER derived from KiCad PCBs - strictly authored from official manufacturer datasheets.",
-    "version": "1.0.0",
+    "description": "Independent Manufacturer Datasheet Ground Truth (Schema v2.0 — 100% Explicit Pin Coverage) for ALL non-host ICs in OpenMotorBridge. NEVER derived from KiCad PCBs - strictly authored from official manufacturer datasheets.",
+    "version": "2.0.0",
+    "coverage_invariant": "Every IC MUST explicitly define ALL pads 1..expected_pads with mandatory (true/false), check, and unused_policy (for mandatory=false). Omitted pads cause a P0 CI failure (CON-IC-GROUNDTRUTH-INCOMPLETE).",
     "check_types": {
-      "POWER_IN": "Must connect to a power/supply net (not empty, not GND)",
-      "POWER_OUT": "Must connect to a power/output net (not empty, not GND)",
-      "GND": "Must connect to a GND/VSS/AGND/DGND net",
-      "GND_OR_NC": "Must be GND or unconnected (must not connect to VCC/power)",
-      "OPEN_REQUIRED": "Must remain unconnected/open (e.g. internal regulator output or unused push-pull output)",
-      "RF": "Must connect to an RF/antenna/matching net (not empty, not GND, not VCC)",
-      "NOT_GND": "Must not be shorted to GND",
-      "NOT_VCC": "Must not be shorted to VCC/power",
-      "NOT_GND_NOT_VCC": "Active signal/node pin; must be connected and neither GND nor VCC",
-      "SIGNAL": "Must match at least one expected keyword (case-insensitive) in net name, or be flagged if shorted to wrong rail"
+      "POWER_IN": "Mandatory supply input; must connect to a power/supply net (not empty, not GND)",
+      "POWER_OUT": "Mandatory power/load output; must connect to a power/output net (not empty, not GND)",
+      "GND": "Mandatory ground pin; must connect to a GND/VSS/AGND/DGND net",
+      "RF": "Mandatory RF/antenna/matching pin; must connect to a non-GND, non-VCC net",
+      "NOT_GND": "Must not be shorted to GND (if mandatory, must also be connected)",
+      "NOT_VCC": "Must not be shorted to VCC/power (if mandatory, must also be connected)",
+      "NOT_GND_NOT_VCC": "Active signal/analog/regulator/bias/resistor node; must be connected and neither GND nor VCC",
+      "CONNECTED": "Must be connected to any valid net (not empty/NC)",
+      "SIGNAL": "Must match at least one expected keyword (case-insensitive) and ZERO forbidden_keywords",
+      "OPEN_REQUIRED": "Must ALWAYS remain unconnected/open (e.g. internal regulator out, NC, in-package flash/PSRAM, SAFEBOOT_N, unused AD-EN)",
+      "OPTIONAL": "Optional pin (mandatory=false); validated via unused_policy when connected or open"
+    },
+    "unused_policies": {
+      "OPEN_ONLY": "Must remain open/NC when unused; NEVER tie directly to GND or VCC (e.g. outputs, LED drivers, speaker/mic pins, I/O12 push-pull straps without resistor)",
+      "GND_ALLOWED": "Safe if open, signal, or tied to GND; must NOT tie directly to VCC",
+      "VCC_OR_GND": "Safe if open, signal, GND, or VCC (e.g. pure input straps, address pins, enable/config pins)",
+      "ANY_SAFE": "Any valid connection or open is safe (e.g. general-purpose MCU GPIOs)"
     }
   },
   "ics": {
     "LM5164-Q1": {
       "manufacturer": "Texas Instruments",
       "package": "SOIC-8-EP (DDA-8 PowerPAD)",
-      "datasheet": "TI LM5164-Q1 (SNVSBF8) - 1=GND, 2=VIN, 3=EN/UVLO, 4=RON, 5=FB, 6=PGOOD, 7=BST, 8=SW, EP=GND",
+      "datasheet": "TI LM5164-Q1 (SNVSBF8) - 1=GND, 2=VIN, 3=EN/UVLO, 4=RON, 5=FB, 6=PGOOD, 7=BST, 8=SW, 9=EP(GND)",
       "match_patterns": [
         "LM5164"
       ],
@@ -27,38 +35,57 @@
       "pin_rules": {
         "1": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "2": {
           "name": "VIN",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "3": {
           "name": "EN/UVLO",
+          "mandatory": true,
           "check": "NOT_GND"
+        },
+        "4": {
+          "name": "RON (RT)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
         },
         "5": {
           "name": "FB",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
+        },
+        "6": {
+          "name": "PGOOD",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY",
+          "note": "Open-drain power good output; float if unused"
         },
         "7": {
           "name": "BST",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "8": {
           "name": "SW",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "9": {
           "name": "EP (Thermal Pad)",
-          "check": "GND_OR_NC"
+          "mandatory": true,
+          "check": "GND"
         }
       }
     },
     "LM66100": {
       "manufacturer": "Texas Instruments",
       "package": "SC-70-6 (DCK-6, max 5.5V)",
-      "datasheet": "TI LM66100 (SNVSBC9) - 5.5V 1.5A Low-IQ Ideal Diode",
+      "datasheet": "TI LM66100 (SNVSBC9) - 1=VIN, 2=GND, 3=CE, 4=NC, 5=ST, 6=VOUT",
       "match_patterns": [
         "LM66100"
       ],
@@ -77,22 +104,37 @@
       "pin_rules": {
         "1": {
           "name": "VIN",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "2": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "3": {
-          "name": "CE",
-          "check": "CONNECTED"
+          "name": "CE (Chip Enable, Active-Low)",
+          "mandatory": true,
+          "check": "CONNECTED",
+          "note": "GND=always on with RCB, VOUT=priority OR-ing; do not float"
+        },
+        "4": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "No internal connection; float or GND"
         },
         "5": {
-          "name": "ST (Status Out)",
-          "check": "NOT_GND"
+          "name": "ST (Status Open-Drain Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "Open-drain out; float or GND if unused"
         },
         "6": {
           "name": "VOUT",
+          "mandatory": true,
           "check": "POWER_OUT"
         }
       }
@@ -100,54 +142,99 @@
     "BQ24075": {
       "manufacturer": "Texas Instruments",
       "package": "VQFN-16-EP (RGT-16, 3x3mm)",
-      "datasheet": "TI BQ24075 (SLUS810) - 1.5A USB-Friendly Li-Ion Charger & Power-Path",
+      "datasheet": "TI BQ24075 (SLUS810) - 1=TS, 2-3=BAT, 4=CE, 5=EN2, 6=EN1, 7=PGOOD, 8=VSS, 9=CHG, 10-11=OUT, 12=ILIM, 13=IN, 14=TMR, 15=SYSOFF, 16=ISET, 17=EP(VSS)",
       "match_patterns": [
         "BQ24075"
       ],
       "expected_pads": 17,
       "pin_rules": {
         "1": {
-          "name": "TS (NTC)",
-          "check": "NOT_VCC"
+          "name": "TS (NTC Thermistor - 10k to VSS, NEVER direct GND!)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
         },
         "2": {
           "name": "BAT",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "3": {
           "name": "BAT",
+          "mandatory": true,
           "check": "POWER_OUT"
+        },
+        "4": {
+          "name": "CE (Charge Enable, Active-Low)",
+          "mandatory": true,
+          "check": "CONNECTED"
+        },
+        "5": {
+          "name": "EN2 (Input Limit Select)",
+          "mandatory": true,
+          "check": "CONNECTED"
+        },
+        "6": {
+          "name": "EN1 (Input Limit Select)",
+          "mandatory": true,
+          "check": "CONNECTED"
+        },
+        "7": {
+          "name": "PGOOD (Open-Drain)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "8": {
           "name": "VSS (GND)",
+          "mandatory": true,
           "check": "GND"
+        },
+        "9": {
+          "name": "CHG (Open-Drain)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "10": {
           "name": "OUT (System Load)",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "11": {
           "name": "OUT (System Load)",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "12": {
-          "name": "ILIM",
-          "check": "NOT_VCC"
+          "name": "ILIM (Current Limit Resistor)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
         },
         "13": {
           "name": "IN (Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
+        "14": {
+          "name": "TMR (Safety Timer)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "Resistor to VSS, float=default, or GND=disable"
+        },
         "15": {
-          "name": "SYSOFF",
+          "name": "SYSOFF (System Enable, Low=ON)",
+          "mandatory": true,
           "check": "NOT_VCC"
         },
         "16": {
-          "name": "ISET",
-          "check": "NOT_VCC"
+          "name": "ISET (Fast-Charge Resistor)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
         },
         "17": {
-          "name": "EP (Thermal Pad)",
+          "name": "EP (Thermal Pad / VSS)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -155,7 +242,7 @@
     "TPS4H160-Q1": {
       "manufacturer": "Texas Instruments",
       "package": "HTSSOP-28-EP (PWP-28)",
-      "datasheet": "TI TPS4H160-Q1 (SLVSD83) - 40V Quad Smart High-Side Switch",
+      "datasheet": "TI TPS4H160-Q1 (SLVSD83) - 1/12/29=GND, 2/19/24=NC, 3-6=IN1-4, 7=SEH, 8=SEL, 9=FAULT, 10=CS, 11=CL, 13=THER, 14=DIAG_EN, 15-18=OUT4/3, 20-23=VS, 25-28=OUT2/1",
       "match_patterns": [
         "TPS4H160"
       ],
@@ -163,133 +250,257 @@
       "pin_rules": {
         "1": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
+        "2": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
         "3": {
-          "name": "IN1",
+          "name": "IN1 (Ch1 Enable)",
+          "mandatory": true,
           "check": "NOT_GND"
         },
         "4": {
-          "name": "IN2",
+          "name": "IN2 (Ch2 Enable)",
+          "mandatory": true,
           "check": "NOT_GND"
         },
         "5": {
-          "name": "IN3",
+          "name": "IN3 (Ch3 Enable)",
+          "mandatory": true,
           "check": "NOT_GND"
         },
         "6": {
-          "name": "IN4",
+          "name": "IN4 (Ch4 Enable)",
+          "mandatory": true,
           "check": "NOT_GND"
+        },
+        "7": {
+          "name": "SEH (Sense Mux High)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "8": {
+          "name": "SEL (Sense Mux Low)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "9": {
+          "name": "FAULT (Open-Drain)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "10": {
+          "name": "CS (Current Sense Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "11": {
+          "name": "CL (Current Limit)",
+          "mandatory": true,
+          "check": "CONNECTED",
+          "note": "R_CL to GND or direct GND for internal current limit"
         },
         "12": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
+        },
+        "13": {
+          "name": "THER (Thermal Latch/Retry)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "14": {
+          "name": "DIAG_EN (Diagnostics Enable)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
         },
         "15": {
           "name": "OUT4",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "16": {
           "name": "OUT4",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "17": {
           "name": "OUT3",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "18": {
           "name": "OUT3",
+          "mandatory": true,
           "check": "POWER_OUT"
+        },
+        "19": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         },
         "20": {
           "name": "VS (Battery Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "21": {
           "name": "VS (Battery Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "22": {
           "name": "VS (Battery Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "23": {
           "name": "VS (Battery Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "24": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         },
         "25": {
           "name": "OUT2",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "26": {
           "name": "OUT2",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "27": {
           "name": "OUT1",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "28": {
           "name": "OUT1",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "29": {
-          "name": "EP (Thermal Pad)",
-          "check": "GND_OR_NC"
+          "name": "EP (Thermal Pad / GND)",
+          "mandatory": true,
+          "check": "GND"
         }
       }
     },
     "TPS1H100-Q1": {
       "manufacturer": "Texas Instruments",
       "package": "HTSSOP-14-EP (PWP-14)",
-      "datasheet": "TI TPS1H100-Q1 (SLVSCQ4) - 40V Single Smart High-Side Switch",
+      "datasheet": "TI TPS1H100-Q1 (SLVSCQ4) - 1/4/11=NC, 2/15=GND, 3=IN, 5-7=OUT, 8-10=VS, 12=DIAG_EN, 13=CL, 14=ST/CS",
       "match_patterns": [
         "TPS1H100"
       ],
       "expected_pads": 15,
       "pin_rules": {
+        "1": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
         "2": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "3": {
-          "name": "IN",
+          "name": "IN (Enable)",
+          "mandatory": true,
           "check": "NOT_GND"
+        },
+        "4": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         },
         "5": {
           "name": "OUT",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "6": {
           "name": "OUT",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "7": {
           "name": "OUT",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
         "8": {
           "name": "VS (Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "9": {
           "name": "VS (Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "10": {
           "name": "VS (Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
+        "11": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "12": {
+          "name": "DIAG_EN",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "13": {
+          "name": "CL (Current Limit)",
+          "mandatory": true,
+          "check": "CONNECTED",
+          "note": "R_CL to GND or direct GND for internal limit"
+        },
+        "14": {
+          "name": "ST/CS (Status / Current Sense)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
         "15": {
-          "name": "EP (Thermal Pad)",
-          "check": "GND_OR_NC"
+          "name": "EP (Thermal Pad / GND)",
+          "mandatory": true,
+          "check": "GND"
         }
       }
     },
     "TPS54302": {
       "manufacturer": "Texas Instruments",
       "package": "SOT-23-6 (DDC-6)",
-      "datasheet": "TI TPS54302 (SLVSDF3) - 28V 3A Synchronous Buck Converter",
+      "datasheet": "TI TPS54302 (SLVSDF3) - 1=GND, 2=SW, 3=VIN, 4=FB, 5=EN, 6=BOOT/CB",
       "match_patterns": [
         "TPS54302"
       ],
@@ -297,34 +508,42 @@
       "pin_rules": {
         "1": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "2": {
           "name": "SW",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "3": {
           "name": "VIN",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "4": {
           "name": "FB",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "5": {
-          "name": "EN",
-          "check": "NOT_GND"
+          "name": "EN (Internal Pull-Up)",
+          "mandatory": false,
+          "check": "NOT_GND",
+          "unused_policy": "ANY_SAFE",
+          "note": "Floating/VIN/UVLO divider enabled; never short to GND"
         },
         "6": {
-          "name": "CB (Bootstrap)",
+          "name": "BOOT (CB)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         }
       }
     },
     "TPS7A05": {
       "manufacturer": "Texas Instruments",
-      "package": "SOT-23-5 (DBV-5)",
-      "datasheet": "TI TPS7A05 (SBVS254) DBV-5 - Pin 1=IN, Pin 2=GND, Pin 3=EN, Pin 4=NC, Pin 5=OUT",
+      "package": "SOT-23-5",
+      "datasheet": "TI TPS7A05 (SBVS254) DBV-5 - 1=IN, 2=GND, 3=EN, 4=NC, 5=OUT",
       "match_patterns": [
         "TPS7A05"
       ],
@@ -332,7 +551,8 @@
       "pin_rules": {
         "1": {
           "name": "IN (Input Supply)",
-          "check": "SIGNAL",
+          "mandatory": true,
+          "check": "POWER_IN",
           "keywords": [
             "5V",
             "VBUS",
@@ -344,16 +564,25 @@
           ]
         },
         "2": {
-          "name": "GND",
+          "name": "GND / VSS",
+          "mandatory": true,
           "check": "GND"
         },
         "3": {
-          "name": "EN",
+          "name": "EN / CE",
+          "mandatory": true,
           "check": "NOT_GND"
+        },
+        "4": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         },
         "5": {
           "name": "OUT (3.3V Output)",
-          "check": "SIGNAL",
+          "mandatory": true,
+          "check": "POWER_OUT",
           "keywords": [
             "3V3",
             "3.3V",
@@ -365,8 +594,8 @@
     },
     "TPS7A02": {
       "manufacturer": "Texas Instruments",
-      "package": "SOT-23-5 (DBV-5)",
-      "datasheet": "TI TPS7A02 (SBVS354) DBV-5 - Pin 1=IN, Pin 2=GND, Pin 3=EN, Pin 4=NC, Pin 5=OUT",
+      "package": "SOT-23-5",
+      "datasheet": "TI TPS7A02 (SBVS354) DBV-5 - 1=IN, 2=GND, 3=EN, 4=NC, 5=OUT",
       "match_patterns": [
         "TPS7A02"
       ],
@@ -374,7 +603,8 @@
       "pin_rules": {
         "1": {
           "name": "IN (Input Supply)",
-          "check": "SIGNAL",
+          "mandatory": true,
+          "check": "POWER_IN",
           "keywords": [
             "5V",
             "VBUS",
@@ -385,16 +615,25 @@
           ]
         },
         "2": {
-          "name": "GND",
+          "name": "GND / VSS",
+          "mandatory": true,
           "check": "GND"
         },
         "3": {
-          "name": "EN",
+          "name": "EN / CE",
+          "mandatory": true,
           "check": "NOT_GND"
+        },
+        "4": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         },
         "5": {
           "name": "OUT (3.3V Output)",
-          "check": "SIGNAL",
+          "mandatory": true,
+          "check": "POWER_OUT",
           "keywords": [
             "3V3",
             "3.3V",
@@ -406,8 +645,8 @@
     },
     "TLV75533P": {
       "manufacturer": "Texas Instruments",
-      "package": "SOT-23-5 (DBV-5)",
-      "datasheet": "TI TLV755P (SBVS320) - Pin 1=IN, Pin 2=GND, Pin 3=EN, Pin 4=NC, Pin 5=OUT",
+      "package": "SOT-23-5",
+      "datasheet": "TI TLV755P (SBVS320) DBV-5 - 1=IN, 2=GND, 3=EN, 4=NC, 5=OUT",
       "match_patterns": [
         "TLV755"
       ],
@@ -415,7 +654,8 @@
       "pin_rules": {
         "1": {
           "name": "IN (Input Supply)",
-          "check": "SIGNAL",
+          "mandatory": true,
+          "check": "POWER_IN",
           "keywords": [
             "5V",
             "VBUS",
@@ -426,16 +666,25 @@
           ]
         },
         "2": {
-          "name": "GND",
+          "name": "GND / VSS",
+          "mandatory": true,
           "check": "GND"
         },
         "3": {
-          "name": "EN",
+          "name": "EN / CE",
+          "mandatory": true,
           "check": "NOT_GND"
+        },
+        "4": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         },
         "5": {
           "name": "OUT (3.3V Output)",
-          "check": "SIGNAL",
+          "mandatory": true,
+          "check": "POWER_OUT",
           "keywords": [
             "3V3",
             "3.3V",
@@ -447,28 +696,46 @@
     },
     "ME6211C33M5G": {
       "manufacturer": "Microne",
-      "package": "SOT-23-5 (M5G = 5-pin!)",
-      "datasheet": "Microne ME6211 Series - M5G Package is SOT-23-5: 1=VIN, 2=VSS, 3=CE, 4=NC, 5=VOUT",
+      "package": "SOT-23-5",
+      "datasheet": "Microne ME6211C33M5G SOT-23-5 - 1=VIN, 2=VSS, 3=CE, 4=NC, 5=VOUT",
       "match_patterns": [
         "ME6211C33M5G"
       ],
       "expected_pads": 5,
       "pin_rules": {
         "1": {
-          "name": "VIN",
-          "check": "POWER_IN"
+          "name": "IN (Input Supply)",
+          "mandatory": true,
+          "check": "POWER_IN",
+          "keywords": [
+            "5V",
+            "VBUS",
+            "VIN",
+            "BAT",
+            "SYS",
+            "PWR"
+          ]
         },
         "2": {
-          "name": "VSS (GND)",
+          "name": "GND / VSS",
+          "mandatory": true,
           "check": "GND"
         },
         "3": {
-          "name": "CE (Enable)",
+          "name": "EN / CE",
+          "mandatory": true,
           "check": "NOT_GND"
         },
+        "4": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
         "5": {
-          "name": "VOUT (3.3V)",
-          "check": "SIGNAL",
+          "name": "OUT (3.3V Output)",
+          "mandatory": true,
+          "check": "POWER_OUT",
           "keywords": [
             "3V3",
             "3.3V",
@@ -481,50 +748,110 @@
     "SW3526": {
       "manufacturer": "iSmartWare",
       "package": "QFN-24-EP (4x4mm)",
-      "datasheet": "iSmartWare SW3526 Datasheet - QFN-24: 1=CSP, 2-6=SW, 7=BST, 8=SDA, 9=SCK, 10=VDRV, 11=VDD(NC), 12=PSET, 13-16=VIN, 18=CC1, 19=CC2, 23=GATE, 24=CSN, 25=EP(GND)",
+      "datasheet": "iSmartWare SW3526 Datasheet - QFN-24: 1=CSP, 2-6=SW, 7=BST, 8=SDA, 9=SCK, 10=VDRV, 11=VDD(FLOAT!), 12=PSET, 13-16=VIN, 17=NC, 18=CC1, 19=CC2, 20=DP, 21=DM, 22=FLED, 23=GATE, 24=CSN, 25=EP(GND)",
       "match_patterns": [
         "SW3526"
       ],
       "expected_pads": 25,
+      "distinct_pin_pairs": [
+        [
+          "1",
+          "24"
+        ]
+      ],
       "pin_rules": {
+        "1": {
+          "name": "CSP (Current Sense +)",
+          "mandatory": true,
+          "check": "NOT_GND"
+        },
         "2": {
           "name": "SW",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "3": {
+          "name": "SW",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "4": {
+          "name": "SW",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "5": {
+          "name": "SW",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "6": {
+          "name": "SW",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "7": {
           "name": "BST",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
+        },
+        "8": {
+          "name": "SDA (I2C Optional)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "9": {
+          "name": "SCK (I2C Optional)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "10": {
           "name": "VDRV (1uF to GND)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "11": {
-          "name": "VDD (MUST FLOAT)",
-          "check": "OPEN_REQUIRED"
+          "name": "VDD (Internal LDO - MUST FLOAT)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
         },
         "12": {
-          "name": "PSET (Power Resistor)",
+          "name": "PSET (Power Limit Resistor)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "13": {
           "name": "VIN",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "14": {
           "name": "VIN",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "15": {
           "name": "VIN",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "16": {
           "name": "VIN",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "17": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "18": {
           "name": "CC1",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CC1"
@@ -532,13 +859,44 @@
         },
         "19": {
           "name": "CC2",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CC2"
           ]
         },
+        "20": {
+          "name": "DP (QC/Fast-Charge D+)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "21": {
+          "name": "DM (QC/Fast-Charge D-)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "22": {
+          "name": "FLED (Fast-Charge LED)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "23": {
+          "name": "GATE (External VBUS Pass NMOS Gate)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Mandatory USB-C cold-VBUS load switch NMOS gate (iSmartWare DS058)"
+        },
+        "24": {
+          "name": "CSN (Current Sense - / VOUT)",
+          "mandatory": true,
+          "check": "NOT_GND"
+        },
         "25": {
           "name": "EP (GND)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -546,7 +904,7 @@
     "SW3516": {
       "manufacturer": "iSmartWare",
       "package": "QFN-28-EP (4x4mm)",
-      "datasheet": "iSmartWare SW3516/SW3516H Datasheet - QFN-28: 1=CC2, 2=CC1, 13=DGND, 18=SW, 19=VIN, 20=SDA, 21=SCK, 26=GND, 29=EP(GND)",
+      "datasheet": "iSmartWare SW3516/SW3516H Datasheet - QFN-28: 1=CC2, 2=CC1, 3=DPC, 4=DMC, 5=IDC/FLED, 6=CSPC, 7=CSNC, 8=CSNA, 9=CSPA, 10=VBUSC, 11=VBUSA, 12=VDD, 13=DGND, 14=VDRV, 15=BST, 16=LGATE, 17=HGATE, 18=SW, 19=VIN, 20=SDA, 21=SCK, 22=GATEC, 23=GATEA, 24=NTC, 25=COMP, 26=GND, 27=DPA, 28=DMA, 29=EP(GND)",
       "match_patterns": [
         "SW3516"
       ],
@@ -554,6 +912,7 @@
       "pin_rules": {
         "1": {
           "name": "CC2",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CC2",
@@ -562,30 +921,158 @@
         },
         "2": {
           "name": "CC1",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CC1",
             "CC"
           ]
         },
+        "3": {
+          "name": "DPC (USB-C D+)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "4": {
+          "name": "DMC (USB-C D-)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "5": {
+          "name": "IDC / FLED",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "6": {
+          "name": "CSPC (Type-C Current Sense +)",
+          "mandatory": true,
+          "check": "NOT_GND"
+        },
+        "7": {
+          "name": "CSNC (Type-C Current Sense -)",
+          "mandatory": true,
+          "check": "NOT_GND"
+        },
+        "8": {
+          "name": "CSNA (Type-A Current Sense -)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "9": {
+          "name": "CSPA (Type-A Current Sense +)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "10": {
+          "name": "VBUSC (Type-C VBUS Sense)",
+          "mandatory": true,
+          "check": "POWER_OUT"
+        },
+        "11": {
+          "name": "VBUSA (Type-A VBUS Sense)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "12": {
+          "name": "VDD (Internal LDO 1uF to GND)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
         "13": {
           "name": "DGND",
+          "mandatory": true,
           "check": "GND"
         },
+        "14": {
+          "name": "VDRV (Gate Driver Supply 1uF to GND)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "15": {
+          "name": "BST (High-Side Bootstrap Cap)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "16": {
+          "name": "LGATE (Low-Side Buck MOSFET Gate)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "17": {
+          "name": "HGATE (High-Side Buck MOSFET Gate)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
         "18": {
-          "name": "SW",
+          "name": "SW (Buck Switch Node)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "19": {
-          "name": "VIN",
+          "name": "VIN (Input Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
+        "20": {
+          "name": "SDA (I2C Optional)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "21": {
+          "name": "SCK (I2C Optional)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "22": {
+          "name": "GATEC (Type-C VBUS Path NMOS Gate)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "23": {
+          "name": "GATEA (Type-A VBUS Path NMOS Gate)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "24": {
+          "name": "NTC (Thermal Sense)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "25": {
+          "name": "COMP (Loop Compensation RC)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
         "26": {
-          "name": "GND",
+          "name": "GND (AGND)",
+          "mandatory": true,
           "check": "GND"
+        },
+        "27": {
+          "name": "DPA (Type-A D+)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "28": {
+          "name": "DMA (Type-A D-)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "29": {
           "name": "EP (GND)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -593,7 +1080,7 @@
     "BQ51050B": {
       "manufacturer": "Texas Instruments",
       "package": "VQFN-20-EP (RHL-20, 3.5x4.5mm)",
-      "datasheet": "TI BQ51050B (SLUSB42) - Qi Wireless Power Receiver & Direct Li-Ion Charger",
+      "datasheet": "TI BQ51050B (SLUSB42) RHL-20 - 1/20/21=PGND, 2=AC1, 3=BOOT1, 4=BAT, 5=CLAMP1, 6=COMM1, 7=CHG, 8=AD-EN(OPEN!), 9=AD, 10=TERM(R_TERM to GND, NOT direct GND!), 11=EN2, 12=ILIM, 13=TS/CTRL, 14=FOD, 15=COMM2, 16=CLAMP2, 17=BOOT2, 18=RECT, 19=AC2",
       "match_patterns": [
         "BQ51050"
       ],
@@ -601,42 +1088,111 @@
       "pin_rules": {
         "1": {
           "name": "PGND",
+          "mandatory": true,
           "check": "GND"
         },
         "2": {
-          "name": "AC1",
+          "name": "AC1 (Qi Coil Input 1)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "3": {
+          "name": "BOOT1 (Bootstrap Cap 1)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "4": {
-          "name": "BAT",
+          "name": "BAT (Li-Ion Charger Out)",
+          "mandatory": true,
           "check": "POWER_OUT"
         },
+        "5": {
+          "name": "CLAMP1 (Overvoltage Clamp 1)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "6": {
+          "name": "COMM1 (Qi Ask Modulator 1)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "7": {
+          "name": "CHG (Open-Drain Charge Status)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
         "8": {
-          "name": "AD-EN (Push-Pull Out, must float if unused)",
-          "check": "OPEN_REQUIRED"
+          "name": "AD-EN (Push-Pull Adapter PFET Gate - MUST FLOAT if unused)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
         },
         "9": {
-          "name": "AD",
-          "check": "GND_OR_NC"
+          "name": "AD (Adapter Detect - GND if unused)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "10": {
+          "name": "TERM (Termination Threshold Resistor - NEVER direct GND!)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "TI SLUSB42 Sec 8.3.4.3.2: direct GND disables termination! Must connect via R_TERM"
         },
         "11": {
-          "name": "GND",
-          "check": "GND"
+          "name": "EN2 (Adapter Mode Enable - GND if unused)",
+          "mandatory": true,
+          "check": "CONNECTED"
+        },
+        "12": {
+          "name": "ILIM (Fast-Charge Current Limit Resistor)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "13": {
+          "name": "TS/CTRL (NTC / Control)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "14": {
+          "name": "FOD (Foreign Object Detection Resistor)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "15": {
+          "name": "COMM2 (Qi Ask Modulator 2)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "16": {
+          "name": "CLAMP2 (Overvoltage Clamp 2)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "17": {
+          "name": "BOOT2 (Bootstrap Cap 2)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
         },
         "18": {
-          "name": "RECT",
+          "name": "RECT (Rectified Output Filter Cap)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "19": {
-          "name": "AC2",
+          "name": "AC2 (Qi Coil Input 2)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "20": {
           "name": "PGND",
+          "mandatory": true,
           "check": "GND"
         },
         "21": {
-          "name": "EP (Thermal Pad)",
+          "name": "EP (Thermal Pad / PGND)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -652,34 +1208,52 @@
       "pin_rules": {
         "1": {
           "name": "I/O1",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "2": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "3": {
           "name": "I/O2",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
+        },
+        "4": {
+          "name": "I/O2 (Feed-Through)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "5": {
           "name": "VBUS",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "6": {
+          "name": "I/O1 (Feed-Through)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         }
       }
     },
     "USB2517I": {
-      "manufacturer": "Microchip",
+      "manufacturer": "Microchip (SMSC)",
       "package": "QFN-64-EP (9x9mm, EP 4.7x4.7mm)",
-      "datasheet": "Microchip USB2517/USB2517I Datasheet DS00001598C (Fig 3-1 / Table 5-1): 1/2..11/12=DN1..5, 53/54=DN6, 55/56=DN7, 58/59=USBUP_DM/DP, 43=RESET_N, 44=VBUS_DET, 60/61=XTAL2/XTAL1, 25=VDD18, 62=VDD18PLL, 63=RBIAS, 5/10/24/46/52/57/64=VDD33, 65=EP(GND)",
+      "datasheet": "Microchip/SMSC USB2517i Datasheet Rev 2.8 (Fig 2.1 / Table 5.1) - Verified verbatim from PDF",
       "match_patterns": [
         "USB2517"
       ],
       "expected_pads": 65,
       "pin_rules": {
         "1": {
-          "name": "USBDN1_DM",
+          "name": "USBDN1_DM/PRT_DIS_M1",
+          "mandatory": false,
           "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
           "keywords": [
             "DM",
             "D-",
@@ -688,8 +1262,10 @@
           ]
         },
         "2": {
-          "name": "USBDN1_DP",
+          "name": "USBDN1_DP/PRT_DIS_P1",
+          "mandatory": false,
           "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
           "keywords": [
             "DP",
             "D+",
@@ -698,8 +1274,10 @@
           ]
         },
         "3": {
-          "name": "USBDN2_DM",
+          "name": "USBDN2_DM/PRT_DIS_M2",
+          "mandatory": false,
           "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
           "keywords": [
             "DM",
             "D-",
@@ -708,8 +1286,10 @@
           ]
         },
         "4": {
-          "name": "USBDN2_DP",
+          "name": "USBDN2_DP/PRT_DIS_P2",
+          "mandatory": false,
           "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
           "keywords": [
             "DP",
             "D+",
@@ -719,30 +1299,381 @@
         },
         "5": {
           "name": "VDDA33",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "6": {
+          "name": "USBDN3_DM/PRT_DIS_M3",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DM",
+            "D-",
+            "USB",
+            "BUS"
+          ]
+        },
+        "7": {
+          "name": "USBDN3_DP/PRT_DIS_P3",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DP",
+            "D+",
+            "USB",
+            "BUS"
+          ]
+        },
+        "8": {
+          "name": "USBDN4_DM/PRT_DIS_M4",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DM",
+            "D-",
+            "USB",
+            "BUS"
+          ]
+        },
+        "9": {
+          "name": "USBDN4_DP/PRT_DIS_P4",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DP",
+            "D+",
+            "USB",
+            "BUS"
+          ]
+        },
+        "10": {
+          "name": "VDDA33",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "11": {
+          "name": "USBDN5_DM/PRT_DIS_M5",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DM",
+            "D-",
+            "USB",
+            "BUS"
+          ]
+        },
+        "12": {
+          "name": "USBDN5_DP/PRT_DIS_P5",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DP",
+            "D+",
+            "USB",
+            "BUS"
+          ]
+        },
+        "13": {
+          "name": "CFG_SEL2 (Input)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND",
+          "note": "Pure input buffer (I); tying directly to VCC_3V3 or GND is safe"
+        },
+        "14": {
+          "name": "LED_B7_N (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "15": {
+          "name": "LED_A7_N/PRT_SWP7 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "16": {
+          "name": "LED_B6_N (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "17": {
+          "name": "LED_A6_N/PRT_SWP6 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "18": {
+          "name": "LED_B5_N (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "19": {
+          "name": "TEST (IPD)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "Internal PD; float or GND"
+        },
+        "20": {
+          "name": "PRTPWR4 (O12 Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "21": {
+          "name": "OCS4_N (IPU In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "22": {
+          "name": "OCS3_N (IPU In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "23": {
+          "name": "PRTPWR3 (O12 Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "24": {
           "name": "VDD33CR",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "25": {
-          "name": "VDD18 (1uF cap)",
+          "name": "VDD18 (Core 1.8V Reg Cap >=1uF)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
+        "26": {
+          "name": "PRTPWR2 (O12 Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "27": {
+          "name": "OCS2_N (IPU In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "28": {
+          "name": "OCS1_N (IPU In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "29": {
+          "name": "PRTPWR1 (O12 Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "30": {
+          "name": "PRTPWR5 (O12 Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "31": {
+          "name": "LED_A5_N/PRT_SWP5 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "32": {
+          "name": "LED_B4_N (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "33": {
+          "name": "LED_A4_N/PRT_SWP4 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "34": {
+          "name": "LED_B3_N/GANG_EN (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "35": {
+          "name": "OCS5_N (IPU In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "36": {
+          "name": "PRTPWR7 (O12 Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "37": {
+          "name": "OCS7_N (IPU In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "38": {
+          "name": "OCS6_N (IPU In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "39": {
+          "name": "PRTPWR6 (O12 Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "40": {
+          "name": "SDA/SMBDATA/NON_REM1 (I/OSD12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "Open-drain; external pull-up or GND strap"
+        },
+        "41": {
+          "name": "SCL/SMBCLK/CFG_SEL0 (I/OSD12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "Open-drain; GND strap=0 is safe"
+        },
+        "42": {
+          "name": "HS_IND/CFG_SEL1 (I/O12 Push-Pull Out!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY",
+          "note": "I/O12 push-pull 12mA driver! MUST use 100k strap resistor (Fig 7.3), NEVER direct VCC_3V3/GND short!"
+        },
         "43": {
-          "name": "RESET_N",
+          "name": "RESET_N (Active-Low Reset)",
+          "mandatory": true,
           "check": "NOT_GND"
         },
         "44": {
           "name": "VBUS_DET",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "45": {
+          "name": "SUSP_IND/LOCAL_PWR/NON_REM0 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "46": {
           "name": "VDD33",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "47": {
+          "name": "LED_A3_N/PRT_SWP3 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "48": {
+          "name": "LED_B2_N/BOOST1 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "49": {
+          "name": "LED_A2_N/PRT_SWP2 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "50": {
+          "name": "LED_B1_N/BOOST0 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "51": {
+          "name": "LED_A1_N/PRT_SWP1 (I/O12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "52": {
+          "name": "VDDA33",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "53": {
+          "name": "USBDN6_DM/PRT_DIS_M6",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DM",
+            "D-",
+            "USB",
+            "BUS"
+          ]
+        },
+        "54": {
+          "name": "USBDN6_DP/PRT_DIS_P6",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DP",
+            "D+",
+            "USB",
+            "BUS"
+          ]
+        },
+        "55": {
+          "name": "USBDN7_DM/PRT_DIS_M7",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DM",
+            "D-",
+            "USB",
+            "BUS"
+          ]
+        },
+        "56": {
+          "name": "USBDN7_DP/PRT_DIS_P7",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "DP",
+            "D+",
+            "USB",
+            "BUS"
+          ]
+        },
+        "57": {
+          "name": "VDDA33",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "58": {
           "name": "USBUP_DM",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "DM",
@@ -753,6 +1684,7 @@
         },
         "59": {
           "name": "USBUP_DP",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "DP",
@@ -761,8 +1693,15 @@
             "ESP_USB"
           ]
         },
+        "60": {
+          "name": "XTAL2 (NC when external clock on XTAL1)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
         "61": {
-          "name": "XTAL1/CLKIN",
+          "name": "XTAL1/CLKIN (24MHz)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "XTAL",
@@ -771,19 +1710,23 @@
           ]
         },
         "62": {
-          "name": "VDD18PLL (1uF cap)",
+          "name": "VDD18PLL (PLL 1.8V Reg Cap >=1uF)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "63": {
-          "name": "RBIAS (12k to GND)",
+          "name": "RBIAS (12.0k 1% to GND)",
+          "mandatory": true,
           "check": "NOT_GND_NOT_VCC"
         },
         "64": {
           "name": "VDD33PLL",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "65": {
-          "name": "EP (VSS)",
+          "name": "EP (Thermal Slug / VSS)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -791,7 +1734,7 @@
     "TCAN334G": {
       "manufacturer": "Texas Instruments",
       "package": "SOIC-8 (D-8)",
-      "datasheet": "TI TCAN334G (SLLSEQ7) - 3.3V CAN-FD Transceiver",
+      "datasheet": "TI TCAN334G (SLLSEQ7) - 1=TXD, 2=GND, 3=VCC, 4=RXD, 5=SHDN, 6=CANL, 7=CANH, 8=STB",
       "match_patterns": [
         "TCAN334"
       ],
@@ -799,32 +1742,52 @@
       "pin_rules": {
         "1": {
           "name": "TXD",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CAN_TX",
             "TXD",
             "TX"
+          ],
+          "forbidden_keywords": [
+            "CAN_RX",
+            "RXD"
           ]
         },
         "2": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "3": {
           "name": "VCC (3.3V)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "4": {
           "name": "RXD",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CAN_RX",
             "RXD",
             "RX"
+          ],
+          "forbidden_keywords": [
+            "CAN_TX",
+            "TXD"
           ]
+        },
+        "5": {
+          "name": "SHDN (Shutdown, Internal PD)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "Internal PD; tie to GND or MCU GPIO in noisy automotive env"
         },
         "6": {
           "name": "CANL",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CAN_L",
@@ -833,141 +1796,624 @@
         },
         "7": {
           "name": "CANH",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CAN_H",
             "CANH"
           ]
+        },
+        "8": {
+          "name": "STB (Standby, Internal PD)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         }
       }
     },
     "FSC-BT802": {
       "manufacturer": "Feasycom",
       "package": "36-Pin LGA / Castellated (9.7x11.5mm)",
-      "datasheet": "Feasycom FSC-BT802 Datasheet V1.4 (Table 3-1)",
+      "datasheet": "Feasycom FSC-BT802 Datasheet V1.4–V1.6 (Table 2, Pages 9–10 & Fig 3 & Sec 12.1) - Verified verbatim from PDF",
       "match_patterns": [
         "FSC-BT802"
       ],
       "expected_pads": 36,
       "pin_rules": {
         "1": {
-          "name": "1.8V_OUT (Regulator Out)",
-          "check": "OPEN_REQUIRED"
+          "name": "1.8V_OUT (Internal 1.8V Reg Out, max 30mA)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY",
+          "note": "Do NOT short to GND or 3V3"
         },
         "2": {
-          "name": "VDD_IO",
+          "name": "VDD_IO (1.7-3.6V)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "3": {
-          "name": "VREGENABLE",
-          "check": "NOT_GND"
+          "name": "VREGENABLE (Power Enable, >100ms delay after VBAT/VDD_IO)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Feasycom Note 3 & p.53: MUST be delayed >100ms after 3.3V (MCU GPIO or delay circuit), NOT tied directly to static VCC_3V3!"
+        },
+        "4": {
+          "name": "RESET (Active-Low, Internal Strong PU)",
+          "mandatory": false,
+          "check": "NOT_GND",
+          "unused_policy": "ANY_SAFE",
+          "note": "Active-Low; leave open, RC, or MCU GPIO; never tie to GND"
+        },
+        "5": {
+          "name": "VCC_CHG (5V Charger / USB Enable Input)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY",
+          "note": "Feasycom Note 4 & p.53: MUST connect to 5V if USB_DP/USB_DN (pins 6/7) are used!"
         },
         "6": {
           "name": "USB_DP",
-          "check": "NOT_VCC"
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "7": {
-          "name": "USB_DM",
-          "check": "NOT_VCC"
+          "name": "USB_DN",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "8": {
-          "name": "GND",
+          "name": "GND (Power Ground)",
+          "mandatory": true,
           "check": "GND"
         },
         "9": {
-          "name": "VBAT_IN",
+          "name": "VBAT_IN (2.8-4.3V Main Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
+        "10": {
+          "name": "PIO4",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "11": {
+          "name": "PIO5",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "12": {
+          "name": "PIO6 / I2C_SCL",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "13": {
+          "name": "PIO7 / I2C_SDA",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
         "14": {
-          "name": "GND",
-          "check": "GND"
+          "name": "LED0 (Open-Drain Red LED Driver - NOT GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "15": {
+          "name": "LED1 (Open-Drain Blue LED Driver)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "16": {
+          "name": "LED2 (Open-Drain Green LED Driver)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "17": {
-          "name": "UART_RX",
+          "name": "UART_TX (Module TX Output -> Host RX!)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
-            "UART",
-            "TX",
-            "RX"
-          ]
+            "RX",
+            "UART"
+          ],
+          "forbidden_keywords": [
+            "_TX$"
+          ],
+          "direction": "TX_OUT",
+          "note": "Feasycom Fig 5: Module TX (Pin 17) MUST connect to Host MCU RX!"
         },
         "18": {
-          "name": "UART_TX",
+          "name": "UART_RX (Module RX Input <- Host TX!)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
-            "UART",
             "TX",
-            "RX"
-          ]
+            "UART"
+          ],
+          "forbidden_keywords": [
+            "_RX$"
+          ],
+          "direction": "RX_IN",
+          "note": "Feasycom Fig 5: Module RX (Pin 18) MUST connect to Host MCU TX!"
         },
         "19": {
-          "name": "SPI/I2S_SEL",
-          "check": "NOT_RF"
+          "name": "SPI/I2S_SEL (H=SPI Debug, L=I2S/PCM; Strong Internal PD)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "Must be LOW/open (or 10k PD) for I2S/PCM mode; never tie to VCC"
         },
         "20": {
-          "name": "PCM_IN (I2S_DOUT)",
+          "name": "SPI_CLK/I2S_CLK (I2S/PCM Bit Clock)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
-            "I2S",
-            "PCM",
+            "BCLK",
+            "SCLK",
+            "CLK"
+          ],
+          "forbidden_keywords": [
             "DOUT",
-            "DIN"
-          ]
-        },
-        "21": {
-          "name": "PCM_OUT (I2S_DIN)",
-          "check": "SIGNAL",
-          "keywords": [
-            "I2S",
-            "PCM",
             "DIN",
-            "DOUT"
-          ]
-        },
-        "22": {
-          "name": "PCM_SYNC (I2S_WS)",
-          "check": "SIGNAL",
-          "keywords": [
-            "I2S",
             "WS",
             "LRCK",
             "SYNC"
           ]
         },
-        "23": {
-          "name": "PCM_CLK (I2S_BCLK)",
+        "21": {
+          "name": "SPI_MISO/I2S_OUT (Module Audio OUT -> MCU DIN)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
-            "I2S",
+            "DIN",
+            "MISO"
+          ],
+          "forbidden_keywords": [
+            "DOUT",
             "BCLK",
-            "CLK"
+            "WS",
+            "LRCK"
           ]
+        },
+        "22": {
+          "name": "SPI_MOSI/I2S_IN (Module Audio IN <- MCU DOUT)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "DOUT",
+            "MOSI"
+          ],
+          "forbidden_keywords": [
+            "DIN",
+            "BCLK",
+            "WS",
+            "LRCK"
+          ]
+        },
+        "23": {
+          "name": "SPI_CSB/I2S_WS (I2S/PCM Word Select / LRCK)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "WS",
+            "LRCK",
+            "SYNC"
+          ],
+          "forbidden_keywords": [
+            "BCLK",
+            "DOUT",
+            "DIN"
+          ]
+        },
+        "24": {
+          "name": "AIO1 (Analog I/O - NOT GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "25": {
+          "name": "GND (RF Ground)",
+          "mandatory": true,
+          "check": "GND"
         },
         "26": {
           "name": "ANT (50 Ohm RF)",
+          "mandatory": true,
           "check": "RF"
+        },
+        "27": {
+          "name": "GND (RF Ground)",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "28": {
+          "name": "SPK_LP (Analog Speaker Out L+ - NEVER GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "29": {
+          "name": "SPK_LN (Analog Speaker Out L- - NEVER GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "30": {
+          "name": "SPK_RP (Analog Speaker Out R+ - NEVER GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "31": {
+          "name": "SPK_RN (Analog Speaker Out R- - NEVER GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "32": {
+          "name": "MIC_RN (Analog Mic In R- - NOT GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "33": {
+          "name": "MIC_RP (Analog Mic In R+ - NOT GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "34": {
+          "name": "MIC_BIAS (Analog Mic Bias OUTPUT - NEVER GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "35": {
+          "name": "MIC_LP (Analog Mic In L+ - NOT GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "36": {
+          "name": "MIC_LN (Analog Mic In L- - NOT GND!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        }
+      }
+    },
+    "LORA1262-868TCXO": {
+      "manufacturer": "G-NiceRF (Semtech SX1262 Core)",
+      "package": "16-Pin SMD Module (16.0x16.0x2.1mm, 2.00mm Pitch, JLCPCB C5356644)",
+      "datasheet": "G-NiceRF LORA1262-868TCXO (JLCPCB/LCSC C5356644, COMM-SMD_16P-L16.0-W16.0-P2.00) - 1=GND, 2=MISO, 3=MOSI, 4=SCK, 5=NSS, 6=NRESET, 7=NC, 8=GND, 9=ANT, 10=GND, 11=DIO3(NC/internal TCXO), 12=NC, 13=VCC, 14=NC, 15=DIO1, 16=BUSY. Internal DC-DC + 32MHz TCXO + DIO2 RF Switch (1.9uA sleep).",
+      "match_patterns": [
+        "LORA1262"
+      ],
+      "expected_pads": 16,
+      "pin_rules": {
+        "1": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "2": {
+          "name": "MISO (SPI_MISO)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "MISO",
+            "SPI"
+          ]
+        },
+        "3": {
+          "name": "MOSI (SPI_MOSI)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "MOSI",
+            "SPI"
+          ]
+        },
+        "4": {
+          "name": "SCK (SPI_SCK)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "SCK",
+            "CLK",
+            "SPI"
+          ]
+        },
+        "5": {
+          "name": "NSS (SPI Chip Select)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "NSS",
+            "CS"
+          ]
+        },
+        "6": {
+          "name": "NRESET (Active-Low Reset)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "RST",
+            "RESET"
+          ]
+        },
+        "7": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "8": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "9": {
+          "name": "ANT (50R SMT RF Antenna Pin)",
+          "mandatory": true,
+          "check": "RF"
+        },
+        "10": {
+          "name": "GND (RF Ground)",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "11": {
+          "name": "DIO3 (Internal TCXO Supply - leave NC)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "12": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "13": {
+          "name": "VCC (3.3V Supply)",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "14": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "15": {
+          "name": "DIO1 (SX1262 IRQ Out)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "DIO1",
+            "IRQ",
+            "INT"
+          ]
+        },
+        "16": {
+          "name": "BUSY (SX1262 Busy Out)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "BUSY"
+          ]
+        }
+      }
+    },
+    "Wio-SX1262": {
+      "manufacturer": "Seeed Studio (Semtech SX1262 Core)",
+      "package": "12-Pin SMT Module (11.6x11.0x2.95mm, 1.27mm Pitch, Onboard IPEX)",
+      "datasheet": "Seeed Studio Wio-SX1262 LoRa Module Datasheet V1.1 (Pages 4-7, 11-12) - 1=RF_SW (internal switch gate power; TX/RX solely via internal DIO2), 2=MISO, 3=MOSI, 4=SCK, 5=NRST, 6=NSS, 7=GND, 8=VCC, 9=ANT (NC when IPEX used), 10=GND, 11=BUSY, 12=DIO1. Internal DC-DC + 32MHz TCXO on DIO3 + RF Switch on DIO2.",
+      "match_patterns": [
+        "WIO-SX1262",
+        "WIO_SX1262"
+      ],
+      "expected_pads": 12,
+      "pin_rules": {
+        "1": {
+          "name": "RF_SW (Internal RF Switch Gate Supply/Enable)",
+          "mandatory": true,
+          "check": "NOT_GND",
+          "note": "V1.1 p.5 Note [1]: TX/RX switched solely by internal SX1262 DIO2; RF_SW=HIGH/VCC enables RF switch"
+        },
+        "2": {
+          "name": "MISO (SPI_MISO)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "MISO",
+            "SPI"
+          ]
+        },
+        "3": {
+          "name": "MOSI (SPI_MOSI)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "MOSI",
+            "SPI"
+          ]
+        },
+        "4": {
+          "name": "SCK (SPI_SCK)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "SCK",
+            "CLK",
+            "SPI"
+          ]
+        },
+        "5": {
+          "name": "NRST (Active-Low Reset)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "RST",
+            "RESET"
+          ]
+        },
+        "6": {
+          "name": "NSS (SPI Chip Select)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "NSS",
+            "CS"
+          ]
+        },
+        "7": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "8": {
+          "name": "VCC (3.3V Supply)",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "9": {
+          "name": "ANT (50R RF Pad - NC when default onboard IPEX used)",
+          "mandatory": false,
+          "check": "RF",
+          "unused_policy": "OPEN_ONLY",
+          "note": "V1.1 p.5 Note [2]: Default IPEX leaves Pin 9 NC; SMT-pin variant connects to 50R antenna"
+        },
+        "10": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "11": {
+          "name": "BUSY (SX1262 Busy Out)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "BUSY"
+          ]
+        },
+        "12": {
+          "name": "DIO1 (SX1262 IRQ Out)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "DIO1",
+            "IRQ",
+            "INT"
+          ]
         }
       }
     },
     "SX1262": {
       "manufacturer": "Semtech",
       "package": "QFN-24-EP (4x4mm)",
-      "datasheet": "Semtech SX1261/SX1262 Datasheet Rev 2.1 (Section 2.2)",
+      "datasheet": "Semtech SX1261/SX1262 Datasheet Rev 2.2 (Table 2-1 & Sec 5.1) - ALL 25 pads explicit",
       "match_patterns": [
         "SX1262"
       ],
       "expected_pads": 25,
       "pin_rules": {
         "1": {
-          "name": "VDD_IN",
+          "name": "VDD_IN (Digital Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "2": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
+        "3": {
+          "name": "XTA (Crystal / TCXO Input)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "4": {
+          "name": "XTB (Crystal Out; NC if TCXO)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "5": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "6": {
+          "name": "DIO3 (TCXO Supply Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY",
+          "note": "Required when firmware uses SetDIO3AsTcxoCtrl"
+        },
+        "7": {
+          "name": "VREG (Regulator Output / DC-DC Load Cap)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Semtech Rev 2.2 mandatory: 470nF cap to GND + 15uH inductor to DCC_SW"
+        },
+        "8": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "9": {
+          "name": "DCC_SW (DC-DC Buck Switch Out)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Mandatory for DC-DC mode (firmware enables SetRegulatorMode(DCDC))"
+        },
+        "10": {
+          "name": "VBAT (Analog/RF Supply)",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "11": {
+          "name": "VBAT_IO (Digital I/O Supply)",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "12": {
+          "name": "DIO2 (RF Switch Control Out)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Mandatory when firmware calls SetDIO2AsRfSwitchCtrl(true)"
+        },
+        "13": {
+          "name": "DIO1 (IRQ Out)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "DIO1",
+            "IRQ",
+            "INT"
+          ]
+        },
+        "14": {
+          "name": "BUSY (Status Out)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "BUSY"
+          ]
+        },
         "15": {
-          "name": "NRESET",
+          "name": "NRESET (Active-Low Reset)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "RST",
@@ -976,6 +2422,7 @@
         },
         "16": {
           "name": "MISO",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "MISO",
@@ -984,6 +2431,7 @@
         },
         "17": {
           "name": "MOSI",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "MOSI",
@@ -992,6 +2440,7 @@
         },
         "18": {
           "name": "SCK",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SCK",
@@ -1000,19 +2449,45 @@
           ]
         },
         "19": {
-          "name": "NSS",
+          "name": "NSS (SPI CS)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "NSS",
             "CS"
           ]
         },
+        "20": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "21": {
+          "name": "RFI_P (Differential RF RX Input +)",
+          "mandatory": true,
+          "check": "RF",
+          "note": "Semtech Rev 2.2 mandatory: RX matching network to RF switch"
+        },
+        "22": {
+          "name": "RFI_N (Differential RF RX Input -)",
+          "mandatory": true,
+          "check": "RF",
+          "note": "Semtech Rev 2.2 mandatory: RX matching network to RF switch"
+        },
         "23": {
-          "name": "RFO (TX PA Out)",
+          "name": "RFO (TX PA Output)",
+          "mandatory": true,
           "check": "RF"
         },
+        "24": {
+          "name": "VR_PA (PA Regulator Output Decoupling)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Semtech Rev 2.2 mandatory: 47nF + 47pF decoupling + RF choke to RFO"
+        },
         "25": {
-          "name": "EP (GND)",
+          "name": "EP (Thermal Pad / GND)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -1020,7 +2495,7 @@
     "ES8388": {
       "manufacturer": "Everest Semiconductor",
       "package": "QFN-28-EP (4x4mm)",
-      "datasheet": "Everest Semi ES8388 Datasheet Rev 9.0 (Section 4)",
+      "datasheet": "Everest Semi ES8388 Datasheet Rev 9.0 (Section 4) - ALL 29 pads explicit",
       "match_patterns": [
         "ES8388"
       ],
@@ -1028,6 +2503,7 @@
       "pin_rules": {
         "1": {
           "name": "MCLK",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "MCLK",
@@ -1036,18 +2512,22 @@
         },
         "2": {
           "name": "DVDD",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "3": {
           "name": "PVDD",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "4": {
           "name": "DGND",
+          "mandatory": true,
           "check": "GND"
         },
         "5": {
           "name": "SCLK (I2S BCLK)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "BCLK",
@@ -1056,17 +2536,21 @@
           ]
         },
         "6": {
-          "name": "DSDIN (DAC Data In)",
+          "name": "DSDIN (DAC Data In <- MCU DOUT)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "DOUT",
-            "DIN",
-            "I2S",
-            "SDIN"
+            "SDIN",
+            "I2S"
+          ],
+          "forbidden_keywords": [
+            "I2S_DIN$"
           ]
         },
         "7": {
           "name": "LRCK (I2S WS)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "WS",
@@ -1075,33 +2559,149 @@
           ]
         },
         "8": {
-          "name": "ASDOUT (ADC Data Out)",
+          "name": "ASDOUT (ADC Data Out -> MCU DIN)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "DIN",
-            "DOUT",
-            "I2S",
-            "SDOUT"
+            "SDOUT",
+            "I2S"
+          ],
+          "forbidden_keywords": [
+            "I2S_DOUT$"
           ]
+        },
+        "9": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "10": {
+          "name": "VREF (Analog Ref Decoupling Cap to AGND)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Mandatory 10uF/1uF decoupling cap to AGND"
+        },
+        "11": {
+          "name": "ROUT1 (Line/HP Out 1 R)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "12": {
+          "name": "LOUT1 (Line/HP Out 1 L)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "13": {
+          "name": "HPGND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "14": {
+          "name": "ROUT2 (Line/HP Out 2 R)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "15": {
+          "name": "LOUT2 (Line/HP Out 2 L)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "16": {
+          "name": "HPVDD",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "17": {
+          "name": "AVDD",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "18": {
+          "name": "AGND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "19": {
+          "name": "ADCVREF (ADC Ref Decoupling Cap to AGND)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Mandatory decoupling cap to AGND"
+        },
+        "20": {
+          "name": "VMID (Mid-Rail Bias Cap to AGND)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC",
+          "note": "Mandatory 10uF decoupling cap to AGND"
+        },
+        "21": {
+          "name": "RIN2 (Line/Mic In 2 R)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "22": {
+          "name": "LIN2 (Line/Mic In 2 L)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "23": {
+          "name": "RIN1 (Line/Mic In 1 R)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "24": {
+          "name": "LIN1 (Line/Mic In 1 L)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "25": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "26": {
+          "name": "CE / AD0 (I2C Address Select)",
+          "mandatory": true,
+          "check": "CONNECTED",
+          "note": "GND=0x10, DVDD=0x11"
         },
         "27": {
           "name": "CDATA (I2C SDA)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SDA",
             "I2C"
+          ],
+          "forbidden_keywords": [
+            "SCL"
           ]
         },
         "28": {
           "name": "CCLK (I2C SCL)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SCL",
             "I2C"
+          ],
+          "forbidden_keywords": [
+            "SDA"
           ]
         },
         "29": {
-          "name": "EP (GND)",
+          "name": "EP (Thermal Pad / GND)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -1109,82 +2709,177 @@
     "TS5A23157": {
       "manufacturer": "Texas Instruments",
       "package": "MSOP-10 / VSSOP-10 (DGS-10)",
-      "datasheet": "TI TS5A23157 (SCDS165) - Dual SPDT Analog Switch",
+      "datasheet": "TI TS5A23157 (SCDS165) DGS-10 - 1=IN1, 2=NO1, 3=GND, 4=NO2, 5=IN2, 6=COM2, 7=NC2, 8=V+, 9=NC1, 10=COM1",
       "match_patterns": [
         "TS5A23157"
       ],
       "expected_pads": 10,
       "pin_rules": {
         "1": {
-          "name": "IN2",
+          "name": "IN1 (Select Switch 1)",
+          "mandatory": true,
           "check": "CONNECTED"
+        },
+        "2": {
+          "name": "NO1",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
         },
         "3": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
+        "4": {
+          "name": "NO2",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
         "5": {
-          "name": "IN1",
+          "name": "IN2 (Select Switch 2)",
+          "mandatory": true,
           "check": "CONNECTED"
         },
+        "6": {
+          "name": "COM2",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "7": {
+          "name": "NC2",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
         "8": {
-          "name": "V+",
+          "name": "V+ (Supply)",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "9": {
+          "name": "NC1",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "10": {
+          "name": "COM1",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
         }
       }
     },
     "CH554E": {
       "manufacturer": "WCH (Nanjing Qinheng)",
       "package": "MSOP-10",
-      "datasheet": "WCH CH554 Datasheet - MSOP-10: 6=UDP, 7=UDM, 8=GND, 9=VCC, 10=V33",
+      "datasheet": "WCH CH554 Datasheet MSOP-10 - 1=P1.4, 2=P1.5, 3=P1.6/RXD1, 4=P1.7/TXD1, 5=RST(Active-High), 6=UDM(P3.7), 7=UDP(P3.6), 8=GND, 9=VCC, 10=V33",
       "match_patterns": [
         "CH554E"
       ],
       "expected_pads": 10,
       "pin_rules": {
+        "1": {
+          "name": "P1.4",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "2": {
+          "name": "P1.5",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "3": {
+          "name": "P1.6 / RXD1 (UART1 RX In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "4": {
+          "name": "P1.7 / TXD1 (UART1 TX Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "5": {
+          "name": "RST (Active-High Reset)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED",
+          "note": "Active-High reset; GND or pull-down = normal run"
+        },
         "6": {
+          "name": "P3.7 / UDM (USB D-)",
+          "mandatory": true,
+          "check": "SIGNAL",
+          "keywords": [
+            "DM",
+            "DN",
+            "D-",
+            "USB"
+          ],
+          "forbidden_keywords": [
+            "_DP$",
+            "USB_DP"
+          ]
+        },
+        "7": {
           "name": "P3.6 / UDP (USB D+)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "DP",
             "D+",
             "USB"
-          ]
-        },
-        "7": {
-          "name": "P3.7 / UDM (USB D-)",
-          "check": "SIGNAL",
-          "keywords": [
-            "DM",
-            "D-",
-            "USB"
+          ],
+          "forbidden_keywords": [
+            "_DM$",
+            "USB_DM"
           ]
         },
         "8": {
           "name": "GND / VSS",
+          "mandatory": true,
           "check": "GND"
         },
         "9": {
           "name": "VCC / VDD",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "10": {
+          "name": "V33 (Internal 3.3V LDO / Tie to VCC if 3.3V)",
+          "mandatory": true,
+          "check": "NOT_GND"
         }
       }
     },
     "PE4312": {
       "manufacturer": "pSemi (Peregrine)",
       "package": "QFN-20-EP (4x4mm)",
-      "datasheet": "pSemi PE4312 (DOC-80929) - 2=RF1, 3=SI/DATA, 4=CLK, 5=LE, 6=VDD, 9=VDD, 10/11=GND, 13=P/S, 14=RF2, 21=EP(GND)",
+      "datasheet": "pSemi PE4312 (DOC-80929) QFN-20 - 1=C16, 2=RF1, 3=SI/DATA, 4=CLK, 5=LE, 6=VDD, 7=PUP1, 8=PUP2, 9=VDD, 10-11=GND, 12=VSS_EXT(GND), 13=P/S, 14=RF2, 15=C8, 16=C4, 17=C2, 18=GND, 19=C1, 20=C0.5, 21=EP(GND)",
       "match_patterns": [
         "PE4312"
       ],
       "expected_pads": 21,
       "pin_rules": {
+        "1": {
+          "name": "C16 (Parallel Bit / GND in Serial)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
         "2": {
           "name": "RF1",
+          "mandatory": true,
           "check": "RF"
         },
         "3": {
-          "name": "SI (DATA)",
+          "name": "SI (Serial Data)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "DATA",
@@ -1194,7 +2889,8 @@
           ]
         },
         "4": {
-          "name": "CLK",
+          "name": "CLK (Serial Clock)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "CLK",
@@ -1203,7 +2899,8 @@
           ]
         },
         "5": {
-          "name": "LE",
+          "name": "LE (Latch Enable)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "LE",
@@ -1213,26 +2910,89 @@
         },
         "6": {
           "name": "VDD",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "7": {
+          "name": "PUP1 (Power-Up State 1)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
+        },
+        "8": {
+          "name": "PUP2 (Power-Up State 2)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
         },
         "9": {
           "name": "VDD",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "10": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "11": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
+        },
+        "12": {
+          "name": "VSS_EXT (GND)",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "13": {
+          "name": "P/S (VDD=Serial, GND=Parallel)",
+          "mandatory": true,
+          "check": "CONNECTED"
         },
         "14": {
           "name": "RF2",
+          "mandatory": true,
           "check": "RF"
         },
+        "15": {
+          "name": "C8 (Parallel Bit / GND in Serial)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "16": {
+          "name": "C4 (Parallel Bit / GND in Serial)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "17": {
+          "name": "C2 (Parallel Bit / GND in Serial)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "18": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "19": {
+          "name": "C1 (Parallel Bit / GND in Serial)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "20": {
+          "name": "C0.5 (Parallel Bit / GND in Serial)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
         "21": {
-          "name": "EP (GND)",
+          "name": "EP (Thermal Pad / GND)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -1240,7 +3000,7 @@
     "DMR818S": {
       "manufacturer": "NiceRF",
       "package": "20-Pin SMD Castellated Module (39.5x24.0mm)",
-      "datasheet": "NiceRF DMR818S Datasheet (DMR Tier II + Analog FM) - 1=MIC_IN, 2=UART_TX, 3=UART_RX, 7=ANT, 8-10/19-20=GND, 11=VCC, 13=CS, 14=PTT, 15=+3.3V_OUT, 16=LINE_OUT, 17=T/R, 18=SPKEN",
+      "datasheet": "NiceRF DMR818S Datasheet - 1=MIC_IN, 2=UART_TX, 3=UART_RX, 4/12=NC, 5=HST_TXD, 6=HST_RXD, 7=ANT, 8-10/19-20=GND, 11=VCC, 13=CS/PD, 14=PTT, 15=+3.3V_OUT, 16=LINE_OUT, 17=T/R, 18=SPKEN",
       "match_patterns": [
         "DMR818"
       ],
@@ -1248,6 +3008,7 @@
       "pin_rules": {
         "1": {
           "name": "MIC_IN",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "MIC",
@@ -1257,56 +3018,104 @@
           ]
         },
         "2": {
-          "name": "UART_TX",
+          "name": "UART_TX (Module TX -> MCU RX)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
-            "TX",
             "RX",
             "UART"
-          ]
+          ],
+          "forbidden_keywords": [
+            "_TXD$",
+            "_TX$"
+          ],
+          "direction": "TX_OUT"
         },
         "3": {
-          "name": "UART_RX",
+          "name": "UART_RX (Module RX <- MCU TX)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "TX",
-            "RX",
             "UART"
-          ]
+          ],
+          "forbidden_keywords": [
+            "_RXD$",
+            "_RX$"
+          ],
+          "direction": "RX_IN"
+        },
+        "4": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "5": {
+          "name": "HST_TXD (FW Upgrade TX)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "6": {
+          "name": "HST_RXD (FW Upgrade RX)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "7": {
-          "name": "ANT",
+          "name": "ANT (50 Ohm RF)",
+          "mandatory": true,
           "check": "RF"
         },
         "8": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "9": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "10": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "11": {
-          "name": "VCC (3.3-4.5V)",
+          "name": "VCC (3.3-5.0V)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
+        "12": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
         "13": {
-          "name": "CS (Enable, High=Active)",
+          "name": "CS / PD (Enable, High=Normal)",
+          "mandatory": true,
           "check": "NOT_GND"
         },
         "14": {
-          "name": "PTT (Low=TX)",
+          "name": "PTT (Low=TX, High=RX)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "PTT"
           ]
         },
+        "15": {
+          "name": "+3.3V_OUT (Regulated 3.3V Output - DO NOT short to rail!)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
         "16": {
-          "name": "LINE_OUT",
+          "name": "LINE_OUT (AF Audio Out)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "AF",
@@ -1315,12 +3124,26 @@
             "IN"
           ]
         },
+        "17": {
+          "name": "T/R (TX/RX Status Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "18": {
+          "name": "SPKEN (Speaker Amp Enable / SQL Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
         "19": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "20": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -1328,7 +3151,7 @@
     "ESP32-PICO-V3-02": {
       "manufacturer": "Espressif Systems",
       "package": "QFN-48-EP (7x7mm)",
-      "datasheet": "Espressif ESP32-PICO-V3-02 Datasheet - 1=VDDA, 2=LNA_IN, 3/4=VDD3P3, 9=CHIP_PU, 49=EP(GND)",
+      "datasheet": "Espressif ESP32-PICO Series Datasheet v1.5 (Table 4 & Fig 4, Pages 17-20) - Verified verbatim from PDF",
       "match_patterns": [
         "ESP32-PICO-V3-02"
       ],
@@ -1336,26 +3159,286 @@
       "pin_rules": {
         "1": {
           "name": "VDDA",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "2": {
-          "name": "LNA_IN (RF 2.4G)",
+          "name": "LNA_IN (2.4G RF)",
+          "mandatory": true,
           "check": "RF"
         },
         "3": {
-          "name": "VDD3P3",
+          "name": "VDDA3P3",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "4": {
-          "name": "VDD3P3",
+          "name": "VDDA3P3",
+          "mandatory": true,
           "check": "POWER_IN"
         },
+        "5": {
+          "name": "SENSOR_VP/I36",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "6": {
+          "name": "SENSOR_CAPP/I37",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "7": {
+          "name": "SENSOR_CAPN/I38",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "8": {
+          "name": "SENSOR_VN/I39",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
         "9": {
-          "name": "CHIP_PU (EN)",
+          "name": "EN (CHIP_PU - Do not float!)",
+          "mandatory": true,
           "check": "NOT_GND"
+        },
+        "10": {
+          "name": "VDET_1/I34",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "11": {
+          "name": "VDET_2/I35",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "12": {
+          "name": "32K_XP/IO32",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "13": {
+          "name": "32K_XN/IO33",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "14": {
+          "name": "IO25",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "15": {
+          "name": "IO26",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "16": {
+          "name": "IO27",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "17": {
+          "name": "MTMS/IO14",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "18": {
+          "name": "MTDI/IO12 (Strapping: 0 for 3.3V Flash)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "19": {
+          "name": "VDD3P3_RTC",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "20": {
+          "name": "MTCK/IO13",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "21": {
+          "name": "MTDO/IO15",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "22": {
+          "name": "IO2 (Strapping)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "23": {
+          "name": "IO0 (Boot Strapping)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "24": {
+          "name": "IO4",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "25": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "26": {
+          "name": "VDD_SDIO (Internal Output)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "27": {
+          "name": "IO20",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "28": {
+          "name": "SD2/IO9 (In-Package PSRAM - DO NOT USE!)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "29": {
+          "name": "SD3/IO10 (In-Package PSRAM - DO NOT USE!)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "30": {
+          "name": "CMD/IO11 (In-Package Flash - DO NOT USE!)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "31": {
+          "name": "CLK/IO6 (In-Package Flash - DO NOT USE!)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "32": {
+          "name": "SD0/IO7",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "33": {
+          "name": "SD1/IO8",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "34": {
+          "name": "IO5",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "35": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "36": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "37": {
+          "name": "VDD3P3_CPU",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "38": {
+          "name": "IO19",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "39": {
+          "name": "IO22",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "40": {
+          "name": "U0RXD/IO3",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "41": {
+          "name": "U0TXD/IO1",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "42": {
+          "name": "IO21",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "43": {
+          "name": "VDDA",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "44": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "45": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "46": {
+          "name": "VDDA",
+          "mandatory": true,
+          "check": "POWER_IN"
+        },
+        "47": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "48": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
         },
         "49": {
           "name": "EP (GND)",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -1363,48 +3446,105 @@
     "BMI270": {
       "manufacturer": "Bosch Sensortec",
       "package": "LGA-14 (2.5x3.0mm)",
-      "datasheet": "Bosch BMI270 Datasheet (BST-BMI270-DS000) - 5=VDDIO, 6=GNDIO, 7=GND, 8=VDD, 12=CSB, 13=SCX(SCL), 14=SDX(SDA)",
+      "datasheet": "Bosch BMI270 Datasheet (BST-BMI270-DS000) - 1=SDO, 2=ASDx, 3=ASCx, 4=INT1, 5=VDDIO, 6=GNDIO, 7=GND, 8=VDD, 9=INT2, 10=OCSB, 11=OSDO, 12=CSB, 13=SCx(SCL), 14=SDx(SDA)",
       "match_patterns": [
         "BMI270"
       ],
       "expected_pads": 14,
       "pin_rules": {
+        "1": {
+          "name": "SDO (I2C Addr LSB)",
+          "mandatory": true,
+          "check": "CONNECTED",
+          "note": "GND=0x68, VDDIO=0x69"
+        },
+        "2": {
+          "name": "ASDx (Aux I2C Data)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND",
+          "note": "Float or VDDIO (GND only when ois_en=0)"
+        },
+        "3": {
+          "name": "ASCx (Aux I2C Clock)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND",
+          "note": "Float or VDDIO (GND only when ois_en=0)"
+        },
+        "4": {
+          "name": "INT1",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
         "5": {
           "name": "VDDIO",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "6": {
           "name": "GNDIO",
+          "mandatory": true,
           "check": "GND"
         },
         "7": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "8": {
           "name": "VDD",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "9": {
+          "name": "INT2",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "10": {
+          "name": "OCSB (OIS CS)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
+        },
+        "11": {
+          "name": "OSDO (OIS Data Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         },
         "12": {
           "name": "CSB (VDDIO for I2C)",
+          "mandatory": true,
           "check": "NOT_GND"
         },
         "13": {
-          "name": "SCX (I2C SCL)",
+          "name": "SCx (I2C SCL)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SCL",
             "SCK",
             "I2C"
+          ],
+          "forbidden_keywords": [
+            "SDA"
           ]
         },
         "14": {
-          "name": "SDX (I2C SDA)",
+          "name": "SDx (I2C SDA)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SDA",
             "MOSI",
             "I2C"
+          ],
+          "forbidden_keywords": [
+            "SCL"
           ]
         }
       }
@@ -1420,6 +3560,7 @@
       "pin_rules": {
         "1": {
           "name": "WS (LRCL)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "WS",
@@ -1427,12 +3568,20 @@
             "LRCL"
           ]
         },
+        "2": {
+          "name": "SEL (L/R Channel Select)",
+          "mandatory": true,
+          "check": "CONNECTED",
+          "note": "GND=Left, VDD=Right"
+        },
         "3": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "4": {
           "name": "BCLK",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "BCLK",
@@ -1441,10 +3590,12 @@
         },
         "5": {
           "name": "VDD",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "6": {
           "name": "DATA (DOUT)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "DATA",
@@ -1458,7 +3609,7 @@
     "SAM-M10Q": {
       "manufacturer": "u-blox",
       "package": "20-Pin LGA Module (15.5x15.5mm)",
-      "datasheet": "u-blox SAM-M10Q Data Sheet (UBX-22013293) - 1,4,5,6,10,11,15,16,20=GND, 2=V_IO, 7=TIMEPULSE, 9=SDA, 12=SCL, 13=TXD, 14=RXD, 17=VCC, 18=RESET_N",
+      "datasheet": "u-blox SAM-M10Q Data Sheet (UBX-22013293) - 1,4,5,6,10,11,15,16,20=GND, 2=V_IO, 3=V_BCKP, 7=TIMEPULSE, 8=SAFEBOOT_N, 9=SDA, 12=SCL, 13=TXD, 14=RXD, 17=VCC, 18=RESET_N, 19=EXTINT",
       "match_patterns": [
         "SAM-M10Q",
         "SAM-M8Q"
@@ -1467,35 +3618,88 @@
       "pin_rules": {
         "1": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "2": {
           "name": "V_IO",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "3": {
+          "name": "V_BCKP (Backup Supply)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "VCC_OR_GND"
         },
         "4": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "5": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "6": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
+        },
+        "7": {
+          "name": "TIMEPULSE (1PPS Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "8": {
+          "name": "SAFEBOOT_N (Must stay OPEN in normal ops!)",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "9": {
+          "name": "SDA (I2C Data)",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "SDA",
+            "I2C"
+          ],
+          "forbidden_keywords": [
+            "SCL"
+          ]
         },
         "10": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "11": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
-        "13": {
-          "name": "TXD",
+        "12": {
+          "name": "SCL (I2C Clock)",
+          "mandatory": false,
           "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
+          "keywords": [
+            "SCL",
+            "I2C"
+          ],
+          "forbidden_keywords": [
+            "SDA"
+          ]
+        },
+        "13": {
+          "name": "TXD (UART TX Out)",
+          "mandatory": false,
+          "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
           "keywords": [
             "TX",
             "RX",
@@ -1503,8 +3707,10 @@
           ]
         },
         "14": {
-          "name": "RXD",
+          "name": "RXD (UART RX In)",
+          "mandatory": false,
           "check": "SIGNAL",
+          "unused_policy": "OPEN_ONLY",
           "keywords": [
             "TX",
             "RX",
@@ -1513,18 +3719,34 @@
         },
         "15": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "16": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "17": {
           "name": "VCC",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "18": {
+          "name": "RESET_N (Active-Low Reset)",
+          "mandatory": false,
+          "check": "NOT_GND",
+          "unused_policy": "ANY_SAFE"
+        },
+        "19": {
+          "name": "EXTINT (External Interrupt In)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "20": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         }
       }
@@ -1540,27 +3762,54 @@
       "pin_rules": {
         "1": {
           "name": "SCL",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SCL",
             "I2C"
+          ],
+          "forbidden_keywords": [
+            "SDA"
           ]
         },
         "2": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
+        },
+        "3": {
+          "name": "ALERT (Open-Drain Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "4": {
+          "name": "ADD0 (I2C Addr Select)",
+          "mandatory": true,
+          "check": "CONNECTED"
         },
         "5": {
           "name": "V+ (VDD)",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "6": {
           "name": "SDA",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SDA",
             "I2C"
+          ],
+          "forbidden_keywords": [
+            "SCL"
           ]
+        },
+        "7": {
+          "name": "EP (Thermal Pad)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         }
       }
     },
@@ -1575,34 +3824,59 @@
       "pin_rules": {
         "1": {
           "name": "VDD",
+          "mandatory": true,
           "check": "POWER_IN"
+        },
+        "2": {
+          "name": "ADDR (I2C Addr Select)",
+          "mandatory": true,
+          "check": "CONNECTED"
         },
         "3": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "4": {
           "name": "SDA",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
-            "SDA",
-            "I2C"
+            "SDA"
+          ],
+          "forbidden_keywords": [
+            "SCL"
           ]
+        },
+        "5": {
+          "name": "INT (Open-Drain Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "6": {
           "name": "SCL",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
-            "SCL",
-            "I2C"
+            "SCL"
+          ],
+          "forbidden_keywords": [
+            "SDA"
           ]
+        },
+        "7": {
+          "name": "EP (Thermal Pad)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "GND_ALLOWED"
         }
       }
     },
     "BMP390": {
       "manufacturer": "Bosch Sensortec",
       "package": "LGA-10 (2x2mm)",
-      "datasheet": "Bosch BMP390 Datasheet (BST-BMP390-DS002) - 1=VDDIO, 2=SCK(SCL), 3=VSS, 4=SDI(SDA), 6=CSB, 8=VSS, 9=VSS, 10=VDD",
+      "datasheet": "Bosch BMP390 Datasheet (BST-BMP390-DS002) - 1=VDDIO, 2=SCK(SCL), 3=VSS, 4=SDI(SDA), 5=SDO(Addr), 6=CSB, 7=INT, 8=VSS, 9=VSS, 10=VDD",
       "match_patterns": [
         "BMP390"
       ],
@@ -1610,52 +3884,77 @@
       "pin_rules": {
         "1": {
           "name": "VDDIO",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "2": {
           "name": "SCK (I2C SCL)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SCL",
             "SCK",
             "I2C"
+          ],
+          "forbidden_keywords": [
+            "SDA"
           ]
         },
         "3": {
           "name": "VSS (GND)",
+          "mandatory": true,
           "check": "GND"
         },
         "4": {
           "name": "SDI (I2C SDA)",
+          "mandatory": true,
           "check": "SIGNAL",
           "keywords": [
             "SDA",
             "MOSI",
             "I2C"
+          ],
+          "forbidden_keywords": [
+            "SCL"
           ]
+        },
+        "5": {
+          "name": "SDO (I2C Addr LSB)",
+          "mandatory": true,
+          "check": "CONNECTED"
         },
         "6": {
           "name": "CSB (VDDIO for I2C)",
+          "mandatory": true,
           "check": "NOT_GND"
+        },
+        "7": {
+          "name": "INT (Interrupt Out)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
         },
         "8": {
           "name": "VSS (GND)",
+          "mandatory": true,
           "check": "GND"
         },
         "9": {
           "name": "VSS (GND)",
+          "mandatory": true,
           "check": "GND"
         },
         "10": {
           "name": "VDD",
+          "mandatory": true,
           "check": "POWER_IN"
         }
       }
     },
     "ESP32-C5-WROOM-1U": {
       "manufacturer": "Espressif Systems",
-      "package": "32-Pin SMD Module (18.0x21.2mm, U.FL ANT1)",
-      "datasheet": "Espressif ESP32-C5-WROOM-1 & WROOM-1U Datasheet v1.3 (Table 3-2 & Fig 11-2) - 1/28/29/30/32=GND, 2=3V3, 3=EN, 9=IO7(SDIO_D1), 10=IO8(SDIO_D0), 11=IO9(SDIO_CLK), 12=IO10(SDIO_CMD), 13=IO13(SDIO_D3), 14=IO14(SDIO_D2)",
+      "package": "32-Pin SMD Module (18.0x21.2mm, U.FL ANT1 / -T2 ANT2)",
+      "datasheet": "Espressif ESP32-C5-WROOM-1 & WROOM-1U Datasheet v1.3 (Table 3-2) - ALL 32 pads explicit",
       "match_patterns": [
         "ESP32-C5-WROOM-1U"
       ],
@@ -1663,83 +3962,270 @@
       "pin_rules": {
         "1": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "2": {
           "name": "3V3",
+          "mandatory": true,
           "check": "POWER_IN"
         },
         "3": {
-          "name": "EN",
+          "name": "EN (Chip Enable - Do not float!)",
+          "mandatory": true,
           "check": "NOT_GND"
         },
+        "4": {
+          "name": "IO2 (Strapping)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "5": {
+          "name": "IO3 (Strapping)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "6": {
+          "name": "IO0",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "7": {
+          "name": "IO1",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "8": {
+          "name": "IO6",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
         "9": {
-          "name": "IO7 (SDIO_DATA1)",
-          "check": "SIGNAL",
-          "keywords": [
-            "SDIO_D1",
-            "D1",
-            "SDIO"
-          ]
+          "name": "IO7 (Strapping / SDIO_D1)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
         },
         "10": {
-          "name": "IO8 (SDIO_DATA0)",
-          "check": "SIGNAL",
-          "keywords": [
-            "SDIO_D0",
-            "D0",
-            "SDIO"
-          ]
+          "name": "IO8 (SDIO_D0)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
         },
         "11": {
           "name": "IO9 (SDIO_CLK)",
-          "check": "SIGNAL",
-          "keywords": [
-            "SDIO_CLK",
-            "CLK"
-          ]
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
         },
         "12": {
           "name": "IO10 (SDIO_CMD)",
-          "check": "SIGNAL",
-          "keywords": [
-            "SDIO_CMD",
-            "CMD"
-          ]
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
         },
         "13": {
-          "name": "IO13 (SDIO_DATA3)",
-          "check": "SIGNAL",
-          "keywords": [
-            "SDIO_D3",
-            "D3",
-            "SDIO"
-          ]
+          "name": "IO13 (USB_D- / SDIO_D3)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
         },
         "14": {
-          "name": "IO14 (SDIO_DATA2)",
-          "check": "SIGNAL",
-          "keywords": [
-            "SDIO_D2",
-            "D2",
-            "SDIO"
-          ]
+          "name": "IO14 (USB_D+ / SDIO_D2)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "15": {
+          "name": "IO28 (Boot Strapping)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "16": {
+          "name": "IO5",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "17": {
+          "name": "IO4",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "18": {
+          "name": "IO27 (Strapping)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "19": {
+          "name": "IO15 (Internal PSRAM SPICS1 on -R8!)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "20": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "21": {
+          "name": "IO23",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "22": {
+          "name": "NC",
+          "mandatory": false,
+          "check": "OPEN_REQUIRED",
+          "unused_policy": "OPEN_ONLY"
+        },
+        "23": {
+          "name": "IO24",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "24": {
+          "name": "RXD0 (IO12)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "25": {
+          "name": "TXD0 (IO11)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "26": {
+          "name": "IO25 (Strapping)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
+        },
+        "27": {
+          "name": "IO26 (Strapping)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
         },
         "28": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
         },
         "29": {
           "name": "EPAD (GND)",
+          "mandatory": true,
           "check": "GND"
         },
         "30": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
+        },
+        "31": {
+          "name": "ANT2 (RF on -T2 variant; GND/NC on standard -1U)",
+          "mandatory": false,
+          "check": "OPTIONAL",
+          "unused_policy": "ANY_SAFE"
         },
         "32": {
           "name": "GND",
+          "mandatory": true,
           "check": "GND"
+        }
+      }
+    },
+    "DMN63D8LDW": {
+      "manufacturer": "Diodes Incorporated",
+      "package": "SOT-363 (SC-70-6)",
+      "datasheet": "Diodes Inc. DMN63D8LDW Dual N-Ch MOSFET - 1=S1, 2=G1, 3=D2, 4=S2, 5=G2, 6=D1",
+      "match_patterns": [
+        "DMN63D8"
+      ],
+      "expected_pads": 6,
+      "pin_rules": {
+        "1": {
+          "name": "S1 (Source 1)",
+          "mandatory": true,
+          "check": "CONNECTED"
+        },
+        "2": {
+          "name": "G1 (Gate 1)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "3": {
+          "name": "D2 (Drain 2)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "4": {
+          "name": "S2 (Source 2)",
+          "mandatory": true,
+          "check": "CONNECTED"
+        },
+        "5": {
+          "name": "G2 (Gate 2)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "6": {
+          "name": "D1 (Drain 1)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        }
+      }
+    },
+    "PE4259": {
+      "manufacturer": "pSemi (Peregrine Semiconductor)",
+      "package": "SC-70-6 (SOT-363)",
+      "datasheet": "pSemi PE4259-63 (DOC-80964) SC-70-6 SPDT RF Switch - 1=RF1 (TX when CTRL=H), 2=GND, 3=RF2 (RX when CTRL=L), 4=CTRL, 5=RFC (ANT), 6=VDD",
+      "match_patterns": [
+        "PE4259"
+      ],
+      "expected_pads": 6,
+      "pin_rules": {
+        "1": {
+          "name": "RF1 (TX Port)",
+          "mandatory": true,
+          "check": "RF"
+        },
+        "2": {
+          "name": "GND",
+          "mandatory": true,
+          "check": "GND"
+        },
+        "3": {
+          "name": "RF2 (RX Port)",
+          "mandatory": true,
+          "check": "RF"
+        },
+        "4": {
+          "name": "CTRL (Switch Control Input)",
+          "mandatory": true,
+          "check": "NOT_GND_NOT_VCC"
+        },
+        "5": {
+          "name": "RFC (Common Antenna Port)",
+          "mandatory": true,
+          "check": "RF"
+        },
+        "6": {
+          "name": "VDD (Supply, Single-Pin Mode)",
+          "mandatory": true,
+          "check": "POWER_IN"
         }
       }
     }

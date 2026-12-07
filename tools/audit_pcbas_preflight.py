@@ -33,6 +33,7 @@ BOARDS = {
         "mcu_ref": "U2",
         "mcu_type": "ESP32-S31-WROOM-1U",
         "fw_headers": [
+            "firmware/main_controller/src/main_box_config.h",
             "firmware/main_controller/src/main.cpp",
             "firmware/main_controller/src/audio_dsp_pipeline.cpp"
         ]
@@ -79,7 +80,9 @@ BOARDS = {
         "sch": "hardware/kicad_smart_keyfob/openmotorbridge_smart_keyfob.kicad_sch",
         "mcu_ref": "U1",
         "mcu_type": "ESP32-C3FH4",
-        "fw_headers": []
+        "fw_headers": [
+            "firmware/smart_keyfob/src/keyfob_config.h"
+        ]
     },
     "PCBA 08": {
         "name": "Radar 2.0 Sub-MCU & Wings",
@@ -88,6 +91,7 @@ BOARDS = {
         "mcu_ref": "U1",
         "mcu_type": "ESP32-C5-WROOM-1U",
         "fw_headers": [
+            "firmware/radar_submcu/src/main.cpp",
             "firmware/radar_submcu/src/radar_mr20_protocol.h"
         ]
     },
@@ -231,7 +235,7 @@ def run_drc(pcb_path):
     json_path = "/tmp/audit_drc.json"
     if os.path.exists(json_path):
         os.remove(json_path)
-    cmd = [KICAD_CLI, "pcb", "drc", "--format", "json", "--output", json_path, pcb_path]
+    cmd = [KICAD_CLI, "pcb", "drc", "--format", "json", "--refill-zones", "--output", json_path, pcb_path]
     res = subprocess.run(cmd, capture_output=True, text=True)
     if not os.path.exists(json_path):
         err_msg = res.stderr.strip() if res.stderr else f"Exit code {res.returncode}"
@@ -591,7 +595,7 @@ def audit_board(board_id, cfg):
             power_and_gnd = {"", "GND", "GND_PWR", "GND_SIGNAL", "VCC_3V3", "+3.3V", "VCC_5V", "+5V", "VCC_12V", "+12V", "VIN_60W"}
             unmapped_pcb_pads = []
             for pad_num, act_net in mcu_pads.items():
-                if act_net not in power_and_gnd and not act_net.startswith("Net-("):
+                if act_net not in power_and_gnd and not act_net.startswith("Net-(") and not act_net.startswith("unconnected-("):
                     if pad_num not in ssot_pad_nums:
                         unmapped_pcb_pads.append((pad_num, act_net))
                         pcb_err += 1
@@ -679,7 +683,7 @@ def audit_board(board_id, cfg):
             continue
         is_ic = (
             re.match(r"^(U|IC|K|MK)\d+", ref) is not None
-            or (ref.startswith("Q") and any(k in val.upper() for k in ("TPS", "LM", "BTS", "VNQ", "DRV")))
+            or (ref.startswith("Q") and any(k in val.upper() for k in ("TPS", "LM", "BTS", "VNQ", "DRV", "DMN63D8")))
             or (ref.startswith("D") and any(k in val.upper() for k in ("LM66", "LM50", "USBLC", "TPD")))
         )
         if is_ic:
@@ -728,12 +732,37 @@ def audit_board(board_id, cfg):
             for pin_no, rule in matched_gt.get("pin_rules", {}).items():
                 r_name = rule["name"]
                 r_chk = rule["check"]
+                mandatory = rule.get("mandatory", r_chk not in ("OPTIONAL", "GND_OR_NC", "OPEN_REQUIRED"))
+                policy = rule.get("unused_policy")
                 act_net = pad_map.get(str(pin_no), "")
 
                 if str(pin_no) not in pad_map:
                     print(f"       ❌ MISSING PAD: {sc_ref}.{pin_no} ({matched_key} {r_name}) does not exist on footprint {fp_id}!")
                     ic_errs += 1
                     continue
+
+                if mandatory and _is_nc(act_net):
+                    print(f"       ❌ MANDATORY PIN UNCONNECTED: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST be connected, got '<NC>'!")
+                    ic_errs += 1
+                    continue
+
+                if r_chk == "OPEN_REQUIRED":
+                    if not _is_nc(act_net):
+                        print(f"       ❌ DANGEROUS PINOUT: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST be left OPEN/NC, got '{act_net}'!")
+                        ic_errs += 1
+                    continue
+
+                if not mandatory:
+                    if _is_nc(act_net):
+                        continue
+                    if policy == "OPEN_ONLY" and (_is_gnd(act_net) or _is_pure_vcc(act_net)):
+                        print(f"       ❌ DANGEROUS PINOUT: {sc_ref}.{pin_no} ({matched_key} {r_name}) OPEN_ONLY pin illegally tied to rail '{act_net}'!")
+                        ic_errs += 1
+                        continue
+                    if policy == "GND_ALLOWED" and _is_pure_vcc(act_net):
+                        print(f"       ❌ PINOUT ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) GND_ALLOWED pin illegally tied to VCC rail '{act_net}'!")
+                        ic_errs += 1
+                        continue
 
                 if r_chk == "GND":
                     if not _is_gnd(act_net):
@@ -743,13 +772,13 @@ def audit_board(board_id, cfg):
                     if not (_is_gnd(act_net) or _is_nc(act_net)):
                         print(f"       ❌ PINOUT ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST be GND or NC, got '{act_net}'")
                         ic_errs += 1
-                elif r_chk == "OPEN_REQUIRED":
-                    if not _is_nc(act_net):
-                        print(f"       ❌ DANGEROUS PINOUT: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST be left OPEN/NC, got '{act_net}'!")
-                        ic_errs += 1
                 elif r_chk in ("POWER_IN", "POWER_OUT"):
+                    kws = [k.upper() for k in rule.get("keywords", [])]
                     if _is_nc(act_net) or _is_gnd(act_net):
                         print(f"       ❌ POWER PIN ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) MUST connect to power/output rail, got '{act_net or 'UNCONNECTED'}'!")
+                        ic_errs += 1
+                    elif kws and not any(k in act_net.upper() for k in kws):
+                        print(f"       ❌ POWER RAIL MISMATCH: {sc_ref}.{pin_no} ({matched_key} {r_name}) expected one of {kws}, got '{act_net}'!")
                         ic_errs += 1
                 elif r_chk == "RF":
                     if _is_nc(act_net) or _is_gnd(act_net) or _is_pure_vcc(act_net):
@@ -777,12 +806,23 @@ def audit_board(board_id, cfg):
                         ic_errs += 1
                 elif r_chk == "SIGNAL":
                     kws = [k.upper() for k in rule.get("keywords", [])]
-                    if _is_nc(act_net) or _is_gnd(act_net):
+                    f_kws = rule.get("forbidden_keywords", [])
+                    if _is_nc(act_net) or _is_gnd(act_net) or _is_pure_vcc(act_net):
                         print(f"       ❌ SIGNAL PIN ERROR: {sc_ref}.{pin_no} ({matched_key} {r_name}) expected signal {kws}, got '{act_net or 'UNCONNECTED'}'!")
+                        ic_errs += 1
+                    elif any(re.search(fk, act_net, re.IGNORECASE) for fk in f_kws):
+                        print(f"       ❌ DIRECTION/FUNCTION MISMATCH: {sc_ref}.{pin_no} ({matched_key} {r_name}) net '{act_net}' matches forbidden pattern {f_kws}!")
                         ic_errs += 1
                     elif kws and not any(k in act_net.upper() for k in kws):
                         print(f"       ❌ SIGNAL MISMATCH: {sc_ref}.{pin_no} ({matched_key} {r_name}) expected one of {kws}, got '{act_net}'!")
                         ic_errs += 1
+
+            if matched_key == "FSC-BT802":
+                usb_used = not _is_nc(pad_map.get("6", "")) or not _is_nc(pad_map.get("7", ""))
+                vchg_net = pad_map.get("5", "")
+                if usb_used and (_is_nc(vchg_net) or _is_gnd(vchg_net)):
+                    print(f"       ❌ USB POWER ERROR: {sc_ref} (FSC-BT802) uses USB pins 6/7 ('{pad_map.get('6')}'/'{pad_map.get('7')}') but Pin 5 (VCC_CHG) is '{vchg_net or '<NC>'}' (must be 5V)!")
+                    ic_errs += 1
 
             # Optional required footprint keywords (e.g. SC-70 vs SOT-23-6)
             req_fp_kws = matched_gt.get("required_footprint_keywords", [])

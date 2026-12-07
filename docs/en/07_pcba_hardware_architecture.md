@@ -171,7 +171,7 @@ The **3× Feasycom `FSC-BT802`** (Qualcomm CSR8670) Bluetooth 5.1 audio modules 
 
 ### 3.5 Quad Automotive Smart High-Side Switch (`U12`)
 
-The integrated 4-channel High-Side Smart Switch (TI TPS4H160-Q1 in HTSSOP-28 package) protects the 12V periphery branches against cable short circuits, reverse polarity, and overload. Control inputs IN1–IN4 (Pins 3–6) are tied to `VCC_3V3` via hardware pull-up (autonomous powering as soon as the 3.3V rail is up; cold starts and sequenced peripheral enables take place at the protocol/node level):
+The integrated 4-channel High-Side Smart Switch (TI TPS4H160-Q1 in HTSSOP-28 package) protects the 12V periphery branches against cable short circuits, reverse polarity, and overload. It is fed via dual-Schottky OR-ing (`D4` `KL30_IN → KL30_PROT` and `D5` `USBC_VBUS → KL30_PROT`, both `PMEG4050EP`), ensuring full-system power in both 12V vehicle mode and 5V USB workshop bench mode. Control inputs `IN1–IN4` (Pins 3–6) are actively driven by the `ESP32-S31` via `SW_FRONT_EN` (`GPIO 53`), `SW_POD1_EN` (`GPIO 35`), `SW_POD2_EN` (`GPIO 40`), and `SW_RADAR_EN` (`GPIO 42`) for staggered power sequencing and clean KL15-OFF cutoff:
 
 ---
 

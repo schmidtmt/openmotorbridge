@@ -57,33 +57,34 @@
 // 5. Master Digital I2S Audio Bus (Shared by 3x Feasycom FSC-BT802: U9/U13/U14)
 // -----------------------------------------------------------------------------
 #define PIN_MAIN_I2S_MCLK               GPIO_NUM_NC  // FSC-BT802 requires no MCLK (Pad 12 freed for SW_POD1_EN)
-#define PIN_MAIN_I2S_BCLK               GPIO_NUM_44  // U2 Pad 30 (GPIO 44) -> U9/U13/U14 Pin 23 (PCM_CLK)
-#define PIN_MAIN_I2S_WS                 GPIO_NUM_46  // U2 Pad 32 (GPIO 46) -> U9/U13/U14 Pin 22 (PCM_SYNC)
-#define PIN_MAIN_I2S_DOUT               GPIO_NUM_20  // U2 Pad 15 (GPIO 20) -> U9/U13/U14 Pin 20 (PCM_IN)
-#define PIN_MAIN_I2S_DIN                GPIO_NUM_21  // U2 Pad 16 (GPIO 21) -> U9 Pin 21 (PCM_OUT)
+#define PIN_MAIN_I2S_BCLK               GPIO_NUM_44  // U2 Pad 30 (GPIO 44) -> U9/U13/U14 Pin 20 (I2S_CLK / PCM_CLK)
+#define PIN_MAIN_I2S_WS                 GPIO_NUM_46  // U2 Pad 32 (GPIO 46) -> U9/U13/U14 Pin 23 (I2S_WS / PCM_SYNC)
+#define PIN_MAIN_I2S_DOUT               GPIO_NUM_20  // U2 Pad 15 (GPIO 20) -> U9/U13/U14 Pin 22 (I2S_IN / PCM_IN)
+#define PIN_MAIN_I2S_DIN                GPIO_NUM_21  // U2 Pad 16 (GPIO 21) -> U9 Pin 21 (I2S_OUT / PCM_OUT)
 
 // -----------------------------------------------------------------------------
 // 6. Feasycom FSC-BT802 (CSR8670) Bluetooth 5.1 Triple-Module Hub (PCBA 01)
-// - U9:  Smartphone Link (A2DP Sink, HFP 1.8, AVRCP 1.6)
+// - U9:  Smartphone Link (A2DP Sink, HFP 1.8, AVRCP 1.6) — I2S + UART only (no USB)
 // - U13: Rider Helmet Link (A2DP Source, aptX/AAC/SBC, HFP 1.8)
 // - U14: Pillion Helmet Link (A2DP Source, aptX/AAC/SBC, HFP 1.8)
+// Verified Feasycom FSC-BT802 V1.6: Pin 17 = UART_TX (Out), Pin 18 = UART_RX (In)
 // -----------------------------------------------------------------------------
 #define BT802_PHONE_UART_PORT           UART_NUM_1
 #define PIN_MAIN_BT_EN                  GPIO_NUM_1   // U2 Pad 9  (GPIO 1)  -> U9 Pin 3  (VREGENABLE / BT_EN)
-#define PIN_MAIN_BT_UART_RX             GPIO_NUM_6   // U2 Pad 10 (GPIO 6)  -> U9 Pin 18 (UART_TX -> MCU RX)
-#define PIN_MAIN_BT_UART_TX             GPIO_NUM_7   // U2 Pad 11 (GPIO 7)  -> U9 Pin 17 (UART_RX <- MCU TX)
+#define PIN_MAIN_BT_UART_RX             GPIO_NUM_6   // U2 Pad 10 (GPIO 6)  -> U9 Pin 17 (UART_TX -> MCU RX)
+#define PIN_MAIN_BT_UART_TX             GPIO_NUM_7   // U2 Pad 11 (GPIO 7)  -> U9 Pin 18 (UART_RX <- MCU TX)
 
 #define BT802_HELM1_UART_PORT           UART_NUM_2
 #define PIN_MAIN_HELM1_EN               GPIO_NUM_0   // U2 Pad 8  (GPIO 0)  -> U13 Pin 3  (VREGENABLE / HELM1_EN)
-#define PIN_MAIN_HELM1_UART_TX          GPIO_NUM_33  // U2 Pad 13 (GPIO 33) -> U13 Pin 17 (UART_RX <- MCU TX)
-#define PIN_MAIN_HELM1_UART_RX          GPIO_NUM_34  // U2 Pad 14 (GPIO 34) -> U13 Pin 18 (UART_TX -> MCU RX)
-#define PIN_MAIN_HELM1_I2S_DIN          GPIO_NUM_47  // U2 Pad 33 (GPIO 47) -> U13 Pin 21 (PCM_OUT Mic Return)
+#define PIN_MAIN_HELM1_UART_TX          GPIO_NUM_33  // U2 Pad 13 (GPIO 33) -> U13 Pin 18 (UART_RX <- MCU TX)
+#define PIN_MAIN_HELM1_UART_RX          GPIO_NUM_34  // U2 Pad 14 (GPIO 34) -> U13 Pin 17 (UART_TX -> MCU RX)
+#define PIN_MAIN_HELM1_I2S_DIN          GPIO_NUM_47  // U2 Pad 33 (GPIO 47) -> U13 Pin 21 (I2S_OUT Mic Return)
 
 #define BT802_HELM2_UART_PORT           UART_NUM_0
 #define PIN_MAIN_HELM2_EN               GPIO_NUM_43  // U2 Pad 29 (GPIO 43) -> U14 Pin 3  (VREGENABLE / HELM2_EN)
-#define PIN_MAIN_HELM2_I2S_DIN          GPIO_NUM_54  // U2 Pad 34 (GPIO 54) -> U14 Pin 21 (PCM_OUT Mic Return)
-#define PIN_MAIN_HELM2_UART_TX          GPIO_NUM_56  // U2 Pad 38 (GPIO 56) -> U14 Pin 17 (UART_RX <- MCU TX)
-#define PIN_MAIN_HELM2_UART_RX          GPIO_NUM_57  // U2 Pad 39 (GPIO 57) -> U14 Pin 18 (UART_TX -> MCU RX)
+#define PIN_MAIN_HELM2_I2S_DIN          GPIO_NUM_54  // U2 Pad 34 (GPIO 54) -> U14 Pin 21 (I2S_OUT Mic Return)
+#define PIN_MAIN_HELM2_UART_TX          GPIO_NUM_56  // U2 Pad 38 (GPIO 56) -> U14 Pin 18 (UART_RX <- MCU TX)
+#define PIN_MAIN_HELM2_UART_RX          GPIO_NUM_57  // U2 Pad 39 (GPIO 57) -> U14 Pin 17 (UART_TX -> MCU RX)
 
 // -----------------------------------------------------------------------------
 // 7. Onboard Semtech SX1262IMLTRT 868/869 MHz LoRa Transceiver (U10, 4-Channel)

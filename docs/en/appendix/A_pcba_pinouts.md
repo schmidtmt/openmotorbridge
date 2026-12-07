@@ -76,42 +76,42 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | Pad | Signal / KiCad Net | ESP32 GPIO | Firmware Define | Target / IC | Signal Type & Electrical Spec |
 | :---: | :--- | :---: | :--- | :--- | :--- |
 | 3 | `ESP_EN` | - | - | R2 / C1 / SW1 | **Power/Reset** – Chip Enable / Hardware Reset (Active High with RC delay) |
-| 4 | `SPI_SCK` | GPIO 2 | `PIN_MAIN_LORA_SCK` | U10.20 | **SPI2_CLK** – LoRa Semtech SX1262 SPI Serial Clock |
+| 4 | `SPI_SCK` | GPIO 2 | `PIN_MAIN_LORA_SCK` | U10.4 (LORA1262-868TCXO SCK) | **SPI2_CLK** – LoRa Semtech SX1262 SPI Serial Clock |
 | 5 | `KL15_SENSE` | GPIO 3 | `PIN_MAIN_KL15_SENSE` | R3 / D4 / Q1 | **Digital In** – Zündungserkennung (KL15 Ignition Sense) |
-| 6 | `SPI_MISO` | GPIO 4 | `PIN_MAIN_LORA_MISO` | U10.18 | **SPI2_MISO** – LoRa Semtech SX1262 SPI Master In Slave Out |
-| 7 | `SPI_MOSI` | GPIO 5 | `PIN_MAIN_LORA_MOSI` | U10.19 | **SPI2_MOSI** – LoRa Semtech SX1262 SPI Master Out Slave In |
+| 6 | `SPI_MISO` | GPIO 4 | `PIN_MAIN_LORA_MISO` | U10.2 (LORA1262-868TCXO MISO) | **SPI2_MISO** – LoRa Semtech SX1262 SPI Master In Slave Out |
+| 7 | `SPI_MOSI` | GPIO 5 | `PIN_MAIN_LORA_MOSI` | U10.3 (LORA1262-868TCXO MOSI) | **SPI2_MOSI** – LoRa Semtech SX1262 SPI Master Out Slave In |
 | 8 | `HELM1_EN` | GPIO 0 | `PIN_MAIN_HELM1_EN` | U13.3 | **GPIO / Control** – Feasycom FSC-BT802 Helm 1 Hardware Enable (VREGENABLE, Active High) |
 | 9 | `BT_EN` | GPIO 1 | `PIN_MAIN_BT_EN` | U9.3 | **Digital Out** – Feasycom FSC-BT802 Enable / Reset Control (Smartphone-Link) |
-| 10 | `BT_UART_RX` | GPIO 6 | `PIN_MAIN_BT_UART_RX` | U9.18 | **UART1_RX** – Feasycom FSC-BT802 AT-Command / Control UART RX |
-| 11 | `BT_UART_TX` | GPIO 7 | `PIN_MAIN_BT_UART_TX` | U9.17 | **UART1_TX** – Feasycom FSC-BT802 AT-Command / Control UART TX |
+| 10 | `BT_UART_RX` | GPIO 6 | `PIN_MAIN_BT_UART_RX` | U9.17 | **UART1_RX** – AT Command RX von U9 FSC-BT802 Pin 17 (UART_TX, V1.6) |
+| 11 | `BT_UART_TX` | GPIO 7 | `PIN_MAIN_BT_UART_TX` | U9.18 | **UART1_TX** – AT Command TX an U9 FSC-BT802 Pin 18 (UART_RX, V1.6) |
 | 12 | `SW_POD1_EN` | GPIO 35 | `PIN_MAIN_SW_POD1_EN` | U12.4 (TPS4H160 IN2) | **GPIO / Power Ctrl** – TPS4H160-Q1 Branch 2 Enable (Pod Bay 1, 2.5 A) |
-| 13 | `HELM1_UART_TX` | GPIO 33 | `PIN_MAIN_HELM1_UART_TX` | U13.17 | **UART2_TX** – Feasycom FSC-BT802 Helm 1 UART TX (AT Commands) |
-| 14 | `HELM1_UART_RX` | GPIO 34 | `PIN_MAIN_HELM1_UART_RX` | U13.18 | **UART2_RX** – Feasycom FSC-BT802 Helm 1 UART RX (AT Responses) |
-| 15 | `I2S_DOUT` | GPIO 20 | `PIN_MAIN_I2S_DOUT` | U9.20 / U13.20 / U14.20 | **I2S_DOUT** – Digital Audio Serial Data Out (I2S Master -> FSC-BT802 PCM_IN) |
-| 16 | `I2S_DIN` | GPIO 21 | `PIN_MAIN_I2S_DIN` | U9.21 | **I2S_DIN** – Digital Audio Serial Data In (U9 Smartphone FSC-BT802 PCM_OUT) |
+| 13 | `HELM1_UART_TX` | GPIO 33 | `PIN_MAIN_HELM1_UART_TX` | U13.18 | **UART2_TX** – AT Command TX an U13 FSC-BT802 Pin 18 (UART_RX, Helm 1) |
+| 14 | `HELM1_UART_RX` | GPIO 34 | `PIN_MAIN_HELM1_UART_RX` | U13.17 | **UART2_RX** – AT Command RX von U13 FSC-BT802 Pin 17 (UART_TX, Helm 1) |
+| 15 | `I2S_DOUT` | GPIO 20 | `PIN_MAIN_I2S_DOUT` | U9/U13/U14.22 | **I2S_DOUT** – I2S Data Out an 3x FSC-BT802 Pin 22 (I2S_IN) |
+| 16 | `I2S_DIN` | GPIO 21 | `PIN_MAIN_I2S_DIN` | U9.21 | **I2S_DIN** – I2S Data In von U9 FSC-BT802 Pin 21 (I2S_OUT) |
 | 17 | `I2C_SDA` | GPIO 22 | `PIN_MAIN_I2C_SDA` | U5.13 (BMI270) | **I2C_SDA** – Interner I2C-Datenbus zu U5 Bosch BMI270 6-Achs-IMU (kein ES8388 auf PCBA 01) |
 | 18 | `I2C_SCL` | GPIO 23 | `PIN_MAIN_I2C_SCL` | U5.12 (BMI270) | **I2C_SCL** – Interner I2C-Taktbus zu U5 Bosch BMI270 6-Achs-IMU (kein ES8388 auf PCBA 01) |
-| 19 | `LORA_DIO1` | GPIO 24 | `PIN_MAIN_LORA_DIO1` | U10.15 | **Digital In** – Semtech SX1262 LoRa Interrupt Request (Packet / TX Done) |
-| 20 | `LORA_BUSY` | GPIO 25 | `PIN_MAIN_LORA_BUSY` | U10.14 | **Digital In** – Semtech SX1262 LoRa Busy Indicator |
+| 19 | `LORA_DIO1` | GPIO 24 | `PIN_MAIN_LORA_DIO1` | U10.15 (LORA1262-868TCXO DIO1) | **Digital In** – Semtech SX1262 LoRa Interrupt Request (Packet / TX Done) |
+| 20 | `LORA_BUSY` | GPIO 25 | `PIN_MAIN_LORA_BUSY` | U10.16 (LORA1262-868TCXO BUSY) | **Digital In** – Semtech SX1262 LoRa Busy Indicator |
 | 21 | `CAN_TX` | GPIO 36 | `PIN_MAIN_CAN_TX` | U6.1 | **TWAI_TX** – Automotive CAN-FD Transceiver Transmit (TCAN334G) |
 | 22 | `CAN_RX` | GPIO 37 | `PIN_MAIN_CAN_RX` | U6.4 | **TWAI_RX** – Automotive CAN-FD Transceiver Receive (TCAN334G) |
-| 23 | `LORA_RST` | GPIO 38 | `PIN_MAIN_LORA_RST` | U10.1 | **Digital Out** – Semtech SX1262 LoRa Hardware Reset Active Low |
-| 24 | `LORA_NSS` | GPIO 39 | `PIN_MAIN_LORA_NSS` | U10.21 | **SPI2_CS** – Semtech SX1262 LoRa SPI Chip Select Active Low |
+| 23 | `LORA_RST` | GPIO 38 | `PIN_MAIN_LORA_RST` | U10.6 (LORA1262-868TCXO NRESET) | **Digital Out** – Semtech SX1262 LoRa Hardware Reset Active Low |
+| 24 | `LORA_NSS` | GPIO 39 | `PIN_MAIN_LORA_NSS` | U10.5 (LORA1262-868TCXO NSS) | **SPI2_CS** – Semtech SX1262 LoRa SPI Chip Select Active Low |
 | 25 | `SW_POD2_EN` | GPIO 40 | `PIN_MAIN_SW_POD2_EN` | U12.5 (TPS4H160 IN3) | **GPIO / Power Ctrl** – TPS4H160-Q1 Branch 3 Enable (Pod Bay 2, 2.5 A) |
 | 26 | `RGB_LED_DATA` | GPIO 60 | `PIN_MAIN_RGB_LED_DATA` | D1 / J4 | **WS2812B Data** – Status WS2812B-2020 Data (High-Z CMOS DIN, strapping-safe) |
 | 27 | `ESP_BOOT` | GPIO 61 | `PIN_MAIN_BOOT_PAIR_BTN` | SW1 | **Strapping / In** – Strapping Pin GPIO 61 / Pairing Button Active Low |
 | 28 | `SW_RADAR_EN` | GPIO 42 | `PIN_MAIN_SW_RADAR_EN` | U12.6 (TPS4H160 IN4) | **GPIO / Power Ctrl** – TPS4H160-Q1 Branch 4 Enable (Rear Radar, 1.5 A) |
 | 29 | `HELM2_EN` | GPIO 43 | `PIN_MAIN_HELM2_EN` | U14.3 | **GPIO / Control** – Feasycom FSC-BT802 Helm 2 Hardware Enable (VREGENABLE, Active High) |
-| 30 | `I2S_BCLK` | GPIO 44 | `PIN_MAIN_I2S_BCLK` | U9.23 / U13.23 / U14.23 | **I2S_BCLK** – Digital Audio Bit Clock 3.072 MHz |
+| 30 | `I2S_BCLK` | GPIO 44 | `PIN_MAIN_I2S_BCLK` | U9/U13/U14.20 | **I2S_BCLK** – I2S Bit Clock an 3x FSC-BT802 Pin 20 (I2S_CLK) |
 | 31 | `BAT_SENSE` | GPIO 45 | `PIN_MAIN_BAT_SENSE_ADC` | R12 / R13 | **ADC_IN** – USV LiPo Batteriespannungsüberwachung (Spannungsteiler) |
-| 32 | `I2S_WS` | GPIO 46 | `PIN_MAIN_I2S_WS` | U9.22 / U13.22 / U14.22 | **I2S_WS** – Digital Audio Word Select / Frame Sync 48 kHz |
+| 32 | `I2S_WS` | GPIO 46 | `PIN_MAIN_I2S_WS` | U9/U13/U14.23 | **I2S_WS** – I2S Word Select an 3x FSC-BT802 Pin 23 (I2S_WS) |
 | 33 | `HELM1_I2S_DIN` | GPIO 47 | `PIN_MAIN_HELM1_I2S_DIN` | U13.21 | **I2S_DIN** – Feasycom FSC-BT802 Helm 1 Mikrofon-Rückkanal (HFP Wideband Speech) |
 | 34 | `HELM2_I2S_DIN` | GPIO 54 | `PIN_MAIN_HELM2_I2S_DIN` | U14.21 | **I2S_DIN** – Feasycom FSC-BT802 Helm 2 Mikrofon-Rückkanal (HFP Wideband Speech) |
 | 35 | `SD_CLK` | GPIO 55 | `PIN_MAIN_SD_CLK` | J2.5 | **SD_CLK** – MicroSD 1-Bit SDIO Serial Clock (50 MHz) |
 | 36 | `SD_CMD` | GPIO 59 | `PIN_MAIN_SD_CMD` | J2.3 | **SD_CMD** – MicroSD 1-Bit SDIO Command Line |
 | 37 | `SD_DAT0` | GPIO 58 | `PIN_MAIN_SD_DAT0` | J2.7 | **SD_DAT0** – MicroSD 1-Bit SDIO Data 0 Line |
-| 38 | `HELM2_UART_TX` | GPIO 56 | `PIN_MAIN_HELM2_UART_TX` | U14.17 | **UART0_TX** – Feasycom FSC-BT802 Helm 2 UART TX (AT Commands) |
-| 39 | `HELM2_UART_RX` | GPIO 57 | `PIN_MAIN_HELM2_UART_RX` | U14.18 | **UART0_RX** – Feasycom FSC-BT802 Helm 2 UART RX (AT Responses) |
+| 38 | `HELM2_UART_TX` | GPIO 56 | `PIN_MAIN_HELM2_UART_TX` | U14.18 | **UART0_TX** – AT Command TX an U14 FSC-BT802 Pin 18 (UART_RX, Helm 2) |
+| 39 | `HELM2_UART_RX` | GPIO 57 | `PIN_MAIN_HELM2_UART_RX` | U14.17 | **UART0_RX** – AT Command RX von U14 FSC-BT802 Pin 17 (UART_TX, Helm 2) |
 | 54 | `ESP_USB_DM` | - | `PIN_MAIN_USB_DM` | U8.16 | **USB_DM** – Native High-Speed USB 2.0 PHY D- an USB2517I Hub Port 1 |
 | 55 | `ESP_USB_DP` | - | `PIN_MAIN_USB_DP` | U8.17 | **USB_DP** – Native High-Speed USB 2.0 PHY D+ an USB2517I Hub Port 1 |
 | 56 | `BAT_NTC` | GPIO 48 | `PIN_MAIN_BAT_NTC_ADC` | J5.3 | **ADC1_CH6** – USV LiPo 10k NTC Thermistor an echtem ESP32-S31 ADC1_CH6 |
@@ -140,8 +140,6 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 11 | `USBDN_DM1` | `BUS1_DM` | **USB D-** | J6.3 (Strang 1 Front) | Port 1 Downstream USB D- |
 | 12 | `USBDN_DP1` | `BUS1_DP` | **USB D+** | J6.4 (Strang 1 Front) | Port 1 Downstream USB D+ |
 | 43 | `RESET_N` | `HUB_RESET_N` | **Control In** | U2 (ESP32-S31) | Active-Low Hardware Reset via GPIO |
-| 53 | `USBDN_DM5` | `BT_USB_DM` | **USB D-** | U9.7 (FSC-BT802) | Port 5 Downstream USB D- an Feasycom FSC-BT802 (CSR8670) |
-| 54 | `USBDN_DP5` | `BT_USB_DP` | **USB D+** | U9.6 (FSC-BT802) | Port 5 Downstream USB D+ an Feasycom FSC-BT802 (CSR8670) |
 | 55 | `USBDN_DM6` | `RES_USB_DM` | **USB D-** | J7.3 (Reserve) | Port 6 Downstream USB D- |
 | 56 | `USBDN_DP6` | `RES_USB_DP` | **USB D+** | J7.4 (Reserve) | Port 6 Downstream USB D+ |
 | 58 | `USBUP_DM` | `ESP_USB_DM` | **USB D-** | U2.54 (ESP32-S31) | Upstream Port USB High-Speed D- |
@@ -150,144 +148,86 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 63 | `RBIAS` | `HUB_RBIAS` | **Analog Bias** | R21 (12.0 kOhm 1%) | USB PHY Reference Resistor to GND |
 
 #### Sub-Chip `U9`: Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Phone Link Transceiver) (36-Pad SMD LGA / Castellated Module (9.7x11.5 mm))
-> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Phone Link Transceiver)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 3-1: Pin Descriptions (36 Pins V1.4)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
+> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Phone Link Transceiver)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 2: Pin Descriptions (36 Pins V1.6)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 1 | `1.8V_OUT` | - | **Power Out** | NC | Interner 1.8V LDO Ausgang (offen lassen) |
-| 2 | `VDD_IO` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | I/O Versorgungsspannung |
-| 3 | `VREGENABLE` | `BT_EN` | **Control In** | U2 (ESP32-S31) | Power Enable Active High |
-| 4 | `RESETB` | `VCC_3V3` | **Control In** | 3.3V Rail | Hardware Reset (Internal Pullup) |
-| 5 | `NC_5` | - | **NC** | NC | Not Connected |
-| 6 | `USB_DP` | `BT_USB_DP` | **USB DP** | U8 (Hub) | USB D+ |
-| 7 | `USB_DN` | `BT_USB_DM` | **USB DM** | U8 (Hub) | USB D- |
-| 8 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 9 | `VBAT_IN` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | Hauptversorgung |
-| 10 | `NC_10` | - | **NC** | NC | Not Connected |
-| 11 | `NC_11` | - | **NC** | NC | Not Connected |
-| 12 | `NC_12` | - | **NC** | NC | Not Connected |
-| 13 | `NC_13` | - | **NC** | NC | Not Connected |
-| 14 | `SPI_PCM_SEL` | `GND_PWR` | **Power Return** | Ground Plane | PCM/I2S Interface Select (Low = PCM/I2S) |
-| 15 | `NC_15` | - | **NC** | NC | Not Connected |
-| 16 | `NC_16` | - | **NC** | NC | Not Connected |
-| 17 | `UART_RX` | `BT_UART_TX` | **UART In** | U2 (ESP32-S31) | AT Command RX |
-| 18 | `UART_TX` | `BT_UART_RX` | **UART Out** | U2 (ESP32-S31) | AT Command TX |
-| 19 | `NC_19` | - | **NC** | NC | Not Connected |
-| 20 | `PCM_IN` | `I2S_DOUT` | **Audio In** | U2 (ESP32-S31) | I2S Audio RX von S31 MCU |
-| 21 | `PCM_OUT` | `I2S_DIN` | **Audio Out** | U2 (ESP32-S31) | I2S Audio TX zur S31 MCU |
-| 22 | `PCM_SYNC` | `I2S_WS` | **Clock In** | U2 (ESP32-S31) | I2S Word Select / Frame Sync |
-| 23 | `PCM_CLK` | `I2S_BCLK` | **Clock In** | U2 (ESP32-S31) | I2S Bit Clock |
-| 24 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 25 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 26 | `ANT` | `BT_RF_AUDIO` | **RF 2.4 GHz** | ANT2 (U.FL) | 50 Ohm RF-Ausgang |
-| 27 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 28 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 29 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 30 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 31 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 32 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 33 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 34 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 35 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 36 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
+| 2 | `VDD_IO` | `VCC_3V3` | **Power In** | 3.3V Rail | I/O Versorgung (+3.3V) |
+| 3 | `VREGENABLE` | `BT_EN` | **Control In** | U2 (ESP32-S31) | Power Enable Smartphone Link (>100ms Delay) |
+| 4 | `RESETB` | `VCC_3V3` | **Control In** | 3.3V Pull-up | Active-Low Reset |
+| 8 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | Masse |
+| 9 | `VBAT` | `VCC_3V3` | **Power In** | 3.3V Rail | Hauptversorgung (+3.3V) |
+| 17 | `UART_TX` | `BT_UART_RX` | **UART Out** | U2 (MCU RX) | AT UART TX Modul -> MCU RX (Smartphone Link) |
+| 18 | `UART_RX` | `BT_UART_TX` | **UART In** | U2 (MCU TX) | AT UART RX Modul <- MCU TX (Smartphone Link) |
+| 20 | `I2S_CLK` | `I2S_BCLK` | **Clock In** | U2.30 (ESP32-S31) | I2S Bit Clock |
+| 21 | `I2S_OUT` | `I2S_DIN` | **Audio Out** | U2 (MCU I2S_DIN) | I2S Audio Out -> ESP32-S31 (Smartphone Link) |
+| 22 | `I2S_IN` | `I2S_DOUT` | **Audio In** | U2.15 (ESP32-S31) | I2S Audio In <- ESP32-S31 |
+| 23 | `I2S_WS` | `I2S_WS` | **Clock In** | U2.32 (ESP32-S31) | I2S Word Select / LRCK |
+| 25 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | RF-Masse links |
+| 26 | `RF_IN/OUT` | `BT_RF_AUDIO` | **RF 2.4 GHz** | Antenne | 2.4 GHz RF Port (Smartphone Link) |
+| 27 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | RF-Masse rechts |
 
 #### Sub-Chip `U13`: Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Sozius Helm 1 Source) (36-Pad SMD LGA / Castellated Module (9.7x11.5 mm))
-> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Sozius Helm 1 Source)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 3-1: Pin Descriptions (36 Pins V1.4)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
+> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Sozius Helm 1 Source)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 2: Pin Descriptions (36 Pins V1.6)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 1 | `1.8V_OUT` | - | **Power Out** | NC | Interner 1.8V LDO Ausgang (offen lassen) |
-| 2 | `VDD_IO` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | I/O Versorgungsspannung |
-| 3 | `VREGENABLE` | `HELM1_EN` | **Control In** | U2 (ESP32-S31) | Power Enable Active High |
-| 4 | `RESETB` | `VCC_3V3` | **Control In** | 3.3V Rail | Hardware Reset (Internal Pullup) |
-| 5 | `NC_5` | - | **NC** | NC | Not Connected |
-| 6 | `NC_6` | - | **NC** | NC | Not Connected |
-| 7 | `NC_7` | - | **NC** | NC | Not Connected |
-| 8 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 9 | `VBAT_IN` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | Hauptversorgung |
-| 10 | `NC_10` | - | **NC** | NC | Not Connected |
-| 11 | `NC_11` | - | **NC** | NC | Not Connected |
-| 12 | `NC_12` | - | **NC** | NC | Not Connected |
-| 13 | `NC_13` | - | **NC** | NC | Not Connected |
-| 14 | `SPI_PCM_SEL` | `GND_PWR` | **Power Return** | Ground Plane | PCM/I2S Interface Select (Low = PCM/I2S) |
-| 15 | `NC_15` | - | **NC** | NC | Not Connected |
-| 16 | `NC_16` | - | **NC** | NC | Not Connected |
-| 17 | `UART_RX` | `HELM1_UART_TX` | **UART In** | U2 (ESP32-S31) | AT Command RX |
-| 18 | `UART_TX` | `HELM1_UART_RX` | **UART Out** | U2 (ESP32-S31) | AT Command TX |
-| 19 | `NC_19` | - | **NC** | NC | Not Connected |
-| 20 | `PCM_IN` | `I2S_DOUT` | **Audio In** | U2 (ESP32-S31) | I2S Audio RX von S31 MCU |
-| 21 | `PCM_OUT` | `HELM1_I2S_DIN` | **Audio Out** | U2 (ESP32-S31) | I2S Audio TX zur S31 MCU |
-| 22 | `PCM_SYNC` | `I2S_WS` | **Clock In** | U2 (ESP32-S31) | I2S Word Select / Frame Sync |
-| 23 | `PCM_CLK` | `I2S_BCLK` | **Clock In** | U2 (ESP32-S31) | I2S Bit Clock |
-| 24 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 25 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 26 | `ANT` | `HELM1_RF_2G4` | **RF 2.4 GHz** | ANT4 (Johanson) | 50 Ohm RF-Ausgang |
-| 27 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 28 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 29 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 30 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 31 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 32 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 33 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 34 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 35 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 36 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
+| 2 | `VDD_IO` | `VCC_3V3` | **Power In** | 3.3V Rail | I/O Versorgung (+3.3V) |
+| 3 | `VREGENABLE` | `HELM1_EN` | **Control In** | U2 (ESP32-S31) | Power Enable Fahrer-Helm 1 (>100ms Delay) |
+| 4 | `RESETB` | `VCC_3V3` | **Control In** | 3.3V Pull-up | Active-Low Reset |
+| 8 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | Masse |
+| 9 | `VBAT` | `VCC_3V3` | **Power In** | 3.3V Rail | Hauptversorgung (+3.3V) |
+| 17 | `UART_TX` | `HELM1_UART_RX` | **UART Out** | U2 (MCU RX) | AT UART TX Modul -> MCU RX (Fahrer-Helm 1) |
+| 18 | `UART_RX` | `HELM1_UART_TX` | **UART In** | U2 (MCU TX) | AT UART RX Modul <- MCU TX (Fahrer-Helm 1) |
+| 20 | `I2S_CLK` | `I2S_BCLK` | **Clock In** | U2.30 (ESP32-S31) | I2S Bit Clock |
+| 21 | `I2S_OUT` | `HELM1_I2S_DIN` | **Audio Out** | U2 (MCU I2S_DIN) | I2S Audio Out -> ESP32-S31 (Fahrer-Helm 1) |
+| 22 | `I2S_IN` | `I2S_DOUT` | **Audio In** | U2.15 (ESP32-S31) | I2S Audio In <- ESP32-S31 |
+| 23 | `I2S_WS` | `I2S_WS` | **Clock In** | U2.32 (ESP32-S31) | I2S Word Select / LRCK |
+| 25 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | RF-Masse links |
+| 26 | `RF_IN/OUT` | `HELM1_RF_2G4` | **RF 2.4 GHz** | Antenne | 2.4 GHz RF Port (Fahrer-Helm 1) |
+| 27 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | RF-Masse rechts |
 
 #### Sub-Chip `U14`: Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Fahrer Helm 2 Source) (36-Pad SMD LGA / Castellated Module (9.7x11.5 mm))
-> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Fahrer Helm 2 Source)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 3-1: Pin Descriptions (36 Pins V1.4)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
+> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (Fahrer Helm 2 Source)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 2: Pin Descriptions (36 Pins V1.6)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 1 | `1.8V_OUT` | - | **Power Out** | NC | Interner 1.8V LDO Ausgang (offen lassen) |
-| 2 | `VDD_IO` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | I/O Versorgungsspannung |
-| 3 | `VREGENABLE` | `HELM2_EN` | **Control In** | U2 (ESP32-S31) | Power Enable Active High |
-| 4 | `RESETB` | `VCC_3V3` | **Control In** | 3.3V Rail | Hardware Reset (Internal Pullup) |
-| 5 | `NC_5` | - | **NC** | NC | Not Connected |
-| 6 | `NC_6` | - | **NC** | NC | Not Connected |
-| 7 | `NC_7` | - | **NC** | NC | Not Connected |
-| 8 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 9 | `VBAT_IN` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | Hauptversorgung |
-| 10 | `NC_10` | - | **NC** | NC | Not Connected |
-| 11 | `NC_11` | - | **NC** | NC | Not Connected |
-| 12 | `NC_12` | - | **NC** | NC | Not Connected |
-| 13 | `NC_13` | - | **NC** | NC | Not Connected |
-| 14 | `SPI_PCM_SEL` | `GND_PWR` | **Power Return** | Ground Plane | PCM/I2S Interface Select (Low = PCM/I2S) |
-| 15 | `NC_15` | - | **NC** | NC | Not Connected |
-| 16 | `NC_16` | - | **NC** | NC | Not Connected |
-| 17 | `UART_RX` | `HELM2_UART_TX` | **UART In** | U2 (ESP32-S31) | AT Command RX |
-| 18 | `UART_TX` | `HELM2_UART_RX` | **UART Out** | U2 (ESP32-S31) | AT Command TX |
-| 19 | `NC_19` | - | **NC** | NC | Not Connected |
-| 20 | `PCM_IN` | `I2S_DOUT` | **Audio In** | U2 (ESP32-S31) | I2S Audio RX von S31 MCU |
-| 21 | `PCM_OUT` | `HELM2_I2S_DIN` | **Audio Out** | U2 (ESP32-S31) | I2S Audio TX zur S31 MCU |
-| 22 | `PCM_SYNC` | `I2S_WS` | **Clock In** | U2 (ESP32-S31) | I2S Word Select / Frame Sync |
-| 23 | `PCM_CLK` | `I2S_BCLK` | **Clock In** | U2 (ESP32-S31) | I2S Bit Clock |
-| 24 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 25 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 26 | `ANT` | `HELM2_RF_2G4` | **RF 2.4 GHz** | ANT5 (Johanson) | 50 Ohm RF-Ausgang |
-| 27 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 28 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 29 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 30 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 31 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 32 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 33 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 34 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 35 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
-| 36 | `GND` | `GND_PWR` | **Power Return** | Ground Plane | Modul-Masse |
+| 2 | `VDD_IO` | `VCC_3V3` | **Power In** | 3.3V Rail | I/O Versorgung (+3.3V) |
+| 3 | `VREGENABLE` | `HELM2_EN` | **Control In** | U2 (ESP32-S31) | Power Enable Sozius-Helm 2 (>100ms Delay) |
+| 4 | `RESETB` | `VCC_3V3` | **Control In** | 3.3V Pull-up | Active-Low Reset |
+| 8 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | Masse |
+| 9 | `VBAT` | `VCC_3V3` | **Power In** | 3.3V Rail | Hauptversorgung (+3.3V) |
+| 17 | `UART_TX` | `HELM2_UART_RX` | **UART Out** | U2 (MCU RX) | AT UART TX Modul -> MCU RX (Sozius-Helm 2) |
+| 18 | `UART_RX` | `HELM2_UART_TX` | **UART In** | U2 (MCU TX) | AT UART RX Modul <- MCU TX (Sozius-Helm 2) |
+| 20 | `I2S_CLK` | `I2S_BCLK` | **Clock In** | U2.30 (ESP32-S31) | I2S Bit Clock |
+| 21 | `I2S_OUT` | `HELM2_I2S_DIN` | **Audio Out** | U2 (MCU I2S_DIN) | I2S Audio Out -> ESP32-S31 (Sozius-Helm 2) |
+| 22 | `I2S_IN` | `I2S_DOUT` | **Audio In** | U2.15 (ESP32-S31) | I2S Audio In <- ESP32-S31 |
+| 23 | `I2S_WS` | `I2S_WS` | **Clock In** | U2.32 (ESP32-S31) | I2S Word Select / LRCK |
+| 25 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | RF-Masse links |
+| 26 | `RF_IN/OUT` | `HELM2_RF_2G4` | **RF 2.4 GHz** | Antenne | 2.4 GHz RF Port (Sozius-Helm 2) |
+| 27 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | RF-Masse rechts |
 
-#### Sub-Chip `U10`: Semtech SX1262 LoRa 868 MHz Transceiver (QFN-24 (4x4 mm))
-> **Manufacturer Datasheet:** [Semtech SX1262 LoRa 868 MHz Transceiver](https://semtech.my.salesforce.com/sfc/p/#E0000000JelG/a/2R000000HT76/bvyK.51kF34K_iR49Q04kHjG4s3E2_q2kM8Q6u2k7d4) | **Pin Definitions:** [Section 4: Pinout & Pin Description (QFN-24)](https://semtech.my.salesforce.com/sfc/p/#E0000000JelG/a/2R000000HT76/bvyK.51kF34K_iR49Q04kHjG4s3E2_q2kM8Q6u2k7d4)  
+#### Sub-Chip `U10`: G-NiceRF LORA1262-868TCXO 868 MHz LoRa Modul (JLCPCB C5356644, Semtech SX1262, TCXO/DC-DC/RF-Switch intern) (16-Pin SMD Module (16.0 x 16.0 x 2.1 mm, 2.00 mm Pitch))
+> **Manufacturer Datasheet:** [G-NiceRF LORA1262-868TCXO 868 MHz LoRa Modul (JLCPCB C5356644, Semtech SX1262, TCXO/DC-DC/RF-Switch intern)](https://www.nicerf.com/products/detail/lora1262-868-915-lora-module.html) | **Pin Definitions:** [Pin Definitions (JLCPCB C5356644 / COMM-SMD_16P-L16.0-W16.0-P2.00)](https://www.nicerf.com/products/detail/lora1262-868-915-lora-module.html)  
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 1 | `NRESET` | `LORA_RST` | **Control In** | U2 (ESP32-S31) | Hardware Reset Active Low |
-| 10 | `RFI_P / RFO` | `LORA_RF_868` | **RF Sub-GHz** | ANT1 (U.FL) | LoRa HF-Ausgang (ETSI h1.4 +14 dBm / h1.6 CH4 869.525 MHz bis +22 dBm PA) |
-| 14 | `BUSY` | `LORA_BUSY` | **Digital Out** | U2 (ESP32-S31) | LoRa Modem Busy Indicator |
-| 15 | `DIO1` | `LORA_DIO1` | **Digital Out** | U2 (ESP32-S31) | LoRa Paket-Interrupt / TX-Done IRQ |
-| 18 | `MISO` | `SPI_MISO` | **SPI MISO** | U2 (ESP32-S31) | SPI Serial Data Out |
-| 19 | `MOSI` | `SPI_MOSI` | **SPI MOSI** | U2 (ESP32-S31) | SPI Serial Data In |
-| 20 | `SCK` | `SPI_SCK` | **SPI CLK** | U2 (ESP32-S31) | SPI Serial Clock |
-| 21 | `NSS` | `LORA_NSS` | **SPI CS** | U2 (ESP32-S31) | SPI Chip Select Active Low |
+| 1 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | Masse |
+| 2 | `MISO` | `SPI_MISO` | **SPI MISO** | U2.6 (GPIO 4) | SPI Master-In Slave-Out |
+| 3 | `MOSI` | `SPI_MOSI` | **SPI MOSI** | U2.7 (GPIO 5) | SPI Master-Out Slave-In |
+| 4 | `SCK` | `SPI_SCK` | **SPI SCK** | U2.4 (GPIO 2) | SPI Clock |
+| 5 | `NSS` | `LORA_NSS` | **SPI CS** | U2.24 (GPIO 39) | SPI Chip Select |
+| 6 | `NRESET` | `LORA_RST` | **Control In** | U2.23 (GPIO 38) | Active-Low Reset |
+| 7 | `NC` | `NC` | **NC** | Unconnected | Intern nicht belegt |
+| 8 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | Masse |
+| 9 | `ANT` | `LORA_RF_868` | **RF 868 MHz** | ANT1.1 (Hirose U.FL) | 50 Ohm RF-Ausgang an U.FL Deckelantenne (Taoglas FXP895) |
+| 10 | `GND` | `GND_PWR` | **Power GND** | Ground Plane | RF-Masse |
+| 11 | `DIO3` | `NC` | **NC** | Intern TCXO | Intern an 32 MHz TCXO angeschlossen (extern NC) |
+| 12 | `NC` | `NC` | **NC** | Unconnected | Intern nicht belegt |
+| 13 | `VCC` | `VCC_3V3` | **Power In** | 3.3V Rail | 3.3V Versorgung (DC-DC, TCXO & DIO2-RF-Switch intern, 1.9 uA Sleep) |
+| 14 | `NC` | `NC` | **NC** | Unconnected | Intern nicht belegt |
+| 15 | `DIO1` | `LORA_DIO1` | **IRQ Out** | U2.19 (GPIO 24) | SX1262 Interrupt |
+| 16 | `BUSY` | `LORA_BUSY` | **Status Out** | U2.20 (GPIO 25) | SX1262 Busy Status |
 
 #### Sub-Chip `U6`: TI TCAN334G Automotive 3.3V CAN-FD Transceiver (SOIC-8)
 > **Manufacturer Datasheet:** [TI TCAN334G Automotive 3.3V CAN-FD Transceiver](https://www.ti.com/lit/ds/symlink/tcan334g.pdf) | **Pin Definitions:** [Pin Functions (SOIC-8)](https://www.ti.com/lit/ds/symlink/tcan334g.pdf#page=4)  
@@ -367,7 +307,7 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 3 | `VCC_3V3` | - | - | 3.3V Power Rail | **Power** – Betriebsspannung ESP32-C6 (3.0V - 3.6V) |
 | 5 | `PTT_BTN` | GPIO 2 | `PIN_POD_PTT_BTN` | J4.8 | **Digital In** – Hardware PTT-Taster Eingang (Active Low, 10k Pull-Up) |
 | 6 | `ACT3_GATE` | GPIO 3 | `PIN_ACT3_CENTER` | Q3 Gate (AO3400A) | **Digital Out** – Mechatronik Aktuator 3 Gate (Center / Phone Taste) |
-| 8 | `VCC_3V3` | - | - | VCC_3V3 Pull-Up | **Power/Reset** – Chip Enable / Hardware Reset |
+| 8 | `ESP_EN` | - | - | R17 / C15 (10k + 100nF RC) | **Control In (RC Reset)** – Chip Enable / Hardware Reset (10k Pull-up + 100nF RC-Delay) |
 | 9 | `ACT4_GATE` | GPIO 4 | `PIN_ACT4_MESH` | Q4 Gate (AO3400A) | **Digital Out** – Mechatronik Aktuator 4 Gate (Mesh Taste) |
 | 10 | `ACT1_GATE` | GPIO 5 | `PIN_ACT1_PLUS` | Q1 Gate (AO3400A) | **Digital Out** – Mechatronik Aktuator 1 Gate (Plus / Vol+ Taste, Active High via Q1 AO3400A) |
 | 12 | `OMM_DETECT` | GPIO 0 | `PIN_OMM_DETECT` | J4.6 / U4.1, U4.5 / R9 Pull-Up | **Digital In** – OMM Kabelerkennung (HIGH = Sena/Cardo via Codec, LOW = OMM via CH554E USB-Host) |
@@ -438,46 +378,24 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 28 | `CCLK` | `I2C_SCL` | **I2C SCL** | U1.13 (ESP32-C6) | I2C Taktleitung zur Codec-Registerprogrammierung |
 
 #### Sub-Chip `U8`: Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670) (36-Pad SMD LGA / Castellated Module (9.7x11.5 mm))
-> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 3-1: Pin Descriptions (36 Pins V1.4)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
+> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 2: Pin Descriptions (36 Pins V1.6)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 1 | `1.8V_OUT` | - | **Power Out** | NC | Internal 1.8V LDO |
-| 2 | `VDD_IO` | `VCC_3V3` | **Power In** | 3.3V Rail | 3.3V Power |
-| 3 | `VREGENABLE` | `VCC_3V3` | **Power In** | 3.3V Rail | 3.3V Power |
-| 4 | `RESETB` | `VCC_3V3` | **Power In** | 3.3V Rail | 3.3V Power |
-| 5 | `NC_5` | - | **NC** | NC | Not Connected |
-| 6 | `NC_6` | - | **NC** | NC | Not Connected |
-| 7 | `NC_7` | - | **NC** | NC | Not Connected |
-| 8 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 9 | `VBAT_IN` | `VCC_3V3` | **Power In** | 3.3V Rail | 3.3V Power |
-| 10 | `NC_10` | - | **NC** | NC | Not Connected |
-| 11 | `NC_11` | - | **NC** | NC | Not Connected |
-| 12 | `NC_12` | - | **NC** | NC | Not Connected |
-| 13 | `NC_13` | - | **NC** | NC | Not Connected |
-| 14 | `SPI_PCM_SEL` | `GND` | **Power Return** | Ground | GND |
-| 15 | `NC_15` | - | **NC** | NC | Not Connected |
-| 16 | `NC_16` | - | **NC** | NC | Not Connected |
-| 17 | `UART_RX` | `BT_UART_TX` | **UART In** | U1.31 (ESP32-C6) | AT RX |
-| 18 | `UART_TX` | `BT_UART_RX` | **UART Out** | U1.30 (ESP32-C6) | AT TX |
-| 19 | `NC_19` | - | **NC** | NC | Not Connected |
-| 20 | `PCM_IN` | `I2S_DOUT` | **Audio In** | U1.20 (ESP32-C6) | I2S DOUT |
-| 21 | `PCM_OUT` | `I2S_DIN` | **Audio Out** | U1.24 (ESP32-C6) | I2S DIN |
-| 22 | `PCM_SYNC` | `I2S_WS` | **Clock In** | U1.19 (ESP32-C6) | I2S WS |
-| 23 | `PCM_CLK` | `I2S_BCLK` | **Clock In** | U1.16 (ESP32-C6) | I2S BCLK |
-| 24 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 25 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 26 | `ANT` | `BT_RF_ATTEN` | **RF 2.4 GHz** | U9.2 (PE4312) | 50 Ohm RF to DSA |
-| 27 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 28 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 29 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 30 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 31 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 32 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 33 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 34 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 35 | `GND` | `GND` | **Power Return** | Ground | GND |
-| 36 | `GND` | `GND` | **Power Return** | Ground | GND |
+| 2 | `VDD_IO` | `VCC_3V3` | **Power In** | 3.3V Rail | I/O Versorgung (+3.3V) |
+| 3 | `VREGENABLE` | `BT_EN_DELAY` | **Control In** | R_BT_EN + C_BT_EN | RC Boot-Delay (>100ms nach VCC_3V3) |
+| 4 | `RESETB` | `VCC_3V3` | **Control In** | 3.3V Pull-up | Active-Low Reset |
+| 8 | `GND` | `GND` | **Power GND** | Ground Plane | Masse |
+| 9 | `VBAT` | `VCC_3V3` | **Power In** | 3.3V Rail | Hauptversorgung (+3.3V) |
+| 17 | `UART_TX` | `BT_UART_RX` | **UART Out** | U1 (ESP32-C6 RX) | AT UART TX Modul -> C6 RX |
+| 18 | `UART_RX` | `BT_UART_TX` | **UART In** | U1 (ESP32-C6 TX) | AT UART RX Modul <- C6 TX |
+| 20 | `I2S_CLK` | `I2S_BCLK` | **Clock In** | U1 (ESP32-C6) | I2S Bit Clock |
+| 21 | `I2S_OUT` | `I2S_DIN` | **Audio Out** | U1 (ESP32-C6) | I2S Audio Out -> C6 |
+| 22 | `I2S_IN` | `I2S_DOUT` | **Audio In** | U1 (ESP32-C6) | I2S Audio In <- C6 |
+| 23 | `I2S_WS` | `I2S_WS` | **Clock In** | U1 (ESP32-C6) | I2S Word Select |
+| 25 | `GND` | `GND` | **Power GND** | Ground Plane | RF-Masse links |
+| 26 | `RF_IN/OUT` | `BT_RF_ATTEN` | **RF 2.4 GHz** | U9 (PE4312 DSA) | 2.4 GHz RF Port an PE4312 |
+| 27 | `GND` | `GND` | **Power GND** | Ground Plane | RF-Masse rechts |
 
 #### Sub-Chip `U9`: pSemi PE4312 6-Bit 50 Ohm Digital Step Attenuator (0 to 31.5 dB) (20-Lead 4x4 mm QFN-20-1EP)
 > **Manufacturer Datasheet:** [pSemi PE4312 6-Bit 50 Ohm Digital Step Attenuator (0 to 31.5 dB)](https://www.psemi.com/pdf/datasheets/pe4312ds.pdf) | **Pin Definitions:** [Table 4: Pin Descriptions (20 Pins + Exposed Pad)](https://www.psemi.com/pdf/datasheets/pe4312ds.pdf#page=4)  
@@ -551,10 +469,10 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 8 | `BTN_SIG_L_N` | GPIO 0 | `PIN_BTN_SIG_L` | J2.3 | **Digital In** – Linker Spiegeltaster (PTT / Intercom / HFP) |
 | 9 | `BTN_SIG_R_N` | GPIO 1 | `PIN_BTN_SIG_R` | J3.3 | **Digital In** – Rechter Spiegeltaster (Action-Cam Tagging / Mode) |
 | 10 | `GNSS_RXD` | GPIO 6 | - | J6.7 | **UART_TX** – u-blox SAM-M10Q Configuration Stream TX |
-| 11 | `GNSS_RESET_N` | GPIO 7 | - | J6.8 | **Control Out** – u-blox SAM-M10Q Hardware Reset (Active Low) |
+| 11 | `GNSS_RESET_N` | GPIO 7 | `PIN_GNSS_RESET_N` | J6.8 | **Control Out** – u-blox SAM-M10Q Hardware Reset (Active Low) |
 | 12 | `MIC_I2S_DATA` | GPIO 35 | `PIN_MIC_I2S_DATA` | MK1.1 | **I2S_DATA** – Fahrtwindmikrofon Knowles SPH0645 Serial Data |
-| 13 | `BT_UART_TX` | GPIO 33 | `PIN_BT_UART_TX` | U2.17 | **UART_TX** – AT Command TX an Feasycom FSC-BT802 Pin 17 (CSR8670) |
-| 14 | `BT_UART_RX` | GPIO 34 | `PIN_BT_UART_RX` | U2.18 | **UART_RX** – AT Command RX von Feasycom FSC-BT802 Pin 18 (CSR8670) |
+| 13 | `BT_UART_TX` | GPIO 33 | `PIN_BT_UART_TX` | U2.18 | **UART_TX** – AT Command TX an Feasycom FSC-BT802 Pin 18 (UART_RX, V1.6) |
+| 14 | `BT_UART_RX` | GPIO 34 | `PIN_BT_UART_RX` | U2.17 | **UART_RX** – AT Command RX von Feasycom FSC-BT802 Pin 17 (UART_TX, V1.6) |
 | 15 | `GPIO15` | GPIO 20 | - | Testpunkt | **GPIO** – General Purpose I/O (Reserve) |
 | 16 | `GPIO16` | GPIO 21 | - | Testpunkt | **GPIO** – General Purpose I/O (Reserve) |
 | 17 | `I2C_SDA` | GPIO 22 | `PIN_I2C_SDA` | J6.3 / J9.4 / J11.4 | **I2C_SDA** – Cockpit I2C Data (Sensoren & Dual OLEDs) |
@@ -563,18 +481,18 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 20 | `BSD_LED_LEFT` | GPIO 25 | `PIN_BSD_LED_L` | Q1.2 -> J2.2 | **Digital Out** – Toter-Winkel-Warn-LED Spiegel Links (BSD) |
 | 21 | `BSD_LED_RIGHT` | GPIO 36 | `PIN_BSD_LED_R` | Q1.5 -> J3.2 | **Digital Out** – Toter-Winkel-Warn-LED Spiegel Rechts (BSD) |
 | 22 | `AUX_LIGHT_EN` | GPIO 37 | `PIN_AUX_LIGHT_EN` | Q2.3 -> J7.1 | **Digital Out** – Zusatzscheinwerfer High-Power Schaltausgang (12V/10A via MOSFET) |
-| 23 | `BT_I2S_BCLK` | GPIO 38 | `PIN_BT_I2S_BCLK` | U2.23 | **I2S_BCLK** – Digital Audio I2S Bit Clock an U2 Feasycom FSC-BT802 (CSR8670) |
-| 24 | `BT_I2S_WS` | GPIO 39 | `PIN_BT_I2S_WS` | U2.22 | **I2S_WS** – Digital Audio I2S Word Select / Frame Sync an U2 Feasycom FSC-BT802 |
-| 25 | `BT_I2S_DOUT` | GPIO 40 | `PIN_BT_I2S_DOUT` | U2.20 | **I2S_DOUT** – Digital Audio I2S Serial Data Out an U2 (PCM_IN vom FSC-BT802) |
-| 27 | `ESP_BOOT` | GPIO 61 | - | SW2 | **Strapping** – Boot Mode Strapping Pin / Service Taster |
-| 28 | `BT_I2S_DIN` | GPIO 42 | `PIN_BT_I2S_DIN` | U2.21 | **I2S_DIN** – Digital Audio I2S Serial Data In von U2 (PCM_OUT vom FSC-BT802) |
+| 23 | `BT_I2S_BCLK` | GPIO 38 | `PIN_BT_I2S_BCLK` | U2.20 | **I2S_BCLK** – Digital Audio I2S Bit Clock an U2 Feasycom FSC-BT802 Pin 20 (I2S_CLK) |
+| 24 | `BT_I2S_WS` | GPIO 39 | `PIN_BT_I2S_WS` | U2.23 | **I2S_WS** – Digital Audio I2S Word Select an U2 Feasycom FSC-BT802 Pin 23 (I2S_WS) |
+| 25 | `BT_I2S_DOUT` | GPIO 40 | `PIN_BT_I2S_DOUT` | U2.22 | **I2S_DOUT** – Digital Audio I2S Data Out an U2 Feasycom FSC-BT802 Pin 22 (I2S_IN) |
+| 27 | `ESP_BOOT` | GPIO 61 | `PIN_BOOT_BUTTON` | SW2 | **Strapping** – Boot Mode Strapping Pin / Service Taster |
+| 28 | `BT_I2S_DIN` | GPIO 42 | `PIN_BT_I2S_DIN` | U2.21 | **I2S_DIN** – Digital Audio I2S Data In von U2 Feasycom FSC-BT802 Pin 21 (I2S_OUT) |
 | 29 | `GPIO29` | GPIO 43 | - | Testpunkt | **GPIO** – General Purpose I/O (Reserve) |
-| 30 | `SDIO_CLK` | GPIO 44 | - | U9.11 | **SDIO_CLK** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Clock (IO10) |
-| 31 | `SDIO_CMD` | GPIO 45 | - | U9.12 | **SDIO_CMD** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Command (IO9) |
-| 32 | `SDIO_D0` | GPIO 46 | - | U9.10 | **SDIO_D0** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 0 (IO8) |
-| 33 | `SDIO_D1` | GPIO 47 | - | U9.9 | **SDIO_D1** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 1 (IO7) |
-| 34 | `SDIO_D2` | GPIO 54 | - | U9.14 | **SDIO_D2** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 2 (IO14) |
-| 35 | `SDIO_D3` | GPIO 55 | - | U9.13 | **SDIO_D3** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 3 (IO13) |
+| 30 | `SDIO_CLK` | GPIO 44 | `PIN_C5_SDIO_CLK` | U9.11 | **SDIO_CLK** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Clock (IO10) |
+| 31 | `SDIO_CMD` | GPIO 45 | `PIN_C5_SDIO_CMD` | U9.12 | **SDIO_CMD** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Command (IO9) |
+| 32 | `SDIO_D0` | GPIO 46 | `PIN_C5_SDIO_D0` | U9.10 | **SDIO_D0** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 0 (IO8) |
+| 33 | `SDIO_D1` | GPIO 47 | `PIN_C5_SDIO_D1` | U9.9 | **SDIO_D1** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 1 (IO7) |
+| 34 | `SDIO_D2` | GPIO 54 | `PIN_C5_SDIO_D2` | U9.14 | **SDIO_D2** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 2 (IO14) |
+| 35 | `SDIO_D3` | GPIO 55 | `PIN_C5_SDIO_D3` | U9.13 | **SDIO_D3** – ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 3 (IO13) |
 | 36 | `C5_EN` | GPIO 59 | `PIN_C5_EN` | U9.3 | **Digital Out** – ESP32-C5-WROOM-1U 5GHz Wi-Fi 6 Chip Enable / Power Gate |
 | 37 | `C5_IRQ` | GPIO 58 | `PIN_C5_IRQ` | U9.21 | **Digital In** – ESP32-C5-WROOM-1U 5GHz Wi-Fi 6 Interrupt Request (IO23) |
 | 38 | `BT_RST` | GPIO 56 | `PIN_BT_RST` | U2.4 | **Digital Out** – Feasycom FSC-BT802 Hardware Reset Active Low (RESETB) |
@@ -585,36 +503,24 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 ### PCBA 05 – Sub-Chips & Peripheral ICs
 
 #### Sub-Chip `U2`: Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670) (36-Pad SMD LGA / Castellated Module (9.7x11.5 mm))
-> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 3-1: Pin Descriptions (36 Pins V1.4)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
+> **Manufacturer Datasheet:** [Feasycom FSC-BT802 Bluetooth 5.1 Dual-Mode Modul (CSR8670)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf) | **Pin Definitions:** [Table 2: Pin Descriptions (36 Pins V1.6)](https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6)  
 
 | Pad | Pin Name | Signal / KiCad Net | Signal Type | Target / Source | Function & Electrical Spec |
 | :---: | :--- | :--- | :---: | :--- | :--- |
-| 1 | `1.8V_OUT` | - | **Power Out** | NC | Interner 1.8V LDO Ausgang (offen lassen) |
 | 2 | `VDD_IO` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | I/O Versorgungsspannung |
-| 3 | `VREGENABLE` | `BT_EN` | **Control In** | U1.39 (ESP32-S31) | Power Enable Active High |
+| 3 | `VREGENABLE` | `BT_EN` | **Control In** | U1.39 (ESP32-S31) | Power Enable Active High (>100ms Delay nach VBAT/VDD_IO) |
 | 4 | `RESETB` | `BT_RST` | **Control In** | U1.38 (ESP32-S31) | Hardware Reset Active Low |
 | 8 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 9 | `VBAT_IN` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | Batterie-/Hauptversorgung |
-| 14 | `SPI_PCM_SEL` | `GND` | **Control In** | Ground Plane | PCM/I2S Interface Select (Low = PCM/I2S) |
-| 17 | `UART_RX` | `BT_UART_TX` | **UART In** | U1.13 (ESP32-S31) | AT Command RX von S31 MCU |
-| 18 | `UART_TX` | `BT_UART_RX` | **UART Out** | U1.14 (ESP32-S31) | AT Command TX an S31 MCU |
-| 20 | `PCM_IN` | `BT_I2S_DOUT` | **Audio In** | U1.25 (ESP32-S31) | I2S Audio RX von S31 MCU |
-| 21 | `PCM_OUT` | `BT_I2S_DIN` | **Audio Out** | U1.28 (ESP32-S31) | I2S Audio TX zur S31 MCU |
-| 22 | `PCM_SYNC` | `BT_I2S_WS` | **Clock In** | U1.24 (ESP32-S31) | I2S Word Select / Frame Sync |
-| 23 | `PCM_CLK` | `BT_I2S_BCLK` | **Clock In** | U1.23 (ESP32-S31) | I2S Bit Clock |
-| 24 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 25 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 26 | `ANT` | `BT_RF_ANT` | **RF 2.4 GHz** | ANT3 (Johanson 2450AT18A100) | 50 Ohm RF-Ausgang an Keramikantenne |
-| 27 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 28 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 29 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 30 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 31 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 32 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 33 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 34 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 35 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
-| 36 | `GND` | `GND` | **Power Return** | Ground Plane | Modul-Masse |
+| 9 | `VBAT` | `VCC_3V3` | **Power In (+3.3V)** | 3.3V Rail | Hauptversorgung |
+| 17 | `UART_TX` | `BT_UART_RX` | **UART Out** | U1.14 (ESP32-S31) | AT Command TX an S31 MCU RX |
+| 18 | `UART_RX` | `BT_UART_TX` | **UART In** | U1.13 (ESP32-S31) | AT Command RX von S31 MCU TX |
+| 20 | `I2S_CLK` | `BT_I2S_BCLK` | **Clock In** | U1.23 (ESP32-S31) | I2S/PCM Bit Clock |
+| 21 | `I2S_OUT` | `BT_I2S_DIN` | **Audio Out** | U1.28 (ESP32-S31) | I2S Audio TX zur S31 MCU |
+| 22 | `I2S_IN` | `BT_I2S_DOUT` | **Audio In** | U1.25 (ESP32-S31) | I2S Audio RX von S31 MCU |
+| 23 | `I2S_WS` | `BT_I2S_WS` | **Clock In** | U1.24 (ESP32-S31) | I2S Word Select / Frame Sync |
+| 25 | `GND` | `GND` | **Power Return** | Ground Plane | RF-Masse links |
+| 26 | `RF_IN/OUT` | `BT_RF_2G4` | **RF 2.4 GHz** | ANT3 | 2.4 GHz Bluetooth Antennenport |
+| 27 | `GND` | `GND` | **Power Return** | Ground Plane | RF-Masse rechts |
 
 #### Sub-Chip `U9`: Espressif ESP32-C5-WROOM-1U-N8R8T2 5 GHz Wi-Fi 6 Co-Prozessor (B.Cu, ESP-Hosted SDIO Slave) (32-Pad SMD Module (18.0x21.2x3.3 mm, -T2 ANT2 Pin 31))
 
@@ -680,18 +586,18 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 2 | `VCC_3V3` | - | - | 3.3V Power Rail | **Power** – Analoge Betriebsspannung 3.3V |
 | 3 | `VCC_3V3` | - | - | 3.3V Power Rail | **Power** – Analoge Betriebsspannung 3.3V |
 | 4 | `BAT_SENSE` | GPIO 0 | `KEYFOB_PIN_BAT_SENSE` | R10/R11 (100k/100k) | **ADC1_CH0** – Analoge Akkuspannungsmessung LiPo |
-| 5 | `LORA_DIO1` | GPIO 1 | `KEYFOB_PIN_LORA_DIO1` | U2.15 (SX1262) | **Digital In / IRQ** – SX1262 LoRa Packet RX/TX Interrupt |
-| 6 | `BTN_ARM_N` | GPIO 2 | `PIN_KEYFOB_BTN_ARM` | SW1 | **RTC GPIO Wakeup** – Taster 1 (Arm/Disarm, Active-Low mit Pull-Up, ESP32-C3 RTC Deep-Sleep Wakeup) |
+| 5 | `LORA_DIO1` | GPIO 1 | `KEYFOB_PIN_LORA_DIO1` | U2.13 (SX1262IMLTRT DIO1) | **Digital In / IRQ** – SX1262 LoRa Packet RX/TX Interrupt |
+| 6 | `LORA_MISO` | GPIO 2 | `KEYFOB_PIN_LORA_MISO` | U2.16 (SX1262IMLTRT MISO) | **SPI_MISO** – SX1262 LoRa SPI MISO (FSPIQ) |
 | 7 | `ESP_EN` | - | - | R3/C3 | **Power/Reset** – Chip Enable / Hardware Reset |
-| 8 | `BTN_SOS_N` | GPIO 3 | `PIN_KEYFOB_BTN_SOS` | SW2 | **RTC GPIO Wakeup** – Taster 2 (SOS/Find-Bike, Active-Low mit Pull-Up, ESP32-C3 RTC Deep-Sleep Wakeup) |
-| 9 | `LORA_SCK` | GPIO 4 | `KEYFOB_PIN_LORA_SCK` | U2.20 (SX1262) | **FSPI_CLK** – SX1262 LoRa SPI Serial Clock (FSPIHD/CLK) |
-| 10 | `LORA_NSS` | GPIO 5 | `KEYFOB_PIN_LORA_NSS` | U2.21 (SX1262) | **FSPI_CS** – SX1262 LoRa Chip Select (Active Low) |
+| 8 | `LORA_MOSI` | GPIO 3 | `KEYFOB_PIN_LORA_MOSI` | U2.17 (SX1262IMLTRT MOSI) | **SPI_MOSI** – SX1262 LoRa SPI MOSI (FSPID) |
+| 9 | `LORA_SCK` | GPIO 4 | `KEYFOB_PIN_LORA_SCK` | U2.18 (SX1262IMLTRT SCK) | **FSPI_CLK** – SX1262 LoRa SPI Serial Clock (FSPIHD/CLK) |
+| 10 | `LORA_NSS` | GPIO 5 | `KEYFOB_PIN_LORA_NSS` | U2.19 (SX1262IMLTRT NSS) | **FSPI_CS** – SX1262 LoRa Chip Select (Active Low) |
 | 11 | `VCC_3V3` | - | - | 3.3V Power Rail | **Power** – Betriebsspannung RTC Domäne |
-| 12 | `LORA_BUSY` | GPIO 6 | `KEYFOB_PIN_LORA_BUSY` | U2.14 (SX1262) | **Digital In** – SX1262 LoRa Transceiver Busy Line |
-| 13 | `LORA_RESET` | GPIO 7 | `KEYFOB_PIN_LORA_RESET` | U2.1 (SX1262) | **Digital Out** – SX1262 LoRa Transceiver Hardware Reset |
+| 12 | `LORA_BUSY` | GPIO 6 | `KEYFOB_PIN_LORA_BUSY` | U2.14 (SX1262IMLTRT BUSY) | **Digital In** – SX1262 LoRa Transceiver Busy Line |
+| 13 | `LORA_RESET` | GPIO 7 | `KEYFOB_PIN_LORA_RESET` | U2.15 (SX1262IMLTRT NRESET) | **Digital Out** – SX1262 LoRa Transceiver Hardware Reset |
 | 14 | `LED_DATA` | GPIO 8 | `KEYFOB_PIN_LED_DATA` | D1.4 | **Digital Out** – WS2812B-2020 Smart RGB Status-LED Datenleitung |
-| 15 | `LORA_MISO` | GPIO 9 | `PIN_KEYFOB_LORA_MISO` | U2.18 (SX1262) | **SPI2_MISO** – SX1262 SPI MISO (Hi-Z bei NSS=1, strapping-safe auf GPIO 9) |
-| 16 | `LORA_MOSI` | GPIO 10 | `PIN_KEYFOB_LORA_MOSI` | U2.19 (SX1262) | **SPI2_MOSI** – SX1262 SPI MOSI |
+| 15 | `BTN_ARM_N` | GPIO 9 | `KEYFOB_PIN_BTN_ARM_N` | SW1 + R1 (10k PU) | **Digital In / Boot** – Arm/Disarm Taster SW1 (Active Low, ESP32-C3 Boot Strapping Pin) |
+| 16 | `BTN_SOS_N` | GPIO 10 | `KEYFOB_PIN_BTN_SOS_N` | SW2 + R2 (10k PU) | **Digital In** – SOS Notruf-Taster SW2 (Active Low) |
 | 17 | `VCC_3V3` | - | - | 3.3V Power Rail | **Power** – Betriebsspannung CPU Domäne |
 | 18 | `NC` | - | - | NC | **SIP_FLASH_NC** – Intern für C3FH4 SIP Flash belegt (darf extern nicht kontaktiert werden) |
 | 19 | `NC` | - | - | NC | **SIP_FLASH_NC** – Intern für C3FH4 SIP Flash belegt (darf extern nicht kontaktiert werden) |
@@ -842,7 +748,7 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 3 | `VCC_3V3` | - | - | 3.3V Rail | **Power In** – 3.3V Versorgungsspannung |
 | 5 | `BTN_1` | GPIO 2 | `OMM_PIN_SW_POWER` | SW1 / J2.6 | **Digital In** – PTT / Power Taster |
 | 6 | `BTN_2` | GPIO 3 | `OMM_PIN_SW_MESH` | SW2 | **Digital In** – Mesh / Tri-Band Mode Taster |
-| 8 | `VCC_3V3` | - | - | 3.3V Rail | **Power In** – 3.3V Versorgungsspannung |
+| 8 | `ESP_EN` | - | - | R8 / C4 (10k + 100nF RC) | **Control In (RC Reset)** – Chip Enable / Hardware Reset (10k Pull-up + 100nF RC-Delay) |
 | 9 | `BTN_3` | GPIO 4 | `OMM_PIN_SW_VOL_UP` | SW3 | **Digital In** – Lautstärke / Kanal Auf |
 | 10 | `BTN_4` | GPIO 5 | `OMM_PIN_SW_VOL_DOWN` | SW4 | **Digital In** – Lautstärke / Kanal Ab |
 | 12 | `WS2812_DATA` | GPIO 0 | `OMM_PIN_WS2812B` | D1.4 | **Digital Out** – WS2812B RGB Status-LED |
@@ -949,7 +855,7 @@ This appendix contains all machine-generated MCU pinout tables, sub-chip matrice
 | 3 | `VCC_3V3` | - | - | 3.3V Rail | **Power In** – 3.3V Versorgungsspannung |
 | 5 | `BTN_1` | GPIO 2 | `OMM_PIN_SW_POWER` | SW1 / J2.6 | **Digital In** – PTT / Power Taster |
 | 6 | `BTN_2` | GPIO 3 | `OMM_PIN_SW_MESH` | SW2 | **Digital In** – Mesh / Tri-Band Mode Taster |
-| 8 | `VCC_3V3` | - | - | 3.3V Rail | **Power In** – 3.3V Versorgungsspannung |
+| 8 | `ESP_EN` | - | - | R8 / C4 (10k + 100nF RC) | **Control In (RC Reset)** – Chip Enable / Hardware Reset (10k Pull-up + 100nF RC-Delay) |
 | 9 | `BTN_3` | GPIO 4 | `OMM_PIN_SW_VOL_UP` | SW3 | **Digital In** – Lautstärke / Kanal Auf |
 | 10 | `BTN_4` | GPIO 5 | `OMM_PIN_SW_VOL_DOWN` | SW4 | **Digital In** – Lautstärke / Kanal Ab |
 | 12 | `WS2812_DATA` | GPIO 0 | `OMM_PIN_WS2812B` | D1.4 | **Digital Out** – WS2812B RGB Status-LED |

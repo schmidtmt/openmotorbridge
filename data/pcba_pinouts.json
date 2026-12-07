@@ -279,7 +279,7 @@
           "net": "SPI_SCK",
           "fw_define": "PIN_MAIN_LORA_SCK",
           "signal_type": "SPI2_CLK",
-          "target": "U10.20",
+          "target": "U10.4 (LORA1262-868TCXO SCK)",
           "description": "LoRa Semtech SX1262 SPI Serial Clock"
         },
         {
@@ -297,7 +297,7 @@
           "net": "SPI_MISO",
           "fw_define": "PIN_MAIN_LORA_MISO",
           "signal_type": "SPI2_MISO",
-          "target": "U10.18",
+          "target": "U10.2 (LORA1262-868TCXO MISO)",
           "description": "LoRa Semtech SX1262 SPI Master In Slave Out"
         },
         {
@@ -306,7 +306,7 @@
           "net": "SPI_MOSI",
           "fw_define": "PIN_MAIN_LORA_MOSI",
           "signal_type": "SPI2_MOSI",
-          "target": "U10.19",
+          "target": "U10.3 (LORA1262-868TCXO MOSI)",
           "description": "LoRa Semtech SX1262 SPI Master Out Slave In"
         },
         {
@@ -333,8 +333,8 @@
           "net": "BT_UART_RX",
           "fw_define": "PIN_MAIN_BT_UART_RX",
           "signal_type": "UART1_RX",
-          "target": "U9.18",
-          "description": "Feasycom FSC-BT802 AT-Command / Control UART RX"
+          "target": "U9.17",
+          "description": "AT Command RX von U9 FSC-BT802 Pin 17 (UART_TX, V1.6)"
         },
         {
           "pad": "11",
@@ -342,8 +342,8 @@
           "net": "BT_UART_TX",
           "fw_define": "PIN_MAIN_BT_UART_TX",
           "signal_type": "UART1_TX",
-          "target": "U9.17",
-          "description": "Feasycom FSC-BT802 AT-Command / Control UART TX"
+          "target": "U9.18",
+          "description": "AT Command TX an U9 FSC-BT802 Pin 18 (UART_RX, V1.6)"
         },
         {
           "pad": "12",
@@ -360,8 +360,8 @@
           "net": "HELM1_UART_TX",
           "fw_define": "PIN_MAIN_HELM1_UART_TX",
           "signal_type": "UART2_TX",
-          "target": "U13.17",
-          "description": "Feasycom FSC-BT802 Helm 1 UART TX (AT Commands)"
+          "target": "U13.18",
+          "description": "AT Command TX an U13 FSC-BT802 Pin 18 (UART_RX, Helm 1)"
         },
         {
           "pad": "14",
@@ -369,8 +369,8 @@
           "net": "HELM1_UART_RX",
           "fw_define": "PIN_MAIN_HELM1_UART_RX",
           "signal_type": "UART2_RX",
-          "target": "U13.18",
-          "description": "Feasycom FSC-BT802 Helm 1 UART RX (AT Responses)"
+          "target": "U13.17",
+          "description": "AT Command RX von U13 FSC-BT802 Pin 17 (UART_TX, Helm 1)"
         },
         {
           "pad": "15",
@@ -378,8 +378,8 @@
           "net": "I2S_DOUT",
           "fw_define": "PIN_MAIN_I2S_DOUT",
           "signal_type": "I2S_DOUT",
-          "target": "U9.20 / U13.20 / U14.20",
-          "description": "Digital Audio Serial Data Out (I2S Master -> FSC-BT802 PCM_IN)"
+          "target": "U9/U13/U14.22",
+          "description": "I2S Data Out an 3x FSC-BT802 Pin 22 (I2S_IN)"
         },
         {
           "pad": "16",
@@ -388,7 +388,7 @@
           "fw_define": "PIN_MAIN_I2S_DIN",
           "signal_type": "I2S_DIN",
           "target": "U9.21",
-          "description": "Digital Audio Serial Data In (U9 Smartphone FSC-BT802 PCM_OUT)"
+          "description": "I2S Data In von U9 FSC-BT802 Pin 21 (I2S_OUT)"
         },
         {
           "pad": "17",
@@ -414,7 +414,7 @@
           "net": "LORA_DIO1",
           "fw_define": "PIN_MAIN_LORA_DIO1",
           "signal_type": "Digital In",
-          "target": "U10.15",
+          "target": "U10.15 (LORA1262-868TCXO DIO1)",
           "description": "Semtech SX1262 LoRa Interrupt Request (Packet / TX Done)"
         },
         {
@@ -423,7 +423,7 @@
           "net": "LORA_BUSY",
           "fw_define": "PIN_MAIN_LORA_BUSY",
           "signal_type": "Digital In",
-          "target": "U10.14",
+          "target": "U10.16 (LORA1262-868TCXO BUSY)",
           "description": "Semtech SX1262 LoRa Busy Indicator"
         },
         {
@@ -450,7 +450,7 @@
           "net": "LORA_RST",
           "fw_define": "PIN_MAIN_LORA_RST",
           "signal_type": "Digital Out",
-          "target": "U10.1",
+          "target": "U10.6 (LORA1262-868TCXO NRESET)",
           "description": "Semtech SX1262 LoRa Hardware Reset Active Low"
         },
         {
@@ -459,7 +459,7 @@
           "net": "LORA_NSS",
           "fw_define": "PIN_MAIN_LORA_NSS",
           "signal_type": "SPI2_CS",
-          "target": "U10.21",
+          "target": "U10.5 (LORA1262-868TCXO NSS)",
           "description": "Semtech SX1262 LoRa SPI Chip Select Active Low"
         },
         {
@@ -513,8 +513,8 @@
           "net": "I2S_BCLK",
           "fw_define": "PIN_MAIN_I2S_BCLK",
           "signal_type": "I2S_BCLK",
-          "target": "U9.23 / U13.23 / U14.23",
-          "description": "Digital Audio Bit Clock 3.072 MHz"
+          "target": "U9/U13/U14.20",
+          "description": "I2S Bit Clock an 3x FSC-BT802 Pin 20 (I2S_CLK)"
         },
         {
           "pad": "31",
@@ -531,8 +531,8 @@
           "net": "I2S_WS",
           "fw_define": "PIN_MAIN_I2S_WS",
           "signal_type": "I2S_WS",
-          "target": "U9.22 / U13.22 / U14.22",
-          "description": "Digital Audio Word Select / Frame Sync 48 kHz"
+          "target": "U9/U13/U14.23",
+          "description": "I2S Word Select an 3x FSC-BT802 Pin 23 (I2S_WS)"
         },
         {
           "pad": "33",
@@ -585,8 +585,8 @@
           "net": "HELM2_UART_TX",
           "fw_define": "PIN_MAIN_HELM2_UART_TX",
           "signal_type": "UART0_TX",
-          "target": "U14.17",
-          "description": "Feasycom FSC-BT802 Helm 2 UART TX (AT Commands)"
+          "target": "U14.18",
+          "description": "AT Command TX an U14 FSC-BT802 Pin 18 (UART_RX, Helm 2)"
         },
         {
           "pad": "39",
@@ -594,8 +594,8 @@
           "net": "HELM2_UART_RX",
           "fw_define": "PIN_MAIN_HELM2_UART_RX",
           "signal_type": "UART0_RX",
-          "target": "U14.18",
-          "description": "Feasycom FSC-BT802 Helm 2 UART RX (AT Responses)"
+          "target": "U14.17",
+          "description": "AT Command RX von U14 FSC-BT802 Pin 17 (UART_TX, Helm 2)"
         },
         {
           "pad": "54",
@@ -779,22 +779,6 @@
               "spec": "Active-Low Hardware Reset via GPIO"
             },
             {
-              "pad": "53",
-              "pin_name": "USBDN_DM5",
-              "net": "BT_USB_DM",
-              "type": "USB D-",
-              "target": "U9.7 (FSC-BT802)",
-              "spec": "Port 5 Downstream USB D- an Feasycom FSC-BT802 (CSR8670)"
-            },
-            {
-              "pad": "54",
-              "pin_name": "USBDN_DP5",
-              "net": "BT_USB_DP",
-              "type": "USB D+",
-              "target": "U9.6 (FSC-BT802)",
-              "spec": "Port 5 Downstream USB D+ an Feasycom FSC-BT802 (CSR8670)"
-            },
-            {
               "pad": "55",
               "pin_name": "USBDN_DM6",
               "net": "RES_USB_DM",
@@ -851,23 +835,15 @@
           "package": "36-Pad SMD LGA / Castellated Module (9.7x11.5 mm)",
           "datasheet_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf",
           "pin_description_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6",
-          "table_ref": "Table 3-1: Pin Descriptions (36 Pins V1.4)",
+          "table_ref": "Table 2: Pin Descriptions (36 Pins V1.6)",
           "pins": [
-            {
-              "pad": "1",
-              "pin_name": "1.8V_OUT",
-              "net": "",
-              "type": "Power Out",
-              "target": "NC",
-              "spec": "Interner 1.8V LDO Ausgang (offen lassen)"
-            },
             {
               "pad": "2",
               "pin_name": "VDD_IO",
               "net": "VCC_3V3",
-              "type": "Power In (+3.3V)",
+              "type": "Power In",
               "target": "3.3V Rail",
-              "spec": "I/O Versorgungsspannung"
+              "spec": "I/O Versorgung (+3.3V)"
             },
             {
               "pad": "3",
@@ -875,271 +851,103 @@
               "net": "BT_EN",
               "type": "Control In",
               "target": "U2 (ESP32-S31)",
-              "spec": "Power Enable Active High"
+              "spec": "Power Enable Smartphone Link (>100ms Delay)"
             },
             {
               "pad": "4",
               "pin_name": "RESETB",
               "net": "VCC_3V3",
               "type": "Control In",
-              "target": "3.3V Rail",
-              "spec": "Hardware Reset (Internal Pullup)"
-            },
-            {
-              "pad": "5",
-              "pin_name": "NC_5",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "6",
-              "pin_name": "USB_DP",
-              "net": "BT_USB_DP",
-              "type": "USB DP",
-              "target": "U8 (Hub)",
-              "spec": "USB D+"
-            },
-            {
-              "pad": "7",
-              "pin_name": "USB_DN",
-              "net": "BT_USB_DM",
-              "type": "USB DM",
-              "target": "U8 (Hub)",
-              "spec": "USB D-"
+              "target": "3.3V Pull-up",
+              "spec": "Active-Low Reset"
             },
             {
               "pad": "8",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "Masse"
             },
             {
               "pad": "9",
-              "pin_name": "VBAT_IN",
+              "pin_name": "VBAT",
               "net": "VCC_3V3",
-              "type": "Power In (+3.3V)",
+              "type": "Power In",
               "target": "3.3V Rail",
-              "spec": "Hauptversorgung"
-            },
-            {
-              "pad": "10",
-              "pin_name": "NC_10",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "11",
-              "pin_name": "NC_11",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "12",
-              "pin_name": "NC_12",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "13",
-              "pin_name": "NC_13",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "14",
-              "pin_name": "SPI_PCM_SEL",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "PCM/I2S Interface Select (Low = PCM/I2S)"
-            },
-            {
-              "pad": "15",
-              "pin_name": "NC_15",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "16",
-              "pin_name": "NC_16",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "spec": "Hauptversorgung (+3.3V)"
             },
             {
               "pad": "17",
-              "pin_name": "UART_RX",
-              "net": "BT_UART_TX",
-              "type": "UART In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "AT Command RX"
-            },
-            {
-              "pad": "18",
               "pin_name": "UART_TX",
               "net": "BT_UART_RX",
               "type": "UART Out",
-              "target": "U2 (ESP32-S31)",
-              "spec": "AT Command TX"
+              "target": "U2 (MCU RX)",
+              "spec": "AT UART TX Modul -> MCU RX (Smartphone Link)"
             },
             {
-              "pad": "19",
-              "pin_name": "NC_19",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "pad": "18",
+              "pin_name": "UART_RX",
+              "net": "BT_UART_TX",
+              "type": "UART In",
+              "target": "U2 (MCU TX)",
+              "spec": "AT UART RX Modul <- MCU TX (Smartphone Link)"
             },
             {
               "pad": "20",
-              "pin_name": "PCM_IN",
-              "net": "I2S_DOUT",
-              "type": "Audio In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Audio RX von S31 MCU"
-            },
-            {
-              "pad": "21",
-              "pin_name": "PCM_OUT",
-              "net": "I2S_DIN",
-              "type": "Audio Out",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Audio TX zur S31 MCU"
-            },
-            {
-              "pad": "22",
-              "pin_name": "PCM_SYNC",
-              "net": "I2S_WS",
-              "type": "Clock In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Word Select / Frame Sync"
-            },
-            {
-              "pad": "23",
-              "pin_name": "PCM_CLK",
+              "pin_name": "I2S_CLK",
               "net": "I2S_BCLK",
               "type": "Clock In",
-              "target": "U2 (ESP32-S31)",
+              "target": "U2.30 (ESP32-S31)",
               "spec": "I2S Bit Clock"
             },
             {
-              "pad": "24",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "pad": "21",
+              "pin_name": "I2S_OUT",
+              "net": "I2S_DIN",
+              "type": "Audio Out",
+              "target": "U2 (MCU I2S_DIN)",
+              "spec": "I2S Audio Out -> ESP32-S31 (Smartphone Link)"
+            },
+            {
+              "pad": "22",
+              "pin_name": "I2S_IN",
+              "net": "I2S_DOUT",
+              "type": "Audio In",
+              "target": "U2.15 (ESP32-S31)",
+              "spec": "I2S Audio In <- ESP32-S31"
+            },
+            {
+              "pad": "23",
+              "pin_name": "I2S_WS",
+              "net": "I2S_WS",
+              "type": "Clock In",
+              "target": "U2.32 (ESP32-S31)",
+              "spec": "I2S Word Select / LRCK"
             },
             {
               "pad": "25",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "RF-Masse links"
             },
             {
               "pad": "26",
-              "pin_name": "ANT",
+              "pin_name": "RF_IN/OUT",
               "net": "BT_RF_AUDIO",
               "type": "RF 2.4 GHz",
-              "target": "ANT2 (U.FL)",
-              "spec": "50 Ohm RF-Ausgang"
+              "target": "Antenne",
+              "spec": "2.4 GHz RF Port (Smartphone Link)"
             },
             {
               "pad": "27",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "28",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "29",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "30",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "31",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "32",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "33",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "34",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "35",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "36",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "RF-Masse rechts"
             }
           ]
         },
@@ -1150,23 +958,15 @@
           "package": "36-Pad SMD LGA / Castellated Module (9.7x11.5 mm)",
           "datasheet_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf",
           "pin_description_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6",
-          "table_ref": "Table 3-1: Pin Descriptions (36 Pins V1.4)",
+          "table_ref": "Table 2: Pin Descriptions (36 Pins V1.6)",
           "pins": [
-            {
-              "pad": "1",
-              "pin_name": "1.8V_OUT",
-              "net": "",
-              "type": "Power Out",
-              "target": "NC",
-              "spec": "Interner 1.8V LDO Ausgang (offen lassen)"
-            },
             {
               "pad": "2",
               "pin_name": "VDD_IO",
               "net": "VCC_3V3",
-              "type": "Power In (+3.3V)",
+              "type": "Power In",
               "target": "3.3V Rail",
-              "spec": "I/O Versorgungsspannung"
+              "spec": "I/O Versorgung (+3.3V)"
             },
             {
               "pad": "3",
@@ -1174,271 +974,103 @@
               "net": "HELM1_EN",
               "type": "Control In",
               "target": "U2 (ESP32-S31)",
-              "spec": "Power Enable Active High"
+              "spec": "Power Enable Fahrer-Helm 1 (>100ms Delay)"
             },
             {
               "pad": "4",
               "pin_name": "RESETB",
               "net": "VCC_3V3",
               "type": "Control In",
-              "target": "3.3V Rail",
-              "spec": "Hardware Reset (Internal Pullup)"
-            },
-            {
-              "pad": "5",
-              "pin_name": "NC_5",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "6",
-              "pin_name": "NC_6",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "7",
-              "pin_name": "NC_7",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "target": "3.3V Pull-up",
+              "spec": "Active-Low Reset"
             },
             {
               "pad": "8",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "Masse"
             },
             {
               "pad": "9",
-              "pin_name": "VBAT_IN",
+              "pin_name": "VBAT",
               "net": "VCC_3V3",
-              "type": "Power In (+3.3V)",
+              "type": "Power In",
               "target": "3.3V Rail",
-              "spec": "Hauptversorgung"
-            },
-            {
-              "pad": "10",
-              "pin_name": "NC_10",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "11",
-              "pin_name": "NC_11",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "12",
-              "pin_name": "NC_12",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "13",
-              "pin_name": "NC_13",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "14",
-              "pin_name": "SPI_PCM_SEL",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "PCM/I2S Interface Select (Low = PCM/I2S)"
-            },
-            {
-              "pad": "15",
-              "pin_name": "NC_15",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "16",
-              "pin_name": "NC_16",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "spec": "Hauptversorgung (+3.3V)"
             },
             {
               "pad": "17",
-              "pin_name": "UART_RX",
-              "net": "HELM1_UART_TX",
-              "type": "UART In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "AT Command RX"
-            },
-            {
-              "pad": "18",
               "pin_name": "UART_TX",
               "net": "HELM1_UART_RX",
               "type": "UART Out",
-              "target": "U2 (ESP32-S31)",
-              "spec": "AT Command TX"
+              "target": "U2 (MCU RX)",
+              "spec": "AT UART TX Modul -> MCU RX (Fahrer-Helm 1)"
             },
             {
-              "pad": "19",
-              "pin_name": "NC_19",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "pad": "18",
+              "pin_name": "UART_RX",
+              "net": "HELM1_UART_TX",
+              "type": "UART In",
+              "target": "U2 (MCU TX)",
+              "spec": "AT UART RX Modul <- MCU TX (Fahrer-Helm 1)"
             },
             {
               "pad": "20",
-              "pin_name": "PCM_IN",
-              "net": "I2S_DOUT",
-              "type": "Audio In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Audio RX von S31 MCU"
-            },
-            {
-              "pad": "21",
-              "pin_name": "PCM_OUT",
-              "net": "HELM1_I2S_DIN",
-              "type": "Audio Out",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Audio TX zur S31 MCU"
-            },
-            {
-              "pad": "22",
-              "pin_name": "PCM_SYNC",
-              "net": "I2S_WS",
-              "type": "Clock In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Word Select / Frame Sync"
-            },
-            {
-              "pad": "23",
-              "pin_name": "PCM_CLK",
+              "pin_name": "I2S_CLK",
               "net": "I2S_BCLK",
               "type": "Clock In",
-              "target": "U2 (ESP32-S31)",
+              "target": "U2.30 (ESP32-S31)",
               "spec": "I2S Bit Clock"
             },
             {
-              "pad": "24",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "pad": "21",
+              "pin_name": "I2S_OUT",
+              "net": "HELM1_I2S_DIN",
+              "type": "Audio Out",
+              "target": "U2 (MCU I2S_DIN)",
+              "spec": "I2S Audio Out -> ESP32-S31 (Fahrer-Helm 1)"
+            },
+            {
+              "pad": "22",
+              "pin_name": "I2S_IN",
+              "net": "I2S_DOUT",
+              "type": "Audio In",
+              "target": "U2.15 (ESP32-S31)",
+              "spec": "I2S Audio In <- ESP32-S31"
+            },
+            {
+              "pad": "23",
+              "pin_name": "I2S_WS",
+              "net": "I2S_WS",
+              "type": "Clock In",
+              "target": "U2.32 (ESP32-S31)",
+              "spec": "I2S Word Select / LRCK"
             },
             {
               "pad": "25",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "RF-Masse links"
             },
             {
               "pad": "26",
-              "pin_name": "ANT",
+              "pin_name": "RF_IN/OUT",
               "net": "HELM1_RF_2G4",
               "type": "RF 2.4 GHz",
-              "target": "ANT4 (Johanson)",
-              "spec": "50 Ohm RF-Ausgang"
+              "target": "Antenne",
+              "spec": "2.4 GHz RF Port (Fahrer-Helm 1)"
             },
             {
               "pad": "27",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "28",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "29",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "30",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "31",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "32",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "33",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "34",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "35",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "36",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "RF-Masse rechts"
             }
           ]
         },
@@ -1449,23 +1081,15 @@
           "package": "36-Pad SMD LGA / Castellated Module (9.7x11.5 mm)",
           "datasheet_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf",
           "pin_description_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6",
-          "table_ref": "Table 3-1: Pin Descriptions (36 Pins V1.4)",
+          "table_ref": "Table 2: Pin Descriptions (36 Pins V1.6)",
           "pins": [
-            {
-              "pad": "1",
-              "pin_name": "1.8V_OUT",
-              "net": "",
-              "type": "Power Out",
-              "target": "NC",
-              "spec": "Interner 1.8V LDO Ausgang (offen lassen)"
-            },
             {
               "pad": "2",
               "pin_name": "VDD_IO",
               "net": "VCC_3V3",
-              "type": "Power In (+3.3V)",
+              "type": "Power In",
               "target": "3.3V Rail",
-              "spec": "I/O Versorgungsspannung"
+              "spec": "I/O Versorgung (+3.3V)"
             },
             {
               "pad": "3",
@@ -1473,346 +1097,242 @@
               "net": "HELM2_EN",
               "type": "Control In",
               "target": "U2 (ESP32-S31)",
-              "spec": "Power Enable Active High"
+              "spec": "Power Enable Sozius-Helm 2 (>100ms Delay)"
             },
             {
               "pad": "4",
               "pin_name": "RESETB",
               "net": "VCC_3V3",
               "type": "Control In",
-              "target": "3.3V Rail",
-              "spec": "Hardware Reset (Internal Pullup)"
-            },
-            {
-              "pad": "5",
-              "pin_name": "NC_5",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "6",
-              "pin_name": "NC_6",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "7",
-              "pin_name": "NC_7",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "target": "3.3V Pull-up",
+              "spec": "Active-Low Reset"
             },
             {
               "pad": "8",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "Masse"
             },
             {
               "pad": "9",
-              "pin_name": "VBAT_IN",
+              "pin_name": "VBAT",
               "net": "VCC_3V3",
-              "type": "Power In (+3.3V)",
+              "type": "Power In",
               "target": "3.3V Rail",
-              "spec": "Hauptversorgung"
-            },
-            {
-              "pad": "10",
-              "pin_name": "NC_10",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "11",
-              "pin_name": "NC_11",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "12",
-              "pin_name": "NC_12",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "13",
-              "pin_name": "NC_13",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "14",
-              "pin_name": "SPI_PCM_SEL",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "PCM/I2S Interface Select (Low = PCM/I2S)"
-            },
-            {
-              "pad": "15",
-              "pin_name": "NC_15",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "16",
-              "pin_name": "NC_16",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "spec": "Hauptversorgung (+3.3V)"
             },
             {
               "pad": "17",
-              "pin_name": "UART_RX",
-              "net": "HELM2_UART_TX",
-              "type": "UART In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "AT Command RX"
-            },
-            {
-              "pad": "18",
               "pin_name": "UART_TX",
               "net": "HELM2_UART_RX",
               "type": "UART Out",
-              "target": "U2 (ESP32-S31)",
-              "spec": "AT Command TX"
+              "target": "U2 (MCU RX)",
+              "spec": "AT UART TX Modul -> MCU RX (Sozius-Helm 2)"
             },
             {
-              "pad": "19",
-              "pin_name": "NC_19",
-              "net": "",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "pad": "18",
+              "pin_name": "UART_RX",
+              "net": "HELM2_UART_TX",
+              "type": "UART In",
+              "target": "U2 (MCU TX)",
+              "spec": "AT UART RX Modul <- MCU TX (Sozius-Helm 2)"
             },
             {
               "pad": "20",
-              "pin_name": "PCM_IN",
-              "net": "I2S_DOUT",
-              "type": "Audio In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Audio RX von S31 MCU"
-            },
-            {
-              "pad": "21",
-              "pin_name": "PCM_OUT",
-              "net": "HELM2_I2S_DIN",
-              "type": "Audio Out",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Audio TX zur S31 MCU"
-            },
-            {
-              "pad": "22",
-              "pin_name": "PCM_SYNC",
-              "net": "I2S_WS",
-              "type": "Clock In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "I2S Word Select / Frame Sync"
-            },
-            {
-              "pad": "23",
-              "pin_name": "PCM_CLK",
+              "pin_name": "I2S_CLK",
               "net": "I2S_BCLK",
               "type": "Clock In",
-              "target": "U2 (ESP32-S31)",
+              "target": "U2.30 (ESP32-S31)",
               "spec": "I2S Bit Clock"
             },
             {
-              "pad": "24",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "pad": "21",
+              "pin_name": "I2S_OUT",
+              "net": "HELM2_I2S_DIN",
+              "type": "Audio Out",
+              "target": "U2 (MCU I2S_DIN)",
+              "spec": "I2S Audio Out -> ESP32-S31 (Sozius-Helm 2)"
+            },
+            {
+              "pad": "22",
+              "pin_name": "I2S_IN",
+              "net": "I2S_DOUT",
+              "type": "Audio In",
+              "target": "U2.15 (ESP32-S31)",
+              "spec": "I2S Audio In <- ESP32-S31"
+            },
+            {
+              "pad": "23",
+              "pin_name": "I2S_WS",
+              "net": "I2S_WS",
+              "type": "Clock In",
+              "target": "U2.32 (ESP32-S31)",
+              "spec": "I2S Word Select / LRCK"
             },
             {
               "pad": "25",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "RF-Masse links"
             },
             {
               "pad": "26",
-              "pin_name": "ANT",
+              "pin_name": "RF_IN/OUT",
               "net": "HELM2_RF_2G4",
               "type": "RF 2.4 GHz",
-              "target": "ANT5 (Johanson)",
-              "spec": "50 Ohm RF-Ausgang"
+              "target": "Antenne",
+              "spec": "2.4 GHz RF Port (Sozius-Helm 2)"
             },
             {
               "pad": "27",
               "pin_name": "GND",
               "net": "GND_PWR",
-              "type": "Power Return",
+              "type": "Power GND",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "28",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "29",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "30",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "31",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "32",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "33",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "34",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "35",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "36",
-              "pin_name": "GND",
-              "net": "GND_PWR",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "RF-Masse rechts"
             }
           ]
         },
         "U10": {
           "ref": "U10",
-          "chip_key": "SX1262",
-          "name": "Semtech SX1262 LoRa 868 MHz Transceiver",
-          "package": "QFN-24 (4x4 mm)",
-          "datasheet_url": "https://semtech.my.salesforce.com/sfc/p/#E0000000JelG/a/2R000000HT76/bvyK.51kF34K_iR49Q04kHjG4s3E2_q2kM8Q6u2k7d4",
-          "pin_description_url": "https://semtech.my.salesforce.com/sfc/p/#E0000000JelG/a/2R000000HT76/bvyK.51kF34K_iR49Q04kHjG4s3E2_q2kM8Q6u2k7d4",
-          "table_ref": "Section 4: Pinout & Pin Description (QFN-24)",
+          "chip_key": "LORA1262-868TCXO",
+          "name": "G-NiceRF LORA1262-868TCXO 868 MHz LoRa Modul (JLCPCB C5356644, Semtech SX1262, TCXO/DC-DC/RF-Switch intern)",
+          "package": "16-Pin SMD Module (16.0 x 16.0 x 2.1 mm, 2.00 mm Pitch)",
+          "datasheet_url": "https://www.nicerf.com/products/detail/lora1262-868-915-lora-module.html",
+          "pin_description_url": "https://www.nicerf.com/products/detail/lora1262-868-915-lora-module.html",
+          "table_ref": "Pin Definitions (JLCPCB C5356644 / COMM-SMD_16P-L16.0-W16.0-P2.00)",
           "pins": [
             {
               "pad": "1",
+              "pin_name": "GND",
+              "net": "GND_PWR",
+              "type": "Power GND",
+              "target": "Ground Plane",
+              "spec": "Masse"
+            },
+            {
+              "pad": "2",
+              "pin_name": "MISO",
+              "net": "SPI_MISO",
+              "type": "SPI MISO",
+              "target": "U2.6 (GPIO 4)",
+              "spec": "SPI Master-In Slave-Out"
+            },
+            {
+              "pad": "3",
+              "pin_name": "MOSI",
+              "net": "SPI_MOSI",
+              "type": "SPI MOSI",
+              "target": "U2.7 (GPIO 5)",
+              "spec": "SPI Master-Out Slave-In"
+            },
+            {
+              "pad": "4",
+              "pin_name": "SCK",
+              "net": "SPI_SCK",
+              "type": "SPI SCK",
+              "target": "U2.4 (GPIO 2)",
+              "spec": "SPI Clock"
+            },
+            {
+              "pad": "5",
+              "pin_name": "NSS",
+              "net": "LORA_NSS",
+              "type": "SPI CS",
+              "target": "U2.24 (GPIO 39)",
+              "spec": "SPI Chip Select"
+            },
+            {
+              "pad": "6",
               "pin_name": "NRESET",
               "net": "LORA_RST",
               "type": "Control In",
-              "target": "U2 (ESP32-S31)",
-              "spec": "Hardware Reset Active Low"
+              "target": "U2.23 (GPIO 38)",
+              "spec": "Active-Low Reset"
+            },
+            {
+              "pad": "7",
+              "pin_name": "NC",
+              "net": "NC",
+              "type": "NC",
+              "target": "Unconnected",
+              "spec": "Intern nicht belegt"
+            },
+            {
+              "pad": "8",
+              "pin_name": "GND",
+              "net": "GND_PWR",
+              "type": "Power GND",
+              "target": "Ground Plane",
+              "spec": "Masse"
+            },
+            {
+              "pad": "9",
+              "pin_name": "ANT",
+              "net": "LORA_RF_868",
+              "type": "RF 868 MHz",
+              "target": "ANT1.1 (Hirose U.FL)",
+              "spec": "50 Ohm RF-Ausgang an U.FL Deckelantenne (Taoglas FXP895)"
             },
             {
               "pad": "10",
-              "pin_name": "RFI_P / RFO",
-              "net": "LORA_RF_868",
-              "type": "RF Sub-GHz",
-              "target": "ANT1 (U.FL)",
-              "spec": "LoRa HF-Ausgang (ETSI h1.4 +14 dBm / h1.6 CH4 869.525 MHz bis +22 dBm PA)"
+              "pin_name": "GND",
+              "net": "GND_PWR",
+              "type": "Power GND",
+              "target": "Ground Plane",
+              "spec": "RF-Masse"
+            },
+            {
+              "pad": "11",
+              "pin_name": "DIO3",
+              "net": "NC",
+              "type": "NC",
+              "target": "Intern TCXO",
+              "spec": "Intern an 32 MHz TCXO angeschlossen (extern NC)"
+            },
+            {
+              "pad": "12",
+              "pin_name": "NC",
+              "net": "NC",
+              "type": "NC",
+              "target": "Unconnected",
+              "spec": "Intern nicht belegt"
+            },
+            {
+              "pad": "13",
+              "pin_name": "VCC",
+              "net": "VCC_3V3",
+              "type": "Power In",
+              "target": "3.3V Rail",
+              "spec": "3.3V Versorgung (DC-DC, TCXO & DIO2-RF-Switch intern, 1.9 uA Sleep)"
             },
             {
               "pad": "14",
-              "pin_name": "BUSY",
-              "net": "LORA_BUSY",
-              "type": "Digital Out",
-              "target": "U2 (ESP32-S31)",
-              "spec": "LoRa Modem Busy Indicator"
+              "pin_name": "NC",
+              "net": "NC",
+              "type": "NC",
+              "target": "Unconnected",
+              "spec": "Intern nicht belegt"
             },
             {
               "pad": "15",
               "pin_name": "DIO1",
               "net": "LORA_DIO1",
-              "type": "Digital Out",
-              "target": "U2 (ESP32-S31)",
-              "spec": "LoRa Paket-Interrupt / TX-Done IRQ"
+              "type": "IRQ Out",
+              "target": "U2.19 (GPIO 24)",
+              "spec": "SX1262 Interrupt"
             },
             {
-              "pad": "18",
-              "pin_name": "MISO",
-              "net": "SPI_MISO",
-              "type": "SPI MISO",
-              "target": "U2 (ESP32-S31)",
-              "spec": "SPI Serial Data Out"
-            },
-            {
-              "pad": "19",
-              "pin_name": "MOSI",
-              "net": "SPI_MOSI",
-              "type": "SPI MOSI",
-              "target": "U2 (ESP32-S31)",
-              "spec": "SPI Serial Data In"
-            },
-            {
-              "pad": "20",
-              "pin_name": "SCK",
-              "net": "SPI_SCK",
-              "type": "SPI CLK",
-              "target": "U2 (ESP32-S31)",
-              "spec": "SPI Serial Clock"
-            },
-            {
-              "pad": "21",
-              "pin_name": "NSS",
-              "net": "LORA_NSS",
-              "type": "SPI CS",
-              "target": "U2 (ESP32-S31)",
-              "spec": "SPI Chip Select Active Low"
+              "pad": "16",
+              "pin_name": "BUSY",
+              "net": "LORA_BUSY",
+              "type": "Status Out",
+              "target": "U2.20 (GPIO 25)",
+              "spec": "SX1262 Busy Status"
             }
           ]
         },
@@ -2135,7 +1655,7 @@
           "pad": "11",
           "gpio": 7,
           "net": "GNSS_RESET_N",
-          "fw_define": null,
+          "fw_define": "PIN_GNSS_RESET_N",
           "signal_type": "Control Out",
           "target": "J6.8",
           "description": "u-blox SAM-M10Q Hardware Reset (Active Low)"
@@ -2155,8 +1675,8 @@
           "net": "BT_UART_TX",
           "fw_define": "PIN_BT_UART_TX",
           "signal_type": "UART_TX",
-          "target": "U2.17",
-          "description": "AT Command TX an Feasycom FSC-BT802 Pin 17 (CSR8670)"
+          "target": "U2.18",
+          "description": "AT Command TX an Feasycom FSC-BT802 Pin 18 (UART_RX, V1.6)"
         },
         {
           "pad": "14",
@@ -2164,8 +1684,8 @@
           "net": "BT_UART_RX",
           "fw_define": "PIN_BT_UART_RX",
           "signal_type": "UART_RX",
-          "target": "U2.18",
-          "description": "AT Command RX von Feasycom FSC-BT802 Pin 18 (CSR8670)"
+          "target": "U2.17",
+          "description": "AT Command RX von Feasycom FSC-BT802 Pin 17 (UART_TX, V1.6)"
         },
         {
           "pad": "15",
@@ -2245,8 +1765,8 @@
           "net": "BT_I2S_BCLK",
           "fw_define": "PIN_BT_I2S_BCLK",
           "signal_type": "I2S_BCLK",
-          "target": "U2.23",
-          "description": "Digital Audio I2S Bit Clock an U2 Feasycom FSC-BT802 (CSR8670)"
+          "target": "U2.20",
+          "description": "Digital Audio I2S Bit Clock an U2 Feasycom FSC-BT802 Pin 20 (I2S_CLK)"
         },
         {
           "pad": "24",
@@ -2254,8 +1774,8 @@
           "net": "BT_I2S_WS",
           "fw_define": "PIN_BT_I2S_WS",
           "signal_type": "I2S_WS",
-          "target": "U2.22",
-          "description": "Digital Audio I2S Word Select / Frame Sync an U2 Feasycom FSC-BT802"
+          "target": "U2.23",
+          "description": "Digital Audio I2S Word Select an U2 Feasycom FSC-BT802 Pin 23 (I2S_WS)"
         },
         {
           "pad": "25",
@@ -2263,14 +1783,14 @@
           "net": "BT_I2S_DOUT",
           "fw_define": "PIN_BT_I2S_DOUT",
           "signal_type": "I2S_DOUT",
-          "target": "U2.20",
-          "description": "Digital Audio I2S Serial Data Out an U2 (PCM_IN vom FSC-BT802)"
+          "target": "U2.22",
+          "description": "Digital Audio I2S Data Out an U2 Feasycom FSC-BT802 Pin 22 (I2S_IN)"
         },
         {
           "pad": "27",
           "gpio": 61,
           "net": "ESP_BOOT",
-          "fw_define": null,
+          "fw_define": "PIN_BOOT_BUTTON",
           "signal_type": "Strapping",
           "target": "SW2",
           "description": "Boot Mode Strapping Pin / Service Taster"
@@ -2282,7 +1802,7 @@
           "fw_define": "PIN_BT_I2S_DIN",
           "signal_type": "I2S_DIN",
           "target": "U2.21",
-          "description": "Digital Audio I2S Serial Data In von U2 (PCM_OUT vom FSC-BT802)"
+          "description": "Digital Audio I2S Data In von U2 Feasycom FSC-BT802 Pin 21 (I2S_OUT)"
         },
         {
           "pad": "29",
@@ -2297,7 +1817,7 @@
           "pad": "30",
           "gpio": 44,
           "net": "SDIO_CLK",
-          "fw_define": null,
+          "fw_define": "PIN_C5_SDIO_CLK",
           "signal_type": "SDIO_CLK",
           "target": "U9.11",
           "description": "ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Clock (IO10)"
@@ -2306,7 +1826,7 @@
           "pad": "31",
           "gpio": 45,
           "net": "SDIO_CMD",
-          "fw_define": null,
+          "fw_define": "PIN_C5_SDIO_CMD",
           "signal_type": "SDIO_CMD",
           "target": "U9.12",
           "description": "ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Command (IO9)"
@@ -2315,7 +1835,7 @@
           "pad": "32",
           "gpio": 46,
           "net": "SDIO_D0",
-          "fw_define": null,
+          "fw_define": "PIN_C5_SDIO_D0",
           "signal_type": "SDIO_D0",
           "target": "U9.10",
           "description": "ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 0 (IO8)"
@@ -2324,7 +1844,7 @@
           "pad": "33",
           "gpio": 47,
           "net": "SDIO_D1",
-          "fw_define": null,
+          "fw_define": "PIN_C5_SDIO_D1",
           "signal_type": "SDIO_D1",
           "target": "U9.9",
           "description": "ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 1 (IO7)"
@@ -2333,7 +1853,7 @@
           "pad": "34",
           "gpio": 54,
           "net": "SDIO_D2",
-          "fw_define": null,
+          "fw_define": "PIN_C5_SDIO_D2",
           "signal_type": "SDIO_D2",
           "target": "U9.14",
           "description": "ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 2 (IO14)"
@@ -2342,7 +1862,7 @@
           "pad": "35",
           "gpio": 55,
           "net": "SDIO_D3",
-          "fw_define": null,
+          "fw_define": "PIN_C5_SDIO_D3",
           "signal_type": "SDIO_D3",
           "target": "U9.13",
           "description": "ESP32-C5-WROOM-1U 5 GHz Wi-Fi 6 SDIO Data 3 (IO13)"
@@ -2411,16 +1931,8 @@
           "package": "36-Pad SMD LGA / Castellated Module (9.7x11.5 mm)",
           "datasheet_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf",
           "pin_description_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6",
-          "table_ref": "Table 3-1: Pin Descriptions (36 Pins V1.4)",
+          "table_ref": "Table 2: Pin Descriptions (36 Pins V1.6)",
           "pins": [
-            {
-              "pad": "1",
-              "pin_name": "1.8V_OUT",
-              "net": "",
-              "type": "Power Out",
-              "target": "NC",
-              "spec": "Interner 1.8V LDO Ausgang (offen lassen)"
-            },
             {
               "pad": "2",
               "pin_name": "VDD_IO",
@@ -2435,7 +1947,7 @@
               "net": "BT_EN",
               "type": "Control In",
               "target": "U1.39 (ESP32-S31)",
-              "spec": "Power Enable Active High"
+              "spec": "Power Enable Active High (>100ms Delay nach VBAT/VDD_IO)"
             },
             {
               "pad": "4",
@@ -2455,47 +1967,39 @@
             },
             {
               "pad": "9",
-              "pin_name": "VBAT_IN",
+              "pin_name": "VBAT",
               "net": "VCC_3V3",
               "type": "Power In (+3.3V)",
               "target": "3.3V Rail",
-              "spec": "Batterie-/Hauptversorgung"
-            },
-            {
-              "pad": "14",
-              "pin_name": "SPI_PCM_SEL",
-              "net": "GND",
-              "type": "Control In",
-              "target": "Ground Plane",
-              "spec": "PCM/I2S Interface Select (Low = PCM/I2S)"
+              "spec": "Hauptversorgung"
             },
             {
               "pad": "17",
-              "pin_name": "UART_RX",
-              "net": "BT_UART_TX",
-              "type": "UART In",
-              "target": "U1.13 (ESP32-S31)",
-              "spec": "AT Command RX von S31 MCU"
-            },
-            {
-              "pad": "18",
               "pin_name": "UART_TX",
               "net": "BT_UART_RX",
               "type": "UART Out",
               "target": "U1.14 (ESP32-S31)",
-              "spec": "AT Command TX an S31 MCU"
+              "spec": "AT Command TX an S31 MCU RX"
+            },
+            {
+              "pad": "18",
+              "pin_name": "UART_RX",
+              "net": "BT_UART_TX",
+              "type": "UART In",
+              "target": "U1.13 (ESP32-S31)",
+              "spec": "AT Command RX von S31 MCU TX"
             },
             {
               "pad": "20",
-              "pin_name": "PCM_IN",
-              "net": "BT_I2S_DOUT",
-              "type": "Audio In",
-              "target": "U1.25 (ESP32-S31)",
-              "spec": "I2S Audio RX von S31 MCU"
+              "pin_name": "I2S_CLK",
+              "net": "BT_I2S_BCLK",
+              "type": "Clock In",
+              "target": "U1.23 (ESP32-S31)",
+              "spec": "I2S/PCM Bit Clock"
             },
             {
               "pad": "21",
-              "pin_name": "PCM_OUT",
+              "pin_name": "I2S_OUT",
               "net": "BT_I2S_DIN",
               "type": "Audio Out",
               "target": "U1.28 (ESP32-S31)",
@@ -2503,27 +2007,19 @@
             },
             {
               "pad": "22",
-              "pin_name": "PCM_SYNC",
+              "pin_name": "I2S_IN",
+              "net": "BT_I2S_DOUT",
+              "type": "Audio In",
+              "target": "U1.25 (ESP32-S31)",
+              "spec": "I2S Audio RX von S31 MCU"
+            },
+            {
+              "pad": "23",
+              "pin_name": "I2S_WS",
               "net": "BT_I2S_WS",
               "type": "Clock In",
               "target": "U1.24 (ESP32-S31)",
               "spec": "I2S Word Select / Frame Sync"
-            },
-            {
-              "pad": "23",
-              "pin_name": "PCM_CLK",
-              "net": "BT_I2S_BCLK",
-              "type": "Clock In",
-              "target": "U1.23 (ESP32-S31)",
-              "spec": "I2S Bit Clock"
-            },
-            {
-              "pad": "24",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
             },
             {
               "pad": "25",
@@ -2531,15 +2027,15 @@
               "net": "GND",
               "type": "Power Return",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "RF-Masse links"
             },
             {
               "pad": "26",
-              "pin_name": "ANT",
-              "net": "BT_RF_ANT",
+              "pin_name": "RF_IN/OUT",
+              "net": "BT_RF_2G4",
               "type": "RF 2.4 GHz",
-              "target": "ANT3 (Johanson 2450AT18A100)",
-              "spec": "50 Ohm RF-Ausgang an Keramikantenne"
+              "target": "ANT3",
+              "spec": "2.4 GHz Bluetooth Antennenport"
             },
             {
               "pad": "27",
@@ -2547,79 +2043,7 @@
               "net": "GND",
               "type": "Power Return",
               "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "28",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "29",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "30",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "31",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "32",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "33",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "34",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "35",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
-            },
-            {
-              "pad": "36",
-              "pin_name": "GND",
-              "net": "GND",
-              "type": "Power Return",
-              "target": "Ground Plane",
-              "spec": "Modul-Masse"
+              "spec": "RF-Masse rechts"
             }
           ]
         },
@@ -2933,11 +2357,11 @@
           "pad": "8",
           "official_pin_name": "EN / CHIP_PU",
           "gpio": null,
-          "net": "VCC_3V3",
+          "net": "ESP_EN",
           "fw_define": null,
-          "signal_type": "Power/Reset",
-          "target": "VCC_3V3 Pull-Up",
-          "description": "Chip Enable / Hardware Reset"
+          "signal_type": "Control In (RC Reset)",
+          "target": "R17 / C15 (10k + 100nF RC)",
+          "description": "Chip Enable / Hardware Reset (10k Pull-up + 100nF RC-Delay)"
         },
         {
           "pad": "9",
@@ -3405,295 +2829,119 @@
           "package": "36-Pad SMD LGA / Castellated Module (9.7x11.5 mm)",
           "datasheet_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf",
           "pin_description_url": "https://www.feasycom.com/uploads/20210323/FSC-BT802-Datasheet.pdf#page=6",
-          "table_ref": "Table 3-1: Pin Descriptions (36 Pins V1.4)",
+          "table_ref": "Table 2: Pin Descriptions (36 Pins V1.6)",
           "pins": [
             {
-              "pad": "1",
-              "net": "",
-              "pin_name": "1.8V_OUT",
-              "type": "Power Out",
-              "target": "NC",
-              "spec": "Internal 1.8V LDO"
-            },
-            {
               "pad": "2",
-              "net": "VCC_3V3",
               "pin_name": "VDD_IO",
+              "net": "VCC_3V3",
               "type": "Power In",
               "target": "3.3V Rail",
-              "spec": "3.3V Power"
+              "spec": "I/O Versorgung (+3.3V)"
             },
             {
               "pad": "3",
-              "net": "VCC_3V3",
               "pin_name": "VREGENABLE",
-              "type": "Power In",
-              "target": "3.3V Rail",
-              "spec": "3.3V Power"
+              "net": "BT_EN_DELAY",
+              "type": "Control In",
+              "target": "R_BT_EN + C_BT_EN",
+              "spec": "RC Boot-Delay (>100ms nach VCC_3V3)"
             },
             {
               "pad": "4",
-              "net": "VCC_3V3",
               "pin_name": "RESETB",
-              "type": "Power In",
-              "target": "3.3V Rail",
-              "spec": "3.3V Power"
-            },
-            {
-              "pad": "5",
-              "net": "",
-              "pin_name": "NC_5",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "6",
-              "net": "",
-              "pin_name": "NC_6",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "7",
-              "net": "",
-              "pin_name": "NC_7",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "net": "VCC_3V3",
+              "type": "Control In",
+              "target": "3.3V Pull-up",
+              "spec": "Active-Low Reset"
             },
             {
               "pad": "8",
-              "net": "GND",
               "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
+              "net": "GND",
+              "type": "Power GND",
+              "target": "Ground Plane",
+              "spec": "Masse"
             },
             {
               "pad": "9",
+              "pin_name": "VBAT",
               "net": "VCC_3V3",
-              "pin_name": "VBAT_IN",
               "type": "Power In",
               "target": "3.3V Rail",
-              "spec": "3.3V Power"
-            },
-            {
-              "pad": "10",
-              "net": "",
-              "pin_name": "NC_10",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "11",
-              "net": "",
-              "pin_name": "NC_11",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "12",
-              "net": "",
-              "pin_name": "NC_12",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "13",
-              "net": "",
-              "pin_name": "NC_13",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "14",
-              "net": "GND",
-              "pin_name": "SPI_PCM_SEL",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "15",
-              "net": "",
-              "pin_name": "NC_15",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
-            },
-            {
-              "pad": "16",
-              "net": "",
-              "pin_name": "NC_16",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "spec": "Hauptversorgung (+3.3V)"
             },
             {
               "pad": "17",
-              "net": "BT_UART_TX",
-              "pin_name": "UART_RX",
-              "type": "UART In",
-              "target": "U1.31 (ESP32-C6)",
-              "spec": "AT RX"
+              "pin_name": "UART_TX",
+              "net": "BT_UART_RX",
+              "type": "UART Out",
+              "target": "U1 (ESP32-C6 RX)",
+              "spec": "AT UART TX Modul -> C6 RX"
             },
             {
               "pad": "18",
-              "net": "BT_UART_RX",
-              "pin_name": "UART_TX",
-              "type": "UART Out",
-              "target": "U1.30 (ESP32-C6)",
-              "spec": "AT TX"
-            },
-            {
-              "pad": "19",
-              "net": "",
-              "pin_name": "NC_19",
-              "type": "NC",
-              "target": "NC",
-              "spec": "Not Connected"
+              "pin_name": "UART_RX",
+              "net": "BT_UART_TX",
+              "type": "UART In",
+              "target": "U1 (ESP32-C6 TX)",
+              "spec": "AT UART RX Modul <- C6 TX"
             },
             {
               "pad": "20",
-              "net": "I2S_DOUT",
-              "pin_name": "PCM_IN",
-              "type": "Audio In",
-              "target": "U1.20 (ESP32-C6)",
-              "spec": "I2S DOUT"
+              "pin_name": "I2S_CLK",
+              "net": "I2S_BCLK",
+              "type": "Clock In",
+              "target": "U1 (ESP32-C6)",
+              "spec": "I2S Bit Clock"
             },
             {
               "pad": "21",
+              "pin_name": "I2S_OUT",
               "net": "I2S_DIN",
-              "pin_name": "PCM_OUT",
               "type": "Audio Out",
-              "target": "U1.24 (ESP32-C6)",
-              "spec": "I2S DIN"
+              "target": "U1 (ESP32-C6)",
+              "spec": "I2S Audio Out -> C6"
             },
             {
               "pad": "22",
-              "net": "I2S_WS",
-              "pin_name": "PCM_SYNC",
-              "type": "Clock In",
-              "target": "U1.19 (ESP32-C6)",
-              "spec": "I2S WS"
+              "pin_name": "I2S_IN",
+              "net": "I2S_DOUT",
+              "type": "Audio In",
+              "target": "U1 (ESP32-C6)",
+              "spec": "I2S Audio In <- C6"
             },
             {
               "pad": "23",
-              "net": "I2S_BCLK",
-              "pin_name": "PCM_CLK",
+              "pin_name": "I2S_WS",
+              "net": "I2S_WS",
               "type": "Clock In",
-              "target": "U1.16 (ESP32-C6)",
-              "spec": "I2S BCLK"
-            },
-            {
-              "pad": "24",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
+              "target": "U1 (ESP32-C6)",
+              "spec": "I2S Word Select"
             },
             {
               "pad": "25",
-              "net": "GND",
               "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
+              "net": "GND",
+              "type": "Power GND",
+              "target": "Ground Plane",
+              "spec": "RF-Masse links"
             },
             {
               "pad": "26",
+              "pin_name": "RF_IN/OUT",
               "net": "BT_RF_ATTEN",
-              "pin_name": "ANT",
               "type": "RF 2.4 GHz",
-              "target": "U9.2 (PE4312)",
-              "spec": "50 Ohm RF to DSA"
+              "target": "U9 (PE4312 DSA)",
+              "spec": "2.4 GHz RF Port an PE4312"
             },
             {
               "pad": "27",
-              "net": "GND",
               "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "28",
               "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "29",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "30",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "31",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "32",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "33",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "34",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "35",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
-            },
-            {
-              "pad": "36",
-              "net": "GND",
-              "pin_name": "GND",
-              "type": "Power Return",
-              "target": "Ground",
-              "spec": "GND"
+              "type": "Power GND",
+              "target": "Ground Plane",
+              "spec": "RF-Masse rechts"
             }
           ]
         },
@@ -4144,18 +3392,18 @@
           "net": "LORA_DIO1",
           "fw_define": "KEYFOB_PIN_LORA_DIO1",
           "signal_type": "Digital In / IRQ",
-          "target": "U2.15 (SX1262)",
+          "target": "U2.13 (SX1262IMLTRT DIO1)",
           "description": "SX1262 LoRa Packet RX/TX Interrupt"
         },
         {
           "pad": "6",
           "official_pin_name": "GPIO2 / FSPIQ",
           "gpio": 2,
-          "net": "BTN_ARM_N",
-          "fw_define": "PIN_KEYFOB_BTN_ARM",
-          "signal_type": "RTC GPIO Wakeup",
-          "target": "SW1",
-          "description": "Taster 1 (Arm/Disarm, Active-Low mit Pull-Up, ESP32-C3 RTC Deep-Sleep Wakeup)"
+          "net": "LORA_MISO",
+          "fw_define": "KEYFOB_PIN_LORA_MISO",
+          "signal_type": "SPI_MISO",
+          "target": "U2.16 (SX1262IMLTRT MISO)",
+          "description": "SX1262 LoRa SPI MISO (FSPIQ)"
         },
         {
           "pad": "7",
@@ -4171,11 +3419,11 @@
           "pad": "8",
           "official_pin_name": "GPIO3 / ADC1_CH3",
           "gpio": 3,
-          "net": "BTN_SOS_N",
-          "fw_define": "PIN_KEYFOB_BTN_SOS",
-          "signal_type": "RTC GPIO Wakeup",
-          "target": "SW2",
-          "description": "Taster 2 (SOS/Find-Bike, Active-Low mit Pull-Up, ESP32-C3 RTC Deep-Sleep Wakeup)"
+          "net": "LORA_MOSI",
+          "fw_define": "KEYFOB_PIN_LORA_MOSI",
+          "signal_type": "SPI_MOSI",
+          "target": "U2.17 (SX1262IMLTRT MOSI)",
+          "description": "SX1262 LoRa SPI MOSI (FSPID)"
         },
         {
           "pad": "9",
@@ -4184,7 +3432,7 @@
           "net": "LORA_SCK",
           "fw_define": "KEYFOB_PIN_LORA_SCK",
           "signal_type": "FSPI_CLK",
-          "target": "U2.20 (SX1262)",
+          "target": "U2.18 (SX1262IMLTRT SCK)",
           "description": "SX1262 LoRa SPI Serial Clock (FSPIHD/CLK)"
         },
         {
@@ -4194,7 +3442,7 @@
           "net": "LORA_NSS",
           "fw_define": "KEYFOB_PIN_LORA_NSS",
           "signal_type": "FSPI_CS",
-          "target": "U2.21 (SX1262)",
+          "target": "U2.19 (SX1262IMLTRT NSS)",
           "description": "SX1262 LoRa Chip Select (Active Low)"
         },
         {
@@ -4214,7 +3462,7 @@
           "net": "LORA_BUSY",
           "fw_define": "KEYFOB_PIN_LORA_BUSY",
           "signal_type": "Digital In",
-          "target": "U2.14 (SX1262)",
+          "target": "U2.14 (SX1262IMLTRT BUSY)",
           "description": "SX1262 LoRa Transceiver Busy Line"
         },
         {
@@ -4224,7 +3472,7 @@
           "net": "LORA_RESET",
           "fw_define": "KEYFOB_PIN_LORA_RESET",
           "signal_type": "Digital Out",
-          "target": "U2.1 (SX1262)",
+          "target": "U2.15 (SX1262IMLTRT NRESET)",
           "description": "SX1262 LoRa Transceiver Hardware Reset"
         },
         {
@@ -4241,21 +3489,21 @@
           "pad": "15",
           "official_pin_name": "GPIO9 / BOOT",
           "gpio": 9,
-          "net": "LORA_MISO",
-          "fw_define": "PIN_KEYFOB_LORA_MISO",
-          "signal_type": "SPI2_MISO",
-          "target": "U2.18 (SX1262)",
-          "description": "SX1262 SPI MISO (Hi-Z bei NSS=1, strapping-safe auf GPIO 9)"
+          "net": "BTN_ARM_N",
+          "fw_define": "KEYFOB_PIN_BTN_ARM_N",
+          "signal_type": "Digital In / Boot",
+          "target": "SW1 + R1 (10k PU)",
+          "description": "Arm/Disarm Taster SW1 (Active Low, ESP32-C3 Boot Strapping Pin)"
         },
         {
           "pad": "16",
           "official_pin_name": "GPIO10",
           "gpio": 10,
-          "net": "LORA_MOSI",
-          "fw_define": "PIN_KEYFOB_LORA_MOSI",
-          "signal_type": "SPI2_MOSI",
-          "target": "U2.19 (SX1262)",
-          "description": "SX1262 SPI MOSI"
+          "net": "BTN_SOS_N",
+          "fw_define": "KEYFOB_PIN_BTN_SOS_N",
+          "signal_type": "Digital In",
+          "target": "SW2 + R2 (10k PU)",
+          "description": "SOS Notruf-Taster SW2 (Active Low)"
         },
         {
           "pad": "17",
@@ -4960,11 +4208,11 @@
         {
           "pad": "8",
           "gpio": null,
-          "net": "VCC_3V3",
+          "net": "ESP_EN",
           "fw_define": null,
-          "signal_type": "Power In",
-          "target": "3.3V Rail",
-          "description": "3.3V Versorgungsspannung"
+          "signal_type": "Control In (RC Reset)",
+          "target": "R8 / C4 (10k + 100nF RC)",
+          "description": "Chip Enable / Hardware Reset (10k Pull-up + 100nF RC-Delay)"
         },
         {
           "pad": "9",
@@ -5522,11 +4770,11 @@
         {
           "pad": "8",
           "gpio": null,
-          "net": "VCC_3V3",
+          "net": "ESP_EN",
           "fw_define": null,
-          "signal_type": "Power In",
-          "target": "3.3V Rail",
-          "description": "3.3V Versorgungsspannung"
+          "signal_type": "Control In (RC Reset)",
+          "target": "R8 / C4 (10k + 100nF RC)",
+          "description": "Chip Enable / Hardware Reset (10k Pull-up + 100nF RC-Delay)"
         },
         {
           "pad": "9",

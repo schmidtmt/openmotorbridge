@@ -31,11 +31,13 @@ typedef enum : uint8_t {
     USB_HUB_PORT_3_POD_BAY1    = 3, // J6 Pin 7/8 -> Branch 2: Satellite Pod 1 PCBA 03 (+ U4 TS5A23157 OMM Mux)
     USB_HUB_PORT_4_POD_BAY2    = 4, // J6 Pin 11/12 -> Branch 3: Satellite Pod 2 PCBA 03 (+ U4 TS5A23157 OMM Mux)
     USB_HUB_PORT_5_REAR_RADAR  = 5, // J6 Pin 15/16 -> Branch 4: Rear Radar & V2X PCBA 08 (ESP32-C5)
-    USB_HUB_PORT_6_QCC3086_BT  = 6, // U9 Feasycom FSC-BT802 (CSR8670 BT 5.1 Audio SoC)
+    USB_HUB_PORT_6_SPARE       = 6, // Unused Hub Port 6 (U9 FSC-BT802 uses I2S + UART only, no USB)
     USB_HUB_PORT_7_RESERVE     = 7  // J7 Internal Reserve USB Header
 } UsbHubPortId;
 
-#define USB_HUB_PORT_6_QCC3084_BT USB_HUB_PORT_6_QCC3086_BT
+// Legacy aliases kept for backwards compatibility
+#define USB_HUB_PORT_6_QCC3086_BT USB_HUB_PORT_6_SPARE
+#define USB_HUB_PORT_6_QCC3084_BT USB_HUB_PORT_6_SPARE
 
 // -----------------------------------------------------------------------------
 // Authorized Node Identifiers across the v10.0 Vehicle Topology

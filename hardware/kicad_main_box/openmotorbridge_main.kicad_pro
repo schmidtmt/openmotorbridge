@@ -40,8 +40,8 @@
         "other_text_upright": false,
         "pads": {
           "drill": 0.0,
-          "height": 1.6,
-          "width": 1.0
+          "height": 0.95,
+          "width": 0.8
         },
         "silk_line_width": 0.1,
         "silk_text_italic": false,
@@ -496,6 +496,19 @@
       "wire_dangling": "error"
     }
   },
+  "kicad_routing_tools": {
+    "fab_floor_origin": {
+      "min_hole_clearance": 0.1,
+      "min_through_hole_diameter": 0.15,
+      "min_track_width": 0.0889,
+      "min_via_annular_width": 0.05,
+      "min_via_diameter": 0.25
+    },
+    "records_rev": 2,
+    "repo_rules": {
+      "min_via_drill": 0.15
+    }
+  },
   "libraries": {
     "pinned_footprint_libs": [],
     "pinned_symbol_libs": []
@@ -888,18 +901,5 @@
       "version": 0
     },
     "tuning_profiles_impedance_geometric": []
-  },
-  "kicad_routing_tools": {
-    "fab_floor_origin": {
-      "min_track_width": 0.0889,
-      "min_via_diameter": 0.25,
-      "min_via_annular_width": 0.05,
-      "min_through_hole_diameter": 0.15,
-      "min_hole_clearance": 0.1
-    },
-    "records_rev": 2,
-    "repo_rules": {
-      "min_via_drill": 0.15
-    }
   }
 }

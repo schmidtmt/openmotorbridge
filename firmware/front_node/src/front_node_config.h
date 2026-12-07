@@ -80,12 +80,12 @@
 // S31 Silicon GPIOs per Espressif ESP32-S31-WROOM-1U Datasheet Table 3-2
 #define PIN_BT_EN               GPIO_NUM_57  // U1 Pad 39 (GPIO57) -> U2 Pin 3 (BT_EN / Power Enable)
 #define PIN_BT_RST              GPIO_NUM_56  // U1 Pad 38 (GPIO56) -> U2 Pin 4 (BT_RST / Hardware Reset)
-#define PIN_BT_UART_TX          GPIO_NUM_33  // U1 Pad 13 (GPIO33) -> U2 Pin 17 (AT Command UART RX on BT802)
-#define PIN_BT_UART_RX          GPIO_NUM_34  // U1 Pad 14 (GPIO34) -> U2 Pin 18 (AT Command UART TX on BT802)
-#define PIN_BT_I2S_BCLK         GPIO_NUM_38  // U1 Pad 23 (GPIO38) -> U2 Pin 23 (PCM_CLK / I2S Bit Clock)
-#define PIN_BT_I2S_WS           GPIO_NUM_39  // U1 Pad 24 (GPIO39) -> U2 Pin 22 (PCM_SYNC / I2S Word Select)
-#define PIN_BT_I2S_DOUT         GPIO_NUM_40  // U1 Pad 25 (GPIO40) -> U2 Pin 20 (PCM_IN / I2S Audio stream from S31)
-#define PIN_BT_I2S_DIN          GPIO_NUM_42  // U1 Pad 28 (GPIO42) -> U2 Pin 21 (PCM_OUT / I2S Audio return to S31)
+#define PIN_BT_UART_TX          GPIO_NUM_33  // U1 Pad 13 (GPIO33) -> U2 Pin 18 (UART_RX on BT802 V1.6)
+#define PIN_BT_UART_RX          GPIO_NUM_34  // U1 Pad 14 (GPIO34) -> U2 Pin 17 (UART_TX on BT802 V1.6)
+#define PIN_BT_I2S_BCLK         GPIO_NUM_38  // U1 Pad 23 (GPIO38) -> U2 Pin 20 (I2S_CLK / PCM Bit Clock)
+#define PIN_BT_I2S_WS           GPIO_NUM_39  // U1 Pad 24 (GPIO39) -> U2 Pin 23 (I2S_WS / PCM Word Select)
+#define PIN_BT_I2S_DOUT         GPIO_NUM_40  // U1 Pad 25 (GPIO40) -> U2 Pin 22 (I2S_IN / Audio stream from S31)
+#define PIN_BT_I2S_DIN          GPIO_NUM_42  // U1 Pad 28 (GPIO42) -> U2 Pin 21 (I2S_OUT / Audio return to S31)
 
 // Backward compatibility defines
 #define PIN_FRONT_BT_EN         PIN_BT_EN
@@ -123,8 +123,10 @@
 #define PIN_AUX_LIGHT_EN        GPIO_NUM_37  // U1 Pad 22 (GPIO37) -> Q2 Pin 3 -> J_AUX_LIGHT Pin 1 (AUX_LIGHT_EN)
 
 // U1 Native High-Speed USB 2.0 PHY (480 Mbps) -> J1 Pins 3 & 4 (Direct 4-Wire Central Box Backbone)
-#define PIN_USB_HS_DM           GPIO_NUM_19  // U1 Pad 54 -> J1 Pin 4 (USB_HS_DM)
-#define PIN_USB_HS_DP           GPIO_NUM_20  // U1 Pad 55 -> J1 Pin 3 (USB_HS_DP)
+// On ESP32-S31-WROOM-1U, HS_USB_DM (Pad 54) and HS_USB_DP (Pad 55) are dedicated non-GPIO PHY pads
+// (NOT legacy ESP32-S3 GPIO 19/20, and NOT USB-Serial/JTAG which shares GPIO 33/34 with BT_UART).
+#define FRONT_USB_PHY_PAD_DM            54   // U1 Pad 54 -> J1 Pin 4 (USB_UP_DM)
+#define FRONT_USB_PHY_PAD_DP            55   // U1 Pad 55 -> J1 Pin 3 (USB_UP_DP)
 
 // U9 (ESP32-C5-WROOM-1U-N8R8T2 on B.Cu) 4-Bit SDIO 5 GHz Wi-Fi 6 (ESP-Hosted) Co-Processor Interface
 #define PIN_C5_SDIO_CLK         GPIO_NUM_44  // U1 Pad 30 (GPIO44) -> U9 Pin 11 (IO10 / SDIO_CLK)

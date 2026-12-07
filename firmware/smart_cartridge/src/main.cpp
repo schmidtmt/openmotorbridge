@@ -274,7 +274,7 @@ static void pod_supervisor_task(void* pvParameters) {
         }
         s_ptt_pressed = (gpio_get_level(PIN_POD_PTT_BTN) == 0);
 
-        // 5. Periodic USB Heartbeat & 30W SW3516 VBUS Status (every 500 ms)
+        // 5. Periodic USB Heartbeat & 30W SW3526 VBUS Status (every 500 ms)
         heartbeat_counter++;
         if (heartbeat_counter >= 25) { // 25 * 20 ms = 500 ms
             heartbeat_counter = 0;
@@ -291,7 +291,7 @@ static void pod_supervisor_task(void* pvParameters) {
 extern "C" void app_main(void) {
     ESP_LOGI(TAG, "============================================================");
     ESP_LOGI(TAG, "   OPENMOTORBRIDGE SATELLITE POD INTERFACE v10.0 (PCBA 03)  ");
-    ESP_LOGI(TAG, "   Target: ESP32-C6-MINI-1U + SW3516 30W PD + ES8388 + U4   ");
+    ESP_LOGI(TAG, "   Target: ESP32-C6-MINI-1U + SW3526 30W PD + ES8388 + U4   ");
     ESP_LOGI(TAG, "   4-Wire USB 2.0 Automotive Backbone & Central Bus-DFU     ");
     ESP_LOGI(TAG, "============================================================");
 
