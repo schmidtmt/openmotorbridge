@@ -22,10 +22,13 @@
 #endif
 
 #if defined(CONFIG_IDF_TARGET_ESP32S31) && !OMB_HAS_USB_OTG_HOST
-#if __has_include("tinyusb.h") && __has_include("tusb_cdc_acm.h")
+#if __has_include("tinyusb.h") && __has_include("tinyusb_cdc_acm.h")
 #include "tinyusb.h"
-#include "tusb_cdc_acm.h"
+#include "tinyusb_default_config.h"
+#include "tinyusb_cdc_acm.h"
 #define OMB_HAS_S31_TINYUSB_CDC 1
+#elif defined(OMB_ENABLE_S31_TINYUSB_CDC) && OMB_ENABLE_S31_TINYUSB_CDC
+#error "OMB_ENABLE_S31_TINYUSB_CDC is enabled but esp_tinyusb headers (tinyusb.h / tinyusb_cdc_acm.h) were not found!"
 #else
 #define OMB_HAS_S31_TINYUSB_CDC 0
 #endif
@@ -397,21 +400,17 @@ esp_err_t UsbVehicleBackbone::init(UsbNodeType local_node_type, const usb_backbo
 #if OMB_HAS_S31_TINYUSB_CDC
     if (m_local_node_type != USB_NODE_CENTRAL_BOX && !s_tusb_cdc_ready) {
         s_tusb_owner = this;
-        const tinyusb_config_t tusb_cfg = {
-            .external_phy = false,
-        };
+        tinyusb_config_t tusb_cfg = TINYUSB_DEFAULT_CONFIG();
         esp_err_t tret = tinyusb_driver_install(&tusb_cfg);
         if (tret == ESP_OK || tret == ESP_ERR_INVALID_STATE) {
             tinyusb_config_cdcacm_t acm_cfg = {
-                .usb_dev = TINYUSB_USBDEV_0,
                 .cdc_port = TINYUSB_CDC_ACM_0,
-                .rx_unread_buf_sz = 1024,
                 .callback_rx = tusb_cdc_rx_cb,
                 .callback_rx_wanted_char = nullptr,
                 .callback_line_state_changed = nullptr,
                 .callback_line_coding_changed = nullptr,
             };
-            if (tusb_cdc_acm_init(&acm_cfg) == ESP_OK) {
+            if (tinyusb_cdcacm_init(&acm_cfg) == ESP_OK) {
                 s_tusb_cdc_ready = true;
                 ESP_LOGI(TAG, "ESP32-S31 HS-OTG TinyUSB CDC Device transport active (Pads 54/55)");
             }
