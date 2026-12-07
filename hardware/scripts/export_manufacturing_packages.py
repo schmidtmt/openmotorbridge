@@ -109,8 +109,8 @@ BOARDS = [
         "title": "OpenMotorBridge OMM 2.4 GHz Intercom & UCS Modul PCB",
         "sch": os.path.join(BASE_DIR, "kicad_omm_intercom/openmotorbridge_omm_intercom.kicad_sch"),
         "pcb": os.path.join(BASE_DIR, "kicad_omm_intercom/openmotorbridge_omm_intercom.kicad_pcb"),
-        "layers": "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts",
-        "is_4layer": False
+        "layers": "F.Cu,B.Cu,In1.Cu,In2.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts",
+        "is_4layer": True
     },
     {
         "name": "10_omm446_ucs_pcba",
@@ -147,6 +147,13 @@ def export_jlcpcb_bom(pcb_file, sch_file, output_csv):
                     break
         fp_block = content[start:end]
         
+        # Skip unpopulated (DNP) or BOM-excluded footprints (e.g. U3/J3 on PCBA 09, mounting holes)
+        attr_m = re.search(r'\(attr\s+([^\)]+)\)', fp_block)
+        if attr_m:
+            attr_tokens = set(attr_m.group(1).split())
+            if "dnp" in attr_tokens or "exclude_from_bom" in attr_tokens:
+                continue
+
         # Extract Reference, Value, Footprint, LCSC
         ref_m = re.search(r'\(property\s+"Reference"\s+"([^"]+)"', fp_block)
         val_m = re.search(r'\(property\s+"Value"\s+"([^"]+)"', fp_block)
@@ -161,7 +168,12 @@ def export_jlcpcb_bom(pcb_file, sch_file, output_csv):
             known_lcsc = {
                 "ESP32-C6-MINI-1U": "C5267233",
                 "ESP32-C3FH4": "C2877543",
-                "SX1262IMLTRT": "C908200",
+                "LORA1262-868TCXO": "C5356644",
+                "SX1262IMLTRT": "C191341",
+                "PE4259-63_RFSW": "C135439",
+                "AO3400A": "C20917",
+                "AO3400A_VBUS": "C20917",
+                "AO3401A": "C15127",
                 "BQ51050BRHLR": "C89715",
                 "TPS7A0233PDBVR": "C444645",
                 "CPT-9019S_BUZZER": "C966804",
@@ -262,20 +274,79 @@ def export_jlcpcb_bom(pcb_file, sch_file, output_csv):
                 "BMI270_IMU": "C2843525",
                 "TPS4H160BQPWPRQ1": "C964680",
                 "SW3516_PD30W": "C96811",
-                "SW3526_USB_PD1_30W": "C96812",
+                "SW3526_PD30W": "C2912236",
+                "SW3526_USB_PD1_30W": "C2912236",
                 "TPS54302_5V_BUCK": "C96813",
                 "TPS7A0533_LDO": "C444645",
                 "TPS7A0533_3V3_LDO": "C444645",
                 "TPS7A0533": "C444645",
                 "USB2517I-JZX": "C2683057",
+                "DMR818S": "C2839211",
                 "SM02B-GHS-TB": "C2897368",
                 "SM08B-GHS-TB": "C2897374",
+                "JST_GH_02P_AUX_LIGHT": "C2897368",
+                "JST_GH_02P_CAM_PWR": "C2897368",
+                "JST_GH_02P_NAVI_PWR": "C2897368",
+                "JST_GH_04P_BACKBONE": "C2897370",
+                "JST_GH_04P_CKPT_1": "C2897370",
+                "JST_GH_04P_CKPT_2": "C2897370",
+                "JST_GH_04P_DISP_L": "C2897370",
+                "JST_GH_04P_DISP_R": "C2897370",
+                "JST_GH_06P_PWR": "C2897372",
+                "JST_GH_08P_SENSOR_IN": "C2897374",
+                "JST_GH_08P_SENSOR_PUCK": "C2897374",
+                "JST_SH_4P_MR20_VERT": "C145958",
+                "LIPO_BATT_JST": "C145956",
+                "QI_COIL_JST": "C145956",
+                "JST_2P_LiPo_1000mAh": "C145956",
+                "Taoglas_BT_Helmaudio_Lid": "C14899",
+                "U.FL_5GHZ_WIFI6": "C14899",
+                "USB_C_Service_Port": "C2765186",
+                "WS2812B-2020_RGB": "C2843785",
+                "BOOT": "C318884",
+                "BOOT_SW": "C318884",
+                "RESET": "C318884",
+                "RESET_SW": "C318884",
                 "Johanson_2450AT18x100": "C2909988",
+                "Johanson_2450AT18A100": "C2909988",
             }
             if val in known_lcsc:
                 lcsc = known_lcsc[val]
             elif ref in known_lcsc:
                 lcsc = known_lcsc[ref]
+            else:
+                # Package-aware JLCPCB Basic Part fallback for standard R/C passives with functional suffixes (e.g. 100nF_ESP_EN, 10k_TS)
+                base_val = val.split("_")[0]
+                is_0402 = "0402" in footprint_name
+                is_0603 = "0603" in footprint_name
+                passive_0402 = {
+                    "100nF": "C1525",
+                    "0.1uF": "C1525",
+                    "1uF": "C52923",
+                    "1.5k": "C22765",
+                    "4.7k": "C25900",
+                    "9.1k": "C25981",
+                    "10k": "C25744",
+                    "100k": "C23254",
+                }
+                passive_0603 = {
+                    "100nF": "C14663",
+                    "0.1uF": "C14663",
+                    "1uF": "C15849",
+                    "4.7uF": "C19666",
+                    "10uF": "C19702",
+                    "4.7k": "C23162",
+                    "5.1k": "C23186",
+                    "5k1": "C23186",
+                    "10k": "C25804",
+                    "12.0k": "C22790",
+                    "56k": "C25812",
+                    "150R": "C22808",
+                }
+                if is_0402 and base_val in passive_0402:
+                    lcsc = passive_0402[base_val]
+                elif is_0603 and base_val in passive_0603:
+                    lcsc = passive_0603[base_val]
 
         if ref and not ref.startswith("#") and not ref.startswith("G***") and not (ref.startswith("H") and ("MountingHole" in val or "MountingHole" in footprint_name)):
             components.append({
